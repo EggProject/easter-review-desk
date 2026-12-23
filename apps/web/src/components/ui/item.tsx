@@ -6,6 +6,8 @@ import { cn } from "cn"
 
 import { Separator } from "@/components/ui/separator"
 
+const ITEM_SLOT: "item" = "item"
+
 function ItemGroup({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
@@ -73,7 +75,7 @@ function Item({
     ),
     render,
     state: {
-      slot: "item",
+      slot: ITEM_SLOT,
       variant,
       size,
     },

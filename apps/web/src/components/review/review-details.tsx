@@ -1,3 +1,5 @@
+import { useTranslation } from "@easter-review-desk/i18n/runtime"
+import { errorText, toastTitle } from "@/lib/feedback"
 import { config } from "@/config"
 import { reviewsRoutes } from "@easter-review-desk/contract/http/reviews/group"
 import {
@@ -13,6 +15,7 @@ import { cn } from "cn"
 import { Schema } from "effect"
 import { Comment } from "@easter-review-desk/contract/domain/review"
 import type { CommentRequest } from "@easter-review-desk/contract/http/reviews/requests"
+import { DecisionNotes } from "@/components/decisions/decision-text"
 import { useReportDraft } from "@/components/review/leave-guard"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
@@ -35,7 +38,7 @@ import {
 import { useDesk } from "@/lib/desk-context"
 import { waitingLabel } from "@/lib/review-logic"
 import type { Review } from "@/lib/types"
-import { refusalError } from "./refusal-error"
+import { responseError } from "@/lib/response-error"
 import { outcomeLabel } from "./review-decision"
 
 const decodeComment = Schema.decodeUnknownSync(Comment)
@@ -50,12 +53,13 @@ async function postComment(reviewId: string, text: string): Promise<Comment> {
       body: JSON.stringify(request),
     }
   )
-  if (!response.ok) throw await refusalError("comment", response)
+  if (!response.ok) throw await responseError(response)
   const body: unknown = await response.json()
   return decodeComment(body)
 }
 
 function AuthorAvatar({ author }: { author: Comment["author"] }) {
+  const { t } = useTranslation("web")
   return (
     <>
       <Avatar>
@@ -65,15 +69,16 @@ function AuthorAvatar({ author }: { author: Comment["author"] }) {
             author === "agent" && "bg-primary text-primary-foreground"
           )}
         >
-          {author === "agent" ? <Bot className="size-5" /> : "TE"}
+          {author === "agent" ? <Bot className="size-5" /> : t("author.initials")}
         </AvatarFallback>
       </Avatar>
-      <span className="sr-only">{author === "agent" ? "Agent" : "Te"}</span>
+      <span className="sr-only">{author === "agent" ? t("author.agent") : t("author.user")}</span>
     </>
   )
 }
 
 export function ReviewComments({ review }: { review: Review }) {
+  const { t } = useTranslation("web")
   const { state, addComment } = useDesk()
   const [text, setText] = useState("")
   const [sending, setSending] = useState(false)
@@ -104,8 +109,8 @@ export function ReviewComments({ review }: { review: Review }) {
       .catch((error: unknown) => {
         console.error("Could not send the comment", error)
         toast.add({
-          title: "A megjegyzés nem mentődött",
-          description: error instanceof Error ? error.message : String(error),
+          title: toastTitle("commentFailed"),
+          description: errorText(error),
           type: "error",
         })
       })
@@ -124,7 +129,7 @@ export function ReviewComments({ review }: { review: Review }) {
               <AuthorAvatar author={comment.author} />
             </ItemMedia>
             <ItemContent className="min-w-0">
-              <ItemTitle>{waitingLabel(comment.at, state.now)}</ItemTitle>
+              <ItemTitle>{waitingLabel(comment.at, state.now, t)}</ItemTitle>
               <p className="break-words whitespace-pre-wrap">{comment.text}</p>
             </ItemContent>
           </Item>
@@ -138,7 +143,7 @@ export function ReviewComments({ review }: { review: Review }) {
           <Field data-disabled={sending}>
             <div className="flex items-center gap-1">
               <FieldLabel htmlFor={fieldId}>
-                Új megjegyzés az egész tételhez
+                {t("review.addComment")}
               </FieldLabel>
               <Tooltip>
                 <TooltipTrigger
@@ -147,15 +152,14 @@ export function ReviewComments({ review }: { review: Review }) {
                       type="button"
                       variant="ghost"
                       size="icon-xs"
-                      aria-label="Mihez tartozik ez a megjegyzés?"
+                      aria-label={t("review.commentScope")}
                     />
                   }
                 >
                   <Info data-icon="inline-start" />
                 </TooltipTrigger>
                 <TooltipContent {...config.popup}>
-                  Az egész tételhez tartozik, nem egy képhez vagy jelöléshez.
-                  Egy részlethez rajzolj jelölést.
+                  {t("review.commentHint")}
                 </TooltipContent>
               </Tooltip>
             </div>
@@ -171,7 +175,7 @@ export function ReviewComments({ review }: { review: Review }) {
           </Field>
         </FieldGroup>
         <Button type="submit" disabled={sending || !text.trim()}>
-          Küldés
+          {t("review.send")}
         </Button>
       </form>
     </div>
@@ -179,18 +183,19 @@ export function ReviewComments({ review }: { review: Review }) {
 }
 
 export function ReviewRounds({ review }: { review: Review }) {
+  const { t } = useTranslation("web")
   const { state } = useDesk()
   return (
     <ItemGroup>
       {[...review.rounds].reverse().map((round) => (
         <Item role="listitem" key={round.n} size="sm" variant="outline">
           <ItemContent className="min-w-0 gap-3">
-            <ItemTitle>{round.n}. kör</ItemTitle>
+            <ItemTitle>{t("review.round", { n: round.n })}</ItemTitle>
             <div className="flex items-start gap-2">
               <AuthorAvatar author="agent" />
               <div className="flex min-w-0 flex-col gap-1">
                 <p className="text-muted-foreground">
-                  Az agent küldte · {waitingLabel(round.at, state.now)}
+                  {t("review.sent", { time: waitingLabel(round.at, state.now, t) })}
                 </p>
                 <p className="break-words whitespace-pre-wrap">
                   {round.summary}
@@ -201,15 +206,11 @@ export function ReviewRounds({ review }: { review: Review }) {
               <div className="flex items-start gap-2">
                 <AuthorAvatar author="user" />
                 <div className="flex min-w-0 flex-col items-start gap-1">
-                  <p className="text-muted-foreground">Te döntöttél</p>
+                  <p className="text-muted-foreground">{t("review.decided")}</p>
                   <Badge variant="secondary">
-                    {outcomeLabel(round.outcome)}
+                    {outcomeLabel(round.outcome, t)}
                   </Badge>
-                  {round.note && (
-                    <p className="break-words whitespace-pre-wrap">
-                      {round.note}
-                    </p>
-                  )}
+                  <DecisionNotes source={round} />
                 </div>
               </div>
             )}
@@ -230,18 +231,19 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
 }
 
 export function ReviewFacts({ review }: { review: Review }) {
+  const { t } = useTranslation("web")
   const { state } = useDesk()
   const issue = state.issues.find((item) => item.key === review.issueKey)
   return (
     <dl className="flex flex-col gap-3">
-      <Fact label="Issue">
+      <Fact label={t("navigation.issue")}>
         {review.issueKey}
         {issue?.title && ` · ${issue.title}`}
       </Fact>
-      <Fact label="Session">{review.sessionId}</Fact>
-      <Fact label="Oldal">{review.page}</Fact>
+      <Fact label={t("navigation.session")}>{review.sessionId}</Fact>
+      <Fact label={t("review.page")}>{review.page}</Fact>
       {review.tags.length > 0 && (
-        <Fact label="Címkék">
+        <Fact label={t("review.tags")}>
           <span className="flex flex-wrap gap-1">
             {review.tags.map((tag) => (
               <Badge key={tag} variant="outline">
@@ -251,7 +253,7 @@ export function ReviewFacts({ review }: { review: Review }) {
           </span>
         </Fact>
       )}
-      <Fact label="Érkezett">{waitingLabel(review.createdAt, state.now)}</Fact>
+      <Fact label={t("review.received")}>{waitingLabel(review.createdAt, state.now, t)}</Fact>
     </dl>
   )
 }

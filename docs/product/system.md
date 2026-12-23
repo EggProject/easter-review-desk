@@ -14,7 +14,11 @@ Kapcsolódó oldalak:
 
 ## Közös tudnivalók
 
-Az önálló böngészős próbák eltávolítják a saját tesztkörnyezetet, a Docker-képet és a build gyorsítótárát. Az új és módosult képek helyét a `Browser evidence` sor jelzi. A szükséges képek mentése után kövesd a [takarítási útmutatót](../../_github/merge.md#cleanup-and-recovery).
+A kész PR-eket a [GitHub Actions](../../.github/workflows/ci.yml) ellenőrzi. A `plan` kiválasztja az érintett feladatokat, a `gates` ellenőrzi a tervet és elkészíti a szükséges közös buildet. A `main` szabályzata 31 ellenőrzést követel meg név szerint. A 12 ellenőrző csoport (`verify (1)`–`verify (12)`) és a 16 böngészős csoport (`browser (1)`–`browser (16)`) közül csak a tervben kijelöltek futnak. A többit a feladat szintjén megadott `if` feltétel már a futtató indítása előtt kihagyja. A `CI complete` és a `merge-pr.ts` minden sorszámnál összeveti az eredményt a tervvel. A kijelölt csoportoknál `success`, a többinél `skipped` az elvárt eredmény.
+
+Az ábrák melletti parancsok közül helyben csak azt futtasd, amelyik egy konkrét hiba kivizsgálásához szükséges.
+
+Az önálló böngészős próbák eltávolítják a saját tesztkörnyezetet, a Docker-képet és a build gyorsítótárát. Az új és módosult képek helyét a `Browser evidence` sor jelzi. A szükséges képek mentése után kövesd a [takarítási útmutatót](../../.github/merge.md#cleanup-and-recovery).
 
 - A szerver egy folyamat. Indítása: `bun apps/server/src/main.ts --data-dir <mappa>`, alapértelmezett cím `127.0.0.1:3000` (`apps/server/AGENTS.md:46-50`).
 - A Desk a `/mcp` útvonalon szolgálja ki a [Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports) kéréseket. A [regisztrációt és a belépést](quickstart.md#mcp) követően a kliens egyszer hívja meg a `session_open` eszközt, és megőrzi a kapott azonosítót.

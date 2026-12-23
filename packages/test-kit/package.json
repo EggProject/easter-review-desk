@@ -41,6 +41,7 @@
     "browser:html-serving": "bun --cwd ../.. run browser html-serving --update-snapshots=none",
     "browser:html-variants": "bun --cwd ../.. run browser html-variants --update-snapshots=none",
     "browser:html-viewer": "bun --cwd ../.. run browser html-viewer --update-snapshots=none",
+    "browser:i18n-screens": "bun --cwd ../.. run browser i18n-screens --update-snapshots=none",
     "browser:image-crops": "bun --cwd ../.. run browser image-crops --update-snapshots=none",
     "browser:image-marks": "bun --cwd ../.. run browser image-marks --update-snapshots=none",
     "browser:image-pair": "bun --cwd ../.. run browser image-pair --update-snapshots=none",

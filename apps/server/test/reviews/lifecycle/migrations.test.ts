@@ -1,6 +1,8 @@
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { SqlClient } from "effect/sql"
+import { migrations } from "../../../src/runtime/migrations.ts"
+import { migrate } from "../../../src/storage/migrator.ts"
 import { TestClock } from "effect/testing"
 import { readLifecycle, readWaiting } from "../../../src/reviews/lifecycle/read.ts"
 import { inFixtureStore, seedRound } from "./fixtures.ts"
@@ -13,6 +15,7 @@ it.effect("runs prerequisite and lifecycle migrations in order on a fresh disk s
       { migration_id: 1, name: "review" },
       { migration_id: 2, name: "lifecycle" },
     ])
+    yield* migrate(migrations)
     expect(yield* sql`SELECT id FROM review_identity`).toStrictEqual([])
     expect(yield* readWaiting).toStrictEqual([])
     yield* TestClock.setTime(Date.UTC(2026, 0, 3))
@@ -36,4 +39,4 @@ it.effect("runs prerequisite and lifecycle migrations in order on a fresh disk s
         sessionId: "review-session", outcome: "accepted", optionLabel: "", note, at,
       }],
     })
-  })))
+  }), migrations.slice(0, 2)))

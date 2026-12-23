@@ -1,3 +1,4 @@
+import type { TFunction } from "@easter-review-desk/i18n/runtime"
 import { config } from "../config"
 import type {
   DeskState,
@@ -7,43 +8,47 @@ import type {
   Shot,
 } from "./types"
 
-const kinds: Record<ReviewKind, string> = {
-  "before-after": "Előtte és utána",
-  "spec-vs-result": "Terv és megvalósítás",
-  "reference-vs-ours": "Referencia és a miénk",
-  single: "Egy kép",
-  variants: "Változatok",
-  text: "Szöveg",
-  video: "Videó",
-  batch: "Sorozat",
-  html: "HTML",
-}
-const statuses: Record<ReviewStatus, string> = {
-  "waiting-user": "Rád vár",
-  "waiting-agent": "Az agentre vár",
-  decided: "Eldöntve",
-  superseded: "Felülírva",
-}
-export function kindLabel(kind: ReviewKind): string {
-  return kinds[kind]
+type Translate = TFunction<"web">
+
+const kinds: Record<ReviewKind, (t: Translate) => string> = {
+  "before-after": t => t("navigation.kind.beforeAfter", { ns: "web" }),
+  "spec-vs-result": t => t("navigation.kind.specResult", { ns: "web" }),
+  "reference-vs-ours": t => t("navigation.kind.reference", { ns: "web" }),
+  single: t => t("navigation.kind.single", { ns: "web" }),
+  variants: t => t("navigation.kind.variants", { ns: "web" }),
+  text: t => t("navigation.kind.text", { ns: "web" }),
+  video: t => t("navigation.kind.video", { ns: "web" }),
+  batch: t => t("navigation.kind.batch", { ns: "web" }),
+  html: t => t("navigation.kind.html", { ns: "web" }),
 }
 
-export function statusLabel(status: ReviewStatus): string {
-  return statuses[status]
+const statuses: Record<ReviewStatus, (t: Translate) => string> = {
+  "waiting-user": t => t("navigation.status.user", { ns: "web" }),
+  "waiting-agent": t => t("navigation.status.agent", { ns: "web" }),
+  decided: t => t("navigation.status.decided", { ns: "web" }),
+  superseded: t => t("navigation.status.superseded", { ns: "web" }),
 }
 
-export function waitingLabel(fromIso: string, nowIso: string): string {
+export function kindLabel(kind: ReviewKind, t: Translate): string {
+  return kinds[kind](t)
+}
+
+export function statusLabel(status: ReviewStatus, t: Translate): string {
+  return statuses[status](t)
+}
+
+export function waitingLabel(fromIso: string, nowIso: string, t: Translate): string {
   const { msPerMinute, showMinutesFrom, minutesPerHour, minutesPerDay } = config.time
   const minutes = Math.floor((Date.parse(nowIso) - Date.parse(fromIso)) / msPerMinute)
-  if (minutes < showMinutesFrom) return "most"
-  if (minutes < minutesPerHour) return `${String(minutes)} perce`
+  if (minutes < showMinutesFrom) return t("navigation.time.now", { ns: "web" })
+  if (minutes < minutesPerHour) return t("navigation.time.minutes", { ns: "web", count: minutes })
   if (minutes < minutesPerDay) {
     const hours = Math.floor(minutes / minutesPerHour)
     const remaining = minutes % minutesPerHour
-    if (remaining === 0) return `${String(hours)} órája`
-    return `${String(hours)} óra ${String(remaining)} perce`
+    if (remaining === 0) return t("navigation.time.hours", { ns: "web", count: hours })
+    return t("navigation.time.combined", { ns: "web", hours, count: remaining })
   }
-  return `${String(Math.floor(minutes / minutesPerDay))} napja`
+  return t("navigation.time.days", { ns: "web", count: Math.floor(minutes / minutesPerDay) })
 }
 
 export function normalizeText(text: string): string {
@@ -108,7 +113,8 @@ type ReviewGroup = { key: string; label: string; reviews: Review[] }
 function reviewGroup(
   review: Review,
   by: GroupBy,
-  state: DeskState
+  state: DeskState,
+  t: Translate
 ): Pick<ReviewGroup, "key" | "label"> {
   switch (by) {
     case "issue": {
@@ -121,20 +127,21 @@ function reviewGroup(
       return { key, label: key }
     }
     case "kind":
-      return { key: review.kind, label: kindLabel(review.kind) }
+      return { key: review.kind, label: kindLabel(review.kind, t) }
     case "none":
-      return { key: "all", label: "" }
+      return { key: "all" satisfies "all" | GroupBy, label: "" }
   }
 }
 
 export function groupReviews(
   reviews: Review[],
   by: GroupBy,
-  state: DeskState
+  state: DeskState,
+  t: Translate
 ): ReviewGroup[] {
   const groups = new Map<string, ReviewGroup>()
   for (const review of reviews) {
-    const { key, label } = reviewGroup(review, by, state)
+    const { key, label } = reviewGroup(review, by, state, t)
     const group = groups.get(key)
     if (group) {
       group.reviews.push(review)
@@ -151,13 +158,14 @@ export function inboxGroups(
     scope: "waiting-user" | "waiting-agent" | "all"
     order: Parameters<typeof sortReviews>[1]
     groupBy: GroupBy
-  }
+  },
+  t: Translate
 ): ReviewGroup[] {
   const rows = filterReviews(state.reviews, {
     ...filter,
     statuses: filter.scope === "all" ? undefined : [filter.scope],
   })
-  return groupReviews(sortReviews(rows, filter.order), filter.groupBy, state)
+  return groupReviews(sortReviews(rows, filter.order), filter.groupBy, state, t)
 }
 
 // A click on the chosen issue clears it only on the waiting list: from another screen the click

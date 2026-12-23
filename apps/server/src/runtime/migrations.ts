@@ -1,6 +1,8 @@
 import { batchMigration } from "../reviews/batch/migrations/batch.ts"
+import { batchSummaryMigration } from "../reviews/batch/migrations/batch-summary.ts"
 import { intakeMigration } from "../reviews/intake/migrations/intake.ts"
 import { lifecycleMigration } from "../reviews/lifecycle/migrations/lifecycle.ts"
+import { noOptionLabelMigration } from "../reviews/lifecycle/migrations/no-option-label.ts"
 import { marksMigration } from "../reviews/marks/migrations/marks.ts"
 import { sessionsMigration } from "../sessions/migrations/sessions.ts"
 import { reviewMigration } from "../storage/migrations/review.ts"
@@ -19,4 +21,6 @@ export const migrations: readonly Migration[] = [
   submissionsMigration,
   taskUpdatedAtMigration,
   sessionsMigration,
+  noOptionLabelMigration,
+  batchSummaryMigration,
 ]

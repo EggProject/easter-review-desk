@@ -17,6 +17,6 @@ export async function refuseDecision(page: Page) {
   await page.getByRole("radio", { name: leave.option }).click()
   await page.getByRole("button", { name: "Elfogadom", exact: true }).click()
   const toast = page.locator('[data-slot="toast"]')
-  await expect(toast.locator('[data-slot="toast-description"]')).toHaveText("A döntést a szerver elutasította: status (409)")
+  await expect(toast.locator('[data-slot="toast-description"]')).toHaveText("A tétel jelenlegi állapotában ez a művelet nem végezhető el.")
   await expect(toast).toBeInViewport({ ratio: 1 })
 }

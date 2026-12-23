@@ -1,3 +1,5 @@
+import { PixelWidth } from "../pixel-width"
+import { useTranslation } from "@easter-review-desk/i18n/runtime"
 import { config } from "@/config"
 import { useId, type ReactNode } from "react"
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -17,13 +19,6 @@ import type { ImageMarks } from "./use-image-marks"
 
 export type { ImageView }
 export type ImageSize = typeof config.image.zoom
-
-function zoomHint(zoom: ImageSize): string {
-  if (zoom === "fit") return "A kép a rendelkezésre álló helyhez igazodik, de az eredeti méreténél nem lesz nagyobb."
-  if (zoom === 100) return "A kép az eredeti méretében látszik."
-  if (zoom === 200) return "A kép kétszeres méretben látszik."
-  return `A kép az eredeti méret ${String(zoom)}%-ában látszik.`
-}
 
 export type ToolbarProps = {
   widths: number[]
@@ -61,6 +56,7 @@ function Option({
 }
 
 function MarkControls({ view, marks }: Pick<ToolbarProps, "view" | "marks">) {
+  const { t } = useTranslation("web")
   const switchId = useId()
   return (
     <>
@@ -77,11 +73,10 @@ function MarkControls({ view, marks }: Pick<ToolbarProps, "view" | "marks">) {
             }
           />
           <TooltipContent {...config.popup}>
-            Megmutatja vagy elrejti a képre rajzolt jelöléseket. Rajzolni csak
-            látható jelölések mellett lehet.
+            {t("editors.image.toggleHint")}
           </TooltipContent>
         </Tooltip>
-        <FieldLabel htmlFor={switchId}>Jelölések</FieldLabel>
+        <FieldLabel htmlFor={switchId}>{t("editors.mark.title")}</FieldLabel>
       </Field>
       {/* The focus returns to this toggle when a drawing ends. A tooltip opened by that focus
           would take the next Escape, which has to leave the screen. */}
@@ -101,16 +96,16 @@ function MarkControls({ view, marks }: Pick<ToolbarProps, "view" | "marks">) {
             />
           }
         >
-          Jelölés rajzolása
+          {t("editors.mark.draw")}
         </TooltipTrigger>
         <TooltipContent {...config.popup}>
-          Húzz keretet a képre, és írd mellé, mit látsz ott.
+          {t("editors.image.drawHint")}
         </TooltipContent>
       </Tooltip>
       {!viewShowsMarks(view) && (
         <Alert>
           <AlertDescription>
-            A jelölések az Egymás mellett és az Egymás alatt nézetben látszanak
+            {t("editors.image.marksHint")}
           </AlertDescription>
         </Alert>
       )}
@@ -124,9 +119,10 @@ function ImageWidth({
   setWidth,
   draftOpen,
 }: Pick<ToolbarProps, "widths" | "width" | "setWidth" | "draftOpen">) {
+  const { t } = useTranslation("web")
   return (
     <ToggleGroup
-      aria-label="Szélesség"
+      aria-label={t("editors.image.width")}
       disabled={draftOpen}
       value={[String(width)]}
       onValueChange={(values) => {
@@ -139,9 +135,9 @@ function ImageWidth({
         <Option
           key={item}
           value={String(item)}
-          hint={`A ${String(item)} képpont széles képernyőn készült képek.`}
+          hint={t("editors.image.widthHint", { width: item })}
         >
-          {item} px
+          <PixelWidth width={item} />
         </Option>
       ))}
     </ToggleGroup>
@@ -166,6 +162,13 @@ function InlineImageToolbar({
   draftOpen,
   marks,
 }: ToolbarProps) {
+  const { t } = useTranslation("web")
+  function zoomHint(zoom: ImageSize) {
+    if (zoom === "fit") return t("editors.image.fitHint")
+    if (zoom === 100) return t("editors.image.originalHint")
+    if (zoom === 200) return t("editors.image.doubleHint")
+    return t("editors.image.zoomHint", { zoom })
+  }
   return (
     <div
       data-testid="image-toolbar"
@@ -174,7 +177,7 @@ function InlineImageToolbar({
       <ImageWidth {...{ widths, width, setWidth, draftOpen }} />
       {paired && (
         <ToggleGroup
-          aria-label="Nézet"
+          aria-label={t("editors.image.view")}
           disabled={draftOpen}
           value={[view]}
           onValueChange={(values) => {
@@ -184,37 +187,37 @@ function InlineImageToolbar({
           variant="outline"
           className="flex-wrap"
         >
-          <Option value="side" hint="A két kép egymás mellett áll.">
-            Egymás mellett
+          <Option value={"side" satisfies ImageView} hint={t("editors.image.sideHint")}>
+            {t("editors.side")}
           </Option>
           <Option
-            value="stack"
-            hint="A két kép egymás alatt áll, mindegyik a teljes szélességet kapja."
+            value={"stack" satisfies ImageView}
+            hint={t("editors.image.stackHint")}
           >
-            Egymás alatt
+            {t("editors.image.stack")}
           </Option>
           <Option
-            value="slider"
-            hint="A két kép egymáson van, a fogantyú húzásával váltasz köztük."
+            value={"slider" satisfies ImageView}
+            hint={t("editors.image.sliderHint")}
           >
-            Húzó
+            {t("editors.image.slider")}
           </Option>
           <Option
-            value="fade"
-            hint="A két kép egymáson van, a csúszkával állítod, melyik mennyire látszik."
+            value={"fade" satisfies ImageView}
+            hint={t("editors.image.fadeHint")}
           >
-            Áttűnés
+            {t("editors.image.fade")}
           </Option>
           <Option
-            value="difference"
-            hint="Csak az eltérés látszik: ami egyezik, fekete, ami eltér, világos."
+            value={"difference" satisfies ImageView}
+            hint={t("editors.image.differenceHint")}
           >
-            Különbség
+            {t("editors.image.difference")}
           </Option>
         </ToggleGroup>
       )}
       <ToggleGroup
-        aria-label="Méret"
+        aria-label={t("editors.image.size")}
         value={[String(size)]}
         onValueChange={(values) => {
           const choice = config.image.zooms.find((zoom) => String(zoom) === values[0])
@@ -225,7 +228,7 @@ function InlineImageToolbar({
       >
         {config.image.zooms.map((zoom) => (
           <Option key={zoom} value={String(zoom)} hint={zoomHint(zoom)}>
-            {zoom === "fit" ? "Illesztés" : `${String(zoom)}%`}
+            {zoom === "fit" ? t("editors.fit") : `${String(zoom)}%`}
           </Option>
         ))}
       </ToggleGroup>

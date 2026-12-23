@@ -1,3 +1,4 @@
+import { useTranslation } from "@easter-review-desk/i18n/runtime"
 import type { MarkColor } from "@easter-review-desk/contract/domain/mark"
 import { Button } from "@easter-review-desk/web/ui/button"
 import { Card, CardAction, CardContent, CardHeader } from "@easter-review-desk/web/ui/card"
@@ -8,20 +9,20 @@ import { Trash2 } from "lucide-react"
 import type { SubmissionMark } from "../../live/submit/request.ts"
 import type { PanelSnapshot } from "./tab-draft.ts"
 
-const markColors: { value: MarkColor; label: string; swatch: string }[] = [
-  { value: "red", label: "Piros", swatch: "bg-mark-red" },
-  { value: "blue", label: "Kék", swatch: "bg-mark-blue" },
-  { value: "green", label: "Zöld", swatch: "bg-mark-green" },
-  { value: "yellow", label: "Sárga", swatch: "bg-mark-yellow" },
-  { value: "purple", label: "Lila", swatch: "bg-mark-purple" },
-]
-
 export function MarkCard({ item, position, sending, actions }: {
   item: SubmissionMark
   position: number
   sending: boolean
   actions: PanelSnapshot["actions"]
 }) {
+  const { t } = useTranslation("extension")
+  const markColors: { value: MarkColor; label: string; swatch: string }[] = [
+    { value: "red", label: t("mark.red"), swatch: "bg-mark-red" },
+    { value: "blue", label: t("mark.blue"), swatch: "bg-mark-blue" },
+    { value: "green", label: t("mark.green"), swatch: "bg-mark-green" },
+    { value: "yellow", label: t("mark.yellow"), swatch: "bg-mark-yellow" },
+    { value: "purple", label: t("mark.purple"), swatch: "bg-mark-purple" },
+  ]
   return (
     <article
       className="@container"
@@ -31,7 +32,7 @@ export function MarkCard({ item, position, sending, actions }: {
     >
       <Card size="sm" className="border-s-4" style={{ borderInlineStartColor: `var(--mark-${item.color})` }}>
         <CardHeader className="items-center">
-          <h2 className="text-sm leading-snug font-medium">{position}. jelölés</h2>
+          <h2 className="text-sm leading-snug font-medium">{t("mark.heading", { position })}</h2>
           <CardAction className="row-span-1 flex items-center gap-1">
             <Select
               items={markColors}
@@ -39,7 +40,7 @@ export function MarkCard({ item, position, sending, actions }: {
               disabled={sending}
               onValueChange={(color) => { if (color) actions.changeColor(item.mark.id, color) }}
             >
-              <SelectTrigger id={`color-${item.mark.id}`} size="sm" aria-label={`Az ${String(position)}. jelölés színe`}>
+              <SelectTrigger id={`color-${item.mark.id}`} size="sm" aria-label={t("mark.color", { position })}>
                 <span className="size-3 rounded-full" style={{ backgroundColor: `var(--mark-${item.color})` }} />
                 <SelectValue />
               </SelectTrigger>
@@ -57,7 +58,7 @@ export function MarkCard({ item, position, sending, actions }: {
             <Button
               variant="ghost"
               size="icon-sm"
-              aria-label={`Az ${String(position)}. jelölés törlése`}
+              aria-label={t("mark.remove", { position })}
               disabled={sending}
               onClick={() => { actions.remove(item.mark.id) }}
             >
@@ -70,7 +71,7 @@ export function MarkCard({ item, position, sending, actions }: {
             <div className="relative max-w-full">
               <img
                 src={item.dataUrl}
-                alt={`Az ${String(position)}. jelölés képe`}
+                alt={t("mark.image", { position })}
                 width={item.width}
                 height={item.height}
                 className="block h-auto max-h-36 w-auto max-w-full"
@@ -91,7 +92,7 @@ export function MarkCard({ item, position, sending, actions }: {
             </div>
           </div>
           <Field className="min-w-0" data-disabled={sending || undefined}>
-            <FieldLabel htmlFor={`note-${item.mark.id}`}>Megjegyzés</FieldLabel>
+            <FieldLabel htmlFor={`note-${item.mark.id}`}>{t("mark.note")}</FieldLabel>
             <Textarea
               className="flex-1"
               id={`note-${item.mark.id}`}

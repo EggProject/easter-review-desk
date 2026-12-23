@@ -1,11 +1,12 @@
 import { Option } from "effect"
-import { decodeCaptureReply } from "./messages.ts"
+import { decodeCaptureReply, type CaptureRequest } from "./messages.ts"
 
 export async function requestPicture(tabId: number): Promise<string | undefined> {
   const id = crypto.randomUUID()
   let reply: unknown
   try {
-    reply = await chrome.runtime.sendMessage({ live: "capture", id, tabId })
+    const request: CaptureRequest = { live: "capture", id, tabId }
+    reply = await chrome.runtime.sendMessage(request)
   } catch {
     return undefined
   }

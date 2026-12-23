@@ -1,3 +1,5 @@
+import { useTranslation } from "@easter-review-desk/i18n/runtime"
+import { reportMarkError } from "@/components/review/marks/mark-error"
 import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { createPortal } from "react-dom"
 import { cn } from "cn"
@@ -16,7 +18,6 @@ import { ReviewFrame } from "@/components/review/review-frame"
 import { deleteReviewMark, editReviewMark, saveReviewMark } from "@/components/review/image/review-mark-api"
 import { useRefreshedMarkers } from "@/components/review/image/use-refreshed-markers"
 import { MarkActionsProvider, type MarkActions } from "@/components/review/marks/mark-actions"
-import { toast } from "@/components/ui/toast"
 import { useLowerPanel } from "@/components/review/review-lower-panel"
 import { ReviewSidePanel } from "@/components/review/review-side-panel"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
@@ -26,9 +27,7 @@ import type { Review } from "@/lib/types"
 import { marksOnPage } from "@/lib/html-marks"
 import type { HtmlPane } from "@easter-review-desk/contract/domain/media"
 
-function reportMarkError(title: string, error: unknown) {
-  toast.add({ type: "error", title, description: error instanceof Error ? error.message : String(error) })
-}
+const paneLayout = { side: "side", stack: "stack" } satisfies Record<string, "side" | "stack">
 
 export type HtmlReview = Extract<Review, { kind: "html" }>
 export type HtmlPaneEntries = Readonly<Partial<Record<HtmlPane["id"], {
@@ -78,6 +77,7 @@ function HtmlViewer({
   lowerContent?: ReactNode
   onDraftChange?: (draft: HtmlDraft | undefined) => void
 }) {
+  const { t } = useTranslation("web")
   const [stacked, setStacked] = useState(false)
   const wide = useWideLayout()
   const lowerPanel = useLowerPanel()
@@ -124,7 +124,7 @@ function HtmlViewer({
         acknowledge(saved, started)
         return true
       } catch (error) {
-        reportMarkError("A jelölés mentése nem sikerült", error)
+        reportMarkError("markFailed", error)
         return false
       }
     }, cancelDrawing)
@@ -135,12 +135,12 @@ function HtmlViewer({
   const actions: MarkActions = {
     updateMark(reviewId, markerId, change) {
       void editReviewMark(reviewId, markerId, change).then(replace).catch((error: unknown) => {
-        reportMarkError("A jelölés mentése nem sikerült", error)
+        reportMarkError("markFailed", error)
       })
     },
     deleteMark(reviewId, markerId) {
       void deleteReviewMark(reviewId, markerId).then(() => { remove(markerId) }).catch((error: unknown) => {
-        reportMarkError("A jelölés törlése nem sikerült", error)
+        reportMarkError("deleteFailed", error)
       })
     },
   }
@@ -162,21 +162,21 @@ function HtmlViewer({
         onDrawingChange={(pressed) => { marks.changeDrawing(pressed, review.panes[0]?.id) }}>
         {wide && review.panes.length === 2 && (
           <ToggleGroup
-            aria-label="A két oldal elrendezése"
-            value={[stacked ? "stack" : "side"]}
+            aria-label={t("review.layout")}
+            value={[stacked ? paneLayout.stack : paneLayout.side]}
             onValueChange={(values) => {
-              if (values[0]) setStacked(values[0] === "stack")
+              if (values[0]) setStacked(values[0] === paneLayout.stack)
             }}
             variant="outline"
           >
-            <ToggleGroupItem value="side">Egymás mellett</ToggleGroupItem>
-            <ToggleGroupItem value="stack">Egymás alatt</ToggleGroupItem>
+            <ToggleGroupItem value={paneLayout.side}>{t("review.side")}</ToggleGroupItem>
+            <ToggleGroupItem value={paneLayout.stack}>{t("review.stack")}</ToggleGroupItem>
           </ToggleGroup>
         )}
       </HtmlMarkToolbar>
       <div
         data-testid="html-panes"
-        data-layout={isSideBySide ? "side" : "stack"}
+        data-layout={isSideBySide ? paneLayout.side : paneLayout.stack}
         className={cn("grid gap-4", isSideBySide && "grid-cols-2")}
       >
         {panes.map(({ pane, entry, markers, src }) => {
@@ -199,7 +199,7 @@ function HtmlViewer({
           onSave={save} onCancel={cancelDrawing} />
       )}
       <p className="text-sm text-muted-foreground">
-        A beágyazott oldal kattintható. Amit benne csinálsz, az nem mentődik.
+        {t("review.htmlHint")}
       </p>
       {lowerPanel === undefined ? (
           <div data-testid="html-lower-slot">{lower}</div>

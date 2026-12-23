@@ -1,3 +1,4 @@
+import { useTranslation } from "@easter-review-desk/i18n/runtime"
 import { bundlePath } from "@easter-review-desk/contract/frame/messages"
 import { useImperativeHandle, type Ref } from "react"
 import { cn } from "cn"
@@ -63,6 +64,7 @@ export function HtmlFrame({
   ref,
   marks,
 }: HtmlFrameProps) {
+  const { t } = useTranslation("web")
   const { iframe, load, post } = useHtmlFrame(src, marks)
   const { mode } = useHtmlScheme()
   useImperativeHandle(ref, () => ({
@@ -73,8 +75,8 @@ export function HtmlFrame({
   if (src === undefined) {
     return (
       <ErrorState
-        title="A HTML csomag belépési oldala nem érhető el"
-        description="Kérd meg a beküldőt, hogy ellenőrizze a kezdőfájl elérési útját, és küldje be újra a csomagot."
+        title={t("editors.html.entryMissing")}
+        description={t("editors.html.entryHint")}
       />
     )
   }

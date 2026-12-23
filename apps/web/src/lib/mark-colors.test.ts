@@ -1,3 +1,4 @@
+import { testTranslations } from "../../test/translations"
 import { config } from "../config"
 import { expect, it } from "vitest"
 import {
@@ -7,13 +8,23 @@ import {
   markerColor,
 } from "./mark-colors"
 
-it("lists the mark colours in order with Hungarian names", () => {
-  expect(markColors).toEqual([
+it("lists the mark colours in order and follows the language", async () => {
+  const translations = await testTranslations("hu")
+  const t = translations.getFixedT(null, "web")
+  expect(markColors(t)).toEqual([
     { color: "red", name: "Piros" },
     { color: "blue", name: "Kék" },
     { color: "green", name: "Zöld" },
     { color: "yellow", name: "Sárga" },
     { color: "purple", name: "Lila" },
+  ])
+  await translations.changeLanguage("en")
+  expect(markColors(t)).toEqual([
+    { color: "red", name: "Red" },
+    { color: "blue", name: "Blue" },
+    { color: "green", name: "Green" },
+    { color: "yellow", name: "Yellow" },
+    { color: "purple", name: "Purple" },
   ])
 })
 
@@ -23,8 +34,9 @@ it("defaults a marker without a colour to the configured colour", () => {
   expect(markerColor({ color: "red" })).toBe("red")
 })
 
-it("maps every colour to its outline, badge and swatch classes", () => {
-  for (const { color } of markColors) {
+it("maps every colour to its outline, badge and swatch classes", async () => {
+  const translations = await testTranslations("hu")
+  for (const { color } of markColors(translations.getFixedT(null, "web"))) {
     expect(markColorClasses[color]).toEqual({
       outline: `outline-mark-${color}`,
       border: `border-mark-${color}`,

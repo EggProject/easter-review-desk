@@ -1,3 +1,4 @@
+import { useTranslation } from "@easter-review-desk/i18n/runtime"
 import { cancelNoteOnEscape } from "../marks/note-escape"
 import { useId } from "react"
 import type { Passage } from "@easter-review-desk/contract/domain/mark"
@@ -30,6 +31,7 @@ export function TextMarkForm({
   onCancel: () => void
   saving: boolean
 }) {
+  const { t } = useTranslation("web")
   const noteId = useId()
   return (
     <form
@@ -47,7 +49,7 @@ export function TextMarkForm({
     >
       <FieldGroup>
         <Field>
-          <FieldLabel htmlFor={noteId}>Mit látsz itt?</FieldLabel>
+          <FieldLabel htmlFor={noteId}>{t("editors.mark.note")}</FieldLabel>
           <Textarea
             ref={revealNote}
             id={noteId}
@@ -65,10 +67,10 @@ export function TextMarkForm({
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
         <div className="flex flex-wrap gap-2">
           <Button type="submit" disabled={saving || !note.trim()}>
-            Mentés
+            {t("editors.save")}
           </Button>
           <Button type="button" variant="outline" onClick={onCancel} disabled={saving}>
-            Mégse
+            {t("editors.cancel")}
           </Button>
         </div>
       </div>

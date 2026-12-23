@@ -4,6 +4,8 @@ import { tempFolder } from "@easter-review-desk/test-kit/effect/temp-folder"
 import { expect, it } from "@effect/vitest"
 import { Effect, FileSystem } from "effect"
 import { SqlClient } from "effect/sql"
+import { migrations } from "../../src/runtime/migrations.ts"
+import { migrate } from "../../src/storage/migrator.ts"
 import { TestClock } from "effect/testing"
 import { listSubmissions, readSubmission } from "../../src/submissions/read.ts"
 import { cartSubmission, cartTargets } from "./cart.ts"
@@ -18,6 +20,7 @@ it.effect("stores all four target combinations and intersects filters by persist
     expect(yield* sql`SELECT name FROM effect_sql_migrations ORDER BY migration_id`).toStrictEqual(
       ["review", "lifecycle", "intake", "marks", "batch", "tasks", "submissions"].map((name) => ({ name })),
     )
+    yield* migrate(migrations)
     yield* TestClock.setTime(Date.UTC(2026, 0, 1, 10))
     const { request } = yield* openSubmissionHttp(folder)
     const sample = yield* Effect.promise(cartSubmission)
@@ -46,7 +49,7 @@ it.effect("stores all four target combinations and intersects filters by persist
       expect(read.sentAt).toBe("2026-01-01T10:00:00.000Z")
       yield* expectPictures(request, read.marks, sample.marks)
     }
-  })))
+  }), migrations.slice(0, 7)))
 
 it.effect("replaces targets, accepts repeats and preserves the record and pictures through invalid requests and restart", () =>
   Effect.gen(function* () {

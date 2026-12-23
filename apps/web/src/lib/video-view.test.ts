@@ -1,3 +1,4 @@
+import { testTranslations } from "../../test/translations"
 import { config } from "../config"
 import { expect, it } from "vitest"
 import type { Marker } from "@easter-review-desk/contract/domain/mark"
@@ -27,16 +28,24 @@ const untimed: Marker = {
 const later: TimedMarker = { ...untimed, id: "later", n: 2, time: 0.5 }
 const start: TimedMarker = { ...untimed, id: "start", n: 3, time: 0 }
 
-it("formats minutes and two-digit seconds, rounds down to tenths and clamps invalid times", () => {
-  expect(formatTime(0)).toBe("0:00,0")
-  expect(formatTime(2.5)).toBe("0:02,5")
-  expect(formatTime(3)).toBe("0:03,0")
-  expect(formatTime(2.59)).toBe("0:02,5")
-  expect(formatTime(59.999)).toBe("0:59,9")
-  expect(formatTime(65.19)).toBe("1:05,1")
-  expect(formatTime(-1)).toBe("0:00,0")
-  expect(formatTime(Number.NaN)).toBe("0:00,0")
-  expect(formatTime(Number.POSITIVE_INFINITY)).toBe("0:00,0")
+it("formats minutes and two-digit seconds, rounds down to tenths and clamps invalid times", async () => {
+  const translations = await testTranslations("hu")
+  const t = translations.getFixedT(null, "web")
+  const cases = [
+    [0, "0:00,0", "0:00.0"],
+    [2.5, "0:02,5", "0:02.5"],
+    [3, "0:03,0", "0:03.0"],
+    [2.59, "0:02,5", "0:02.5"],
+    [59.999, "0:59,9", "0:59.9"],
+    [65.19, "1:05,1", "1:05.1"],
+    [60000, "1000:00,0", "1000:00.0"],
+    [-1, "0:00,0", "0:00.0"],
+    [Number.NaN, "0:00,0", "0:00.0"],
+    [Number.POSITIVE_INFINITY, "0:00,0", "0:00.0"],
+  ] as const
+  for (const [seconds, hungarian] of cases) expect(formatTime(seconds, t)).toBe(hungarian)
+  await translations.changeLanguage("en")
+  for (const [seconds, , english] of cases) expect(formatTime(seconds, t)).toBe(english)
 })
 
 it("steps by the configured interval and clamps at zero, duration and invalid numbers", () => {

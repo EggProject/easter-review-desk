@@ -5,7 +5,10 @@ import { expect, type Page } from "@playwright/test"
 
 const seed = fileURLToPath(new URL("../../../../../apps/server/test/auth/browser-user.ts", import.meta.url))
 
-export async function openConsent(page: Page, desk: { store: string; url: string }) {
+export async function openConsent(
+  page: Page, desk: { store: string; url: string },
+  labels = { email: "E-mail-cím", password: "Jelszó", submit: "Belépés", allow: "Engedélyezés" },
+) {
   const redirect = "https://client.invalid/callback"
   const email = randomUUID() + "@example.invalid"
   const password = randomUUID()
@@ -20,9 +23,10 @@ export async function openConsent(page: Page, desk: { store: string; url: string
     code_challenge: createHash("sha256").update(verifier).digest("base64url"),
   })
   await page.goto(desk.url + "/api/auth/oauth2/authorize?" + params.toString())
-  await page.getByLabel("E-mail-cím").fill(email)
-  await page.getByLabel("Jelszó").fill(password)
-  await page.getByRole("button", { name: "Belépés" }).click()
-  await expect(page.getByRole("button", { name: "Engedélyezés" })).toBeEnabled()
+  await page.getByLabel(labels.email).fill(email)
+  await page.getByLabel(labels.password).fill(password)
+  await page.getByRole("button", { name: labels.submit }).click()
+  await expect(page.getByRole("button", { name: labels.allow })).toBeEnabled()
   await expect(page.locator("main dl > dd")).toHaveText([client, redirect])
+  return { client, redirect }
 }

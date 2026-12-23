@@ -1,3 +1,4 @@
+import { useTranslation } from "@easter-review-desk/i18n/runtime"
 import { Field, FieldLabel } from "@easter-review-desk/web/ui/field"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@easter-review-desk/web/ui/select"
 
@@ -20,8 +21,9 @@ export function TargetSelect({
   onChange: (value: string) => void
   disabled: boolean
 }) {
+  const { t } = useTranslation("extension")
   const items = [
-    { value: none, label: "Nincs megadva" },
+    { value: none, label: t("panel.none") },
     ...choices.map((choice) => ({ value: choiceValue(choice), label: choice })),
   ]
   return (

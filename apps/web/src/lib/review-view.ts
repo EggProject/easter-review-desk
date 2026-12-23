@@ -33,7 +33,7 @@ export function initialScreenFromSearch(
   state: Pick<DeskState, "reviews">
 ): Screen {
   const params = new URLSearchParams(search)
-  const id = params.get("review")
+  const id = params.get("review" satisfies Screen["name"])
   if (id !== null) {
     if (state.reviews.some((review) => review.id === id))
       return { name: "review", reviewId: id }

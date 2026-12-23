@@ -1,14 +1,16 @@
+import { errorText, toastTitle } from "@/lib/feedback"
 import { reviewsRoutes } from "@easter-review-desk/contract/http/reviews/group"
 import { useEffect, useId, useRef, useState } from "react"
 import { Schema } from "effect"
 import { Decision } from "@easter-review-desk/contract/domain/decision"
 import type { DecisionRequest } from "@easter-review-desk/contract/http/reviews/requests"
+import { decisionReceipt } from "@/components/decisions/decision-text"
 import { useLeaveGuard } from "@/components/review/leave-guard"
 import { toast } from "@/components/ui/toast"
 import { useDesk } from "@/lib/desk-context"
 import { sortReviews } from "@/lib/review-logic"
 import type { DeskState, Screen } from "@/lib/types"
-import { refusalError } from "./refusal-error"
+import { responseError } from "@/lib/response-error"
 
 const decodeDecision = Schema.decodeUnknownSync(Decision)
 
@@ -24,7 +26,7 @@ async function postDecision(
       body: JSON.stringify(request),
     }
   )
-  if (!response.ok) throw await refusalError("decision", response)
+  if (!response.ok) throw await responseError(response)
   const body: unknown = await response.json()
   return decodeDecision(body)
 }
@@ -45,7 +47,7 @@ export function useRecordDecision(
   reviewId: string,
   note: string
 ): {
-  record: (request: DecisionRequest, optionLabel: string) => void
+  record: (request: DecisionRequest) => void
   sending: boolean
 } {
   const { state, applyDecision } = useDesk()
@@ -61,7 +63,7 @@ export function useRecordDecision(
     }
   }, [store, noteReport, note])
 
-  function record(request: DecisionRequest, optionLabel: string) {
+  function record(request: DecisionRequest) {
     if (inFlight.current) return
     inFlight.current = true
     setSending(true)
@@ -71,8 +73,8 @@ export function useRecordDecision(
         store.report(noteReport, null)
         applyDecision(decision)
         toast.add({
-          title: "Döntés rögzítve",
-          description: `${decision.id} · ${optionLabel}`,
+          title: toastTitle("decisionSaved"),
+          description: decisionReceipt(decision),
           type: "success",
         })
         openScreen(screenAfterDecision(state, reviewId))
@@ -80,8 +82,8 @@ export function useRecordDecision(
       .catch((error: unknown) => {
         console.error("Could not record the decision", error)
         toast.add({
-          title: "A döntés nem mentődött",
-          description: error instanceof Error ? error.message : String(error),
+          title: toastTitle("decisionFailed"),
+          description: errorText(error),
           type: "error",
         })
       })

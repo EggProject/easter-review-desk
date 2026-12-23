@@ -9,7 +9,7 @@ it("applies only the most recent request even when the previous response arrives
   const handler = { apply: vi.fn(), clear: vi.fn(), dispose: vi.fn() }
   const pending = Promise.withResolvers<Response>()
   const started = Promise.withResolvers<undefined>()
-  const latest = { theme: "eggproject", mode: "light" }
+  const latest = { theme: "eggproject", mode: "light", language: "en" }
   const fetchImpl = vi.fn<typeof fetch>().mockImplementationOnce(() => {
     started.resolve(undefined)
     return pending.promise
@@ -20,7 +20,7 @@ it("applies only the most recent request even when the previous response arrives
     const previous = preferences.refresh()
     await started.promise
     await preferences.refresh()
-    pending.resolve(Response.json({ theme: "klasszikus", mode: "dark" }))
+    pending.resolve(Response.json({ theme: "klasszikus", mode: "dark", language: "hu" }))
     await previous
     expect(handler.apply.mock.calls).toEqual([[undefined], [latest]])
     expect(handler.clear).not.toHaveBeenCalled()
@@ -34,7 +34,7 @@ it("clears every setting before reading a new identity and ignores responses aft
   const storage = fakeStorage()
   const address = "https://desk.example"
   await saveDeskSettings(storage, address, "first")
-  const first = { theme: "klasszikus", mode: "dark" }
+  const first = { theme: "klasszikus", mode: "dark", language: "hu" }
   const pending = Promise.withResolvers<Response>()
   const fetchImpl = vi.fn<typeof fetch>()
     .mockResolvedValueOnce(Response.json(first))
@@ -50,7 +50,7 @@ it("clears every setting before reading a new identity and ignores responses aft
   expect(fetchImpl.mock.calls[2]?.[1]?.headers).toEqual({ "x-api-key": "second" })
   const reading = preferences.refresh()
   preferences.dispose()
-  pending.resolve(Response.json({ theme: null, mode: null }))
+  pending.resolve(Response.json({ theme: null, mode: null, language: null }))
   await reading
   for (const handler of handlers) {
     expect(handler.apply.mock.calls).toEqual([[undefined], [first]])

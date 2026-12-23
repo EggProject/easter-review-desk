@@ -1,6 +1,7 @@
+import { useTranslation } from "@easter-review-desk/i18n/runtime"
 import { auth } from "@/lib/auth"
 import { webPreferences } from "@/lib/preferences/handlers"
-import { useState, useTransition } from "react"
+import { useId, useState, useTransition } from "react"
 import { Button } from "@/components/ui/button"
 import {
   Field,
@@ -24,6 +25,9 @@ export function Account({
 }: {
   onSignOut: (action: () => void) => void
 }) {
+  const { t } = useTranslation("web")
+  const createdKeyId = useId()
+  const keyName = "name" satisfies keyof typeof keys[number]
   const [keys, setKeys] = useState<
     { id: string; name: string | null | undefined }[]
   >([])
@@ -56,18 +60,18 @@ export function Account({
           })
       }}
     >
-      <DialogTrigger render={<Button variant="outline" />}>Fiók</DialogTrigger>
+      <DialogTrigger render={<Button variant="outline" />}>{t("navigation.account.open")}</DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>A bővítmény kulcsai</DialogTitle>
+          <DialogTitle>{t("navigation.account.title")}</DialogTitle>
           <DialogDescription>
-            A visszavont kulccsal többé nem küldhetsz be oldalt.
+            {t("navigation.account.revokeHint")}
           </DialogDescription>
         </DialogHeader>
         <form
           onSubmit={(event) => {
             event.preventDefault()
-            const name = new FormData(event.currentTarget).get("name")
+            const name = new FormData(event.currentTarget).get(keyName)
             if (typeof name !== "string" || !name.trim()) return
             const form = event.currentTarget
             run(async () => {
@@ -85,25 +89,25 @@ export function Account({
         >
           <FieldGroup>
             <Field>
-              <FieldLabel htmlFor="name">Kulcs neve</FieldLabel>
-              <Input required id="name" name="name" />
+              <FieldLabel htmlFor={keyName}>{t("navigation.account.keyName")}</FieldLabel>
+              <Input required id={keyName} name={keyName} />
             </Field>
             <Button disabled={pending} type="submit">
-              Kulcs létrehozása
+              {t("navigation.account.create")}
             </Button>
             {created ? (
               <Field>
-                <FieldLabel htmlFor="created">Új API-kulcs</FieldLabel>
-                <Input id="created" readOnly value={created} />
+                <FieldLabel htmlFor={createdKeyId}>{t("navigation.account.created")}</FieldLabel>
+                <Input id={createdKeyId} readOnly value={created} />
                 <FieldDescription>
-                  Másold a bővítmény beállításaiba. Csak most láthatod.
+                  {t("navigation.account.copyHint")}
                 </FieldDescription>
               </Field>
             ) : null}
           </FieldGroup>
         </form>
         {error ? (
-          <p role="alert">A művelet nem sikerült. Próbáld újra.</p>
+          <p role="alert">{t("navigation.account.failed")}</p>
         ) : null}
         {keys.map(({ name, id }) => (
           <div key={id} className="flex items-center justify-between gap-2">
@@ -123,7 +127,7 @@ export function Account({
                 })
               }}
             >
-              Visszavonás
+              {t("navigation.account.revoke")}
             </Button>
           </div>
         ))}
@@ -145,7 +149,7 @@ export function Account({
               })
             }}
           >
-            Kijelentkezés
+            {t("navigation.account.signOut")}
           </Button>
         </DialogFooter>
       </DialogContent>

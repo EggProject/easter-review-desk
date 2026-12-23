@@ -56,7 +56,8 @@ build, and sends live updates to the open window.
 
 ## Commands
 
-Run the package commands below from `apps/server`.
+GitHub Actions runs [CI](../../AGENTS.md#installation-and-ci). Only run a local check when needed to diagnose a specific problem.
+The package commands below use `apps/server` as the working directory.
 
 - The whole test suite: `bun run test`. It runs the suite on PGlite first and on SQLite last.
 - Single test scripts:
@@ -83,7 +84,7 @@ Run the package commands below from `apps/server`.
 The single test scripts run from the package folder, `apps/server`. `bun run browser <feature>`
 runs from the repository root and starts a suite of `packages/test-kit/browser/<feature>/` in a
 real Chrome browser.
-Follow [cleanup and recovery](../../_github/merge.md#cleanup-and-recovery) for browser
+Follow [cleanup and recovery](../../.github/merge.md#cleanup-and-recovery) for browser
 images, build caches, evidence copies and temporary worktrees.
 
 ## Rules
@@ -161,6 +162,24 @@ The PostgreSQL database must use the `C` collation, so text sorts byte by byte a
 SQLite connection. The client reads `BIGINT` values as JavaScript numbers and refuses values
 outside the safe integer range.
 
+### Stored decisions and labels
+
+Migration 10 changes the old Hungarian optionless rejection label to the contract's
+`noOptionLabel` in decisions and completed tasks. Historical empty labels stay empty
+in storage. The existing readers that supplied a fallback now supply the neutral code.
+
+Migration 11 reconstructs each closed batch from its own round, ordered frames and
+user marks. It checks the original decision, round and task text before replacing
+it with counts and ordered notes. Any mismatch rolls back the migration.
+The `follow_decision` view and the shared decision reader omit absent optional fields.
+
+The optional `labels` query parameter on `GET /api/decisions` supplies the caller's
+validated wording for that search. Without it, the response exposes the stored
+batch structure. With it, searches match the rendered labels and the response
+keeps the original six fields. The MCP adapter supplies its historical wording
+for search, earlier decisions, snapshots and follow results. Check the complete
+wire responses against the files in `test/mcp/tools/review-get/goldens`.
+
 ### Portable SQL and the dialect branches
 
 Queries and migrations use SQL that both databases run the same way. Write camelCase aliases in
@@ -186,8 +205,8 @@ The tests add branches of their own only for test tables, catalog reads and a fa
 
 PGlite stands in for the PostgreSQL server: the same dialect inside the test process, with no server.
 `test/storage/test-store.ts` opens SQLite, or PGlite when `REVIEW_DESK_TEST_DATABASE` is
-`pglite`. `bun run test` runs every test file on PGlite and then on SQLite, so the report of the
-local CI comes from the SQLite run. The PGlite run skips the files in `tests.database.sqliteOnly`:
+`pglite`. `bun run test` runs selected files on PGlite and then on SQLite.
+GitHub Actions checks the SQLite report against the selection. The PGlite run skips the files in `tests.database.sqliteOnly`:
 the SQLite WAL test and the runtime suite.
 Task and submission event tests use a second connection on SQLite and read through the single PGlite client on PostgreSQL. `test/storage/dialects.test.ts` opens both databases in one test
 and requires byte-identical API responses that match `test/storage/goldens/dialects.json`.

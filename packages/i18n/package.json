@@ -1,0 +1,27 @@
+{
+  "name": "@easter-review-desk/i18n",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun -e \"import './package.json'\"",
+    "test": "if [ \"$CI\" = true ] && [ -z \"$REVIEW_DESK_TEST_CONFIGS\" ]; then REVIEW_DESK_TEST_CONFIGS=../../.turbo/selection; fi; if [ -n \"$REVIEW_DESK_TEST_CONFIGS\" ]; then vitest run --pool=threads --config \"$REVIEW_DESK_TEST_CONFIGS/i18n.mjs\"; else vitest run --pool=threads; fi",
+    "typecheck": "tsc --project tsconfig.json",
+    "lint": "eslint \"**/*.{ts,tsx,mts,cts}\" --no-error-on-unmatched-pattern"
+  },
+  "dependencies": {
+    "@easter-review-desk/contract": "workspace:*",
+    "i18next": "27.2.16",
+    "react": "19.3.1",
+    "react-i18next": "18.0.4"
+  },
+  "devDependencies": {
+    "@effect/vitest": "4.2.1",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.3",
+    "i18next-cli": "1.99.2",
+    "vitest": "5.1.2"
+  },
+  "exports": {
+    "./*": "./src/*.ts"
+  }
+}

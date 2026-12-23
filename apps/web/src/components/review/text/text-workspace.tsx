@@ -1,3 +1,4 @@
+import { useTranslation } from "@easter-review-desk/i18n/runtime"
 import { useRef, useState, type RefObject } from "react"
 import type { Passage } from "@easter-review-desk/contract/domain/mark"
 import {
@@ -10,7 +11,7 @@ import { useReportDraft } from "@/components/review/leave-guard"
 import type { MarkActions } from "@/components/review/marks/mark-actions"
 import { Button } from "@/components/ui/button"
 import { Kbd } from "@/components/ui/kbd"
-import { toast } from "@/components/ui/toast"
+import { reportMarkError } from "@/components/review/marks/mark-error"
 import { useScreenKeys } from "@/hooks/use-screen-keys"
 import { diffStats, wordDiff } from "@/lib/text-view"
 import { TextControls, type TextLayout } from "./text-controls"
@@ -18,14 +19,6 @@ import { TextMarkArea } from "./text-mark-area"
 import { TextPanels } from "./text-panels"
 import type { TextReview } from "./text-review"
 import { usePassageSelection } from "./use-passage-selection"
-
-function reportMarkError(title: string, error: unknown) {
-  toast.add({
-    title,
-    description: error instanceof Error ? error.message : String(error),
-    type: "error",
-  })
-}
 
 function useMarkNavigation(
   rootRef: RefObject<HTMLDivElement | null>,
@@ -54,6 +47,7 @@ export function TextWorkspace({
   layout: TextLayout
   setLayout: (value: TextLayout) => void
 }) {
+  const { t } = useTranslation("web")
   const { markers: marks, startSave, acknowledge, replace, remove } =
     useRefreshedMarkers(review.markers)
   const [draft, setDraft] = useState<Passage | null>(null)
@@ -102,7 +96,7 @@ export function TextWorkspace({
       })
       acknowledge(saved, startedAt)
     } catch (error) {
-      reportMarkError("A jelölés mentése nem sikerült", error)
+      reportMarkError("markFailed", error)
       return
     } finally {
       pendingSave.current = false
@@ -115,14 +109,14 @@ export function TextWorkspace({
       void editReviewMark(reviewId, markerId, change)
         .then(replace)
         .catch((error: unknown) => {
-          reportMarkError("A jelölés mentése nem sikerült", error)
+          reportMarkError("markFailed", error)
         })
     },
     deleteMark(reviewId, markerId) {
       void deleteReviewMark(reviewId, markerId)
         .then(() => { remove(markerId) })
         .catch((error: unknown) => {
-          reportMarkError("A jelölés törlése nem sikerült", error)
+          reportMarkError("deleteFailed", error)
         })
     },
   }
@@ -183,7 +177,7 @@ export function TextWorkspace({
               }}
               onClick={mark}
             >
-              Megjelölés{" "}
+              {t("editors.text.mark")}{" "}
               <Kbd data-icon="inline-end" className="translate-x-0.5">
                 M
               </Kbd>

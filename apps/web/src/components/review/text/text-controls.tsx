@@ -1,3 +1,5 @@
+import { Trans, useTranslation } from "@easter-review-desk/i18n/runtime"
+import { Fragment } from "react"
 import {
   ToggleGroup,
   ToggleGroupItem,
@@ -19,12 +21,13 @@ export function TextControls({
   stats: { removed: number; added: number }
   canMark: boolean
 }) {
+  const { t } = useTranslation("web")
   return (
     <div className="flex flex-wrap items-center gap-3">
       {/* A dimmed control that keeps its focus tells the person why the view cannot change while a mark draft is open. */}
       <ToggleGroup
         data-testid="text-view-selector"
-        aria-label="Szövegnézet"
+        aria-label={t("editors.text.view")}
         aria-disabled={layoutDisabled || undefined}
         value={[layout]}
         onValueChange={(value) => {
@@ -34,26 +37,34 @@ export function TextControls({
         variant="outline"
       >
         <ToggleGroupItem
-          value="side"
+          value={"side" satisfies TextLayout}
           aria-disabled={layoutDisabled || undefined}
           className={cn(layoutDisabled && "opacity-50")}
         >
-          Egymás mellett
+          {t("editors.side")}
         </ToggleGroupItem>
         <ToggleGroupItem
-          value="combined"
+          value={"combined" satisfies TextLayout}
           aria-disabled={layoutDisabled || undefined}
           className={cn(layoutDisabled && "opacity-50")}
         >
-          Egyben
+          {t("editors.text.combined")}
         </ToggleGroupItem>
       </ToggleGroup>
       <p>
-        {stats.removed} szó törölve, {stats.added} szó hozzáadva
+        <Trans
+          ns="web"
+          i18nKey="editors.text.stats"
+          count={stats.removed}
+          components={{
+            part: <Fragment />,
+            added: <Trans ns="web" i18nKey="editors.text.added" count={stats.added} components={{ part: <Fragment /> }} />,
+          }}
+        />
       </p>
       {canMark && (
         <p className="text-muted-foreground">
-          Jelölj ki egy szövegrészt, és megjelölheted.
+          {t("editors.text.hint")}
         </p>
       )}
     </div>

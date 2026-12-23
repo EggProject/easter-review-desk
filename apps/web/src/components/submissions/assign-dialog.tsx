@@ -1,3 +1,4 @@
+import { useTranslation } from "@easter-review-desk/i18n/runtime"
 import { config } from "@/config"
 import { useId, useRef, useState, type RefObject } from "react"
 import type { Submission } from "@easter-review-desk/contract/domain/submission"
@@ -7,11 +8,21 @@ import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { toast } from "@/components/ui/toast"
 import { useDesk } from "@/lib/desk-context"
+import { failureOf } from "@/lib/response-error"
 import { assignSubmission } from "@/lib/submission-view"
 
 const none = "none"
 const choicePrefix = "id:"
 const choiceValue = (target: string | undefined) => target === undefined ? none : choicePrefix + target
+
+function AssignmentNotice({ result }: { result: "assigned" | "missing" | "failed" }) {
+  const { t } = useTranslation("web")
+  switch (result) {
+    case "assigned": return t("navigation.submission.assigned")
+    case "missing": return t("navigation.submission.missing")
+    case "failed": return t("navigation.submission.failed")
+  }
+}
 
 function AssignmentSelect({
   label,
@@ -26,8 +37,9 @@ function AssignmentSelect({
   onChange: (value: string | undefined) => void
   disabled: boolean
 }) {
+  const { t } = useTranslation("web")
   const id = useId()
-  const items = [{ value: none, label: "Nincs megadva" }, ...choices.map((choice) => ({ value: choiceValue(choice), label: choice }))]
+  const items = [{ value: none, label: t("navigation.submission.unset") }, ...choices.map((choice) => ({ value: choiceValue(choice), label: choice }))]
   return (
     <Field data-disabled={disabled || undefined}>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
@@ -61,6 +73,7 @@ export function AssignDialog({
   assignedHeading: RefObject<HTMLHeadingElement | null>
   onClosed: () => void
 }) {
+  const { t } = useTranslation("web")
   const { state } = useDesk()
   const [open, setOpen] = useState(true)
   const [session, setSession] = useState<string>()
@@ -81,13 +94,15 @@ export function AssignDialog({
       saved.current = true
       setOpen(false)
       toast.add({
-        title: "Beküldés hozzárendelve",
+        title: <AssignmentNotice result="assigned" />,
         description: [sessionId, issueKey].filter((part) => part !== undefined).join(", "),
       })
     } catch (error: unknown) {
+      const failure = failureOf(error)
+      const missing = failure._tag === "RequestFailed" && failure.status === 404
       toast.add({
         type: "error",
-        title: error instanceof Error ? error.message : String(error),
+        title: <AssignmentNotice result={missing ? "missing" : "failed"} />,
       })
     } finally {
       inFlight.current = false
@@ -109,18 +124,18 @@ export function AssignDialog({
         finalFocus={() => saved.current ? assignedHeading.current : opener}
       >
         <DialogHeader>
-          <DialogTitle>Mihez tartozik?</DialogTitle>
+          <DialogTitle>{t("navigation.submission.title")}</DialogTitle>
           <DialogDescription>
-            {`Beküldés: ${submission.pageTitle}. Válassz munkamenetet, issue-t vagy mindkettőt. Az egyik is elég.`}
+            {t("navigation.submission.description", { pageTitle: submission.pageTitle })}
           </DialogDescription>
         </DialogHeader>
         <FieldGroup>
-          <AssignmentSelect label="Munkamenet" choices={state.sessions.map(({ id }) => id)} value={session} onChange={setSession} disabled={sending} />
-          <AssignmentSelect label="Issue" choices={state.issues.map(({ key }) => key)} value={issue} onChange={setIssue} disabled={sending} />
+          <AssignmentSelect label={t("navigation.session")} choices={state.sessions.map(({ id }) => id)} value={session} onChange={setSession} disabled={sending} />
+          <AssignmentSelect label={t("navigation.issue")} choices={state.issues.map(({ key }) => key)} value={issue} onChange={setIssue} disabled={sending} />
         </FieldGroup>
         <DialogFooter>
-          <Button variant="outline" disabled={sending} onClick={() => { setOpen(false) }}>Mégse</Button>
-          <Button disabled={sending || (session === undefined && issue === undefined)} onClick={() => { void save() }}>Hozzárendelés</Button>
+          <Button variant="outline" disabled={sending} onClick={() => { setOpen(false) }}>{t("navigation.submission.cancel")}</Button>
+          <Button disabled={sending || (session === undefined && issue === undefined)} onClick={() => { void save() }}>{t("navigation.submission.assign")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

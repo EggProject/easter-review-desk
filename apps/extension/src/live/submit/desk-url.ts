@@ -2,23 +2,22 @@ import { keyHeaders } from "../../config/key.ts"
 import {
   invalidDeskAddress, readServerAddress, serverKeySlot, unreadableSettings, type ServerAddressStorage,
 } from "../../config/server-address.ts"
-
-export const missingDeskAddress = "Még nincs beállítva a Desk szerver címe"
+import type { DeskFailure } from "./failure.ts"
 
 export async function deskEndpoint(
   storage: Pick<ServerAddressStorage, "get">,
   path: string,
   onKeySlot?: (slot: string) => void,
-): Promise<{ url: string; headers: Record<string, string> } | { message: string }> {
+): Promise<{ url: string; headers: Record<string, string> } | { failure: DeskFailure }> {
   try {
     const address = (await readServerAddress(storage))?.trim()
-    if (!address) return { message: missingDeskAddress }
+    if (!address) return { failure: { _tag: "MissingDeskAddress" } }
     const slot = serverKeySlot(address)
-    if (!slot) return { message: invalidDeskAddress }
+    if (!slot) return { failure: { _tag: invalidDeskAddress } }
     onKeySlot?.(slot)
     const url = new URL(path, new URL(address).origin).href
     return { url, headers: await keyHeaders(storage, url) }
   } catch {
-    return { message: unreadableSettings }
+    return { failure: { _tag: unreadableSettings } }
   }
 }

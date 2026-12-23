@@ -1,3 +1,4 @@
+import { useTranslation } from "@easter-review-desk/i18n/runtime"
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
 
@@ -5,6 +6,7 @@ import { Button } from "@/components/ui/button"
 const askable = () => window.isSecureContext && typeof Notification !== "undefined" && Notification.permission === "default"
 
 export function EnableNotifications() {
+  const { t } = useTranslation("web")
   const [visible, setVisible] = useState(askable)
   if (!visible) return null
   return (
@@ -16,7 +18,7 @@ export function EnableNotifications() {
         })
       }}
     >
-      Értesítések engedélyezése
+      {t("navigation.notifications.enable")}
     </Button>
   )
 }

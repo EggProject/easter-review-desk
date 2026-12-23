@@ -1,4 +1,6 @@
+import { useTranslation } from "@easter-review-desk/i18n/runtime"
 import { useRef } from "react"
+import { DecisionLabel, FirstDecisionNote } from "./decision-text"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
@@ -26,6 +28,7 @@ function DecisionRow({
   now: string
   onOpen: OpenDecision
 }) {
+  const { t } = useTranslation("web")
   const opener = useRef<HTMLButtonElement>(null)
   return (
     <TableRow
@@ -39,24 +42,24 @@ function DecisionRow({
           ref={opener}
           variant="link"
           size="sm"
-          aria-label={`${decision.id} részletei`}
+          aria-label={t("navigation.decision.details", { id: decision.id })}
         >
           <code>{decision.id}</code>
         </Button>
       </TableCell>
       <TableCell>
         <div className="flex flex-col gap-1">
-          <Badge variant="secondary">{outcomeLabel(decision.outcome)}</Badge>
-          {decision.optionLabel}
+          <Badge variant="secondary">{outcomeLabel(decision.outcome, t)}</Badge>
+          <DecisionLabel decision={decision} />
         </div>
       </TableCell>
       <TableCell>{decision.reviewTitle}</TableCell>
       <TableCell>{decision.issueKey}</TableCell>
       <TableCell>{decision.sessionId}</TableCell>
-      <TableCell>{waitingLabel(decision.at, now)}</TableCell>
+      <TableCell>{waitingLabel(decision.at, now, t)}</TableCell>
       <TableCell>
         <div className="max-w-56 truncate">
-          {decision.note.split(/\r?\n/, 1)[0]}
+          <FirstDecisionNote decision={decision} />
         </div>
       </TableCell>
     </TableRow>
@@ -64,17 +67,18 @@ function DecisionRow({
 }
 
 function DecisionsHeader() {
+  const { t } = useTranslation("web")
   return (
     <TableHeader>
       <TableRow>
         {[
-          "Azonosító",
-          "Döntés",
-          "Tétel",
-          "Issue",
-          "Session",
-          "Mikor",
-          "Megjegyzés",
+          t("navigation.decision.identifier"),
+          t("navigation.decision.decision"),
+          t("navigation.decision.item"),
+          t("navigation.issue"),
+          t("navigation.session"),
+          t("navigation.decision.when"),
+          t("navigation.decision.note"),
         ].map((label) => (
           <TableHead key={label} scope="col">
             {label}
@@ -94,11 +98,12 @@ export function DecisionsTable({
   now: string
   onOpen: OpenDecision
 }) {
+  const { t } = useTranslation("web")
   if (!rows.length)
     return (
       <Empty>
         <EmptyHeader>
-          <EmptyTitle>Nincs a keresésnek megfelelő döntés</EmptyTitle>
+          <EmptyTitle>{t("navigation.decision.empty")}</EmptyTitle>
         </EmptyHeader>
       </Empty>
     )

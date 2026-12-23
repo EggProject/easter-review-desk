@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util"
 import { Effect } from "effect"
 import { accentControl, accentDecision } from "../../../../packages/test-kit/fixtures/decision-accent-search.ts"
 import { openQueryHttp, type QueryRequest } from "../queries/http.ts"
@@ -61,7 +62,10 @@ export const seedBeforeRestart = (folder: string) => openBatchStore(folder, Effe
   const finished = yield* decodeDecision(yield* request(`/api/reviews/${reviewId}/frames/finish`, {
     method: "POST", headers: { "content-type": "application/json" },
   }, instant(1)))
-  if (finished.note !== restartNotes[1]) throw new Error("Unexpected saved batch note")
+  const expected = { ok: 0, change: 1, notes: [{ page: "Admin page 1", width: 1280, text: firstNote }] }
+  if (finished.note !== "" || finished.optionLabel !== "" || !isDeepStrictEqual(finished.batch, expected)) {
+    throw new Error("Unexpected saved batch summary")
+  }
 }))
 
 export const seedCase = Effect.fnUntraced(function* (

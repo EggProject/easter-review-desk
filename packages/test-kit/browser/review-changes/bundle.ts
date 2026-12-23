@@ -9,6 +9,7 @@ const src = join(web, "src")
 
 const entry = `import { useEffect, useState } from "react"
 import { createRoot } from "react-dom/client"
+import { createTranslations } from "@easter-review-desk/i18n/runtime"
 import { AppProviders } from "@/components/app-providers"
 import { AppHeader } from "@/components/app-header"
 import { AppSidebar } from "@/components/app-sidebar"
@@ -91,6 +92,7 @@ function Fixture() {
 
 const root = document.getElementById("root")
 if (root === null) throw new Error("Missing fixture root")
+await createTranslations()
 createRoot(root).render(<Fixture />)
 `
 

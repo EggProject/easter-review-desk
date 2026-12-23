@@ -1,3 +1,4 @@
+import { useTranslation } from "@easter-review-desk/i18n/runtime"
 import { config } from "@/config"
 import { useRef, type RefObject } from "react"
 import { ScrollArea as ScrollAreaPrimitive } from "@base-ui/react/scroll-area"
@@ -116,6 +117,7 @@ function InboxEmpty({
 }: {
   searchRef: RefObject<HTMLInputElement | null>
 }) {
+  const { t } = useTranslation("web")
   const { filter, reset } = useInboxFilter()
   const starting =
     filter.scope === "waiting-user" &&
@@ -128,8 +130,8 @@ function InboxEmpty({
       <EmptyHeader>
         <EmptyTitle>
           {starting
-            ? "Nincs rád váró tétel"
-            : "Nincs a szűrésnek megfelelő tétel"}
+            ? t("navigation.list.empty")
+            : t("navigation.list.noMatch")}
         </EmptyTitle>
       </EmptyHeader>
       {!starting && (
@@ -141,7 +143,7 @@ function InboxEmpty({
               searchRef.current?.focus()
             }}
           >
-            Szűrők törlése
+            {t("navigation.list.clearFilters")}
           </Button>
         </EmptyContent>
       )}
@@ -157,10 +159,11 @@ export function InboxList({
   groups: ReturnType<typeof groupReviews>
   selectedId?: string
 }) {
+  const { t } = useTranslation("web")
   const searchRef = useRef<HTMLInputElement>(null)
   return (
     <section
-      aria-label="Várakozók"
+      aria-label={t("navigation.inbox")}
       className="flex h-full min-w-0 flex-col gap-3 p-4"
     >
       <InboxToolbar searchRef={searchRef} />
@@ -174,7 +177,7 @@ export function InboxList({
             <section key={group.key} className="flex flex-col gap-1">
               {group.label && (
                 <h2>
-                  {group.label} ({group.reviews.length})
+                  {group.label} ({t("number", { value: group.reviews.length })})
                 </h2>
               )}
               <ItemGroup role="group">
@@ -193,14 +196,14 @@ export function InboxList({
       </ScrollArea>
       <div className="flex flex-wrap items-center gap-1">
         <Kbd>J</Kbd>
-        <Kbd>↓</Kbd> Következő
+        <Kbd>↓</Kbd> <span>{t("navigation.list.next")}</span>
         <Kbd>K</Kbd>
-        <Kbd>↑</Kbd> Előző
+        <Kbd>↑</Kbd> <span>{t("navigation.list.previous")}</span>
         <Kbd>
           <span aria-hidden="true">⏎</span>
-          <span className="sr-only">Enter</span>
+          <span className="sr-only">{t("key.enter")}</span>
         </Kbd>{" "}
-        Megnyitás
+        <span>{t("navigation.open")}</span>
       </div>
     </section>
   )

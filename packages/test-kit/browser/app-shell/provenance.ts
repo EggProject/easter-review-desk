@@ -9,7 +9,7 @@ import { isRecord } from "./golden.ts"
 const webFolder = new URL("../../../../apps/web/", import.meta.url)
 const prototypeFolder = new URL("../../../../docs/prototype/", import.meta.url)
 const uiFolder = "src/components/ui/"
-const registrySources = ["checkbox", "compare-slider", "media-player"].map((name) => `${uiFolder}${name}.tsx`)
+const registrySources = ["checkbox", "compare-slider", "media-player", "spinner"].map((name) => `${uiFolder}${name}.tsx`)
 const shellComponents = ["sidebar", "breadcrumb", "separator", "scroll-area", "tooltip", "toggle-group", "field", "select"]
 const logoComponent = "src/components/review-desk-logo.tsx"
 const logoAssets = ["../assets/logo.svg", "../assets/logo-inverse.svg", "../assets/mark.svg"]
@@ -143,7 +143,7 @@ const prototypeLogo = `<div className="flex items-center gap-2 group-data-[colla
           </span>
         </div>`
 
-const approvedLogo = `<div role="img" aria-label="Review Desk" className="flex items-center group-data-[collapsible=icon]:justify-center">
+const approvedLogo = `<div role="img" aria-label={t("brand", { ns: "common" })} className="flex items-center group-data-[collapsible=icon]:justify-center">
           <ReviewDeskLogo variant="wordmark" className="h-6 group-data-[collapsible=icon]:hidden" />
           <ReviewDeskLogo variant="mark" className="hidden size-6 group-data-[collapsible=icon]:block" />
         </div>`
@@ -178,7 +178,8 @@ export async function compareShell(edit?: SourceEdit): Promise<void> {
     expect(key.toUpperCase(), `keys.${action} default matches the prototype batch shortcut`).toBe(literal)
   }
   const headerSearch = {
-    button: headerButton.replace(shortcut, "⌘{config.keys.palette.toUpperCase()}")
+    button: headerButton.replace('Keresés{" "}', '{t("navigation.search")}{" "}')
+      .replace(shortcut, "⌘{config.keys.palette.toUpperCase()}")
       .replace(/^/gm, " ".repeat(8)).replace("onClick={onSearch}", "onClick={() => { setSearchOpen(true) }}"),
     imports: headerImports.join("\n"),
   }
@@ -193,6 +194,10 @@ export async function compareShell(edit?: SourceEdit): Promise<void> {
     const appText = edit === undefined ? appSource : edit("app", path, appSource)
     // Account for product routing data, the header search placed by the shell, the callback syntax and the sidebar's notification control.
     const reference = (path === "src/components/app-sidebar.tsx" ? prototypeText.replace(prototypeLogo, approvedLogo)
+      .replace("{state.sessions.length} session küld tételt",
+        '<Trans ns="web" i18nKey="navigation.sessions" count={state.sessions.length} components={{ part: <Fragment /> }} />')
+      .replaceAll('="Oldalsáv nyitása és zárása"', '={t("navigation.toggleSidebar")}')
+      .replace("Billentyűk", '{t("navigation.keys.title")}')
       .replace(/<ToggleGroup\n        aria-label="Téma"[\s\S]+?<\/ToggleGroup>/, "<ThemeSwitcher />") : prototypeText)
       .replace(" onHelp={() => setHelpOpen(true)}", " onHelp={() => { setHelpOpen(true) }}")
       .replace(" onSearch={() => setSearchOpen(true)} />", `>\n${headerSearch.button}\n            </AppHeader>`)
@@ -301,6 +306,127 @@ function themedSource(path: string, source: string): string {
   }
 }
 
+const translationImport = 'import { useTranslation } from "@easter-review-desk/i18n/runtime"'
+const translationHook = '  const { t } = useTranslation("web")'
+
+// Apply the translation hook only to the named components in the reference.
+function withTranslations(source: string, ...components: string[]) {
+  const file = ts.createSourceFile("component.tsx", source, ts.ScriptTarget.Latest)
+  const offsets = components.map(name => functionBody(file, name).getStart(file) + 1)
+  for (const offset of offsets.sort((a, b) => b - a)) {
+    source = source.slice(0, offset) + "\n" + translationHook + source.slice(offset)
+  }
+  return source.replace("import ", translationImport + "\nimport ")
+}
+
+function translatedSource(path: string, source: string): string {
+  switch (path.slice(uiFolder.length)) {
+    case "breadcrumb.tsx":
+      return withTranslations(source, "Breadcrumb", "BreadcrumbEllipsis")
+        .replace('aria-label="breadcrumb"', 'aria-label={t("ui.breadcrumb")}')
+        .replace(">More</span>", '>{t("ui.more")}</span>')
+    case "command.tsx":
+      return withTranslations(source, "CommandDialog", "CommandList")
+        .replace("function Command(", 'const COMMAND_SLOT: "command" = "command"\n\nfunction Command(')
+        .replace('data-slot="command"', "data-slot={COMMAND_SLOT}")
+        .replace('data-slot="command-list"', 'data-slot="command-list"\n      label={t("ui.suggestions")}')
+        .replace('title = "Command Palette",', "title,")
+        .replace('description = "Search for a command to run...",', "description,")
+        .replace("<DialogTitle>{title}", '<DialogTitle>{title ?? t("ui.palette")}')
+        .replace("<DialogDescription>{description}", '<DialogDescription>{description ?? t("ui.commandSearch")}')
+    case "dialog.tsx":
+      return withTranslations(source, "DialogContent", "DialogFooter")
+        .replace(">Close</span>", '>{t("ui.close")}</span>')
+        .replace("\n          Close\n", '\n          {t("ui.close")}\n')
+    case "sheet.tsx":
+      return withTranslations(source, "SheetContent").replace(">Close</span>", '>{t("ui.close")}</span>')
+    case "item.tsx":
+      return source.replace("function ItemGroup(", 'const ITEM_SLOT: "item" = "item"\n\nfunction ItemGroup(')
+        .replace('slot: "item",', "slot: ITEM_SLOT,")
+    case "sidebar.tsx":
+      return withTranslations(source, "Sidebar", "SidebarTrigger", "SidebarRail")
+        .replace("const SIDEBAR_COOKIE_NAME", 'const SIDEBAR_SLOT: "sidebar" = "sidebar"\nconst SIDEBAR_COOKIE_NAME')
+        .replaceAll('data-sidebar="sidebar"', "data-sidebar={SIDEBAR_SLOT}")
+        .replaceAll('data-slot="sidebar"', "data-slot={SIDEBAR_SLOT}")
+        .replace(">Sidebar</SheetTitle>", '>{t("ui.sidebar")}</SheetTitle>')
+        .replace(">Displays the mobile sidebar.</SheetDescription>", '>{t("ui.mobileSidebar")}</SheetDescription>')
+        .replace(">Toggle Sidebar</span>", '>{t("ui.toggleSidebar")}</span>')
+        .replaceAll('="Toggle Sidebar"', '={t("ui.toggleSidebar")}')
+    case "progress.tsx":
+      return source.replace("function Progress(", 'const PROGRESS_SLOT: "progress" = "progress"\n\nfunction Progress(')
+        .replace('data-slot="progress"', "data-slot={PROGRESS_SLOT}")
+    case "slider.tsx":
+      return source.replace("function Slider(", 'const SLIDER_SLOT: "slider" = "slider"\n\nfunction Slider(')
+        .replace('data-slot="slider"', "data-slot={SLIDER_SLOT}")
+    case "spinner.tsx":
+      return withTranslations(source, "Spinner").replace('aria-label="Loading"', 'aria-label={t("ui.loading")}')
+    default:
+      return source
+  }
+}
+
+// Pin each moved block independently and compare every byte around it.
+function playerSections(path: string, source: string, startMarker: string, endMarker: string, digest: string) {
+  const start = source.indexOf(startMarker)
+  const end = source.indexOf(endMarker)
+  expect(start, path).toBeGreaterThanOrEqual(0)
+  expect(end, path).toBeGreaterThan(start)
+  expect(createHash("sha256").update(source.slice(start, end)).digest("hex"), path).toBe(digest)
+  return [source.slice(0, start), source.slice(end)] as const
+}
+
+function comparePlayer(path: string, reference: string, product: string) {
+  const shortcutEnd = "interface MediaPlayerShortcutsItemProps {"
+  const [before, after] = playerSections(path, reference, "interface ShortcutItem {", shortcutEnd,
+    "e33bf48bdafc3acfae38453aaecb81356cbb2350496f9e14081e8f700c078f1c")
+  const [appBefore, appAfter] = playerSections(path, product, "interface MediaPlayerShortcutsProps ", shortcutEnd,
+    "fec082682ae09ebef91d8aa88dcb6160f3cfcc4f0497bdd97585bb9cef2b1079")
+  const [controls, hotkeys] = playerSections(path, before, "function isRecord(", "function MediaPlayerHotkeys(",
+    "0016432fd1b6eb8d68404da503a5ff8e22491faabfbb94e63b3907323aa9f42e")
+  const [shortcuts, resolution] = playerSections(path, hotkeys, "interface AutoResolutionSource {", "function applyMaxAutoResolution(",
+    "72cf43d30cb8747ba9d7c3e2c3f3a6dd5c59c391630c47d9630ed210fb59bc6a")
+  const hook = translationHook + ";"
+  const translated = (controls + shortcuts + resolution)
+    .replace("import { useDirection }", [
+      "import {",
+      "  hasAutoResolutionSource,",
+      "  isFraction,",
+      "  isPositiveNumber,",
+      "  isRecord,",
+      '} from "@/lib/media-player-guards";',
+      "import { useDirection }",
+    ].join("\n"))
+    .replace("  const contextDir = useDirection();", '  const { i18n } = useTranslation("web");\n$&')
+    .replace("<StatusAnnouncer className=", [
+      "{/* Video.js keeps the previous announcement in state until the next event. */}",
+      "          <StatusAnnouncer key={i18n.language} className=",
+    ].join("\n"))
+    .replace("import ", translationImport + ";\nimport ")
+    .replace("  useTranslator,\n", "")
+    .replace("const SEEK_STEP_SHORT", 'const PLAY_PAUSE_KEY: "k" = "k";\nconst SEEK_STEP_SHORT')
+    .replace('keys="k"', "keys={PLAY_PAUSE_KEY}")
+    .replace("  const t = useTranslator();", hook)
+    .replace('t("indicators.nextFrame", { default: "Next frame" })', 't("video.nextFrame")')
+    .replace('t("indicators.previousFrame", { default: "Previous frame" })', 't("video.previousFrame")')
+    .replace('t("indicators.nextChapter", { default: "Next chapter" })', 't("video.nextChapter")')
+    .replace('t("indicators.previousChapter", {\n                default: "Previous chapter",\n              })', 't("video.previousChapter")')
+    .replace('useMediaPlayerContext("MediaPlayerPlaybackSpeed");', '$&\n' + hook)
+    .replace('  const settingsLabel = useTranslator()("menu.settings", {\n    default: "Settings",\n  });',
+      hook + '\n  const settingsLabel = t("video.settings");')
+    .replace('  const loopLabel = useTranslator()("buttons.loop", { default: "Loop" });',
+      hook + '\n  const loopLabel = t("video.loop");')
+    .replace('  const downloadLabel = useTranslator()("buttons.download", {\n    default: "Download",\n  });',
+      hook + '\n  const downloadLabel = t("video.download");')
+    .replace('aria-label={`${playbackRate.label}, ${playbackRate.selectedLabel}`}',
+      'aria-label={t("video.selectedOption", { label: playbackRate.label, selected: playbackRate.selectedLabel })}')
+    .replace('aria-label={`${group.label}, ${group.selectedLabel}`}',
+      'aria-label={t("video.selectedOption", { label: group.label, selected: group.selectedLabel })}')
+  expect(appBefore, path).toBe(translated)
+  expect(appAfter, path).toBe(after
+    .replace("items.indexOf(document.activeElement as HTMLElement)", "items.findIndex((item) => item === document.activeElement)")
+    .replace("  MediaPlayerShortcuts,\n", "  MediaPlayerShortcuts,\n  MediaPlayerShortcutsContent,\n"))
+}
+
 const toastPath = uiFolder + "toast.tsx"
 
 export async function compareRegistrySource(path: string, edit?: SourceEdit) {
@@ -313,9 +439,14 @@ export async function compareRegistrySource(path: string, edit?: SourceEdit) {
     expect(createHash("sha256").update(prototype).digest("hex"), "prototype " + path)
       .toBe("fb50dcbe7169b287fb8bd218324e8914f38e59c5a0e9874059e5c67720a57018")
     expect(createHash("sha256").update(product).digest("hex"), "app " + path)
-      .toBe("090657402c2dfd36d3d7f61ab30264c7adaa8af0972dc5a3b53e46003eceb0e3")
+      .toBe("4997a8ce191b911c080dd0478fe7daee6ee437b7e83ffa26e09757141403a9a5")
+  } else if (path === uiFolder + "media-player.tsx") {
+    comparePlayer(path, themedSource(path, prototype), product)
+    const guards = await readFile(new URL("src/lib/media-player-guards.ts", webFolder))
+    expect(createHash("sha256").update(guards).digest("hex"), path)
+      .toBe("00ddc8439a27884633a18074ac24ddcf7e5a8859cc975148fc2d08da85f0d69b")
   } else {
-    expect(product, path).toBe(themedSource(path, prototype))
+    expect(product, path).toBe(translatedSource(path, themedSource(path, prototype)))
   }
   if (shellComponents.some((name) => path === `${uiFolder}${name}.tsx`)) {
     expect(product).toMatch(/className/)

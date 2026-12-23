@@ -1,8 +1,10 @@
+import { readFileSync } from "node:fs"
+import { Effect } from "effect"
 import { expect, it } from "@effect/vitest"
 import { localCiFixture, withProcessFixture } from "./process-fixture.ts"
 
 it.effect("recovers a partial release under the exclusive lock without repeating the merge", () => withProcessFixture((root) => {
-  const fixture = localCiFixture(root, "release-pr-failure", "_github")
+  const fixture = localCiFixture(root, "release-pr-failure", ".github")
   const phases = (log: string) => log.match(/(?:github-release|release-pr) exit (?:[0-9]+|SIG[A-Z]+)/gu)
   const merge = fixture.merge()
   const original = fixture.releaseLog()
@@ -45,7 +47,7 @@ it.effect.each([
   }))
 
 it.effect("refuses recovery while another operation holds the lock", () => withProcessFixture((root) => {
-  const fixture = localCiFixture(root, "", "_github")
+  const fixture = localCiFixture(root, "", ".github")
   fixture.holdLock()
   const result = fixture.recover()
   expect(result.status).toBe(2)
@@ -55,7 +57,7 @@ it.effect("refuses recovery while another operation holds the lock", () => withP
 }))
 
 it.effect("reports release-only failure with its own phase and log", () => withProcessFixture((root) => {
-  const fixture = localCiFixture(root, "recovery-failure", "_github")
+  const fixture = localCiFixture(root, "recovery-failure", ".github")
   const result = fixture.recover()
   expect(result.status).toBe(2)
   expect(result.stderr).toContain("Release failed in github-release")
@@ -102,3 +104,17 @@ it.effect("resumes discovery after an outage without repeating the ordinary squa
     expect(resumed).toContain('"pr","merge","18"')
     expect(fixture.runs()).toHaveLength(2)
   }))
+
+it.effect("uses the release GitHub App on pushes to main", () => Effect.sync(() => {
+  const workflow = readFileSync(new URL("../../../../.github/workflows/release.yml", import.meta.url), "utf8")
+  expect(workflow).toContain("on:\n  push:\n    branches: [main]")
+  expect(workflow).toContain("github.ref == 'refs/heads/main'")
+  expect(workflow).toContain("github.repository == 'EggProject/easter-review-desk'")
+  expect(workflow).not.toContain("github.event.repository.private")
+  expect(workflow).toMatch(/uses: actions\/create-github-app-token@[a-f0-9]{40}/u)
+  expect(workflow).toContain("client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}")
+  expect(workflow).toContain("private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}")
+  expect(workflow).toMatch(/uses: googleapis\/release-please-action@[a-f0-9]{40}/u)
+  expect(workflow).toContain("token: ${{ steps.app-token.outputs.token }}")
+  expect(workflow).toContain("target-branch: main")
+}))

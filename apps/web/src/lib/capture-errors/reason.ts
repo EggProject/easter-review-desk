@@ -1,17 +1,18 @@
+import type { TFunction } from "@easter-review-desk/i18n/runtime"
 import type { CaptureReply } from "@easter-review-desk/contract/extension/reply"
 
 const reasons = {
-  timeout: "A bővítmény nem válaszolt időben.",
-  refused: "A bővítmény ezt a címet nem szolgálja ki.",
-  empty: "A keretből most semmi nem látszik a képernyőn.",
-  image: "A képet nem sikerült feldolgozni.",
-  inactive: "A kép csak akkor készül el, ha ez a fül van elöl.",
-  browser: "A böngésző nem adott képet.",
-}
+  timeout: (t) => t("capture.timeout", { ns: "web" }),
+  refused: (t) => t("capture.refused", { ns: "web" }),
+  empty: (t) => t("capture.empty", { ns: "web" }),
+  image: (t) => t("capture.image", { ns: "web" }),
+  inactive: (t) => t("capture.inactive", { ns: "web" }),
+  browser: (t) => t("capture.browser", { ns: "web" }),
+} satisfies Record<string, (t: TFunction<"web">) => string>
 
 export class CaptureError extends Error {
-  constructor(reason: keyof typeof reasons) {
-    super(reasons[reason])
+  constructor(readonly reason: keyof typeof reasons) {
+    super(reason)
   }
 }
 
@@ -22,6 +23,6 @@ export function captureReplyError(reply: CaptureFailureReply): CaptureError {
   return new CaptureError(reply.error === "inactive" ? "inactive" : "browser")
 }
 
-export function captureErrorText(error: unknown): string {
-  return error instanceof CaptureError ? error.message : reasons.browser
+export function captureReason(error: unknown, t: TFunction<"web">): string {
+  return error instanceof CaptureError ? reasons[error.reason](t) : reasons.browser(t)
 }

@@ -1,10 +1,10 @@
 import { expect, it } from "@effect/vitest"
-import { command, count, delay, fixed, list, matches, object, positive, prototypeStep } from "../../../../_github/scripts/config.ts"
-import { isRootCheckId, rootCheckIds } from "../../../../_github/scripts/affected/root-checks.ts"
-import { isWorkspaceName } from "../../../../_github/scripts/affected/select.ts"
-import { isInputPath } from "../../../../_github/scripts/affected/test-files.ts"
-import { isTaskConfig, isTurboConfig } from "../../../../_github/scripts/affected/turbo-inputs.ts"
-import { isDryRun, isDryRunTask } from "../../../../_github/scripts/affected/turbo-tasks.ts"
+import { command, count, delay, fixed, list, matches, object, positive, prototypeStep } from "../../../../.github/scripts/config.ts"
+import { isRootCheckId, rootCheckIds } from "../../../../.github/scripts/affected/root-checks.ts"
+import { isWorkspaceName } from "../../../../.github/scripts/affected/select.ts"
+import { isInputPath } from "../../../../.github/scripts/affected/test-files.ts"
+import { isTaskConfig, isTurboConfig } from "../../../../.github/scripts/affected/turbo-inputs.ts"
+import { isDryRun, isDryRunTask } from "../../../../.github/scripts/affected/turbo-tasks.ts"
 import { isStringEntry } from "./fixture.ts"
 
 it("filters workspace and fixture entries and validates input paths", () => {

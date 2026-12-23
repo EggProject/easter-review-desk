@@ -1,4 +1,4 @@
-import { planner, telemetry } from "../../../../_github/scripts/config.ts"
+import { planner, telemetry } from "../../../../.github/scripts/config.ts"
 import { expect, it } from "@effect/vitest"
 import { fixtureWorkspaces, run, turboBin, withFixtureEffect } from "./fixture.ts"
 

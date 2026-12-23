@@ -1,5 +1,6 @@
 import { cn } from "cn"
 import { createRoot } from "react-dom/client"
+import { createTranslations } from "@easter-review-desk/i18n/runtime"
 import { defaultMarkColor, markColorClasses } from "@/lib/mark-colors"
 import { decodeLiveEvent } from "@/lib/snapshot-stream"
 import { Badge } from "@/components/ui/badge"
@@ -7,6 +8,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import "./fixture.css"
 
+await createTranslations()
 const root = createRoot(document.getElementById("root"))
 let record
 let source

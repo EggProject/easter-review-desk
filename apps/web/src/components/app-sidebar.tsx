@@ -1,3 +1,5 @@
+import { Fragment } from "react"
+import { Trans, useTranslation } from "@easter-review-desk/i18n/runtime"
 import { ReviewDeskLogo } from "@/components/review-desk-logo"
 import { EnableNotifications } from "@/components/notifications/enable-notifications"
 import { useDesk } from "@/lib/desk-context"
@@ -17,16 +19,17 @@ interface SidebarProps {
 }
 
 export function AppSidebar({ onHelp }: SidebarProps) {
+  const { t } = useTranslation("web")
   const { state } = useDesk()
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader>
-        <div role="img" aria-label="Review Desk" className="flex items-center group-data-[collapsible=icon]:justify-center">
+        <div role="img" aria-label={t("brand", { ns: "common" })} className="flex items-center group-data-[collapsible=icon]:justify-center">
           <ReviewDeskLogo variant="wordmark" className="h-6 group-data-[collapsible=icon]:hidden" />
           <ReviewDeskLogo variant="mark" className="hidden size-6 group-data-[collapsible=icon]:block" />
         </div>
         <div className="group-data-[collapsible=icon]:hidden">
-          {state.sessions.length} session küld tételt
+          <Trans ns="web" i18nKey="navigation.sessions" count={state.sessions.length} components={{ part: <Fragment /> }} />
         </div>
       </SidebarHeader>
       <SidebarContent>
@@ -35,19 +38,20 @@ export function AppSidebar({ onHelp }: SidebarProps) {
       </SidebarContent>
       <AppSidebarFooter onHelp={onHelp} />
       <SidebarRail
-        aria-label="Oldalsáv nyitása és zárása"
-        title="Oldalsáv nyitása és zárása"
+        aria-label={t("navigation.toggleSidebar")}
+        title={t("navigation.toggleSidebar")}
       />
     </Sidebar>
   )
 }
 
 function AppSidebarFooter({ onHelp }: SidebarProps) {
+  const { t } = useTranslation("web")
   return (
     <SidebarFooter className="group-data-[collapsible=icon]:hidden">
       <ThemeSwitcher />
       <Button variant="ghost" onClick={onHelp}>
-        Billentyűk
+        {t("navigation.keys.title")}
       </Button>
       <EnableNotifications />
     </SidebarFooter>

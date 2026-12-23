@@ -1,0 +1,65 @@
+import { spawnSync } from "node:child_process"
+import { join } from "node:path"
+
+import { ci, checks } from "../config.ts"
+import { isRootCheckId, qualityPath, type RootCheckId } from "../affected/root-checks.ts"
+
+interface CheckStep {
+  readonly command: string
+  readonly args: readonly string[]
+  readonly cwd: string
+}
+
+const root = process.cwd()
+
+const settings = ci.root
+const steps: Record<RootCheckId, readonly CheckStep[]> = {
+  [checks.typecheck]: [{ command: ci.bunx, args: [...settings.compiler, `${qualityPath}/${settings.project}`], cwd: root }],
+  [checks.lint]: [{
+    command: ci.bunx,
+    args: [settings.linter, settings.scripts, ".github/scripts", settings.excludeFlag, `${qualityPath}/${settings.fixtures}/`],
+    cwd: root,
+  }],
+  [checks.quality]: [{ command: settings.bun, args: ["run", settings.qualityScript], cwd: root }],
+  [checks.affected]: [{ command: settings.bun, args: ["run", settings.affectedScript], cwd: join(root, settings.testKit) }],
+  [checks.prototype]: settings.prototypeSteps.map((args) => ({
+    command: settings.npm, args, cwd: join(root, settings.prototype),
+  })),
+}
+
+function main(argv: readonly string[]): number {
+  if (argv.length === 0) {
+    console.error("usage: run.ts <check> [check...]")
+    return 2
+  }
+
+  const unknown = argv.filter((check) => !isRootCheckId(check))
+  if (unknown.length > 0) {
+    console.error(`unknown root checks: ${unknown.join(", ")}`)
+    return 2
+  }
+
+  for (const check of argv) {
+    const commands = steps[check]
+    if (!commands) throw new Error(`Missing commands for ${check}`)
+    for (const step of commands) {
+      console.log(`check ${check}: ${step.command} ${step.args.join(" ")}`)
+      const result = spawnSync(step.command, step.args, { cwd: step.cwd, stdio: "inherit" })
+      if (result.error !== undefined) {
+        console.error(`could not run ${step.command}: ${result.error.message}`)
+        return 2
+      }
+      if (result.status !== 0) {
+        return result.status ?? 1
+      }
+    }
+  }
+
+  return 0
+}
+
+if (import.meta.main) {
+  process.exitCode = main(process.argv.slice(2))
+}
+
+export { main }

@@ -4,7 +4,7 @@ import type { MarkColor, MarkPicture } from "@easter-review-desk/contract/domain
 import type { SaveMarkRequest } from "@easter-review-desk/contract/http/reviews/requests"
 import { toast } from "@/components/ui/toast"
 import { observeCaptureBridge, type CaptureBridgeState } from "@/lib/capture-bridge"
-import { captureErrorText } from "@/lib/capture-errors/reason"
+import { captureErrorText, toastTitle } from "@/lib/feedback"
 import { requestTabCapture } from "@/lib/capture-requests"
 import { defaultMarkColor } from "@/lib/mark-colors"
 import { cropMark, measureCapture } from "@/lib/mark-capture"
@@ -65,7 +65,7 @@ export function useHtmlMarkDraft() {
         clear()
         failed()
         toast.add({
-          title: "Nem sikerült képet készíteni",
+          title: toastTitle("captureFailed"),
           description: captureErrorText(error),
           type: "error",
         })

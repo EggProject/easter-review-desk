@@ -1,3 +1,4 @@
+import type { TFunction } from "@easter-review-desk/i18n/runtime"
 import { config } from "../config"
 import type { Marker } from "@easter-review-desk/contract/domain/mark"
 import type { Review } from "./types"
@@ -22,16 +23,24 @@ export function hasFrame(marker: Pick<Marker, "w" | "h">): boolean {
   return marker.w > 0 && marker.h > 0
 }
 
-export function formatTime(seconds: number): string {
+export function formatTime(seconds: number, t: TFunction<"web">): string {
   const clamped = Number.isFinite(seconds) && seconds > 0 ? seconds : 0
   const { fractionDigits, secondDigits } = config.clock
   const scale = 10 ** fractionDigits
   const ticks = Math.floor(clamped * scale)
-  const whole = Math.floor(ticks / scale)
-  const minutes = Math.floor(whole / 60)
-  const remainder = String(whole % 60).padStart(secondDigits, "0")
-  const fraction = String(ticks % scale).padStart(fractionDigits, "0")
-  return `${String(minutes)}:${remainder},${fraction}`
+  const minutes = Math.floor(ticks / (60 * scale))
+  return t("video.time", {
+    ns: "web",
+    minutes,
+    seconds: (ticks % (60 * scale)) / scale,
+    formatParams: {
+      seconds: {
+        minimumIntegerDigits: secondDigits,
+        minimumFractionDigits: fractionDigits,
+        maximumFractionDigits: fractionDigits,
+      },
+    },
+  })
 }
 
 export function stepTime(

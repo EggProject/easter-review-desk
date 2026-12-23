@@ -1,5 +1,5 @@
 import { ReviewsGroup } from "@easter-review-desk/contract/http/reviews/group"
-import { Refused } from "@easter-review-desk/contract/http/reviews/responses"
+import { errorText } from "@/lib/feedback"
 import { SubmissionsGroup } from "@easter-review-desk/contract/http/submissions/group"
 import { Effect } from "effect"
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http"
@@ -19,9 +19,7 @@ function write<A, E>(operation: (api: Client) => Effect.Effect<A, E>): Promise<A
   return Effect.runPromise(client.pipe(
     Effect.flatMap(operation),
     Effect.mapError((error) => {
-      const message = (error instanceof Error && error.message)
-        || (error instanceof Refused ? `${error._tag}: ${error.reason}` : String(error))
-      toast.add({ type: "error", title: message })
+      toast.add({ type: "error", title: errorText(error) })
       return error
     }),
   ))

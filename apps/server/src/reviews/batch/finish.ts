@@ -1,48 +1,57 @@
+import { BatchSummary } from "@easter-review-desk/contract/domain/batch-summary"
 import type { Decision } from "@easter-review-desk/contract/domain/decision"
-import { DateTime, Effect } from "effect"
+import { DateTime, Effect, Schema } from "effect"
 import { SqlClient } from "effect/sql"
 import { allocateDecisionId } from "../lifecycle/decision-id.ts"
+import type { readOwnMarkRows } from "../marks/rows.ts"
 import { BatchRefusal } from "./errors.ts"
 import { readBatch } from "./read.ts"
-import { writeFrameResult } from "./results.ts"
+import { writeFrameResult, type FrameResult } from "./results.ts"
+
+export const encodeBatch = Schema.encodeSync(Schema.fromJsonString(BatchSummary))
+
+export function summarizeBatch(
+  frames: readonly (FrameResult & { page: string; width: number })[],
+  ownMarks: Effect.Success<ReturnType<typeof readOwnMarkRows>>,
+): BatchSummary {
+  const changed = frames.filter(({ verdict }) => verdict === "change")
+  const notes = changed.flatMap(({ id, page, width, note }) => [
+    ...(note === undefined ? [] : [{ page, width, text: note }]),
+    ...ownMarks.filter(({ marker }) => marker.frameId === id)
+      .map(({ marker }) => ({ page, width, mark: marker.n, text: marker.note })),
+  ])
+  return { ok: frames.length - changed.length, change: changed.length, notes }
+}
 
 export const finishBatch = Effect.fnUntraced(function* (reviewId: string) {
   const sql = yield* SqlClient.SqlClient
   return yield* sql.withTransaction(Effect.gen(function* () {
     const { item, round, frames, ownMarks } = yield* readBatch(reviewId, true)
-    const finalized = frames.flatMap(({ verdict, ...frame }) => verdict === undefined ? [] : [{ ...frame, verdict }])
+    const finalized = frames.flatMap(({ verdict, shot, ...frame }) =>
+      verdict === undefined ? [] : [{ ...frame, verdict, width: shot.width }])
     if (finalized.length === 0 || finalized.length !== frames.length) {
       return yield* new BatchRefusal({ reason: "unreviewed" })
     }
 
-    const changed = finalized.filter(({ verdict }) => verdict === "change")
-    const outcome = changed.length ? "accepted-with-changes" : "accepted"
-    const optionLabel = `${String(frames.length - changed.length)} rendben, ${String(changed.length)} változtatás kell`
-    const note = changed.flatMap((frame) => {
-      const place = `${frame.page}, ${String(frame.shot.width)}`
-      return [
-        ...(frame.note === undefined ? [] : [`${place}: ${frame.note}`]),
-        ...ownMarks.filter(({ marker }) => marker.frameId === frame.id)
-          .map(({ marker }) => `${place}, ${String(marker.n)}. jelölés: ${marker.note}`),
-      ]
-    }).join("\n")
+    const batch = summarizeBatch(finalized, ownMarks)
+    const outcome = batch.change ? "accepted-with-changes" : "accepted"
 
     const id = yield* allocateDecisionId()
     const at = DateTime.formatIso(yield* DateTime.now)
     // Saving derived verdicts freezes the result on the round linked by the intake decision trigger.
     for (const frame of finalized) yield* writeFrameResult(reviewId, round, frame)
     yield* sql`
-      UPDATE review_round SET outcome = ${outcome}, note = ${note} WHERE review_id = ${reviewId} AND n = ${round}
+      UPDATE review_round SET outcome = ${outcome}, note = '' WHERE review_id = ${reviewId} AND n = ${round}
     `
     yield* sql`
-      INSERT INTO review_decision (id, review_id, review_title, issue_key, session_id, outcome, option_label, note, at)
-      VALUES (${id}, ${reviewId}, ${item.title}, ${item.issueKey}, ${item.sessionId}, ${outcome}, ${optionLabel}, ${note}, ${at})
+      INSERT INTO review_decision (id, review_id, review_title, issue_key, session_id, outcome, option_label, note, at, batch)
+      VALUES (${id}, ${reviewId}, ${item.title}, ${item.issueKey}, ${item.sessionId}, ${outcome}, '', '', ${at}, ${encodeBatch(batch)})
     `
     const status = outcome === "accepted" ? "decided" : "waiting-agent"
     yield* sql`UPDATE review_lifecycle SET status = ${status} WHERE review_id = ${reviewId}`
     return {
       id, reviewId, reviewTitle: item.title, issueKey: item.issueKey, sessionId: item.sessionId,
-      outcome, optionLabel, note, at,
+      outcome, optionLabel: "", note: "", at, batch,
     } satisfies Decision
   }))
 })

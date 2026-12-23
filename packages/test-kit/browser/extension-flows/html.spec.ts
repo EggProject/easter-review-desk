@@ -23,7 +23,8 @@ test.use({
   launchOptions: { args: [scaleArgument] },
 })
 const badge = (page: Page, text: string) => page.locator('[data-slot="badge"]').filter({ hasText: new RegExp(`^${text}$`) })
-const typeBadges = (page: Page) => badge(page, "HTML (?:prototípus|mockup)")
+const mockupLabel = "HTML-terv"
+const typeBadges = (page: Page) => badge(page, `(?:${typeLabels.prototype}|${mockupLabel})`)
 const layoutControl = (page: Page) => page.locator('[aria-label="A két oldal elrendezése"] [data-slot="toggle-group-item"]')
 
 async function readScene(page: Page, frames: number, bridgeAlert: boolean, notes: readonly string[]) {
@@ -181,11 +182,11 @@ for (const { filename, key, frames, headings } of viewers) {
   })
 }
 
-test("the HTML mockup label shows on every variants card", async ({ page, deskUrl }) => {
+test("the HTML-terv label shows on every variants card", async ({ page, deskUrl }) => {
   await page.clock.setFixedTime(new Date(scene.clock))
   await openProduct(page, deskUrl, mockup.key)
   await expect(typeBadges(page)).toHaveCount(mockup.cards)
   const result = await typeBadges(page).allInnerTexts()
-  expect(result).toEqual(Array.from({ length: mockup.cards }, () => typeLabels.mockup))
+  expect(result).toEqual(Array.from({ length: mockup.cards }, () => mockupLabel))
   expect(result).not.toContain(typeLabels.prototype)
 })

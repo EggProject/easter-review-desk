@@ -1,3 +1,4 @@
+import { useTranslation } from "@easter-review-desk/i18n/runtime"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { markColorClasses, markColors } from "@/lib/mark-colors"
 import { cn } from "cn"
@@ -10,18 +11,20 @@ export function MarkColorPicker({
   color: MarkColor
   onChange: (color: MarkColor) => void
 }) {
+  const { t } = useTranslation("web")
+  const colors = markColors(t)
   return (
     <ToggleGroup
-      aria-label="A jelölés színe"
+      aria-label={t("editors.mark.color")}
       value={[color]}
       onValueChange={(values) => {
-        const next = markColors.find((item) => item.color === values[0])
+        const next = colors.find((item) => item.color === values[0])
         if (next) onChange(next.color)
       }}
       variant="outline"
       size="sm"
     >
-      {markColors.map((item) => (
+      {colors.map((item) => (
         <ToggleGroupItem
           key={item.color}
           value={item.color}

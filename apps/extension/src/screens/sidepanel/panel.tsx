@@ -1,3 +1,5 @@
+import { Trans, useTranslation } from "@easter-review-desk/i18n/runtime"
+import type { DeskFailure } from "../../live/submit/failure.ts"
 import { ReviewDeskLogo } from "@easter-review-desk/web/review-desk-logo"
 import { Alert, AlertDescription } from "@easter-review-desk/web/ui/alert"
 import { Button } from "@easter-review-desk/web/ui/button"
@@ -7,7 +9,7 @@ import { Kbd } from "@easter-review-desk/web/ui/kbd"
 import { ScrollArea } from "@easter-review-desk/web/ui/scroll-area"
 import { Separator } from "@easter-review-desk/web/ui/separator"
 import { Check, CircleAlert, RotateCw, SquareDashedMousePointer } from "lucide-react"
-import { useEffect, useState } from "react"
+import { Fragment, useEffect, useState } from "react"
 import { observeDeskChoices } from "../../live/submit/observe.ts"
 import type { followPreferences } from "../../preferences/follow.ts"
 import type { DeskChoices } from "../../live/submit/snapshot.ts"
@@ -20,9 +22,10 @@ import { TargetSelect } from "./target-select.tsx"
 const noChoices: DeskChoices = { sessions: [], issues: [] }
 
 export function LivePanel({ preferences }: { preferences: ReturnType<typeof followPreferences> }) {
+  const { t } = useTranslation("extension")
   const [draft, setDraft] = useState<PanelSnapshot>()
   const [choices, setChoices] = useState(noChoices)
-  const [choicesError, setChoicesError] = useState<string>()
+  const [choicesError, setChoicesError] = useState<DeskFailure>()
 
   useEffect(() => {
     const tabs = observePanelTabs(setDraft)
@@ -53,7 +56,7 @@ export function LivePanel({ preferences }: { preferences: ReturnType<typeof foll
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
         <header className="flex shrink-0 flex-col gap-1 p-4" data-slot="panel-header">
           <h1 className="flex items-center gap-2 text-lg font-semibold">
-            Review Desk
+            {t("brand", { ns: "common" })}
             <ReviewDeskLogo variant="mark" className="size-6 shrink-0" />
           </h1>
           {tab?.url !== undefined && <p className="truncate text-sm text-muted-foreground" title={tab.url}>{tab.url}</p>}
@@ -70,20 +73,21 @@ export function LivePanel({ preferences }: { preferences: ReturnType<typeof foll
             {picking
               ? <Check aria-hidden="true" strokeWidth={1.75} data-icon="inline-start" />
               : <SquareDashedMousePointer aria-hidden="true" strokeWidth={1.75} data-icon="inline-start" />}
-            Jelölés rajzolása
+            {t("panel.draw")}
           </Button>
           {tab?.restricted && (
-            <p id="drawing-help" className="text-sm text-muted-foreground">Ezen az oldalon a Chrome nem engedi a jelölést.</p>
+            <p id="drawing-help" className="text-sm text-muted-foreground">{t("panel.restricted")}</p>
           )}
           {(draft?.needsReload || draft?.drawingError) && (
             <Alert variant="warning">
               <CircleAlert aria-hidden="true" strokeWidth={1.75} />
               <AlertDescription className="flex flex-col items-start gap-2" id="drawing-help">
-                {draft.drawingError ?? "Töltsd újra az oldalt a jelöléshez"}
+                {draft.drawingError === "CaptureFailed" ? t("panel.captureFailed")
+                  : draft.drawingError === "ReloadFailed" ? t("panel.reloadFailed") : t("panel.reloadHint")}
                 {draft.needsReload && (
                   <Button variant="outline" size="sm" onClick={() => { void draft.actions.reload() }}>
                     <RotateCw aria-hidden="true" strokeWidth={1.75} data-icon="inline-start" />
-                    Oldal újratöltése
+                    {t("panel.reload")}
                   </Button>
                 )}
               </AlertDescription>
@@ -95,11 +99,11 @@ export function LivePanel({ preferences }: { preferences: ReturnType<typeof foll
             {draft && draft.marks.length === 0 && !draft.tab.restricted && (
               <Empty className="px-0 py-2">
                 <EmptyHeader>
-                  <EmptyTitle>{picking ? "Rajzolás bekapcsolva" : "Még nincs jelölés"}</EmptyTitle>
+                  <EmptyTitle>{picking ? t("panel.enabled") : t("panel.empty")}</EmptyTitle>
                   <EmptyDescription>
-                    {!picking && "Kapcsold be a rajzolást. "}
-                    Kattints egy elemre az oldalon, vagy húzz keretet egy terület köré.
-                    A rajzolást az <Kbd>Esc</Kbd> billentyűvel állíthatod le.
+                    {picking
+                      ? <Trans ns="extension" i18nKey="panel.instructions" components={{ key: <Kbd /> }} />
+                      : <Trans ns="extension" i18nKey="panel.start" components={{ intro: <Fragment />, key: <Kbd /> }} />}
                   </EmptyDescription>
                 </EmptyHeader>
               </Empty>
@@ -110,14 +114,14 @@ export function LivePanel({ preferences }: { preferences: ReturnType<typeof foll
             <Separator />
             <section data-slot="assignment">
               <FieldSet>
-                <FieldLegend>Mihez tartozik?</FieldLegend>
+                <FieldLegend>{t("panel.assignment")}</FieldLegend>
                 <FieldDescription>
-                  Nem kötelező. Üresen hagyva a „Nem hozzárendelt” csoportba kerül.
+                  {t("panel.assignmentHint")}
                 </FieldDescription>
                 <FieldGroup className="gap-4">
                   <TargetSelect
                     id="session-select"
-                    label="Munkamenet"
+                    label={t("panel.session")}
                     choices={choices.sessions}
                     value={draft?.sessionId ?? ""}
                     onChange={value => { draft?.actions.setSession(value) }}
@@ -125,7 +129,7 @@ export function LivePanel({ preferences }: { preferences: ReturnType<typeof foll
                   />
                   <TargetSelect
                     id="issue-select"
-                    label="Feladat"
+                    label={t("panel.issue")}
                     choices={choices.issues}
                     value={draft?.issueKey ?? ""}
                     onChange={value => { draft?.actions.setIssue(value) }}

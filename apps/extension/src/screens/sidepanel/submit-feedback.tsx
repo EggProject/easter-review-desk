@@ -1,12 +1,17 @@
+import { type TFunction, useTranslation } from "@easter-review-desk/i18n/runtime"
 import { Alert, AlertDescription, AlertTitle } from "@easter-review-desk/web/ui/alert"
 import { Button } from "@easter-review-desk/web/ui/button"
 import { Spinner } from "@easter-review-desk/web/ui/spinner"
 import { CircleAlert, CircleCheck, Send, Settings } from "lucide-react"
 import { useState } from "react"
-import { missingDeskAddress } from "../../live/submit/desk-url.ts"
+import type { DeskFailure } from "../../live/submit/failure.ts"
+import { deskFailureText } from "./desk-failure.ts"
 import type { PanelSnapshot } from "./tab-draft.ts"
 
+const submitSlot: keyof PanelSnapshot["actions"] = "submit"
+
 function OpenSettings() {
+  const { t } = useTranslation("extension")
   const [failed, setFailed] = useState(false)
   return (
     <div className="flex flex-col items-start gap-1">
@@ -16,27 +21,28 @@ function OpenSettings() {
         onClick={() => { void chrome.runtime.openOptionsPage().catch(() => { setFailed(true) }) }}
       >
         <Settings aria-hidden="true" strokeWidth={1.75} data-icon="inline-start" />
-        Beállítások megnyitása
+        {t("submit.settings")}
       </Button>
-      {failed && <AlertDescription>Nem sikerült megnyitni a beállításokat.</AlertDescription>}
+      {failed && <AlertDescription>{t("submit.settingsFailed")}</AlertDescription>}
     </div>
   )
 }
 
-function disabledReason(draft: PanelSnapshot | undefined, choicesError: string | undefined) {
-  if (draft?.sending) return "A beküldés folyamatban van."
-  if (draft?.pendingMark !== undefined) return "A jelölés képe készül…"
-  if (!draft?.marks.length) return "A beküldéshez adj hozzá legalább egy jelölést."
-  if (choicesError === missingDeskAddress) return "A beküldéshez add meg a Desk szerver címét."
+function disabledReason(t: TFunction<"extension">, draft: PanelSnapshot | undefined, choicesError: DeskFailure | undefined) {
+  if (draft?.sending) return t("submit.pending")
+  if (draft?.pendingMark !== undefined) return t("submit.capturing")
+  if (!draft?.marks.length) return t("submit.addMark")
+  if (choicesError?._tag === "MissingDeskAddress") return t("submit.addServer")
   return undefined
 }
 
 export function SubmitFeedback({ choicesError, draft }: {
-  choicesError: string | undefined
+  choicesError: DeskFailure | undefined
   draft: PanelSnapshot | undefined
 }) {
+  const { t, i18n } = useTranslation("extension")
   const status = draft?.status
-  const reason = disabledReason(draft, choicesError)
+  const reason = disabledReason(t, draft, choicesError)
   return (
     <footer className="flex shrink-0 flex-col gap-2 px-4 pb-4">
       {(choicesError !== undefined || status) && (
@@ -44,29 +50,29 @@ export function SubmitFeedback({ choicesError, draft }: {
           {choicesError !== undefined && (
             <Alert variant="danger" data-choices-status="error" className="p-3">
               <CircleAlert aria-hidden="true" strokeWidth={1.75} />
-              <AlertDescription>{choicesError}</AlertDescription>
-              {choicesError === missingDeskAddress && <OpenSettings />}
+              <AlertDescription>{deskFailureText(i18n.t, choicesError)}</AlertDescription>
+              {choicesError._tag === "MissingDeskAddress" && <OpenSettings />}
             </Alert>
           )}
           {status?.kind === "error" && (
             <Alert variant="destructive" data-submit-status="error">
               <CircleAlert aria-hidden="true" strokeWidth={1.75} />
-              <AlertDescription>{status.message}</AlertDescription>
+              <AlertDescription>{deskFailureText(i18n.t, status.failure)}</AlertDescription>
             </Alert>
           )}
           {status?.kind === "success" && (
             <Alert role="status" data-submit-status="success">
               <CircleCheck aria-hidden="true" strokeWidth={1.75} />
-              <AlertTitle>Beküldve</AlertTitle>
+              <AlertTitle>{t("submit.sent")}</AlertTitle>
               <AlertDescription>
-                <a href={status.submissionsUrl} target="_blank" rel="noopener noreferrer">Megnyitás a Deskben</a>
+                <a href={status.submissionsUrl} target="_blank" rel="noopener noreferrer">{t("submit.open")}</a>
               </AlertDescription>
             </Alert>
           )}
         </div>
       )}
       <Button
-        data-slot="submit"
+        data-slot={submitSlot}
         className="w-full"
         variant={draft?.marks.length ? "default" : "secondary"}
         size="lg"
@@ -78,7 +84,7 @@ export function SubmitFeedback({ choicesError, draft }: {
         {draft?.sending
           ? <Spinner data-icon="inline-start" aria-hidden="true" className="motion-reduce:animate-none" />
           : <Send aria-hidden="true" strokeWidth={1.75} data-icon="inline-start" />}
-        {draft?.sending ? "Beküldés…" : "Beküldés"}
+        {draft?.sending ? t("submit.sending") : t("submit.send")}
       </Button>
       {reason && <p id="submit-reason" className="text-center text-sm text-muted-foreground">{reason}</p>}
     </footer>

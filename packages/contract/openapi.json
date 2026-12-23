@@ -316,6 +316,55 @@
           },
           {
             "in": "query",
+            "name": "labels",
+            "required": false,
+            "schema": {
+              "contentMediaType": "application/json",
+              "contentSchema": {
+                "additionalProperties": false,
+                "properties": {
+                  "batch": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "one": {
+                        "type": "string"
+                      },
+                      "other": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "other"
+                    ],
+                    "type": "object"
+                  },
+                  "language": {
+                    "enum": [
+                      "hu",
+                      "en"
+                    ],
+                    "type": "string"
+                  },
+                  "mark": {
+                    "type": "string"
+                  },
+                  "noOption": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "language",
+                  "noOption",
+                  "batch",
+                  "mark"
+                ],
+                "type": "object"
+              },
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
             "name": "from",
             "required": false,
             "schema": {
@@ -347,6 +396,67 @@
                           "at": {
                             "format": "date-time",
                             "type": "string"
+                          },
+                          "batch": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "change": {
+                                "maximum": 9007199254740991,
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "notes": {
+                                "items": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "mark": {
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 9007199254740991,
+                                      "type": "integer"
+                                    },
+                                    "page": {
+                                      "type": "string"
+                                    },
+                                    "text": {
+                                      "type": "string"
+                                    },
+                                    "width": {
+                                      "anyOf": [
+                                        {
+                                          "type": "number"
+                                        },
+                                        {
+                                          "enum": [
+                                            "Infinity",
+                                            "-Infinity",
+                                            "NaN"
+                                          ],
+                                          "type": "string"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "page",
+                                    "width",
+                                    "text"
+                                  ],
+                                  "type": "object"
+                                },
+                                "type": "array"
+                              },
+                              "ok": {
+                                "maximum": 9007199254740991,
+                                "minimum": 0,
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "ok",
+                              "change",
+                              "notes"
+                            ],
+                            "type": "object"
                           },
                           "id": {
                             "type": "string"
@@ -427,6 +537,67 @@
                       "properties": {
                         "at": {
                           "type": "string"
+                        },
+                        "batch": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "change": {
+                              "maximum": 9007199254740991,
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            "notes": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "mark": {
+                                    "exclusiveMinimum": 0,
+                                    "maximum": 9007199254740991,
+                                    "type": "integer"
+                                  },
+                                  "page": {
+                                    "type": "string"
+                                  },
+                                  "text": {
+                                    "type": "string"
+                                  },
+                                  "width": {
+                                    "anyOf": [
+                                      {
+                                        "type": "number"
+                                      },
+                                      {
+                                        "enum": [
+                                          "Infinity",
+                                          "-Infinity",
+                                          "NaN"
+                                        ],
+                                        "type": "string"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "page",
+                                  "width",
+                                  "text"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "ok": {
+                              "maximum": 9007199254740991,
+                              "minimum": 0,
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "ok",
+                            "change",
+                            "notes"
+                          ],
+                          "type": "object"
                         },
                         "id": {
                           "type": "string"
@@ -2747,6 +2918,67 @@
                           "at": {
                             "type": "string"
                           },
+                          "batch": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "change": {
+                                "maximum": 9007199254740991,
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "notes": {
+                                "items": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "mark": {
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 9007199254740991,
+                                      "type": "integer"
+                                    },
+                                    "page": {
+                                      "type": "string"
+                                    },
+                                    "text": {
+                                      "type": "string"
+                                    },
+                                    "width": {
+                                      "anyOf": [
+                                        {
+                                          "type": "number"
+                                        },
+                                        {
+                                          "enum": [
+                                            "Infinity",
+                                            "-Infinity",
+                                            "NaN"
+                                          ],
+                                          "type": "string"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "page",
+                                    "width",
+                                    "text"
+                                  ],
+                                  "type": "object"
+                                },
+                                "type": "array"
+                              },
+                              "ok": {
+                                "maximum": 9007199254740991,
+                                "minimum": 0,
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "ok",
+                              "change",
+                              "notes"
+                            ],
+                            "type": "object"
+                          },
                           "id": {
                             "type": "string"
                           },
@@ -2950,6 +3182,67 @@
                               "properties": {
                                 "at": {
                                   "type": "string"
+                                },
+                                "batch": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "change": {
+                                      "maximum": 9007199254740991,
+                                      "minimum": 0,
+                                      "type": "integer"
+                                    },
+                                    "notes": {
+                                      "items": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "mark": {
+                                            "exclusiveMinimum": 0,
+                                            "maximum": 9007199254740991,
+                                            "type": "integer"
+                                          },
+                                          "page": {
+                                            "type": "string"
+                                          },
+                                          "text": {
+                                            "type": "string"
+                                          },
+                                          "width": {
+                                            "anyOf": [
+                                              {
+                                                "type": "number"
+                                              },
+                                              {
+                                                "enum": [
+                                                  "Infinity",
+                                                  "-Infinity",
+                                                  "NaN"
+                                                ],
+                                                "type": "string"
+                                              }
+                                            ]
+                                          }
+                                        },
+                                        "required": [
+                                          "page",
+                                          "width",
+                                          "text"
+                                        ],
+                                        "type": "object"
+                                      },
+                                      "type": "array"
+                                    },
+                                    "ok": {
+                                      "maximum": 9007199254740991,
+                                      "minimum": 0,
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "ok",
+                                    "change",
+                                    "notes"
+                                  ],
+                                  "type": "object"
                                 },
                                 "id": {
                                   "type": "string"
@@ -3543,6 +3836,67 @@
                               "at": {
                                 "type": "string"
                               },
+                              "batch": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "change": {
+                                    "maximum": 9007199254740991,
+                                    "minimum": 0,
+                                    "type": "integer"
+                                  },
+                                  "notes": {
+                                    "items": {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "mark": {
+                                          "exclusiveMinimum": 0,
+                                          "maximum": 9007199254740991,
+                                          "type": "integer"
+                                        },
+                                        "page": {
+                                          "type": "string"
+                                        },
+                                        "text": {
+                                          "type": "string"
+                                        },
+                                        "width": {
+                                          "anyOf": [
+                                            {
+                                              "type": "number"
+                                            },
+                                            {
+                                              "enum": [
+                                                "Infinity",
+                                                "-Infinity",
+                                                "NaN"
+                                              ],
+                                              "type": "string"
+                                            }
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "page",
+                                        "width",
+                                        "text"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "ok": {
+                                    "maximum": 9007199254740991,
+                                    "minimum": 0,
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "ok",
+                                  "change",
+                                  "notes"
+                                ],
+                                "type": "object"
+                              },
                               "n": {
                                 "anyOf": [
                                   {
@@ -3880,6 +4234,67 @@
                               "properties": {
                                 "at": {
                                   "type": "string"
+                                },
+                                "batch": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "change": {
+                                      "maximum": 9007199254740991,
+                                      "minimum": 0,
+                                      "type": "integer"
+                                    },
+                                    "notes": {
+                                      "items": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "mark": {
+                                            "exclusiveMinimum": 0,
+                                            "maximum": 9007199254740991,
+                                            "type": "integer"
+                                          },
+                                          "page": {
+                                            "type": "string"
+                                          },
+                                          "text": {
+                                            "type": "string"
+                                          },
+                                          "width": {
+                                            "anyOf": [
+                                              {
+                                                "type": "number"
+                                              },
+                                              {
+                                                "enum": [
+                                                  "Infinity",
+                                                  "-Infinity",
+                                                  "NaN"
+                                                ],
+                                                "type": "string"
+                                              }
+                                            ]
+                                          }
+                                        },
+                                        "required": [
+                                          "page",
+                                          "width",
+                                          "text"
+                                        ],
+                                        "type": "object"
+                                      },
+                                      "type": "array"
+                                    },
+                                    "ok": {
+                                      "maximum": 9007199254740991,
+                                      "minimum": 0,
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "ok",
+                                    "change",
+                                    "notes"
+                                  ],
+                                  "type": "object"
                                 },
                                 "id": {
                                   "type": "string"
@@ -4473,6 +4888,67 @@
                               "at": {
                                 "type": "string"
                               },
+                              "batch": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "change": {
+                                    "maximum": 9007199254740991,
+                                    "minimum": 0,
+                                    "type": "integer"
+                                  },
+                                  "notes": {
+                                    "items": {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "mark": {
+                                          "exclusiveMinimum": 0,
+                                          "maximum": 9007199254740991,
+                                          "type": "integer"
+                                        },
+                                        "page": {
+                                          "type": "string"
+                                        },
+                                        "text": {
+                                          "type": "string"
+                                        },
+                                        "width": {
+                                          "anyOf": [
+                                            {
+                                              "type": "number"
+                                            },
+                                            {
+                                              "enum": [
+                                                "Infinity",
+                                                "-Infinity",
+                                                "NaN"
+                                              ],
+                                              "type": "string"
+                                            }
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "page",
+                                        "width",
+                                        "text"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "ok": {
+                                    "maximum": 9007199254740991,
+                                    "minimum": 0,
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "ok",
+                                  "change",
+                                  "notes"
+                                ],
+                                "type": "object"
+                              },
                               "n": {
                                 "anyOf": [
                                   {
@@ -4810,6 +5286,67 @@
                               "properties": {
                                 "at": {
                                   "type": "string"
+                                },
+                                "batch": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "change": {
+                                      "maximum": 9007199254740991,
+                                      "minimum": 0,
+                                      "type": "integer"
+                                    },
+                                    "notes": {
+                                      "items": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "mark": {
+                                            "exclusiveMinimum": 0,
+                                            "maximum": 9007199254740991,
+                                            "type": "integer"
+                                          },
+                                          "page": {
+                                            "type": "string"
+                                          },
+                                          "text": {
+                                            "type": "string"
+                                          },
+                                          "width": {
+                                            "anyOf": [
+                                              {
+                                                "type": "number"
+                                              },
+                                              {
+                                                "enum": [
+                                                  "Infinity",
+                                                  "-Infinity",
+                                                  "NaN"
+                                                ],
+                                                "type": "string"
+                                              }
+                                            ]
+                                          }
+                                        },
+                                        "required": [
+                                          "page",
+                                          "width",
+                                          "text"
+                                        ],
+                                        "type": "object"
+                                      },
+                                      "type": "array"
+                                    },
+                                    "ok": {
+                                      "maximum": 9007199254740991,
+                                      "minimum": 0,
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "ok",
+                                    "change",
+                                    "notes"
+                                  ],
+                                  "type": "object"
                                 },
                                 "id": {
                                   "type": "string"
@@ -5403,6 +5940,67 @@
                               "at": {
                                 "type": "string"
                               },
+                              "batch": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "change": {
+                                    "maximum": 9007199254740991,
+                                    "minimum": 0,
+                                    "type": "integer"
+                                  },
+                                  "notes": {
+                                    "items": {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "mark": {
+                                          "exclusiveMinimum": 0,
+                                          "maximum": 9007199254740991,
+                                          "type": "integer"
+                                        },
+                                        "page": {
+                                          "type": "string"
+                                        },
+                                        "text": {
+                                          "type": "string"
+                                        },
+                                        "width": {
+                                          "anyOf": [
+                                            {
+                                              "type": "number"
+                                            },
+                                            {
+                                              "enum": [
+                                                "Infinity",
+                                                "-Infinity",
+                                                "NaN"
+                                              ],
+                                              "type": "string"
+                                            }
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "page",
+                                        "width",
+                                        "text"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "ok": {
+                                    "maximum": 9007199254740991,
+                                    "minimum": 0,
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "ok",
+                                  "change",
+                                  "notes"
+                                ],
+                                "type": "object"
+                              },
                               "n": {
                                 "anyOf": [
                                   {
@@ -5740,6 +6338,67 @@
                               "properties": {
                                 "at": {
                                   "type": "string"
+                                },
+                                "batch": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "change": {
+                                      "maximum": 9007199254740991,
+                                      "minimum": 0,
+                                      "type": "integer"
+                                    },
+                                    "notes": {
+                                      "items": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "mark": {
+                                            "exclusiveMinimum": 0,
+                                            "maximum": 9007199254740991,
+                                            "type": "integer"
+                                          },
+                                          "page": {
+                                            "type": "string"
+                                          },
+                                          "text": {
+                                            "type": "string"
+                                          },
+                                          "width": {
+                                            "anyOf": [
+                                              {
+                                                "type": "number"
+                                              },
+                                              {
+                                                "enum": [
+                                                  "Infinity",
+                                                  "-Infinity",
+                                                  "NaN"
+                                                ],
+                                                "type": "string"
+                                              }
+                                            ]
+                                          }
+                                        },
+                                        "required": [
+                                          "page",
+                                          "width",
+                                          "text"
+                                        ],
+                                        "type": "object"
+                                      },
+                                      "type": "array"
+                                    },
+                                    "ok": {
+                                      "maximum": 9007199254740991,
+                                      "minimum": 0,
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "ok",
+                                    "change",
+                                    "notes"
+                                  ],
+                                  "type": "object"
                                 },
                                 "id": {
                                   "type": "string"
@@ -6333,6 +6992,67 @@
                               "at": {
                                 "type": "string"
                               },
+                              "batch": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "change": {
+                                    "maximum": 9007199254740991,
+                                    "minimum": 0,
+                                    "type": "integer"
+                                  },
+                                  "notes": {
+                                    "items": {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "mark": {
+                                          "exclusiveMinimum": 0,
+                                          "maximum": 9007199254740991,
+                                          "type": "integer"
+                                        },
+                                        "page": {
+                                          "type": "string"
+                                        },
+                                        "text": {
+                                          "type": "string"
+                                        },
+                                        "width": {
+                                          "anyOf": [
+                                            {
+                                              "type": "number"
+                                            },
+                                            {
+                                              "enum": [
+                                                "Infinity",
+                                                "-Infinity",
+                                                "NaN"
+                                              ],
+                                              "type": "string"
+                                            }
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "page",
+                                        "width",
+                                        "text"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "ok": {
+                                    "maximum": 9007199254740991,
+                                    "minimum": 0,
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "ok",
+                                  "change",
+                                  "notes"
+                                ],
+                                "type": "object"
+                              },
                               "n": {
                                 "anyOf": [
                                   {
@@ -6653,6 +7373,67 @@
                               "properties": {
                                 "at": {
                                   "type": "string"
+                                },
+                                "batch": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "change": {
+                                      "maximum": 9007199254740991,
+                                      "minimum": 0,
+                                      "type": "integer"
+                                    },
+                                    "notes": {
+                                      "items": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "mark": {
+                                            "exclusiveMinimum": 0,
+                                            "maximum": 9007199254740991,
+                                            "type": "integer"
+                                          },
+                                          "page": {
+                                            "type": "string"
+                                          },
+                                          "text": {
+                                            "type": "string"
+                                          },
+                                          "width": {
+                                            "anyOf": [
+                                              {
+                                                "type": "number"
+                                              },
+                                              {
+                                                "enum": [
+                                                  "Infinity",
+                                                  "-Infinity",
+                                                  "NaN"
+                                                ],
+                                                "type": "string"
+                                              }
+                                            ]
+                                          }
+                                        },
+                                        "required": [
+                                          "page",
+                                          "width",
+                                          "text"
+                                        ],
+                                        "type": "object"
+                                      },
+                                      "type": "array"
+                                    },
+                                    "ok": {
+                                      "maximum": 9007199254740991,
+                                      "minimum": 0,
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "ok",
+                                    "change",
+                                    "notes"
+                                  ],
+                                  "type": "object"
                                 },
                                 "id": {
                                   "type": "string"
@@ -7246,6 +8027,67 @@
                               "at": {
                                 "type": "string"
                               },
+                              "batch": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "change": {
+                                    "maximum": 9007199254740991,
+                                    "minimum": 0,
+                                    "type": "integer"
+                                  },
+                                  "notes": {
+                                    "items": {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "mark": {
+                                          "exclusiveMinimum": 0,
+                                          "maximum": 9007199254740991,
+                                          "type": "integer"
+                                        },
+                                        "page": {
+                                          "type": "string"
+                                        },
+                                        "text": {
+                                          "type": "string"
+                                        },
+                                        "width": {
+                                          "anyOf": [
+                                            {
+                                              "type": "number"
+                                            },
+                                            {
+                                              "enum": [
+                                                "Infinity",
+                                                "-Infinity",
+                                                "NaN"
+                                              ],
+                                              "type": "string"
+                                            }
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "page",
+                                        "width",
+                                        "text"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "ok": {
+                                    "maximum": 9007199254740991,
+                                    "minimum": 0,
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "ok",
+                                  "change",
+                                  "notes"
+                                ],
+                                "type": "object"
+                              },
                               "n": {
                                 "anyOf": [
                                   {
@@ -7415,6 +8257,67 @@
                               "properties": {
                                 "at": {
                                   "type": "string"
+                                },
+                                "batch": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "change": {
+                                      "maximum": 9007199254740991,
+                                      "minimum": 0,
+                                      "type": "integer"
+                                    },
+                                    "notes": {
+                                      "items": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "mark": {
+                                            "exclusiveMinimum": 0,
+                                            "maximum": 9007199254740991,
+                                            "type": "integer"
+                                          },
+                                          "page": {
+                                            "type": "string"
+                                          },
+                                          "text": {
+                                            "type": "string"
+                                          },
+                                          "width": {
+                                            "anyOf": [
+                                              {
+                                                "type": "number"
+                                              },
+                                              {
+                                                "enum": [
+                                                  "Infinity",
+                                                  "-Infinity",
+                                                  "NaN"
+                                                ],
+                                                "type": "string"
+                                              }
+                                            ]
+                                          }
+                                        },
+                                        "required": [
+                                          "page",
+                                          "width",
+                                          "text"
+                                        ],
+                                        "type": "object"
+                                      },
+                                      "type": "array"
+                                    },
+                                    "ok": {
+                                      "maximum": 9007199254740991,
+                                      "minimum": 0,
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "ok",
+                                    "change",
+                                    "notes"
+                                  ],
+                                  "type": "object"
                                 },
                                 "id": {
                                   "type": "string"
@@ -8008,6 +8911,67 @@
                               "at": {
                                 "type": "string"
                               },
+                              "batch": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "change": {
+                                    "maximum": 9007199254740991,
+                                    "minimum": 0,
+                                    "type": "integer"
+                                  },
+                                  "notes": {
+                                    "items": {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "mark": {
+                                          "exclusiveMinimum": 0,
+                                          "maximum": 9007199254740991,
+                                          "type": "integer"
+                                        },
+                                        "page": {
+                                          "type": "string"
+                                        },
+                                        "text": {
+                                          "type": "string"
+                                        },
+                                        "width": {
+                                          "anyOf": [
+                                            {
+                                              "type": "number"
+                                            },
+                                            {
+                                              "enum": [
+                                                "Infinity",
+                                                "-Infinity",
+                                                "NaN"
+                                              ],
+                                              "type": "string"
+                                            }
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "page",
+                                        "width",
+                                        "text"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "ok": {
+                                    "maximum": 9007199254740991,
+                                    "minimum": 0,
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "ok",
+                                  "change",
+                                  "notes"
+                                ],
+                                "type": "object"
+                              },
                               "n": {
                                 "anyOf": [
                                   {
@@ -8147,6 +9111,67 @@
                               "properties": {
                                 "at": {
                                   "type": "string"
+                                },
+                                "batch": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "change": {
+                                      "maximum": 9007199254740991,
+                                      "minimum": 0,
+                                      "type": "integer"
+                                    },
+                                    "notes": {
+                                      "items": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "mark": {
+                                            "exclusiveMinimum": 0,
+                                            "maximum": 9007199254740991,
+                                            "type": "integer"
+                                          },
+                                          "page": {
+                                            "type": "string"
+                                          },
+                                          "text": {
+                                            "type": "string"
+                                          },
+                                          "width": {
+                                            "anyOf": [
+                                              {
+                                                "type": "number"
+                                              },
+                                              {
+                                                "enum": [
+                                                  "Infinity",
+                                                  "-Infinity",
+                                                  "NaN"
+                                                ],
+                                                "type": "string"
+                                              }
+                                            ]
+                                          }
+                                        },
+                                        "required": [
+                                          "page",
+                                          "width",
+                                          "text"
+                                        ],
+                                        "type": "object"
+                                      },
+                                      "type": "array"
+                                    },
+                                    "ok": {
+                                      "maximum": 9007199254740991,
+                                      "minimum": 0,
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "ok",
+                                    "change",
+                                    "notes"
+                                  ],
+                                  "type": "object"
                                 },
                                 "id": {
                                   "type": "string"
@@ -8740,6 +9765,67 @@
                               "at": {
                                 "type": "string"
                               },
+                              "batch": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "change": {
+                                    "maximum": 9007199254740991,
+                                    "minimum": 0,
+                                    "type": "integer"
+                                  },
+                                  "notes": {
+                                    "items": {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "mark": {
+                                          "exclusiveMinimum": 0,
+                                          "maximum": 9007199254740991,
+                                          "type": "integer"
+                                        },
+                                        "page": {
+                                          "type": "string"
+                                        },
+                                        "text": {
+                                          "type": "string"
+                                        },
+                                        "width": {
+                                          "anyOf": [
+                                            {
+                                              "type": "number"
+                                            },
+                                            {
+                                              "enum": [
+                                                "Infinity",
+                                                "-Infinity",
+                                                "NaN"
+                                              ],
+                                              "type": "string"
+                                            }
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "page",
+                                        "width",
+                                        "text"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "ok": {
+                                    "maximum": 9007199254740991,
+                                    "minimum": 0,
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "ok",
+                                  "change",
+                                  "notes"
+                                ],
+                                "type": "object"
+                              },
                               "n": {
                                 "anyOf": [
                                   {
@@ -8881,6 +9967,67 @@
                               "properties": {
                                 "at": {
                                   "type": "string"
+                                },
+                                "batch": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "change": {
+                                      "maximum": 9007199254740991,
+                                      "minimum": 0,
+                                      "type": "integer"
+                                    },
+                                    "notes": {
+                                      "items": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "mark": {
+                                            "exclusiveMinimum": 0,
+                                            "maximum": 9007199254740991,
+                                            "type": "integer"
+                                          },
+                                          "page": {
+                                            "type": "string"
+                                          },
+                                          "text": {
+                                            "type": "string"
+                                          },
+                                          "width": {
+                                            "anyOf": [
+                                              {
+                                                "type": "number"
+                                              },
+                                              {
+                                                "enum": [
+                                                  "Infinity",
+                                                  "-Infinity",
+                                                  "NaN"
+                                                ],
+                                                "type": "string"
+                                              }
+                                            ]
+                                          }
+                                        },
+                                        "required": [
+                                          "page",
+                                          "width",
+                                          "text"
+                                        ],
+                                        "type": "object"
+                                      },
+                                      "type": "array"
+                                    },
+                                    "ok": {
+                                      "maximum": 9007199254740991,
+                                      "minimum": 0,
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "ok",
+                                    "change",
+                                    "notes"
+                                  ],
+                                  "type": "object"
                                 },
                                 "id": {
                                   "type": "string"
@@ -9706,6 +10853,67 @@
                               "at": {
                                 "type": "string"
                               },
+                              "batch": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "change": {
+                                    "maximum": 9007199254740991,
+                                    "minimum": 0,
+                                    "type": "integer"
+                                  },
+                                  "notes": {
+                                    "items": {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "mark": {
+                                          "exclusiveMinimum": 0,
+                                          "maximum": 9007199254740991,
+                                          "type": "integer"
+                                        },
+                                        "page": {
+                                          "type": "string"
+                                        },
+                                        "text": {
+                                          "type": "string"
+                                        },
+                                        "width": {
+                                          "anyOf": [
+                                            {
+                                              "type": "number"
+                                            },
+                                            {
+                                              "enum": [
+                                                "Infinity",
+                                                "-Infinity",
+                                                "NaN"
+                                              ],
+                                              "type": "string"
+                                            }
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "page",
+                                        "width",
+                                        "text"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "ok": {
+                                    "maximum": 9007199254740991,
+                                    "minimum": 0,
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "ok",
+                                  "change",
+                                  "notes"
+                                ],
+                                "type": "object"
+                              },
                               "n": {
                                 "anyOf": [
                                   {
@@ -9844,6 +11052,67 @@
                               "properties": {
                                 "at": {
                                   "type": "string"
+                                },
+                                "batch": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "change": {
+                                      "maximum": 9007199254740991,
+                                      "minimum": 0,
+                                      "type": "integer"
+                                    },
+                                    "notes": {
+                                      "items": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "mark": {
+                                            "exclusiveMinimum": 0,
+                                            "maximum": 9007199254740991,
+                                            "type": "integer"
+                                          },
+                                          "page": {
+                                            "type": "string"
+                                          },
+                                          "text": {
+                                            "type": "string"
+                                          },
+                                          "width": {
+                                            "anyOf": [
+                                              {
+                                                "type": "number"
+                                              },
+                                              {
+                                                "enum": [
+                                                  "Infinity",
+                                                  "-Infinity",
+                                                  "NaN"
+                                                ],
+                                                "type": "string"
+                                              }
+                                            ]
+                                          }
+                                        },
+                                        "required": [
+                                          "page",
+                                          "width",
+                                          "text"
+                                        ],
+                                        "type": "object"
+                                      },
+                                      "type": "array"
+                                    },
+                                    "ok": {
+                                      "maximum": 9007199254740991,
+                                      "minimum": 0,
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "ok",
+                                    "change",
+                                    "notes"
+                                  ],
+                                  "type": "object"
                                 },
                                 "id": {
                                   "type": "string"
@@ -10512,6 +11781,67 @@
                             "properties": {
                               "at": {
                                 "type": "string"
+                              },
+                              "batch": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "change": {
+                                    "maximum": 9007199254740991,
+                                    "minimum": 0,
+                                    "type": "integer"
+                                  },
+                                  "notes": {
+                                    "items": {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "mark": {
+                                          "exclusiveMinimum": 0,
+                                          "maximum": 9007199254740991,
+                                          "type": "integer"
+                                        },
+                                        "page": {
+                                          "type": "string"
+                                        },
+                                        "text": {
+                                          "type": "string"
+                                        },
+                                        "width": {
+                                          "anyOf": [
+                                            {
+                                              "type": "number"
+                                            },
+                                            {
+                                              "enum": [
+                                                "Infinity",
+                                                "-Infinity",
+                                                "NaN"
+                                              ],
+                                              "type": "string"
+                                            }
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "page",
+                                        "width",
+                                        "text"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "ok": {
+                                    "maximum": 9007199254740991,
+                                    "minimum": 0,
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "ok",
+                                  "change",
+                                  "notes"
+                                ],
+                                "type": "object"
                               },
                               "n": {
                                 "anyOf": [
@@ -11671,6 +13001,67 @@
                     "at": {
                       "type": "string"
                     },
+                    "batch": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "change": {
+                          "maximum": 9007199254740991,
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "notes": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "mark": {
+                                "exclusiveMinimum": 0,
+                                "maximum": 9007199254740991,
+                                "type": "integer"
+                              },
+                              "page": {
+                                "type": "string"
+                              },
+                              "text": {
+                                "type": "string"
+                              },
+                              "width": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "enum": [
+                                      "Infinity",
+                                      "-Infinity",
+                                      "NaN"
+                                    ],
+                                    "type": "string"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "page",
+                              "width",
+                              "text"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "ok": {
+                          "maximum": 9007199254740991,
+                          "minimum": 0,
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "ok",
+                        "change",
+                        "notes"
+                      ],
+                      "type": "object"
+                    },
                     "id": {
                       "type": "string"
                     },
@@ -11778,6 +13169,67 @@
                   "properties": {
                     "at": {
                       "type": "string"
+                    },
+                    "batch": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "change": {
+                          "maximum": 9007199254740991,
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "notes": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "mark": {
+                                "exclusiveMinimum": 0,
+                                "maximum": 9007199254740991,
+                                "type": "integer"
+                              },
+                              "page": {
+                                "type": "string"
+                              },
+                              "text": {
+                                "type": "string"
+                              },
+                              "width": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "enum": [
+                                      "Infinity",
+                                      "-Infinity",
+                                      "NaN"
+                                    ],
+                                    "type": "string"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "page",
+                              "width",
+                              "text"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "ok": {
+                          "maximum": 9007199254740991,
+                          "minimum": 0,
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "ok",
+                        "change",
+                        "notes"
+                      ],
+                      "type": "object"
                     },
                     "id": {
                       "type": "string"
@@ -14469,6 +15921,67 @@
                             "at": {
                               "type": "string"
                             },
+                            "batch": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "change": {
+                                  "maximum": 9007199254740991,
+                                  "minimum": 0,
+                                  "type": "integer"
+                                },
+                                "notes": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "mark": {
+                                        "exclusiveMinimum": 0,
+                                        "maximum": 9007199254740991,
+                                        "type": "integer"
+                                      },
+                                      "page": {
+                                        "type": "string"
+                                      },
+                                      "text": {
+                                        "type": "string"
+                                      },
+                                      "width": {
+                                        "anyOf": [
+                                          {
+                                            "type": "number"
+                                          },
+                                          {
+                                            "enum": [
+                                              "Infinity",
+                                              "-Infinity",
+                                              "NaN"
+                                            ],
+                                            "type": "string"
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "page",
+                                      "width",
+                                      "text"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                },
+                                "ok": {
+                                  "maximum": 9007199254740991,
+                                  "minimum": 0,
+                                  "type": "integer"
+                                }
+                              },
+                              "required": [
+                                "ok",
+                                "change",
+                                "notes"
+                              ],
+                              "type": "object"
+                            },
                             "id": {
                               "type": "string"
                             },
@@ -14804,6 +16317,67 @@
                                     "at": {
                                       "type": "string"
                                     },
+                                    "batch": {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "change": {
+                                          "maximum": 9007199254740991,
+                                          "minimum": 0,
+                                          "type": "integer"
+                                        },
+                                        "notes": {
+                                          "items": {
+                                            "additionalProperties": false,
+                                            "properties": {
+                                              "mark": {
+                                                "exclusiveMinimum": 0,
+                                                "maximum": 9007199254740991,
+                                                "type": "integer"
+                                              },
+                                              "page": {
+                                                "type": "string"
+                                              },
+                                              "text": {
+                                                "type": "string"
+                                              },
+                                              "width": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "number"
+                                                  },
+                                                  {
+                                                    "enum": [
+                                                      "Infinity",
+                                                      "-Infinity",
+                                                      "NaN"
+                                                    ],
+                                                    "type": "string"
+                                                  }
+                                                ]
+                                              }
+                                            },
+                                            "required": [
+                                              "page",
+                                              "width",
+                                              "text"
+                                            ],
+                                            "type": "object"
+                                          },
+                                          "type": "array"
+                                        },
+                                        "ok": {
+                                          "maximum": 9007199254740991,
+                                          "minimum": 0,
+                                          "type": "integer"
+                                        }
+                                      },
+                                      "required": [
+                                        "ok",
+                                        "change",
+                                        "notes"
+                                      ],
+                                      "type": "object"
+                                    },
                                     "id": {
                                       "type": "string"
                                     },
@@ -15124,6 +16698,67 @@
                                   "properties": {
                                     "at": {
                                       "type": "string"
+                                    },
+                                    "batch": {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "change": {
+                                          "maximum": 9007199254740991,
+                                          "minimum": 0,
+                                          "type": "integer"
+                                        },
+                                        "notes": {
+                                          "items": {
+                                            "additionalProperties": false,
+                                            "properties": {
+                                              "mark": {
+                                                "exclusiveMinimum": 0,
+                                                "maximum": 9007199254740991,
+                                                "type": "integer"
+                                              },
+                                              "page": {
+                                                "type": "string"
+                                              },
+                                              "text": {
+                                                "type": "string"
+                                              },
+                                              "width": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "number"
+                                                  },
+                                                  {
+                                                    "enum": [
+                                                      "Infinity",
+                                                      "-Infinity",
+                                                      "NaN"
+                                                    ],
+                                                    "type": "string"
+                                                  }
+                                                ]
+                                              }
+                                            },
+                                            "required": [
+                                              "page",
+                                              "width",
+                                              "text"
+                                            ],
+                                            "type": "object"
+                                          },
+                                          "type": "array"
+                                        },
+                                        "ok": {
+                                          "maximum": 9007199254740991,
+                                          "minimum": 0,
+                                          "type": "integer"
+                                        }
+                                      },
+                                      "required": [
+                                        "ok",
+                                        "change",
+                                        "notes"
+                                      ],
+                                      "type": "object"
                                     },
                                     "id": {
                                       "type": "string"

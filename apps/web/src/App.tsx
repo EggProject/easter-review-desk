@@ -1,3 +1,4 @@
+import { useTranslation } from "@easter-review-desk/i18n/runtime"
 import { config } from "@/config"
 import { useState } from "react"
 import { ScrollArea as ScrollAreaPrimitive } from "@base-ui/react/scroll-area"
@@ -21,6 +22,7 @@ import { ReviewScreen } from "@/screens/review"
 import { SubmissionsScreen } from "@/screens/submissions"
 
 function AppShell() {
+  const { t } = useTranslation("web")
   const { state } = useDesk()
   const { openScreen } = useLeaveGuard()
   const [searchOpen, setSearchOpen] = useState(false)
@@ -54,7 +56,7 @@ function AppShell() {
           <ScrollAreaPrimitive.Content className="relative flex min-h-full flex-col" style={{ minWidth: "auto" }}>
             <AppHeader>
               <Button variant="outline" className="ml-auto" onClick={() => { setSearchOpen(true) }}>
-                Keresés{" "}
+                {t("navigation.search")}{" "}
                 <Kbd data-icon="inline-end" className="translate-x-0.5">
                   ⌘{config.keys.palette.toUpperCase()}
                 </Kbd>

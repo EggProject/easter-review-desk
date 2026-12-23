@@ -56,7 +56,7 @@ A Draft az issue natív státusza, nem label.
 | `needs-human` le | ember, vagy ágens a user kérésére, a válasz után | `answered` |
 | `area/<név>` | aki az új issue-kat rendezi | `gh issue edit N --add-label area/<név>` |
 | Független review | friss, csak olvasó futás, nem az, amelyik a kódot írta | `gh pr review` |
-| Merge | az ágens a független review után; ha a user mást kér (`merge=user`), a user | `gh pr merge` |
+| Merge | a független review és a GitHub Actions sikere után az ágens vagy `merge=user` esetén a user | `merge-pr.ts` a megbízható `main` ágról |
 | Issue-nkénti beállítás | az ágens, amikor a user egy issue-ra más szabályt kér | `settings` |
 | Lezárás Not planned vagy Duplicate okkal | ember, vagy ágens a user kérésére | [manage.md](manage.md#lezárás-not-planned-vagy-duplicate-okkal) |
 

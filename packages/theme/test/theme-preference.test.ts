@@ -50,21 +50,24 @@ it("only accepts registered ids and known color preferences", () => {
 })
 
 const defaults = { theme: themeConfig.default, mode: "light", systemMode: "" }
-const unchosen = { theme: null, mode: null }
+const unchosen = { theme: null, mode: null, language: null }
 const classic = { theme: "klasszikus", mode: "dark" } as const
 const selected = { theme: "eggproject", mode: "light" } as const
+const classicPreferences = { ...classic, language: "hu" } as const
+const selectedPreferences = { ...selected, language: "en" } as const
 
 it.each([
-  { cached: classic, server: selected, expected: selected },
-  { cached: selected, server: classic, expected: classic },
+  { cached: classic, server: selectedPreferences, expected: selected },
+  { cached: selected, server: classicPreferences, expected: classic },
   { cached: classic, server: unchosen, expected: classic },
+  { cached: classic, server: { ...unchosen, language: "en" } as const, expected: classic },
   { cached: classic, server: undefined, expected: classic },
   { cached: unchosen, server: undefined, expected: defaults },
   { cached: unchosen, server: unchosen, expected: defaults },
   { cached: { theme: "unknown", mode: "auto" }, server: unchosen, expected: defaults },
   { cached: { theme: "", mode: "" }, server: undefined, expected: defaults },
-  { cached: classic, server: { theme: "missing", mode: null }, expected: classic },
-  { cached: classic, server: { theme: null, mode: "system" } as const, expected: { ...defaults, theme: classic.theme } },
+  { cached: classic, server: { theme: "missing", mode: null, language: null }, expected: classic },
+  { cached: classic, server: { theme: null, mode: "system", language: null } as const, expected: { ...defaults, theme: classic.theme } },
 ])("boot and the runtime agree before and after the server read %#", ({ cached, server, expected }) => {
   const { boot, dataset } = page(cached.theme, cached.mode)
   const preference = createThemePreference("system", "web")
@@ -91,7 +94,7 @@ it("applies edits synchronously and restores the exact prior cache, including ab
   expect(values.size).toBe(0)
   expect(changed).toHaveBeenCalledTimes(2)
   unsubscribe()
-  preference.apply(classic)
+  preference.apply(classicPreferences)
   const rollback = preference.change({ mode: "light" })
   expect(values.get(modeStorageKey)).toBe("light")
   expect(dataset.mode).toBe("light")
@@ -150,12 +153,12 @@ it("accepts only the requested value and never rewrites another tab's choice on 
   preference.apply(undefined)
   const complete = preference.change({ theme: selected.theme })
   values.set(modeStorageKey, selected.mode)
-  expect(complete({ ...classic, theme: selected.theme })).toBe(true)
+  expect(complete({ ...classicPreferences, theme: selected.theme })).toBe(true)
   expect(values.get(modeStorageKey)).toBe(selected.mode)
   preference.followStorage({ storageArea: localStorage, key: modeStorageKey })
   expect(dataset).toEqual(selected)
   const rejected = preference.change({ theme: classic.theme })
-  expect(rejected(selected)).toBe(false)
+  expect(rejected(selectedPreferences)).toBe(false)
   expect(values.get(storageKey)).toBe(selected.theme)
   expect(dataset).toEqual(selected)
   preference.dispose()
@@ -167,7 +170,7 @@ it("a late failure cannot undo a new account's identical selection", () => {
   preference.apply(undefined)
   const rollback = preference.change({ mode: "light" })
   preference.clear()
-  preference.apply(selected)
+  preference.apply(selectedPreferences)
   rollback()
   expect(dataset).toEqual(selected)
   expect(values.get(modeStorageKey)).toBe(selected.mode)
@@ -186,7 +189,7 @@ it("keeps the extension dark before connection and follows system mode after a s
   media.matches = true
   media.dispatchEvent(new Event("change"))
   expect(dataset.mode).toBe("dark")
-  preference.apply(selected)
+  preference.apply(selectedPreferences)
   expect(dataset).toEqual(selected)
   media.dispatchEvent(new Event("change"))
   expect(dataset).toEqual(selected)
@@ -205,7 +208,7 @@ it("still applies server settings and rollback when storage access is denied", (
   const { dataset } = page(null, null)
   vi.stubGlobal("localStorage", undefined)
   const preference = createThemePreference("system", "web")
-  preference.apply(classic)
+  preference.apply(classicPreferences)
   expect(dataset).toEqual(classic)
   const rollback = preference.change({ mode: "system" })
   expect(dataset.mode).toBe("light")

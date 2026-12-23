@@ -35,7 +35,7 @@ A reviewer walks a pull request in this order. Each step names what to check and
 
 ## 6. Tests and checks
 
-- Every acceptance criterion is backed by a check the reviewer can run.
+- Check every acceptance criterion against the GitHub Actions results and the supporting evidence. Only run a focused local diagnostic when necessary to resolve a specific question. Never require a full local run.
 - The test rules of `AGENTS.md` apply: real behaviour outweighs coverage, smoke and golden tests carry the weight, a browser-checkable function has a real-browser test, and invalid input, boundary values and error handling flows are covered.
 - A test that depends on another test's state, the real clock or file order fails.
 
@@ -48,7 +48,7 @@ A reviewer walks a pull request in this order. Each step names what to check and
 ## 8. Failed gate walk
 
 - When a gate fails, its cause is fixed, the affected checks are run again, and their output is recorded in the issue.
-- The reviewer reads the recorded output and reruns the affected checks where possible. A rerun that was not done, or output that is not recorded, keeps the issue open.
+- The reviewer reads the failed job’s output and verifies the affected checks in GitHub Actions on the corrected head. Missing results or unrecorded output keep the issue open.
 - Acceptance criteria are never weakened or changed to make a faulty or partial implementation pass. A criterion changed for that purpose fails the review.
 
 ## 9. Closing condition
@@ -59,9 +59,9 @@ A reviewer walks a pull request in this order. Each step names what to check and
 
 ## 10. Merge
 
-- If browser selection includes `ci-browser-smoke`, use the single post-review `merge-pr.ts` gate and match its run ID, head, target, fetched main, merge base and controller revision to the reviewed inputs. Require the complete passing local `bun run browser ci-browser-smoke` output in the PR showing that the headed MV3 capture passed. Repeat review on changed inputs. Check observed Playwright suites against the planned groups and Turbo summaries against the explicit task IDs. Chromium reported `Failed to capture tab: image readback failed` in CI, and 275 CI capture probes did not reproduce it, leaving the cause unmeasured. The local controller runs the cart tests when the suite is selected.
-- Require `bun _github/scripts/commits/merge-pr.ts <pr-number>` from trusted main. For ordinary PRs review the required local CI results against the exact head and input revisions in the retained report and log. Check the run ID, evidence location, `local-ci` status and resulting main SHA in the issue.
-- Confirm that validation subprocesses inherited neither the owner's credentials nor authenticated configuration. GitHub Free cannot enforce this merge path for the private repository. Prohibit manual merges and direct pushes to main. Follow [the merge procedure](_github/merge.md).
-- Require independent review for ordinary changes, including changes to the version inspector. For generated version PRs its machine verdict replaces manual inspection. Check the inspection against fetched main, the branch and account bindings before squash, the squash SHAs and the published release and tag at the version SHA. Direct and automatic version PRs must show `ci: false` in the inspection report and have no worker or status publication. A successful discovery with no open version PR ends the run after the first gate.
-- Verify the local release result after the merge. If release fails, preserve the successful merge and CI evidence and follow the recovery procedure in the merge guide.
-- Verify [cleanup and recovery](_github/merge.md#cleanup-and-recovery) for each affected entry point. Check success, failure, interruption and overlapping runs. Require evidence that owned resources are gone, borrowed resources survive, and cleanup errors appear alongside the original failure.
+- Require independent review of the final inputs. Confirm the latest GitHub Actions CI for this PR, branch and head passed. Reject workflow path exclusions.
+- Check the 31 names required by `main`. Require `plan`, `gates` and `CI complete` to pass. For `verify (1)` through `verify (12)` and `browser (1)` through `browser (16)`, confirm that a job-level `if` skips unassigned numbers before runner allocation. Both `CI complete` and `merge-pr.ts` must match every number to the affected plan, requiring `success` for selected jobs and `skipped` for unselected jobs. Reject missing or mismatched results.
+- Match the plan to Turbo summaries, Vitest files, root checks and Playwright files across all browser jobs. If selected, retain the passing `ci-browser-smoke` output including the headed MV3 test in the PR.
+- Require `bun .github/scripts/commits/merge-pr.ts <pr-number>` from clean trusted main. Verify the workflow digest, tested revisions, Actions URL, merge evidence and squash SHA. Confirm the command used the existing GitHub Actions run. Use [the merge procedure](.github/merge.md).
+- Verify the hosted release workflow, the App identity and the machine inspection of each generated version PR. Check the inspection report with `ci: false`, the version squash and the released tag at the same SHA.
+- Verify [cleanup and recovery](.github/merge.md#cleanup-and-recovery) for affected entry points on success, failure, interruption and overlapping runs. Require evidence that owned resources are gone, borrowed resources survive, and cleanup errors appear alongside the original failure.

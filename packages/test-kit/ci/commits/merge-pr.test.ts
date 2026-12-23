@@ -1,4 +1,4 @@
-import { checks, controller, planner } from "../../../../_github/scripts/config.ts"
+import { checks, controller, planner } from "../../../../.github/scripts/config.ts"
 import { expect, it } from "@effect/vitest"
 import { parseConventionalCommits } from "release-please/build/src/commit.js"
 import { localCiFixture, withProcessFixture } from "./process-fixture.ts"
@@ -7,11 +7,11 @@ import { body, expectSquash, title } from "./squash.ts"
 type MergeFixture = ReturnType<typeof localCiFixture>
 
 function expectCandidateChecks(fixture: MergeFixture, calls: readonly string[]) {
-  const digest = "ac4ed3f665ef145485b0e820c63f86a8d65c85c4028addef81d636ef010fac37"
-  const path = "_github/workflows/ci.yml"
-  const scripts = "_github/scripts"
+  const digest = "6518589475f8740b28ecd7773a3d1be2792b0e1b4a3c47396141166e124914e6"
+  const path = ".github/workflows/ci.yml"
+  const scripts = ".github/scripts"
   const inspect = JSON.stringify(["git", "-c", "core.hooksPath=/dev/null", "ls-tree", "-z", fixture.head,
-    "--", ".github/workflows/ci.yml", "_github/workflows/ci.yml"])
+    "--", "_github/workflows/ci.yml", ".github/workflows/ci.yml"])
   const read = JSON.stringify(["git", "-c", "core.hooksPath=/dev/null", "show", `${fixture.head}:${path}`])
   const bundle = calls.findIndex((line) => line.startsWith('["git","-c","core.hooksPath=/dev/null","bundle","create"'))
   expect(calls).toContain(inspect)
@@ -56,13 +56,18 @@ function expectPublication(fixture: MergeFixture, calls: readonly string[]) {
   const pending = calls.findIndex(line => line.includes("state=pending"))
   expect(pending).toBeGreaterThanOrEqual(0)
   expect(calls.filter(line => line.includes("state=success"))).toHaveLength(1)
-  const release = fixture.releaseLog()
   const success = calls.findIndex((line) => line.includes("state=success"))
   const finalCheck = calls.findIndex((line, index) => index > success && line.includes('"ls-remote"'))
-  const merge = calls.findIndex((line) => line.startsWith('["gh","pr","merge"'))
-  const readback = calls.findIndex((line) => line.includes("state,mergeCommit"))
   expect(success).toBeGreaterThan(pending)
   expect(finalCheck).toBeGreaterThan(success)
+}
+
+function expectLegacyRelease(fixture: MergeFixture, calls: readonly string[]) {
+  const release = fixture.releaseLog()
+  const finalCheck = calls.findIndex(line => line.includes("/jobs?filter=latest"))
+  const merge = calls.findIndex((line) => line.startsWith('["gh","pr","merge"'))
+  const readback = calls.findIndex((line) => line.includes("state,mergeCommit"))
+  expect(finalCheck).toBeGreaterThan(0)
   expect(merge).toBeGreaterThan(finalCheck)
   expect(readback).toBeGreaterThan(merge)
   expect(calls.indexOf(fixture.authCall)).toBeGreaterThan(readback)
@@ -80,12 +85,12 @@ function expectPublication(fixture: MergeFixture, calls: readonly string[]) {
   expect(release).toContain(fixture.merged)
 }
 
-it.effect("proves candidate verification, status publication, squash and release in order", () =>
+it.effect("retains the local diagnostic checks and status publication without merging", () =>
   withProcessFixture(root => {
     const fixture = localCiFixture(root, "ordinary-audit")
-    const result = fixture.merge()
+    const result = fixture.diagnostic()
     expect(result.status, result.stderr).toBe(0)
-    expect(result.stdout).toContain(`merged as ${fixture.merged}`)
+    expect(fixture.calls()).not.toContain('"pr","merge"')
     const calls = fixture.calls().split("\n")
     expect(fixture.calls()).not.toContain('["gh","run"')
     const browser = calls.filter(line => line.startsWith('["bun","run","browser"'))
@@ -96,6 +101,16 @@ it.effect("proves candidate verification, status publication, squash and release
     expect(browser[1]).not.toContain("--grep-invert")
     expectCandidateChecks(fixture, calls)
     expectPublication(fixture, calls)
+    expect(fixture.workspaces()).toEqual([])
+    expect(fixture.locked()).toBe(false)
+  }))
+
+it.effect("retains release recovery for a legacy release layout", () =>
+  withProcessFixture(root => {
+    const fixture = localCiFixture(root, "ordinary-audit")
+    const result = fixture.merge()
+    expect(result.status, result.stderr).toBe(0)
+    expectLegacyRelease(fixture, fixture.calls().split("\n"))
     expectSquash(fixture)
     const commits = parseConventionalCommits([{ sha: fixture.merged, message: `${title}\n\n${body}` }])
     expect(commits.map(commit => commit.type)).toEqual(["fix"])
@@ -109,10 +124,26 @@ it.effect("proves candidate verification, status publication, squash and release
     expect(fixture.locked()).toBe(false)
   }))
 
-it.effect("skips local release after merge when both revisions use the hosted release workflow", () => withProcessFixture((root) => {
-  const fixture = localCiFixture(root, "release-hosted")
+it.effect.each(["actions", "actions-no-browser", "actions-no-install", "actions-no-verify"])(
+  "requires exactly the selected hosted jobs and skips local release for %s", scenario => withProcessFixture((root) => {
+  const fixture = localCiFixture(root, scenario)
   const result = fixture.merge()
   expect(result.status, result.stderr).toBe(0)
+  expectSquash(fixture)
+  const url = "https://github.com/EggProject/easter-review-desk/actions/runs/24/attempts/1"
+  expect(result.stdout).toContain(url)
+  expect(fixture.log()).toContain(url)
+  expect(JSON.parse(fixture.report())).toMatchObject({ hosted: { id: 24, attempt: 1, url } })
+  expect(fixture.calls()).not.toMatch(/statuses\/|"bundle"|"clone"|"docker"|"bun"|"bunx"|check\.mts/u)
+  const calls = fixture.calls().split("\n")
+  const job = calls.findIndex(line => line.includes("/jobs?filter=latest"))
+  const last = calls.findLastIndex(line => line.includes("/actions/runs?event="))
+  expect(job).toBeGreaterThan(0)
+  expect(last).toBeGreaterThan(job)
+  expect(calls.findIndex(line => line.includes('"pr","merge"'))).toBeGreaterThan(last)
+  expect(fixture.workspaces()).toEqual([])
+  expect(fixture.releaseWorkspaces()).toEqual([])
+  expect(fixture.locked()).toBe(false)
   expect(result.stdout).toContain(`merged as ${fixture.merged}`)
   expect(fixture.releaseLog()).toContain("Skipped local release: landed main uses the hosted .github release workflow")
   expect(fixture.calls()).not.toContain(fixture.authCall)
@@ -128,8 +159,9 @@ it.effect("inspects and squashes a direct version PR without CI", () => withProc
   expect(fixture.log()).toContain("Verified version PR 1.2.3")
   expect(fixture.report()).toContain('"ci": false')
   expect(result.stdout).not.toContain("local CI")
-  expect(fixture.releaseProcesses()).toHaveLength(1)
-  expect(fixture.releaseProcesses()[0]).toContain('"github-release"')
+  expect(fixture.calls()).not.toContain("/actions/runs")
+  expect(fixture.releaseProcesses()).toEqual([])
+  expect(fixture.releaseLog()).toContain("Skipped local release")
 }))
 
 it.effect.each([
@@ -164,11 +196,9 @@ it.effect("checks the original target and squashes only the tested head when mai
     }
     expect(report).toContain(`"main": "${fixture.main}"`)
     expect(report).toContain(`"comparison": "${fixture.comparison}"`)
-    expect(report).toContain('"commitCheck": 0')
+    expect(report).toContain("/actions/runs/24/")
     const calls = fixture.calls().split("\n")
-    const check = calls.findIndex(line => line.endsWith(JSON.stringify([
-      "_github/scripts/commits/check.mts", fixture.target, fixture.head,
-    ]).slice(1)))
+    const check = calls.findIndex(line => line.includes("/jobs?filter=latest"))
     expect(check).toBeGreaterThanOrEqual(0)
     expect(calls.findIndex(line => line.startsWith('["gh","pr","merge"'))).toBeGreaterThan(check)
     expectSquash(fixture)
@@ -200,13 +230,13 @@ it.effect("trusts controller A when UNKNOWN at A becomes MERGEABLE at B", () => 
 
 it.effect("runs package tests without a serial limit for the reviewed parallel workflow", () => withProcessFixture((root) => {
   const fixture = localCiFixture(root, "workflow-parallel")
-  const result = fixture.merge()
+  const result = fixture.diagnostic()
   expect(result.status, result.stderr).toBe(0)
   expect(fixture.calls().split("\n")).toContain(
     '["bunx","turbo","run","@scope/web#test","--only","--cache=local:w","--summarize"]',
   )
   expect(fixture.calls()).not.toContain("--concurrency=1")
-  expectSquash(fixture)
+  expect(fixture.calls()).not.toContain('"pr","merge"')
 }))
 
 it.effect.each(["auto-created", "auto-updated", "auto-unchanged", "auto-tag"])(
@@ -217,7 +247,7 @@ it.effect.each(["auto-created", "auto-updated", "auto-unchanged", "auto-tag"])(
 
     const calls = fixture.calls()
     expect(calls.match(/"pr","merge"/gu)).toHaveLength(2)
-    expect(calls.match(/state=success/gu)).toHaveLength(1)
+    expect(calls).not.toContain("statuses/")
     const events = calls.split("\n")
     const discovery = events.findIndex(event => event.startsWith('["gh","pr","list"'))
     expect(discovery).toBeGreaterThan(0)
@@ -248,10 +278,7 @@ it.effect.each(["auto-created", "auto-updated", "auto-unchanged", "auto-tag"])(
       expect(stdout).toContain(run.name)
       expect(run.log).toContain(`PR #${pr} merged as ${landed}`)
       if (pr === "17") {
-        expect(ordinary).toContain(JSON.stringify([
-          "gh", "api", "--method", "POST", `repos/EggProject/easter-review-desk/statuses/${fixture.head}`,
-          "-f", "state=success", "-f", "context=local-ci", "-f", `description=Local CI success (${run.name})`,
-        ]))
+        expect(run.report).toContain("/actions/runs/24/")
       } else {
         expect(run.report).toContain('"ci": false')
         expect(run.report).toContain(`"controller": "${fixture.main}"`)

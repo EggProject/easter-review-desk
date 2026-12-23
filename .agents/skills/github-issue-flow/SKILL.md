@@ -75,7 +75,7 @@ flowchart TD
     J --> K["list vagy waiting: ember ugyanott válaszol, answered"]
     K --> H
     I -->|nem| L["gh pr ready: In review"]
-    L --> M{"Független review: elfogadva?"}
+    L --> M{"Sikeres a GitHub Actions és elfogadta a független reviewer?"}
     M -->|nem, változás kell| H
     M -->|igen| N["Az ágens mergel (vagy a user, ha kéri): Done, kritériumok bizonyítékkal"]
     N --> O{"Van még nyitott issue a milestone-ban?"}
@@ -149,18 +149,17 @@ flowchart TD
    node scripts/github-issue-flow.mjs answered --repo OWNER/REPO N --apply
    ```
 
-7. **Reviewra kész.** Az ágens reviewra késznek jelöli a PR-t; a GitHub In review státuszra lépteti az issue-t.
+7. **Reviewra kész.** Az ágens reviewra késznek jelöli a PR-t. A GitHub In review státuszra lépteti az issue-t és elindítja a GitHub Actions ellenőrzését. Helyben csak konkrét hiba feltárásához szükséges, célzott próbát futtass.
 
    ```bash
    gh pr ready PR --repo OWNER/REPO
    ```
 
-8. **Független review és merge.** Minden PR friss, csak olvasó reviewt kap, nem attól a futástól, amelyik a kódot írta. Ha változás kell, egy új futás ugyanabban a PR-ben javít, és az új fej új reviewt kap. Utána az ágens mergel a repó saját merge-szabályai szerint, nem vár a userre; ha a user mást kért (`merge=user` a `settings` szerint), a user mergel. A merge lezárja az issue-t, a státusza Done. Előtte minden elfogadási kritériumot csak a bizonyítékával pipálsz be, és kommentben rögzíted az eredményt; a hátrasorolás nem lezárás ([references/work.md](references/work.md#lezárás)).
+8. **Független review és merge.** Minden PR friss, csak olvasó reviewt kap, nem attól a futástól, amelyik a kódot írta. Ha változás kell, egy új futás ugyanabban a PR-ben javít, és az új fej új reviewt kap. A pontos PR-fej sikeres GitHub Actions-futása és a review után az ágens a tiszta, megbízható `main` ágról indítja a `merge-pr.ts` parancsot. Ha a user mást kért (`merge=user` a `settings` szerint), a user mergel. A merge lezárja az issue-t, a státusza Done. Előtte minden elfogadási kritériumot csak a bizonyítékával pipálsz be, és kommentben rögzíted az eredményt; a hátrasorolás nem lezárás ([references/work.md](references/work.md#lezárás)).
 
    ```bash
    gh pr review PR --repo OWNER/REPO --request-changes --body-file review.md
    gh pr review PR --repo OWNER/REPO --approve
-   gh pr merge PR --repo OWNER/REPO --squash
    ```
 
 9. **Milestone vége.** Ha a milestone-ban nincs több nyitott issue, lezárod. Több milestone is futhat egyszerre. A lezárás parancsai, és az új milestone egy mondatos leírással arról, mit tud majd a kiadás: [references/manage.md](references/manage.md#új-milestone).

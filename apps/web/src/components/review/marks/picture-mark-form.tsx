@@ -1,3 +1,4 @@
+import { useTranslation } from "@easter-review-desk/i18n/runtime"
 import { MarkColorPicker } from "./mark-color-picker"
 import { MarkShapePicker } from "./mark-shape-picker"
 import type { MarkColor, MarkShape } from "@easter-review-desk/contract/domain/mark"
@@ -18,7 +19,7 @@ function revealForm(node: HTMLFormElement | null) {
 }
 
 export function PictureMarkForm({
-  label = "Mit látsz itt?",
+  label,
   hint,
   noteRef,
   note,
@@ -48,6 +49,7 @@ export function PictureMarkForm({
   onSave: () => void
   onCancel: () => void
 }) {
+  const { t } = useTranslation("web")
   const noteId = useId()
   const hasLook = Boolean((shape && setShape) || (color && setColor))
   return (
@@ -61,7 +63,7 @@ export function PictureMarkForm({
     >
       <FieldGroup>
         <Field data-disabled={disabled || undefined}>
-          <FieldLabel htmlFor={noteId}>{label}</FieldLabel>
+          <FieldLabel htmlFor={noteId}>{label ?? t("editors.mark.note")}</FieldLabel>
           <Textarea
             ref={noteRef}
             id={noteId}
@@ -97,10 +99,10 @@ export function PictureMarkForm({
         )}
         <div className="flex flex-wrap gap-2">
           <Button type="submit" disabled={disabled || !canSave || !note.trim()}>
-            Mentés
+            {t("editors.save")}
           </Button>
           <Button type="button" variant="outline" onClick={onCancel}>
-            Mégse
+            {t("editors.cancel")}
           </Button>
         </div>
       </div>

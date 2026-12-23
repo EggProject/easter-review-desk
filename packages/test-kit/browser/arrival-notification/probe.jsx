@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import { createRoot } from "react-dom/client"
+import { createTranslations } from "@easter-review-desk/i18n/runtime"
 import { AppHeader } from "@/components/app-header"
 import { AppSidebar } from "@/components/app-sidebar"
 import { InboxFilterProvider } from "@/components/inbox-filter-context"
@@ -102,4 +103,5 @@ function App() {
 
 const root = document.getElementById("root")
 if (!root) throw new Error("Missing probe root")
+await createTranslations()
 createRoot(root).render(<App />)

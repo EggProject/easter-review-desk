@@ -147,7 +147,7 @@ function rightSplitPanels(page: Page) {
   }
 }
 
-test("shows HTML mockup and HTML prototípus badges, prototype order, and interactive state inside sandboxed frames", async ({
+test("shows HTML-terv and HTML prototípus badges, prototype order, and interactive state inside sandboxed frames", async ({
   page,
 }) => {
   await page.setViewportSize(options.viewport)
@@ -156,7 +156,7 @@ test("shows HTML mockup and HTML prototípus badges, prototype order, and intera
   await openHtmlReview(page, ordersId)
   const mockupBadge = page.locator('[data-html-pane="a"] [data-slot="badge"]')
   await expect(mockupBadge, "mockup badge").toBeVisible()
-  await expect(mockupBadge, "mockup badge").toHaveText("HTML mockup")
+  await expect(mockupBadge, "mockup badge").toHaveText("HTML-terv")
   const { iframe: mockupIframe, frame: mockupFrame } = await waitForFrameReady(
     page,
     "Rendelések"
@@ -250,7 +250,7 @@ test("shows HTML mockup and HTML prototípus badges, prototype order, and intera
   await expect(cartFrame.locator("#row-mug [data-quantity]")).toHaveText("2")
   await expect(cartFrame.locator("[data-total]")).toHaveText("15 970 Ft")
   console.log(
-    `Badges verified ("HTML mockup", "HTML prototípus"); interactive clicks changed #1042 details and cart total to 15 970 Ft`
+    `Badges verified ("HTML-terv", "HTML prototípus"); interactive clicks changed #1042 details and cart total to 15 970 Ft`
   )
 })
 

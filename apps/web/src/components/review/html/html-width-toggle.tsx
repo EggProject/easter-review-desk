@@ -1,3 +1,5 @@
+import { PixelWidth } from "../pixel-width"
+import { useTranslation } from "@easter-review-desk/i18n/runtime"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 
 export function HtmlWidthToggle({
@@ -11,9 +13,10 @@ export function HtmlWidthToggle({
   onChange: (width: number | "fit") => void
   disabled?: boolean
 }) {
+  const { t } = useTranslation("web")
   return (
     <ToggleGroup
-      aria-label="Nézet szélessége"
+      aria-label={t("editors.html.viewWidth")}
       disabled={disabled}
       value={[String(width)]}
       onValueChange={(value) => {
@@ -24,10 +27,10 @@ export function HtmlWidthToggle({
       variant="outline"
       className="max-w-full flex-wrap"
     >
-      <ToggleGroupItem value="fit">Illesztés</ToggleGroupItem>
+      <ToggleGroupItem value={"fit" satisfies typeof width}>{t("editors.fit")}</ToggleGroupItem>
       {widths.map((item) => (
         <ToggleGroupItem key={item} value={String(item)}>
-          {item} px
+          <PixelWidth width={item} />
         </ToggleGroupItem>
       ))}
     </ToggleGroup>

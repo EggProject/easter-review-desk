@@ -46,8 +46,56 @@ export interface Hit {
   readonly literal: string
 }
 
+function expectsMarkColors(call: ts.CallExpression): boolean {
+  const access = call.expression
+  if (!ts.isPropertyAccessExpression(access) || access.name.text !== "toEqual") return false
+  const assertion = access.expression
+  if (!ts.isCallExpression(assertion) || assertion.arguments.length !== 1 ||
+    !ts.isIdentifier(assertion.expression) || assertion.expression.text !== "expect") return false
+  const [actual] = assertion.arguments
+  return actual !== undefined && ts.isCallExpression(actual) &&
+    ts.isIdentifier(actual.expression) && actual.expression.text === "markColors"
+}
+
+function optionField(option: ts.ObjectLiteralExpression, name: string) {
+  for (const property of option.properties) {
+    if (ts.isPropertyAssignment(property) && ts.isIdentifier(property.name) && property.name.text === name) {
+      return property.initializer
+    }
+  }
+}
+
+// Match only the id and its own translation, never the swatch or a nested style.
+function translatedMarkOption(node: ts.StringLiteralLike, file: ts.SourceFile): boolean {
+  const value = ts.isCallExpression(node.parent) ? node.parent : node
+  const field = value.parent
+  if (!ts.isPropertyAssignment(field) || field.initializer !== value) return false
+  const option = field.parent
+  const list = option.parent
+  if (!ts.isArrayLiteralExpression(list)) return false
+  const owner = list.parent
+  const extension = ts.isVariableDeclaration(owner) && owner.name.getText(file) === "markColors"
+  const web = ts.isReturnStatement(owner) && ts.isBlock(owner.parent) &&
+    ts.isFunctionDeclaration(owner.parent.parent) && owner.parent.parent.name?.text === "markColors"
+  const expected = file.fileName.endsWith(".test.ts") && ts.isCallExpression(owner) &&
+    owner.arguments[0] === list && expectsMarkColors(owner)
+  if (!extension && !web && !expected) return false
+
+  const color = optionField(option, extension ? "value" : "color")
+  const label = optionField(option, extension ? "label" : "name")
+  if (!color || !ts.isStringLiteralLike(color) || !isColor(color.text) || !label) return false
+  if (expected) {
+    return node === color || node === label && node.text === color.text.charAt(0).toUpperCase() + color.text.slice(1)
+  }
+  if (!ts.isCallExpression(label) || !ts.isIdentifier(label.expression) || label.expression.text !== "t") return false
+  const key = label.arguments[0]
+  return key !== undefined && ts.isStringLiteralLike(key) && (node === color || node === key) &&
+    key.text === (extension ? "mark." : "editors.mark.") + color.text
+}
+
 // A marker's storage key is data. Do not ignore that same string in a style, SVG or CSS declaration.
 function markData(node: ts.StringLiteralLike, file: ts.SourceFile): boolean {
+  if (translatedMarkOption(node, file)) return true
   if (!names.includes(node.text)) return false
   const parent = node.parent
   if (ts.isPropertyAssignment(parent) && parent.name.getText(file) === "color") {

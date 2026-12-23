@@ -2,6 +2,7 @@ import { submissionsRoutes } from "@easter-review-desk/contract/http/submissions
 import { Submission } from "@easter-review-desk/contract/domain/submission"
 import { AssignmentRequest } from "@easter-review-desk/contract/http/submissions/requests"
 import { Schema } from "effect"
+import { responseError } from "./response-error"
 import type { DeskState } from "./types"
 
 export function isAssigned(item: Submission): boolean {
@@ -22,23 +23,16 @@ export function submissionGroups(submissions: readonly Submission[]) {
 
 const decodeSubmission = Schema.decodeUnknownSync(Schema.fromJsonString(Submission))
 const encodeAssignment = Schema.encodeSync(AssignmentRequest)
-const assignmentFailed = "A hozzárendelés nem mentődött."
 
 export async function assignSubmission(
   id: string,
   assignment: typeof AssignmentRequest.Type
 ): Promise<Submission> {
-  let message = assignmentFailed
-  try {
-    const response = await fetch(submissionsRoutes.assign.replace(":submissionId", encodeURIComponent(id)), {
-      method: "PATCH",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(encodeAssignment(assignment)),
-    })
-    if (response.ok) return decodeSubmission(await response.text())
-    if (response.status === 404) message = "A beküldés nem található."
-  } catch (cause) {
-    throw new Error(assignmentFailed, { cause })
-  }
-  throw new Error(message)
+  const response = await fetch(submissionsRoutes.assign.replace(":submissionId", encodeURIComponent(id)), {
+    method: "PATCH",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(encodeAssignment(assignment)),
+  })
+  if (!response.ok) throw await responseError(response)
+  return decodeSubmission(await response.text())
 }

@@ -1,3 +1,4 @@
+import { useTranslation } from "@easter-review-desk/i18n/runtime"
 import { useRef, useState } from "react"
 import { HtmlBadge } from "@/components/review/html/html-badge"
 import { HtmlSchemeProvider, HtmlSchemeToggle } from "@/components/review/html/html-scheme"
@@ -49,6 +50,7 @@ function OptionCard({
   choose: () => void
   enlarge: (button: HTMLElement) => void
 }) {
+  const { t } = useTranslation("web")
   const frame = useRef<HtmlFrameHandle | null>(null)
   const revealed = useRef<string | undefined>(undefined)
   return (
@@ -58,7 +60,7 @@ function OptionCard({
         <CardDescription>{option.description}</CardDescription>
         {option.recommended && (
           <CardAction>
-            <Badge>Javasolt</Badge>
+            <Badge>{t("editors.variants.recommended")}</Badge>
           </CardAction>
         )}
       </CardHeader>
@@ -112,20 +114,22 @@ function OptionCard({
       <CardFooter className="flex flex-wrap gap-2">
         <Button
           disabled={disabled}
-          aria-label={`${option.label}: ${selected ? "Kiválasztva" : "Ezt választom"}`}
+          aria-label={selected
+            ? t("editors.variants.selectedLabel", { label: option.label })
+            : t("editors.variants.chooseLabel", { label: option.label })}
           onClick={choose}
           variant={selected ? "secondary" : "default"}
         >
-          {selected ? "Kiválasztva" : "Ezt választom"}
+          {selected ? t("editors.variants.selected") : t("editors.variants.choose")}
         </Button>
         <Button
           variant="outline"
-          aria-label={`${option.label} nagyítása`}
+          aria-label={t("editors.zoom", { label: option.label })}
           onClick={(event) => {
             enlarge(event.currentTarget)
           }}
         >
-          Nagyítás
+          {t("editors.variants.enlarge")}
         </Button>
       </CardFooter>
     </Card>
@@ -141,6 +145,7 @@ export function VariantsViewer({
   htmlOrigin?: string
   entries?: VariantHtmlEntries
 }) {
+  const { t } = useTranslation("web")
   const { optionId, setOptionId } = useReviewDraft()
   const [openId, setOpenId] = useState<string>()
   const opener = useRef<HTMLElement | null>(null)
@@ -166,19 +171,19 @@ export function VariantsViewer({
           {review.current && (
             <Card>
               <CardHeader>
-                <CardTitle>Mostani állapot</CardTitle>
+                <CardTitle>{t("editors.variants.current")}</CardTitle>
                 <CardDescription className="sr-only">
-                  A jelenlegi kép
+                  {t("editors.variants.currentImage")}
                 </CardDescription>
               </CardHeader>
               <CardContent>
                 <img
                   src={review.current.src}
-                  alt="Mostani állapot"
+                  alt={t("editors.variants.current")}
                   className="w-full"
                 />
               </CardContent>
-              <CardFooter className="sr-only">Jelenlegi állapot</CardFooter>
+              <CardFooter className="sr-only">{t("editors.variants.currentState")}</CardFooter>
             </Card>
           )}
           {cards.map(({ option, resolved }) => (

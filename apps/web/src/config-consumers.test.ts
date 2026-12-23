@@ -1,3 +1,4 @@
+import { testTranslations } from "../test/translations"
 import { expect, it, vi } from "vitest"
 import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
@@ -33,7 +34,8 @@ vi.mock("../config.json", async (original) => ({ default: {
     keys: { accept: "y", edit: "n", palette: "p", cancel: "F2", notifications: "F8" },
   } }))
 
-it("applies an alternate JSON module to the actual consumers", () => {
+it("applies an alternate JSON module to the actual consumers", async () => {
+  const t = (await testTranslations("hu")).getFixedT(null, "web")
   const shot = (width: number) => ({
     id: String(width), width, measuredWidth: width, height: 10, capturedAt: "", src: "", commit: "",
   })
@@ -78,7 +80,7 @@ it("applies an alternate JSON module to the actual consumers", () => {
   expect(markup).toMatch(/data-side="b"[^>]+opacity:0/)
   expect(markup).toContain("125%")
   expect(markup).toMatch(/aria-selected="true"[^>]*>Megjegyzések/)
-  const label = (seconds: number) => waitingLabel(new Date(0).toISOString(), new Date(seconds * 1000).toISOString())
+  const label = (seconds: number) => waitingLabel(new Date(0).toISOString(), new Date(seconds * 1000).toISOString(), t)
   expect([1, 2, 5, 6, 20].map(label)).toEqual(["most", "2 perce", "1 órája", "1 óra 1 perce", "1 napja"])
   expect(markerColor({})).toBe("purple")
   expect(markerColor({ color: "red" })).toBe("red")
@@ -104,7 +106,12 @@ it("changes the button step independently of unmeasured playback", () => {
   expect(FALLBACK_FRAME_DURATION).toBe(1 / 30)
 })
 
-it("formats the configured precision across a minute boundary", () => {
-  expect(formatTime(59.999)).toBe("0:59,99")
-  expect(formatTime(60.05)).toBe("1:0,05")
+it("formats the configured precision across a minute boundary", async () => {
+  const translations = await testTranslations("hu")
+  const t = translations.getFixedT(null, "web")
+  expect(formatTime(59.999, t)).toBe("0:59,99")
+  expect(formatTime(60.05, t)).toBe("1:0,05")
+  await translations.changeLanguage("en")
+  expect(formatTime(59.999, t)).toBe("0:59.99")
+  expect(formatTime(60.05, t)).toBe("1:0.05")
 })

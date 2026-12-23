@@ -1,5 +1,6 @@
 import { expect } from "@playwright/test"
 import { preferencesPath } from "@easter-review-desk/contract/http/preferences/preferences"
+import type { Preferences } from "@easter-review-desk/contract/http/preferences/preferences"
 import { waitForTheme } from "../../../src/browser/preferences.ts"
 import { launchChromeWithExtension } from "../../../src/browser/extension-loader.ts"
 import { withRelease } from "../../../src/browser/rendered.ts"
@@ -26,8 +27,9 @@ export async function showOptions(pair: Pair) {
   await withRelease(async () => {
     const { context, extensionId } = loaded
     // Saving a new address clears the old identity. The fixture user has this pair's theme.
+    const preferences: Preferences = { theme: pair.theme, mode: "system", language: null }
     await context.route(new URL(preferencesPath, fixtureAddress).href, route =>
-      route.fulfill({ json: { theme: pair.theme, mode: "system" } }))
+      route.fulfill({ json: preferences }))
     await selectExtensionTheme(loaded, pair)
     const page = await context.newPage()
     await prepare(page, pair)

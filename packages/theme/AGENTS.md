@@ -65,7 +65,8 @@ a hash of its imports so concurrent builds with different registries can share a
 
 ## Commands
 
-Run the package commands below from `packages/theme`.
+GitHub Actions runs [CI](../../AGENTS.md#installation-and-ci). Only run a local check when needed to diagnose a specific problem.
+The package commands below use `packages/theme` as the working directory.
 
 - The whole test suite: `bun run test`.
 - Typecheck: `bun run typecheck`.
@@ -86,14 +87,14 @@ Follow the root type assertion ban and unit test every exported type guard as sp
 
 ## Configuration
 
-Edit `packages/theme/config.json`, then rerun the commands above.
+Edit `packages/theme/config.json`, then verify the affected jobs in GitHub Actions.
 
 | Key | Default | Meaning and allowed values |
 | --- | --- | --- |
 | default | eggproject | The id of the theme used when no valid theme is stored. It must be a registered id. |
 | storageKey | review-desk-theme | The `localStorage` key that holds the chosen theme id. Lowercase letters and digits in hyphen-separated words. |
 | modeStorageKey | review-desk-mode | A distinct key with the same naming rules as storageKey. It holds light, dark or system. |
-| preferenceRevisionKey | review-desk-preference-revision | A distinct key with the same naming rules. It holds only counters for account changes and confirmed theme and mode edits in the web app. |
+| preferenceRevisionKey | review-desk-preference-revision | A distinct key with the same naming rules. It holds counters for account changes and confirmed theme, mode and language edits in the web app. Older entries start with a language counter of zero. |
 | themes | Klasszikus and EggProject | The nonempty registry, in display order. Each entry has exactly the four fields below. |
 | themes[].id | eggproject | The value of the `data-theme` attribute. Lowercase letters and digits in hyphen-separated words, starting with a letter, unique. |
 | themes[].label | EggProject | The name shown to a person. Nonempty text without leading or trailing spaces. |
@@ -103,7 +104,7 @@ Edit `packages/theme/config.json`, then rerun the commands above.
 
 ## Application colours
 
-Run `bun run test` here to check the application sources. `test/literals.test.ts`
+The package tests check the application sources. `test/literals.test.ts`
 scans `apps/web/index.html` and all `.ts`, `.tsx`, `.css` and `.html` files under
 `apps/web/src/` and `apps/extension/src/`, including nested entry points.
 A failure lists the path, line, column and matching text.
@@ -155,9 +156,9 @@ rewrites, the cascade order, the font bytes and the license texts.
    entry stylesheet. The plugin emits them under `licenses/<theme id>/`.
 5. Add the id to the screenshot list in `packages/test-kit/config/theme-screens.json`.
    Extend the pair inventory test and declare the new CSS, font and license
-   inputs in `turbo.json` and `_github/scripts/test-inputs.json`. Check the
-   browser graph with `bun run test:ci-browser` from `packages/test-kit`.
-6. Run the theme package commands above and build the web app and extension.
+   inputs in `turbo.json` and `.github/scripts/test-inputs.json`. Check the
+   browser graph in the test-kit registration results.
+6. Verify the theme checks and both application builds in GitHub Actions.
    Follow [the screenshot procedure](../test-kit/AGENTS.md#theme-screenshots)
    for both modes. Keep the prior themes' reference images unchanged and
    obtain approval for the new images before accepting them.

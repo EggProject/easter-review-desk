@@ -81,7 +81,7 @@ test("a fresh context applies the server choice before app-ready and splash remo
   await chooseTheme(original, "Klasszikus")
   await chooseTheme(original, "EggProject")
   await chooseMode(original, "Sötét")
-  expect(await saved(original)).toEqual(server)
+  expect(await saved(original)).toEqual({ ...server, language: null })
   const fresh = await browser.newContext({ colorScheme: "light", reducedMotion: "reduce" })
   await withRelease(async () => {
     await authenticate(fresh, desk.url)
@@ -100,7 +100,7 @@ test("a fresh context applies the server choice before app-ready and splash remo
         { event: "attributes", ...initial, cache: initial },
       ])
     }, () => route.continue())
-    expect(await (await response).json()).toEqual(server)
+    expect(await (await response).json()).toEqual({ ...server, language: null })
     await interactive(page)
     expect(await cached(page)).toEqual(server)
     const events = await page.evaluate(() => window.preferenceStartup)
@@ -144,7 +144,7 @@ for (const { action, remove, expected, beforeRelease } of [
       const previous = await route.fetch()
       await withRelease(async () => {
         expect((await ticket).status()).toBe(204)
-        expect(await previous.json()).toEqual(classic)
+        expect(await previous.json()).toEqual({ ...classic, language: null })
         if (expected.theme === null) {
           await signOut(page)
           await signIn(page, createReader(desk.store, desk.url))
@@ -153,7 +153,7 @@ for (const { action, remove, expected, beforeRelease } of [
           if (expected.theme !== classic.theme) await chooseTheme(page, "EggProject")
           if (expected.mode !== classic.mode) await chooseMode(page, "Világos")
         }
-        expect(await saved(page)).toEqual(expected)
+        expect(await saved(page)).toEqual({ ...expected, language: null })
         expect(await cached(page)).toEqual(beforeRelease)
       }, () => route.fulfill({ response: previous }))
       await interactive(opening)
@@ -183,7 +183,7 @@ for (const timing of ["before", "after"]) {
       await opening.goto(desk.url, { waitUntil: "commit" })
       const request = await read.promise
       const previous = await request.fetch()
-      expect(await previous.json()).toEqual({ theme: null, mode: "dark" })
+      expect(await previous.json()).toEqual({ theme: null, mode: "dark", language: null })
       async function finishRead() {
         await request.fulfill({ response: previous })
         await interactive(opening)
@@ -194,7 +194,7 @@ for (const timing of ["before", "after"]) {
       await expect(themeControl(page)).toBeEnabled()
       if (timing === "after") await finishRead()
       const expected = { theme: null, mode: "light" }
-      expect(await saved(page)).toEqual(expected)
+      expect(await saved(page)).toEqual({ ...expected, language: null })
       for (const tab of [opening, page]) {
         await expect(tab.locator("html")).toHaveAttribute("data-mode", expected.mode)
         expect(await cached(tab)).toEqual(expected)

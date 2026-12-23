@@ -57,7 +57,8 @@ used by both the web app and the Chrome extension.
 
 ## Commands
 
-Run the package commands below from `apps/web`.
+GitHub Actions runs [CI](../../AGENTS.md#installation-and-ci). Only run a local check when needed to diagnose a specific problem.
+The package commands below use `apps/web` as the working directory.
 
 - The whole test suite: `bun run test`.
 - Single test scripts: `bun run test:text` and `bun run test:frame-messages`.
@@ -68,15 +69,15 @@ Run the package commands below from `apps/web`.
 The single test scripts run from the package folder, `apps/web`. `bun run browser <feature>` runs
 from the repository root and starts a suite of `packages/test-kit/browser/<feature>/` in a real
 Chrome browser.
-Follow [cleanup and recovery](../../_github/merge.md#cleanup-and-recovery) for browser
+Follow [cleanup and recovery](../../.github/merge.md#cleanup-and-recovery) for browser
 images, build caches, evidence copies and temporary worktrees.
 
 ## Public application settings
 
 Edit [config.json](config.json) and rebuild with `bun run build`. Vite bundles these
 values into public JavaScript. Keep credentials and private data out. The synchronous
-Effect decoder in `src/config.ts` runs when Vite loads its build configuration and again before rendering. Run `bun run test`
-to check settings and interactions. Every key is required and extra keys fail.
+Effect decoder in `src/config.ts` runs when Vite loads its build configuration and again before rendering. The package tests
+check settings and interactions. Every key is required and extra keys fail.
 Numbers are safe integers unless a fraction is specified.
 
 | Key | Default | Meaning and constraints |
@@ -130,12 +131,25 @@ Follow the root type assertion ban and unit test every exported type guard as sp
 - `src/main.tsx` requests preferences alongside session preparation, except on
   `/login` and `/consent`. It applies them before the first render and splash dismissal.
   `src/lib/preferences.ts` validates the complete session response through the contract.
-- The sidebar offers every theme in the build and the three mode options. Each edit
+- The sidebar offers every theme in the build, the three mode options and the languages
+  in the contract. Initialize the bundled translations before rendering. Each edit
   changes only one field. The provider updates the page and cache immediately, disables
-  both controls during the write and rolls back a failed edit. Other tabs follow storage events.
+  all three controls during the write and rolls back a failed edit before translating the error.
+  Other tabs follow storage events.
+- Use the web namespace of `@easter-review-desk/i18n/runtime` for component text.
+  Translate in render so that a language change also updates open dialogs, the active
+  video player, the command palette and visible notifications. Preserve original
+  content, including text that looks like a translation placeholder.
+- Handle HTTP errors through `src/lib/response-error.ts` and render them with
+  `src/lib/feedback.tsx`. Only the contract reason, error tag or HTTP status selects
+  a message. Never render a server response body, message, detail or exception text.
+- The active language supplies the decision search labels. Translate a rejection
+  only when the contract guard identifies it as having no selected option. Keep
+  batch counts and annotations structured until display. Discard stale searches
+  when their language changes.
 - Before applying a response, check the account and field counters in the shared
   `preferenceRevisionKey`. Each confirmed edit advances its field even if the optimistic
-  value was already cached. Account changes invalidate both fields, including when the cache
+  value was already cached. Account changes invalidate all fields, including when the cache
   was empty. If storage is unavailable or full, send the invalidation over BroadcastChannel.
 - Register each new preference handler alongside the theme in `src/lib/preferences/handlers.ts`.
   It receives the whole response or `undefined` when unavailable. Its `clear` operation removes

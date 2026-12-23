@@ -1,3 +1,5 @@
+import type { Language } from "@easter-review-desk/contract/domain/language"
+import { catalogues } from "../../app-routes/decision-language.ts"
 import { withRelease } from "../../../src/browser/rendered.ts"
 import { flows } from "../config.ts"
 import { expect, type Page } from "@playwright/test"
@@ -6,10 +8,10 @@ import { ready } from "./scene.ts"
 
 export const title = (page: Page) => page.getByRole("heading", { level: 1 })
 export const question = (page: Page) => page.getByRole("alertdialog", { name: "Eldobod a félkész megjegyzést?" })
-export const noteField = (page: Page) => page.getByRole("textbox", { name: "Mit látsz itt?" })
+export const noteField = (page: Page, language: Language = "hu") => page.getByRole("textbox", { name: catalogues[language].editors.mark.note })
 export const draft = (page: Page) => page.locator("[data-mark-draft]")
 
-export const position = (page: Page) => page.getByRole("navigation", { name: "Várakozók közötti navigáció" }).locator("span")
+export const position = (page: Page, language: Language = "hu") => page.getByRole("navigation", { name: catalogues[language].review.queue }).locator("span")
 
 export async function waitingReviews(url: string) {
   return (await readDeskReviews(url)).filter(({ status }) => status === "waiting-user")
@@ -33,24 +35,24 @@ export async function openReview(page: Page, name: string) {
   await expect(title(page)).toHaveText(name)
 }
 
-export async function startDraft(page: Page, note: string) {
-  await page.getByRole("button", { name: "Jelölés rajzolása" }).click()
+export async function startDraft(page: Page, note: string, language: Language = "hu") {
+  await page.getByRole("button", { name: catalogues[language].editors.mark.draw }).click()
   const box = await page.getByTestId("image-shot").last().boundingBox()
   if (!box) throw new Error("Missing image")
   await page.mouse.move(box.x + box.width * 0.2, box.y + box.height * 0.2)
   await page.mouse.down()
   await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.4, { steps: flows.steps.review })
   await page.mouse.up()
-  await expect(noteField(page)).toBeFocused()
-  await noteField(page).fill(note)
-  return readDraft(page)
+  await expect(noteField(page, language)).toBeFocused()
+  await noteField(page, language).fill(note)
+  return readDraft(page, language)
 }
 
-export async function readDraft(page: Page) {
+export async function readDraft(page: Page, language: Language = "hu") {
   await expect(draft(page)).toBeVisible()
   return {
     title: await title(page).textContent(),
-    note: await noteField(page).inputValue(),
+    note: await noteField(page, language).inputValue(),
     frame: await draft(page).boundingBox(),
   }
 }

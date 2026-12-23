@@ -1,6 +1,8 @@
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
+import { SqlClient } from "effect/sql"
 import { readMarks } from "../../../src/reviews/marks/read.ts"
+import { encodeMark } from "../../../src/reviews/marks/rows.ts"
 import { migrate } from "../../../src/storage/migrator.ts"
 import { tasksMigration } from "../../../src/tasks/migrations/tasks.ts"
 import { upload } from "../intake/requests.ts"
@@ -10,17 +12,39 @@ import { decodeDecision, patchFrame, send } from "./requests.ts"
 import { agentMark, batchUpload, firstNote, ownMark } from "./samples.ts"
 import { snapshot } from "./snapshot.ts"
 import { readFixtureState } from "./state.ts"
-import { inBatchStore } from "./store.ts"
+import { inBatchStore, inHistoricalBatchStore } from "./store.ts"
 
 const originalAgent = { ...agentMark, id: "agent-1-1", n: 1 }
 const frameId = ownMark.frameId
+
+it.effect("changes the approval trigger at migration six so only owner marks reopen a frame", () =>
+  inHistoricalBatchStore(() => Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient
+    yield* sql`INSERT INTO review_identity (id) VALUES ('trigger')`
+    yield* sql`INSERT INTO review_round (review_id, n, at, summary) VALUES ('trigger', 1, '2026-01-03T00:00:00.000Z', '')`
+    yield* sql`INSERT INTO review_intake (review_id, n, page, content, media) VALUES ('trigger', 1, '', '{}', '{}')`
+    const approve = sql`INSERT INTO review_frame_result (review_id, round, frame_id, verdict) VALUES ('trigger', 1, ${frameId}, 'ok')`
+    const insert = (n: number, marker: typeof ownMark | typeof agentMark) => sql`
+      INSERT INTO review_mark (id, review_id, round, n, marker)
+      VALUES (${String(n)}, 'trigger', 1, ${n}, ${encodeMark({ ...marker, id: String(n), n })})
+    `
+    const results = sql`SELECT verdict FROM review_frame_result`
+    yield* approve
+    yield* insert(1, agentMark)
+    expect(yield* results).toStrictEqual([])
+    yield* approve
+    expect(yield* migrate([tasksMigration])).toStrictEqual([[6, "tasks"]])
+    yield* insert(2, agentMark)
+    expect(yield* results).toStrictEqual([{ verdict: "ok" }])
+    yield* insert(3, ownMark)
+    expect(yield* results).toStrictEqual([])
+  })))
 
 it.effect("saving an agent mark preserves the batch approval, owner note and agent capture through verdict changes", () =>
   inBatchStore((folder) => Effect.gen(function* () {
     const request = yield* webBatch(folder)
     const { reviewId } = yield* upload(request, yield* batchUpload(folder, 1), frameId)
     const approved = yield* patchFrame(request, reviewId, frameId, { verdict: "ok" })
-    yield* migrate([tasksMigration])
     const agent = yield* changeMark(request, "POST", `${reviewId}/markers`, { ...agentMark, kind: "batch" })
     const capture = yield* getCapture(request, agent)
     const readFrame = Effect.map(readFixtureState(reviewId), ({ frames }) => frames.find(({ id }) => id === frameId))
@@ -33,7 +57,10 @@ it.effect("saving an agent mark preserves the batch approval, owner note and age
     expect(yield* getCapture(request, agent)).toStrictEqual(capture)
     yield* patchFrame(request, reviewId, frameId, { verdict: "change", note: firstNote })
     const decision = yield* decodeDecision(yield* send(request, "POST", `${reviewId}/frames/finish`))
-    expect(decision.note).toBe(`${approved.page}, ${String(approved.shot.width)}: ${firstNote}`)
+    expect(decision.note).toBe("")
+    expect(decision.batch).toStrictEqual({
+      ok: 0, change: 1, notes: [{ page: approved.page, width: approved.shot.width, text: firstNote }],
+    })
   })))
 
 const markedBatch = Effect.fnUntraced(function* (folder: string) {

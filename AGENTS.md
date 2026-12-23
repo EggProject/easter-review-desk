@@ -14,12 +14,41 @@ Review Desk is a review workspace for screenshots, HTML pages, text and video, w
 | `@easter-review-desk/mark-engine` | `packages/mark-engine` |
 | `@easter-review-desk/test-kit` | `packages/test-kit` |
 | `@easter-review-desk/theme` | `packages/theme` |
+| `@easter-review-desk/i18n` | `packages/i18n` |
 
-The source packages `contract`, `mark-engine`, `test-kit` and `theme` are imported as `@easter-review-desk/<package>/<path under src>`.
+The source packages `contract`, `mark-engine`, `test-kit`, `theme` and `i18n` are imported as `@easter-review-desk/<package>/<path under src>`.
 
 `docs/prototype` and the root of `docs/extension` are npm reference packages, not workspaces.
 
-## Install and the gates that exist today
+## Installation and CI
+
+GitHub Actions runs CI for every ready PR in this public repository. Run a local
+check only when a specific problem needs focused diagnosis. Use the smallest
+reproduction that answers the question. Only the hosted result counts for CI.
+Apply this rule to every agent brief and to the commands listed in package guides.
+
+The [PR workflow](.github/workflows/ci.yml) starts no runner for drafts. Marking
+a PR ready or updating its head triggers verification. Keep the workflow enabled
+even for documentation changes. The planner selects work by input.
+
+The `main` ruleset requires all 31 GitHub Actions checks by name, even when
+the plan selects no tests.
+
+- `plan` compares the exact PR head to the common ancestor of that head and the fetched `origin/main`.
+- `gates` validates the plan and checks commits against the PR target. When needed
+  it installs from the frozen lockfile and builds the selected dependencies once.
+  The verification and browser jobs share that build. For package tasks the
+  runners use `turbo run --only`. Compare Turbo summaries,
+  Vitest files, root checks and Playwright reports with the selection, including
+  headed MV3 capture when selected.
+- Declare `verify (1)` through `verify (12)` and `browser (1)` through
+  `browser (16)`. Use a job-level `if` to skip each unassigned number before
+  GitHub allocates a runner.
+- `CI complete` and `merge-pr.ts` each compare all numbered jobs with the
+  affected plan. Require `success` for every selected number and `skipped` for
+  every unselected number. Missing jobs or any mismatch block the merge.
+
+### Command reference
 
 - Outside Docker every command of the project runs through [mise](https://mise.jdx.dev/): `mise exec -- <command>`, or a shell with `mise activate`. The root `mise.toml` pins Node 26.13.1 and Bun 1.4.5. A new checkout or worktree runs `mise trust` and `mise install` first. A document may show a host command without the `mise exec --` prefix; it still runs through mise. Inside a Docker container mise is not used, and the container's own Bun and Node run.
 - `bun install --frozen-lockfile` installs every workspace from the root lockfile.
@@ -28,32 +57,21 @@ The source packages `contract`, `mark-engine`, `test-kit` and `theme` are import
 - `bun run test:sessions` runs the session tests through Turborepo.
 - A package's focused test script runs from the package folder, for example `cd apps/server && bun run test:storage`. The script names are in the package's `package.json`.
 - `bun run browser <feature>` runs, from the root, the Playwright suite in `packages/test-kit/browser/<feature>/` in a real Chrome browser. The runner and each suite are added by the issue that owns them.
-- The local CI controller checks the candidate's reviewed `_github/workflows/ci.yml` and plans affected work with `_github/scripts/affected/select.ts`. Affected checks use the merge base of fetched `origin/main` and the candidate head. Commit validation uses the PR target. The controller runs `bun install --frozen-lockfile` when the plan requires it, checks commit messages, selects affected task IDs and exact test files, runs their explicit closure with `turbo run --only` for `build`, `test`, `typecheck` and `lint`, and verifies actual execution against Turbo summaries. Package gates run alongside browser jobs after build verification. Package tests run concurrently. Server and test-kit each use two Vitest workers on the measured 24-way host, configured by `vitestWorkers` in `packages/test-kit/config/shared.json`. Within one run, isolated jobs reuse verified checkout, frozen install, build outputs and a platform-checked Docker image. When the candidate provides the browser prebuild script, the controller prepares the selected suites once and verifies the copied outputs in each job. Up to four browser groups run concurrently. As slots open, the theme screenshot suite runs fully parallel in one Playwright job on a separate Docker display. The controller checks Playwright JSON results against the matrix and verifies headed smoke separately. It runs affected root checks with `_github/scripts/check/run.ts` (the typecheck, lint and quality test of the root `scripts`, the CI planner tests, and the prototype's own gates) and executes the browser groups selected by the Turborepo affected task graph. A changed root file that a task lists among its `turbo.json` inputs as `$TURBO_ROOT$/...`, selects that task subject to the test dependency graph. The controller inspects release-please version PRs without running CI or publishing a status.
 
 ### Controller configuration
 
-The trusted checkout reads `controller` in `_github/scripts/config.json` before
+The trusted checkout reads `controller` in `.github/scripts/config.json` before
 installation. Retry delays are positive integer milliseconds. Merge retries
-may be zero, history depth must be positive and browser slots range from one
-through four. Lock, SQLite guard and approval paths must be distinct beneath
+may be zero. History depth must be positive. Lock, SQLite guard and approval
+paths must be distinct beneath
 the state directory. The decoder pins command options that enforce the merge
 and release contract. Node follows the reviewed workflow and release-please
 follows the exact test-kit dependency. The isolated merge scenarios run in
 separate Vitest files within the existing worker limit.
 
-Set `controller.browserWorkers` for the machine running the controller. The
-`host` allowance is 18 on the measured 24-way host after allowing for six
-native Vitest workers. The `docker` allowance is 10 on the ten-CPU VM.
-Both must cover the slot counts and the `perJob` limit of five. All three are
-positive safe integers. Each run divides the smaller allowance by the number
-of concurrent jobs, rounding down. Four groups start with two workers each.
-The last launch can use remaining capacity up to the per-job limit, including
-capacity released by completed jobs. Headed smoke runs separately. The
-controller verifies the requested worker count in each Playwright report.
-
 ### CI planning and root checks
 
-Run `bun _github/scripts/affected/select.ts [--plan|--selection] <base> <head>` from the checkout.
+To diagnose a selection problem, run `bun .github/scripts/affected/select.ts [--plan|--selection] <base> <head>` from the checkout.
 The plan reports installation and checks before dependencies exist. Without flags it lists tasks followed by the same ordered checks as the plan. With `--selection` it
 reports a selection record with revisions, files, owners and changed inputs, followed by Turbo tasks and final checks.
 The planner resolves modules with Vite under a physical temporary root for each Git tree.
@@ -62,12 +80,12 @@ The `optIn` list names manual runs that require an explicit request outside CI.
 Its `affected` directory belongs to test-kit and has a separate CI owner.
 List a reviewed path without consumers in `planner.noTestInputs` by exact name.
 Unclassified changes fail planning. Check Turbo browser inputs before exempting documentation.
-Declare additional runtime inputs in `_github/scripts/test-inputs.json`, keyed by consumer path or glob.
-The controller checks each Vitest JSON report against its owner’s files.
-Only `ci-affected` runs the selected planner files. Other test-kit files run in the package task. Run `bun _github/scripts/affected/browser-plan.ts <base> <head>`
-for the browser matrix and `bun _github/scripts/check/run.ts <check> [check...]` for named checks.
+Declare additional runtime inputs in `.github/scripts/test-inputs.json`, keyed by consumer path or glob.
+The hosted runner checks each Vitest JSON report against its owner’s files.
+Only `ci-affected` runs the selected planner files. Other test-kit files run in the package task. Run `bun .github/scripts/affected/browser-plan.ts <base> <head>`
+for the logical browser groups and `bun .github/scripts/check/run.ts <check> [check...]` for named checks.
 
-Edit [the CI settings](_github/scripts/config.json) beside the decoder. All keys are
+Edit [the CI settings](.github/scripts/config.json) beside the decoder. All keys are
 required. Unknown keys fail. Lists must be nonempty. Paths are relative, with no empty,
 dot or parent segments. Use letters, digits, underscores, dots and hyphens in
 each segment. Paths cannot start with a hyphen. A file cannot also serve as a
@@ -78,9 +96,14 @@ The first token of `compiler` and each `prototypeSteps` entry must be a command
 name. An npm `run` step requires a script name. The trusted controller validates
 check names using its own checkout's settings. Keep secrets out of this file.
 
-- In `planner`, `maxBrowserGroups` counts groups, `themeScreenShards` counts isolated theme jobs and `maxBufferBytes` limits dry-run
-  output in bytes. All three are positive safe integers. Coordinate changes to the group
-  limit and check names with the trusted controller.
+- In `planner`, `maxBrowserGroups` limits the logical browser groups to four.
+  GitHub Actions balances the selected suites by test count. It splits large
+  suites at file boundaries and keeps `ci-browser-smoke` together.
+  `hostedBrowserTestsPerGroup` sets the target number of tests per job.
+  `maxBufferBytes` limits dry-run output in bytes. Both are positive safe integers.
+- Keep `planner.maxHostedVerificationGroups` (12) and `planner.maxHostedBrowserGroups`
+  (16) aligned with the numbered jobs in the workflow and the required checks
+  in the `main` ruleset.
 - `planFlag` is the trusted controller’s fixed `--plan` option. `manifest` supplies the workspace list,
   `graph` supplies Turbo tasks, and changes to either, `lockfile` or any
   `additionalGlobals` entry trigger installation. These paths must be distinct.
@@ -124,7 +147,7 @@ Keep the GitHub evidence and independent code review required below.
 - **Git is the only backup for project work.** Never create or leave a separate local backup unless the owner explicitly requests one. This includes archives, patches, Git bundles, recovery packs and copies under `.git`, temporary directories or any other location. Never archive disposable files before deleting them. Keep required evidence only in its designated location. Delete each owned scratch file, duplicate and temporary directory as soon as its last consumer finishes, then verify removal. If a worktree contains uncommitted changes that must be preserved, leave them in place and report them. Never create a backup or a commit solely to remove that worktree.
 - Limit cleanup to resources proven to belong exclusively to the task. Use exact paths and identifiers. Never inspect other terminals or sessions, stop unrelated processes, run a machine-wide prune or clear a shared builder cache. Isolate temporary builds so their cache can be discarded safely. Verify cleanup against the task's own records. Report cleanup failures alongside the original result.
 
-- After independent review, `merge-pr.ts` runs the single local CI gate. When `ci-browser-smoke` is selected, retain the complete passing `bun run browser ci-browser-smoke` output with the headed MV3 result and exact input revisions in the PR. The headed MV3 capture test runs locally because Chromium reported `Failed to capture tab: image readback failed` in CI and 275 CI capture probes did not reproduce it, leaving the cause unmeasured. The local controller runs the cart tests when selected.
+- After independent review, `merge-pr.ts` checks the existing GitHub Actions run. Never start a second complete CI run for merging. When `ci-browser-smoke` is selected, retain its complete passing output with the headed MV3 result and exact input revisions in the PR.
 - Every development, fix and change is backed by a web search before it is built: the official documentation of the tools involved and the established solution, cited with its sources in the issue or the pull request. For every error, the first step is a web search for the exact error text and the tool name. A solution of our own is written only when the search found none, and the report says so.
 - A leaf issue is one unit of work: one agent, one branch and one pull request, verifiable on its own.
 - Larger work is split into smaller issues that can each be done and verified on their own, with parent and child links set on the GitHub issues.
@@ -139,7 +162,7 @@ Keep the GitHub evidence and independent code review required below.
 - Parallel work must not produce changes that conflict with each other. Each issue writes only the files its own text names, and two issues that run in parallel never write the same file.
 - An issue changes a manifest, `turbo.json`, a `tsconfig` or the lint configuration only when its own text lists that file among the files it may write.
 - Commits follow Conventional Commits.
-- Every pull request goes through `bun _github/scripts/commits/merge-pr.ts <pr-number>` from trusted main. For ordinary PRs the command runs mandatory local CI for the exact PR head, retains the report and log, and publishes the `local-ci` status before requesting a SHA-matched squash merge with the exact PR title as the commit subject. Record the tested revisions, run ID, evidence location and resulting main SHA in the issue. Keep merge and status credentials in the trusted controller and out of validation subprocesses. GitHub Free cannot enforce this path for the private repository. Ordinary PRs require independent review. After an ordinary merge the controller runs local release-please and automatically inspects and squashes at most one eligible version PR against freshly landed main under the same lock. Direct version merges use the same inspection and squash message check. The independently reviewed machine inspection replaces manual review only for generated version PRs. Record the inspection evidence, squash SHAs and the verified tag and release. If release fails, reconcile its effects and run `bun _github/scripts/commits/local-ci-release.ts` from trusted main. Other merge routes and direct pushes to main are prohibited. Follow [the merge procedure](_github/merge.md).
+- Every PR goes through `bun .github/scripts/commits/merge-pr.ts <pr-number>` from clean trusted main under [the merge procedure](.github/merge.md). Require independent review, a successful GitHub Actions run for the exact ordinary PR head and a matching squash. Record the revisions, Actions run, evidence, resulting main SHA and verified release in the issue. The hosted release workflow prepares version PRs. The reviewed version inspector checks the release App, revision and generated changes in place of manual review for those PRs. Merge each eligible version PR with the same command from updated main. Direct pushes and other merge routes are prohibited.
 
 ## Code rules
 
@@ -178,7 +201,7 @@ Keep the GitHub evidence and independent code review required below.
 - Every function that can be checked in a browser is tested in a real Chrome browser.
 - Where it makes sense, screenshots prove the visual and functional result.
 - Checks cover invalid input, boundary values and error handling flows.
-- The agent that implements a function verifies it for real before it opens the pull request.
+- The implementing agent verifies the real behaviour in the ready PR’s GitHub Actions results before merge.
 - A failed check is fixed, and the affected checks run again.
 - Test results and the evidence of the checks are recorded in the GitHub issue they belong to.
 
@@ -240,10 +263,6 @@ When the guide does not answer a question about an API or a concept, read the so
 
 - **Ha valami nem megy / hibát ad / nem úgy működik, ahogy várnánk: kötelező utánanézni a weben** (keresés + hivatalos dokumentáció, GitHub issue, fórum), mielőtt találgatnánk vagy tovább próbálkoznánk. A találgatás helyett dokumentált megoldás kell. Ezt a szabályt minden al-ágensnek is át kell adni a feladatkiírásban.
 
-## Review Desk merge token
-
-- A `merge-pr.ts` és a `local-ci.ts` által kért `REVIEW_DESK_CI_STATUS_TOKEN` a `gh` saját tokenje: `REVIEW_DESK_CI_STATUS_TOKEN="$(gh auth token)" bun _github/scripts/commits/merge-pr.ts <pr>`. A `gh` fiók `repo` scope-ja fedi a commit statust. Ezt soha nem kérdezem meg a felhasználótól, és a tokent soha nem írom ki.
-
 ## Nincs szabályszegés
 
 - A felhasználó parancsát pontosan úgy hajtom végre, ahogy kimondta. Nem írom felül, nem cserélem le mással, nem bővítem és nem szűkítem.
@@ -262,7 +281,7 @@ When the guide does not answer a question about an API or a concept, read the so
 - **Billegő teszt nulláról íródik újra**, webes kereséssel. Előtte a gyökérokot mérés bizonyítja, és ha a hiba a termékben van, a termék javul.
 - **Nincs külön issue a munka közben talált hibára.** A talált hiba annak az issue-nak a PR-jában javul, amelyiken a munka folyik, és az issue szövege rögzíti.
 - **Nincs miniatűr PR.** Az egységeket külön ágensek, párhuzamosan és ütközés nélkül készítik, a kész, reviewzott munka biztonságosan összevonva kerül egy közös ágba, és arra fut a `merge-pr.ts`.
-- **A reviewer javít.** A review minden megállapítását a reviewer maga javítja a gyökérokánál, és újrafuttatja az érintett kapukat.
+- **A reviewer javít.** A review minden megállapítását a reviewer maga javítja a gyökérokánál, és ellenőrzi a javított fejhez tartozó GitHub Actions-futás eredményeit.
 - **Nincs mentegetőzés, és nincs megállás világos parancs mellett.** A válasz nem kezdődik beismeréssel vagy bocsánatkéréssel (például: „igazad van”), és nem magyarázza a korábbi viselkedést. Ha a parancs és a cél világos, a munka kérdezés és megállás nélkül halad a befejezésig. A válasz rövid: tények és a következő lépés.
 
 ## Köztes lépések

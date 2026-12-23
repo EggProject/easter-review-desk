@@ -1,13 +1,16 @@
+import type { TFunction } from "@easter-review-desk/i18n/runtime"
 import { config } from "../config"
 import type { MarkColor, Marker } from "@easter-review-desk/contract/domain/mark"
 
-export const markColors: { color: MarkColor; name: string }[] = [
-  { color: "red", name: "Piros" },
-  { color: "blue", name: "Kék" },
-  { color: "green", name: "Zöld" },
-  { color: "yellow", name: "Sárga" },
-  { color: "purple", name: "Lila" },
-]
+export function markColors(t: TFunction<"web">): { color: MarkColor; name: string }[] {
+  return [
+    { color: "red", name: t("editors.mark.red") },
+    { color: "blue", name: t("editors.mark.blue") },
+    { color: "green", name: t("editors.mark.green") },
+    { color: "yellow", name: t("editors.mark.yellow") },
+    { color: "purple", name: t("editors.mark.purple") },
+  ]
+}
 
 export const defaultMarkColor: MarkColor = config.marks.color
 

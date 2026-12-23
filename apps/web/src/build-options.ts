@@ -7,7 +7,10 @@ export const webBuild = {
       codeSplitting: {
         includeDependenciesRecursively: config.build.includeDependenciesRecursively,
         groups: [
+          { name: "i18next", test: /[\\/]node_modules[\\/](i18next|react-i18next)[\\/]/ },
+          { name: "catalogues", test: /[\\/]packages[\\/]i18n[\\/]locales[\\/]/ },
           { name: "effect", test: /[\\/]node_modules[\\/]effect[\\/]/ },
+          { name: "react-resizable-panels", test: /[\\/]node_modules[\\/]react-resizable-panels[\\/]/ },
           { name: "sonner", test: /[\\/]node_modules[\\/]sonner[\\/]/ },
           { name: "lucide-react", test: /[\\/]node_modules[\\/]lucide-react[\\/]/ },
           { name: "react", test: /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/ },

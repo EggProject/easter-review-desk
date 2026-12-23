@@ -5,6 +5,8 @@ import { SnapshotResponse } from "@easter-review-desk/contract/http/reviews/resp
 import { toUploadImage } from "@easter-review-desk/contract/mcp/send-media"
 import { Effect, Schema } from "effect"
 import { SqlClient } from "effect/sql"
+import { migrations } from "../../../src/runtime/migrations.ts"
+import { migrate } from "../../../src/storage/migrator.ts"
 import { TestClock } from "effect/testing"
 import { readMarks } from "../../../src/reviews/marks/read.ts"
 import { openQueryHttp } from "../../queries/http.ts"
@@ -108,6 +110,7 @@ it.effect("runs review, lifecycle and intake migrations in order and reads the e
     expect(names(yield* sql`SELECT name FROM effect_sql_migrations ORDER BY migration_id`)).toStrictEqual([
       { name: "review" }, { name: "lifecycle" }, { name: "intake" },
     ])
+    yield* migrate(migrations)
     expect(yield* sql`SELECT id FROM review_identity`).toStrictEqual([])
     yield* TestClock.setTime(Date.UTC(2026, 0, 3))
     const request = yield* webIntake
@@ -121,7 +124,7 @@ it.effect("runs review, lifecycle and intake migrations in order and reads the e
     expect(yield* json(response)).toStrictEqual({
       ...round, id: reviewId, status: "waiting-user", rounds: [round], decisions: [],
     })
-  })))
+  }), migrations.slice(0, 3)))
 
 it.effect("keeps the submitted single HTML bundle and both ordered HTML folder and entry references", () =>
   inIntakeStore((folder) => Effect.gen(function* () {

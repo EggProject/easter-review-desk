@@ -29,9 +29,6 @@ import { queryHandlers } from "../../src/http/queries/search-and-list.ts"
 import { ImageService } from "../../src/media/images/service.ts"
 import { IntakeFolder } from "../../src/reviews/intake/save.ts"
 import { MediaFinalizer } from "../../src/storage/media.ts"
-import { migrate } from "../../src/storage/migrator.ts"
-import { submissionsMigration } from "../../src/submissions/migrations/submissions.ts"
-import { tasksMigration } from "../../src/tasks/migrations/tasks.ts"
 
 const api = HttpApi.make("review-desk").add(EventsGroup, MediaGroup, QueriesGroup, ReviewsGroup)
 const routes = (folder: string) => deskRoutes(api).pipe(Layer.provide([
@@ -56,7 +53,6 @@ const routes = (folder: string) => deskRoutes(api).pipe(Layer.provide([
 ]))
 
 export const openQueryHttp = Effect.gen(function* () {
-  yield* migrate([tasksMigration, submissionsMigration])
   const folder = yield* IntakeFolder
   const services = yield* Effect.context<
     FileSystem.FileSystem | SqlClient.SqlClient | IntakeFolder | ImageService | MediaFinalizer

@@ -1,7 +1,7 @@
-import { checks, planner } from "../../../../_github/scripts/config.ts"
+import { checks, planner } from "../../../../.github/scripts/config.ts"
 import { beforeAll, describe, expect, it } from "@effect/vitest"
 import { Effect } from "effect"
-import { readSelection } from "../../../../_github/scripts/commits/local-ci-plan.ts"
+import { readSelection } from "../../../../.github/scripts/commits/local-ci-plan.ts"
 import { scopedFixture, select, selectAsync, withFixtureEffect } from "./fixture.ts"
 
 it.effect.each(["ci", "integration", "test"])("keeps test-kit %s changes out of downstream tests", (folder) =>
@@ -52,13 +52,13 @@ for (const [folder, name] of Object.entries(testOwners)) describe(`test edits in
 
 it.effect("limits the reviewed workflow and commit fixture change to test-kit and CI checks", () =>
   withFixtureEffect((fixture) => {
-    fixture.write("_github/merge.md", "Reviewed workflow")
-    fixture.write("_github/scripts/commits/local-ci-workflow.ts", "export {}")
+    fixture.write(".github/merge.md", "Reviewed workflow")
+    fixture.write(".github/scripts/commits/local-ci-workflow.ts", "export {}")
     for (const file of ["local-ci-workflow.test", "local-ci.test", "merge-pr.test", "process-fixture"]) {
       fixture.write(`packages/test-kit/ci/commits/${file}.ts`, "export {}")
     }
     fixture.write("packages/test-kit/ci/commits/local-ci.test.ts",
-      'import "./process-fixture.ts"\nimport "../../../../_github/scripts/commits/local-ci-workflow.ts"')
+      'import "./process-fixture.ts"\nimport "../../../../.github/scripts/commits/local-ci-workflow.ts"')
     const head = fixture.commit("workflow and commit fixtures")
     const result = select(fixture.root, [planner.selectionFlag, fixture.head, head])
     expect(result.status, result.stderr).toBe(0)

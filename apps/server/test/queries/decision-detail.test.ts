@@ -2,6 +2,7 @@ import { storage } from "../../src/config.ts"
 import { spawnSync } from "node:child_process"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
+import { noOptionLabel } from "@easter-review-desk/contract/domain/decision"
 import { DecisionDetail } from "@easter-review-desk/contract/http/queries/shapes"
 import { UploadMeta } from "@easter-review-desk/contract/http/reviews/requests"
 import { SnapshotResponse } from "@easter-review-desk/contract/http/reviews/responses"
@@ -212,7 +213,14 @@ it.effect("returns the original ordered mixed frame results and notes when a lat
         ["frame-03", "ok", undefined], ["frame-02", "change", note], ["frame-01", "change", undefined],
       ])
       const decision = yield* decodeDecision(yield* send(request, "POST", `${reviewId}/frames/finish`))
-      expect(decision.optionLabel, "batch summary").toBe("1 rendben, 2 változtatás kell")
+      expect(decision.optionLabel).toBe("")
+      expect(decision.note).toBe("")
+      expect(decision.batch).toStrictEqual({
+        ok: 1, change: 2, notes: [
+          { page: "Admin page 1", width: 390, text: note },
+          { page: "Admin page 1", width: 1280, mark: marker.n, text: ownMark.note },
+        ],
+      })
       const next = yield* zipFile(folder, yield* Effect.forEach(selected, ({ image }, index) =>
         picture(image.width, index + 140).pipe(Effect.map((bytes) => member(image.path, bytes)))))
       expect(yield* upload(request, form({ ...base, reviewId, kind: "batch", frames: [...selected].reverse() },
@@ -226,7 +234,7 @@ it.effect("returns the original ordered mixed frame results and notes when a lat
 
     const { detail } = readInNewBun(folder, original.decision.id)
     expect(detail.decision).toStrictEqual(original.decision)
-    expect(detail.decision.optionLabel, "batch summary after restart").toBe("1 rendben, 2 változtatás kell")
+    expect(detail.decision.batch, "batch summary after restart").toEqual(original.decision.batch)
     expect(detail.round.n).toBe(1)
     expect(detail.round.frames).toStrictEqual(original.frames)
     expect(detail.round.markers).toStrictEqual([original.marker])
@@ -243,7 +251,7 @@ const readStoredLabel = Effect.fnUntraced(function* (decisionId: string) {
   `)
 })
 
-it.effect("returns Egyik sem for a legacy optionless rejection in the archived detail after a Bun restart", () =>
+it.effect("returns the neutral label for a legacy optionless rejection in the archived detail after a Bun restart", () =>
   Effect.scoped(Effect.gen(function* () {
     const folder = yield* tempFolder
     const legacy = yield* openBatchStore(folder, Effect.gen(function* () {
@@ -261,7 +269,7 @@ it.effect("returns Egyik sem for a legacy optionless rejection in the archived d
     }))
 
     const { detail } = readInNewBun(folder, legacy.id)
-    expect(detail.decision).toStrictEqual({ ...legacy, optionLabel: "Egyik sem" })
+    expect(detail.decision).toStrictEqual({ ...legacy, optionLabel: noOptionLabel })
     expect(detail.decision).not.toHaveProperty("optionId")
     expect(detail.round).toMatchObject({ n: 1, kind: "text", question: textItem.question })
     expect(yield* openBatchStore(folder, readStoredLabel(legacy.id)), "stored row after the read").toStrictEqual([

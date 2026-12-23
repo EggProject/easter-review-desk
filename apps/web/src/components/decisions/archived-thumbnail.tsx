@@ -1,9 +1,12 @@
+import { errorText } from "@/lib/feedback"
+import { useTranslation } from "@easter-review-desk/i18n/runtime"
 import { useEffect, useState } from "react"
 import type { Shot } from "@easter-review-desk/contract/domain/media"
 import { toast } from "@/components/ui/toast"
 import { readDecisionMedia } from "./decision-reads"
 
 export function ArchivedThumbnail({ shot }: { shot: Shot }) {
+  const { t } = useTranslation("web")
   const { src, width } = shot
   const svg = src.toLowerCase().endsWith(".svg")
   const [image, setImage] = useState<{ source: string; url: string }>()
@@ -19,7 +22,7 @@ export function ArchivedThumbnail({ shot }: { shot: Shot }) {
       setImage({ source: src, url })
     }).catch((error: unknown) => {
       if (!controller.signal.aborted) {
-        toast.add({ type: "error", title: error instanceof Error ? error.message : String(error) })
+        toast.add({ type: "error", title: errorText(error) })
       }
     })
     return () => {
@@ -33,7 +36,7 @@ export function ArchivedThumbnail({ shot }: { shot: Shot }) {
   return (
     <img
       src={imageSrc}
-      alt={`${String(width)} px széles képernyőkép`}
+      alt={t("navigation.screenshot", { width })}
       className="w-full rounded-md"
     />
   )

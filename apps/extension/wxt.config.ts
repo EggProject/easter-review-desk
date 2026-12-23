@@ -32,6 +32,16 @@ export default defineConfig({
         // WXT also runs Vite to discover entrypoints on the server, using the project root as its cache.
         apply: ({ environments, build }) => environments?.inline?.consumer !== "server" && !build?.lib,
       },
+      {
+        name: "extension-page-translations",
+        apply: ({ build }, { command }) => command === "build" && !build?.lib,
+        config() {
+          const groups = [
+            { name: "translations", test: /[\\/](?:node_modules[\\/]i18next|packages[\\/]i18n[\\/]locales)[\\/]/ },
+          ]
+          return { build: { rolldownOptions: { output: { codeSplitting: { groups } } } } }
+        },
+      },
       react(),
       tailwindcss(),
     ],

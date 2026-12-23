@@ -1,0 +1,140 @@
+import { ESLint } from "eslint"
+import { runLinter } from "i18next-cli"
+import { mkdir, mkdtempDisposable, writeFile } from "node:fs/promises"
+import { tmpdir } from "node:os"
+import { dirname, join, resolve } from "node:path"
+import { aroundAll, expect, it } from "vitest"
+import configuration from "../i18next.config.ts"
+import { i18nConfig } from "../src/config.ts"
+
+const customAttribute = {
+  path: "apps/extension/src/empty-state.tsx",
+  source: 'export default <ReviewList emptyMessage="Nincs több tétel" />',
+  reported: 'emptyMessage="Nincs több tétel"',
+}
+
+const literals = [
+  {
+    path: "apps/web/src/components/ui/button.tsx",
+    source: "export default <button>Mentés</button>",
+    reported: "<button>Mentés</button>",
+  },
+  customAttribute,
+  {
+    path: "apps/web/src/notification.ts",
+    source: 'toast.add({ type: "error", title: "Nem sikerült menteni" })',
+    reported: 'title: "Nem sikerült menteni"',
+  },
+  {
+    path: "apps/web/src/hooks/use-mobile.ts",
+    source: 'throw new Error("Hibás képernyőméret")',
+    reported: 'new Error("Hibás képernyőméret")',
+  },
+  {
+    path: "apps/extension/src/count.ts",
+    source: 'export const label = (name: string) => `Üdvözlünk, ${name}!`',
+    reported: '(name: string) => `Üdvözlünk, ${name}!`',
+  },
+  {
+    path: "apps/web/src/uppercase.tsx",
+    source: "export default <button>SAVE</button>",
+    reported: "<button>SAVE</button>",
+  },
+  {
+    path: "apps/web/src/title.tsx",
+    source: 'export default <button title="Megnyitás" />',
+    reported: 'title="Megnyitás"',
+  },
+  {
+    path: "apps/extension/src/placeholder.tsx",
+    source: 'export default <input placeholder="Keresés" />',
+    reported: 'placeholder="Keresés"',
+  },
+  {
+    path: "apps/web/src/alt.tsx",
+    source: 'export default <img alt="Előnézet" />',
+    reported: 'alt="Előnézet"',
+  },
+  {
+    path: "apps/extension/src/aria-label.tsx",
+    source: 'export default <button aria-label="Bezárás" />',
+    reported: 'aria-label="Bezárás"',
+  },
+  {
+    path: "packages/i18n/src/notification.ts",
+    source: 'export const notification = "Megérkezett a döntés"',
+    reported: 'notification = "Megérkezett a döntés"',
+  },
+]
+
+const imports = [
+  { path: "apps/web/src/import.ts", target: "./message.test" },
+  { path: "apps/web/src/explicit.ts", target: "./message.test.ts" },
+  { path: "apps/extension/src/import.ts", target: "./message.test.tsx" },
+]
+const tests = [
+  { path: "apps/web/src/message.test.ts", source: 'export const label = "Mintaszöveg"' },
+  { path: "apps/extension/src/message.test.tsx", source: "export default <div>Mintaszöveg</div>" },
+]
+
+let folder: string
+let eslint: ESLint
+
+aroundAll(async (runSuite) => {
+  await using project = await mkdtempDisposable(join(tmpdir(), "review-desk-literal-gate-"))
+  folder = project.path
+  await writeFile(join(folder, "tsconfig.json"), JSON.stringify({
+    compilerOptions: { jsx: "preserve", strict: true, noEmit: true, allowImportingTsExtensions: true, types: [] },
+  }))
+  await writeFile(join(folder, "declarations.d.ts"), [
+    'declare const toast: { add(options: { type: "error", title: string }): void }',
+    "declare namespace JSX { interface Element {} interface IntrinsicElements { [name: string]: unknown } }",
+    "declare function ReviewList(props: { emptyMessage: string }): JSX.Element",
+  ].join("\n"))
+  const consumers = imports.map(({ path, target }) => ({ path, source: `import "${target}"` }))
+  for (const { path, source } of [...literals, ...consumers, ...tests]) {
+    const file = join(folder, path)
+    await mkdir(dirname(file), { recursive: true })
+    await writeFile(file, source)
+  }
+  eslint = new ESLint({
+    cwd: folder,
+    overrideConfigFile: resolve(import.meta.dirname, "../../../eslint.config.mjs"),
+    overrideConfig: { languageOptions: { parserOptions: { tsconfigRootDir: folder } } },
+  })
+  await runSuite()
+})
+
+it.each(literals)("ESLint rejects the literal in $path", async ({ path, reported }) => {
+  expect(await eslint.lintFiles(path)).toMatchObject([{
+    filePath: join(folder, path),
+    errorCount: 1,
+    messages: [{ ruleId: "i18next/no-literal-string", severity: 2, line: 1, message: `disallow literal string: ${reported}` }],
+  }])
+})
+
+it.each(imports)("ESLint rejects a production import of $target", async ({ path, target }) => {
+  expect(await eslint.lintFiles(path)).toMatchObject([{
+    filePath: join(folder, path),
+    errorCount: 1,
+    messages: [{
+      ruleId: "no-restricted-imports", severity: 2, line: 1,
+      message: `'${target}' import is restricted from being used by a pattern.`,
+    }],
+  }])
+})
+
+it.each(tests)("ESLint accepts a literal in the test itself at $path", async ({ path }) => {
+  expect(await eslint.lintFiles(path)).toMatchObject([{ filePath: join(folder, path), messages: [] }])
+})
+
+it("i18next-cli rejects a custom component attribute outside the default list", async () => {
+  const file = join(folder, customAttribute.path)
+  const result = await runLinter({
+    ...configuration,
+    extract: { ...configuration.extract, input: [file], output: join(folder, i18nConfig.extract.output) },
+  })
+  expect(result.success).toBe(false)
+  expect(result.message).toBe("Linter found 1 potential issues.")
+  expect(result.files).toEqual({ [file]: [{ type: "hardcoded", line: 1, text: "Nincs több tétel" }] })
+})

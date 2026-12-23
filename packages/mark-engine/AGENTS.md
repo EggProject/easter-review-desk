@@ -41,7 +41,8 @@ the live-page part of the extension.
 
 ## Commands
 
-Run the package commands below from `packages/mark-engine`.
+GitHub Actions runs [CI](../../AGENTS.md#installation-and-ci). Only run a local check when needed to diagnose a specific problem.
+The package commands below use `packages/mark-engine` as the working directory.
 
 - The whole test suite: `bun run test`.
 - The single test script: `bun run test:mark-engine`.
@@ -52,7 +53,7 @@ Run the package commands below from `packages/mark-engine`.
 The single test script runs from the package folder, `packages/mark-engine`.
 `bun run browser <feature>` runs from the repository root and starts a suite of
 `packages/test-kit/browser/<feature>/` in a real Chrome browser.
-Follow [cleanup and recovery](../../_github/merge.md#cleanup-and-recovery) for browser
+Follow [cleanup and recovery](../../.github/merge.md#cleanup-and-recovery) for browser
 images, build caches, evidence copies and temporary worktrees.
 
 ## Rules
@@ -68,7 +69,8 @@ Follow the root type assertion ban and unit test every exported type guard as sp
 
 ## Marking configuration
 
-Edit `packages/mark-engine/config.json`, then rerun the commands above. Rebuild the extension
+Edit `packages/mark-engine/config.json`, then check the affected jobs in GitHub Actions.
+For a local reproduction, rebuild the extension
 and restart the server and fixture services to refresh their browser scripts. The server bundles
 the frame bootstrap at startup. The HTML anchor service serializes the same validated values
 with the functions it inserts into the test frame.

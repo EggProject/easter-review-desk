@@ -1269,7 +1269,7 @@ test("retains a saved video mark through a pre-save refresh until a refresh carr
   await expect(frames).toHaveCount(0)
 })
 
-test("shows the refused save in a red toast with the server message, keeps the frame and note, and saves on the next press", async ({
+test("shows the refused save in a red toast with the translated reason, keeps the frame and note, and saves on the next press", async ({
   page,
 }) => {
   await page.setViewportSize({ width: shared.scenarios.desktopWidth, height: shared.scenarios.desktopHeight })
@@ -1294,13 +1294,18 @@ test("shows the refused save in a red toast with the server message, keeps the f
   await note.fill(noteText)
 
   await refuseNextMarkSave(page, "status")
-  await saveButton(page).click()
+  const [refusal] = await Promise.all([
+    page.waitForResponse("**" + reviewsRoutes.saveMark.replace(":reviewId", "*")),
+    saveButton(page).click(),
+  ])
+  expect(refusal.status()).toBe(409)
+  expect(await refusal.json()).toStrictEqual({ _tag: "Refused", reason: "status" })
 
   const errorToast = page.locator('[data-slot="toast"][data-type="error"]')
   await expect(errorToast).toBeVisible()
   await expect(errorToast).toContainText("A jelölés mentése nem sikerült")
   await expect(errorToast.locator('[data-slot="toast-description"]')).toHaveText(
-    "A jelölést a szerver elutasította: status (409)"
+    "A tétel jelenlegi állapotában ez a művelet nem végezhető el."
   )
   await expect(
     errorToast.locator('[data-slot="toast-icon"] svg.text-destructive')

@@ -8,7 +8,7 @@ import { createAccount, openPreferencesServer, readPreferences } from "./server.
 vi.mock(import("@easter-review-desk/contract/http/preferences/fields"), async (load) => {
   const original = await load()
   const { Schema } = await import("effect")
-  return { ...original, preferenceFields: { ...original.preferenceFields, language: Schema.Literals(["hu", "en"]) } }
+  return { ...original, preferenceFields: { ...original.preferenceFields, density: Schema.Literals(["compact", "comfortable"]) } }
 })
 
 afterAll(() => { vi.doUnmock("@easter-review-desk/contract/http/preferences/fields") })
@@ -17,11 +17,12 @@ it.live("derives storage and both read paths from an extra contract key and vali
   inBatchStore((folder) => Effect.gen(function* () {
     const { auth, get, patch, url } = yield* openPreferencesServer(folder)
     const { session, key } = yield* createAccount(auth)
-    expect(yield* hasColumn("user", "language")).toBe(true)
-    expect(yield* readPreferences(yield* get(session))).toStrictEqual({ theme: null, mode: null, language: null })
-    const expected = { theme: "eggproject", mode: "light", language: "hu" }
-    expect((yield* patch({ theme: expected.theme, mode: expected.mode }, session, url)).status).toBe(200)
-    expect(yield* readPreferences(yield* patch({ language: "hu" }, session, url))).toStrictEqual(expected)
-    expect((yield* patch({ language: "invalid" }, session, url)).status).toBe(400)
+    expect(yield* hasColumn("user", "density")).toBe(true)
+    expect(yield* readPreferences(yield* get(session))).toStrictEqual({ theme: null, mode: null, language: null, density: null })
+    const chosen = { theme: "eggproject", mode: "light", language: "hu" }
+    expect(yield* readPreferences(yield* patch(chosen, session, url))).toStrictEqual({ ...chosen, density: null })
+    const expected = { ...chosen, density: "compact" }
+    expect(yield* readPreferences(yield* patch({ density: expected.density }, session, url))).toStrictEqual(expected)
+    expect((yield* patch({ density: "invalid" }, session, url)).status).toBe(400)
     for (const headers of [session, key]) expect(yield* readPreferences(yield* get(headers))).toStrictEqual(expected)
   })))

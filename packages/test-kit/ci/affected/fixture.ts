@@ -1,5 +1,5 @@
 import { isRecord } from "../../src/guards.ts"
-import { ci, planner, telemetry } from "../../../../_github/scripts/config.ts"
+import { ci, planner, telemetry } from "../../../../.github/scripts/config.ts"
 import { execFile, execFileSync, spawnSync } from "node:child_process"
 import { constants, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
@@ -11,7 +11,7 @@ import { workspaceRoot } from "./workspace.ts"
 
 export { workspaceRoot }
 export let turboBin: string
-const selectScript = join(workspaceRoot, "_github", "scripts", "affected", "select.ts")
+const selectScript = join(workspaceRoot, ".github", "scripts", "affected", "select.ts")
 
 const gitIdentity = [
   "-c",
@@ -191,7 +191,7 @@ function initialize(root: string) {
   writeFile(root, `${ci.root.scripts}/${ci.root.qualityDir}/empty.ts`, "export {}\n")
   writeFile(root, `${ci.root.scripts}/${ci.root.qualityDir}/run.ts`, "export {}\n")
   writeFile(root, `${ci.root.scripts}/browser/index.ts`, "export {}\n")
-  writeFile(root, "_github/workflows/ci.yml", "name: CI\n")
+  writeFile(root, ".github/workflows/ci.yml", "name: CI\n")
 
   gitIn(root, ["init", "-q"])
 

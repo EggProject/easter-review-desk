@@ -2,7 +2,7 @@ import { isPreferencesPatch, type Preferences } from "@easter-review-desk/contra
 
 // These single-user fixtures have no auth database. Keep their choices local to each server.
 export function fixturePreferences() {
-  let choices: Preferences = { theme: null, mode: null }
+  let choices: Preferences = { theme: null, mode: null, language: null }
   return async (request: Request) => {
     if (request.method === "PATCH") {
       const patch: unknown = await request.json().catch(() => null)

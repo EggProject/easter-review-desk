@@ -1,5 +1,5 @@
 import { isRecord, isString } from "../../src/guards.ts"
-import { planner } from "../../../../_github/scripts/config.ts"
+import { planner } from "../../../../.github/scripts/config.ts"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { expect, it } from "@effect/vitest"

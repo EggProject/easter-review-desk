@@ -1,3 +1,4 @@
+import { useTranslation } from "@easter-review-desk/i18n/runtime"
 import { Inbox, CheckCircle, Send } from "lucide-react"
 import { unassignedCount } from "@/lib/submission-view"
 import { useLeaveGuard } from "@/components/review/leave-guard"
@@ -15,17 +16,19 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar"
 export function NavMain() {
+  const { t } = useTranslation("web")
   const { state } = useDesk()
   const { openScreen } = useLeaveGuard()
   const sidebar = useSidebar().state
+  const unassigned = unassignedCount(state)
   return (
     <SidebarGroup>
-      <SidebarGroupLabel>Munka</SidebarGroupLabel>
+      <SidebarGroupLabel>{t("navigation.work")}</SidebarGroupLabel>
       <SidebarGroupContent>
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton
-              tooltip={menuTooltip(sidebar, "Várakozók")}
+              tooltip={menuTooltip(sidebar, t("navigation.inbox"))}
               isActive={
                 state.screen.name === "inbox" || state.screen.name === "review"
               }
@@ -34,35 +37,35 @@ export function NavMain() {
               }}
             >
               <Inbox />
-              <span>Várakozók</span>
+              <span>{t("navigation.inbox")}</span>
             </SidebarMenuButton>
-            <SidebarMenuBadge>{waitingCount(state)}</SidebarMenuBadge>
+            <SidebarMenuBadge>{t("number", { value: waitingCount(state) })}</SidebarMenuBadge>
           </SidebarMenuItem>
           <SidebarMenuItem>
             <SidebarMenuButton
-              tooltip={menuTooltip(sidebar, "Döntések")}
+              tooltip={menuTooltip(sidebar, t("navigation.decisions"))}
               isActive={state.screen.name === "decisions"}
               onClick={() => {
                 openScreen({ name: "decisions" })
               }}
             >
               <CheckCircle />
-              <span>Döntések</span>
+              <span>{t("navigation.decisions")}</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
           <SidebarMenuItem>
             <SidebarMenuButton
-              tooltip={menuTooltip(sidebar, "Beküldések")}
+              tooltip={menuTooltip(sidebar, t("navigation.submissions"))}
               isActive={state.screen.name === "submissions"}
               onClick={() => {
                 openScreen({ name: "submissions" })
               }}
             >
               <Send />
-              <span>Beküldések</span>
+              <span>{t("navigation.submissions")}</span>
             </SidebarMenuButton>
-            {unassignedCount(state) > 0 && (
-              <SidebarMenuBadge>{unassignedCount(state)}</SidebarMenuBadge>
+            {unassigned > 0 && (
+              <SidebarMenuBadge>{t("number", { value: unassigned })}</SidebarMenuBadge>
             )}
           </SidebarMenuItem>
         </SidebarMenu>
@@ -71,12 +74,13 @@ export function NavMain() {
   )
 }
 export function NavIssues() {
+  const { t } = useTranslation("web")
   const { state } = useDesk()
   const { openScreen } = useLeaveGuard()
   const { filter, setFilter } = useInboxFilter()
   return (
     <SidebarGroup className="group-data-[collapsible=icon]:hidden">
-      <SidebarGroupLabel>Issue-k</SidebarGroupLabel>
+      <SidebarGroupLabel>{t("navigation.issues")}</SidebarGroupLabel>
       <SidebarGroupContent>
         <SidebarMenu>
           {state.issues.map((issue) => (
@@ -101,13 +105,13 @@ export function NavIssues() {
                 </span>
               </SidebarMenuButton>
               <SidebarMenuBadge>
-                {
-                  state.reviews.filter(
+                {t("number", {
+                  value: state.reviews.filter(
                     (review) =>
                       review.issueKey === issue.key &&
                       review.status === "waiting-user"
-                  ).length
-                }
+                  ).length,
+                })}
               </SidebarMenuBadge>
             </SidebarMenuItem>
           ))}

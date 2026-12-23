@@ -7,7 +7,7 @@ export async function readPreferences(
   fetchImpl: typeof fetch = fetch,
 ): Promise<Preferences | undefined> {
   const endpoint = await deskEndpoint(storage, preferencesPath)
-  if ("message" in endpoint || !endpoint.headers["x-api-key"]) return
+  if ("failure" in endpoint || !endpoint.headers["x-api-key"]) return
   try {
     const response = await fetchImpl(endpoint.url, {
       method: "GET",

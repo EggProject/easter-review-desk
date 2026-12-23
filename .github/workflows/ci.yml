@@ -1,0 +1,591 @@
+name: CI
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+    inputs:
+      base:
+        description: Commit SHA on main history to validate before planning
+        required: true
+        type: string
+
+concurrency:
+  group: ${{ github.event.pull_request.draft && format('ci-draft-{0}', github.run_id) || (github.event_name == 'workflow_dispatch' && format('ci-manual-{0}', github.run_id)) || format('ci-{0}', github.event.pull_request.number) }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    env:
+      VERSION_PR: ${{ github.event_name == 'pull_request' && github.base_ref == 'main' && github.head_ref == 'release-please--branches--main' && github.event.pull_request.head.repo.full_name == github.repository }}
+    outputs:
+      main: ${{ steps.range.outputs.main }}
+      base: ${{ steps.range.outputs.base }}
+      head: ${{ steps.range.outputs.head }}
+      install: ${{ steps.plan.outputs.install }}
+      plan: ${{ steps.plan.outputs.plan }}
+      browser: ${{ steps.browser.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        if: env.VERSION_PR != 'true'
+        with:
+          bun-version: 1.4.5
+          no-cache: true
+
+      - name: Resolve the comparison range
+        id: range
+        env:
+          DISPATCH_BASE: ${{ inputs.base }}
+        run: |
+          main="$(git rev-parse --verify 'refs/remotes/origin/main^{commit}')"
+          head="$(git rev-parse HEAD)"
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            if ! [[ "$DISPATCH_BASE" =~ ^[0-9a-fA-F]{40}$ ]] || ! git merge-base --is-ancestor "$DISPATCH_BASE" "$main"; then
+              echo "The manual base must be a commit SHA on main history." >&2
+              exit 1
+            fi
+          fi
+          base="$(git merge-base "$main" "$head")"
+          printf 'main=%s\nbase=%s\nhead=%s\n' "$main" "$base" "$head" >> "$GITHUB_OUTPUT"
+          echo "Comparing $base...$head"
+
+      - name: Plan the affected work
+        if: env.VERSION_PR != 'true'
+        id: plan
+        env:
+          BASE: ${{ steps.range.outputs.base }}
+          HEAD: ${{ steps.range.outputs.head }}
+        run: |
+          plan="$(bun run .github/scripts/affected/select.ts --plan "$BASE" "$HEAD")"
+          printf '%s\n' "$plan"
+          case "$plan" in
+            'install true'|'install true'$'\n'*) echo "install=true" >> "$GITHUB_OUTPUT" ;;
+            'install false') echo "install=false" >> "$GITHUB_OUTPUT" ;;
+            *) echo "Invalid install plan" >&2; exit 1 ;;
+          esac
+          printf 'plan<<END_PLAN\n%s\nEND_PLAN\n' "$plan" >> "$GITHUB_OUTPUT"
+
+      - name: Install the dependencies
+        if: steps.plan.outputs.install == 'true'
+        run: bun install --frozen-lockfile
+
+      - name: Plan browser groups
+        if: env.VERSION_PR != 'true'
+        id: browser
+        env:
+          INSTALL: ${{ steps.plan.outputs.install }}
+          BASE: ${{ steps.range.outputs.base }}
+          HEAD: ${{ steps.range.outputs.head }}
+        run: |
+          matrix='{"include":[]}'
+          if [[ "$INSTALL" == true ]]; then
+            matrix="$(bun run .github/scripts/affected/browser-plan.ts "$BASE" "$HEAD")"
+          fi
+          [[ -n "$matrix" ]] || exit 1
+          printf '%s\n' "$matrix"
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+
+  gates:
+    needs: plan
+    outputs:
+      limits: ${{ steps.job_limits.outputs.limits }}
+      groups: ${{ steps.build.outputs.groups }}
+      verificationCount: ${{ steps.build.outputs.count }}
+      browserCount: ${{ steps.build.outputs.browserCount }}
+      browser: ${{ steps.build.outputs.browser }}
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      VERSION_PR: ${{ github.event_name == 'pull_request' && github.base_ref == 'main' && github.head_ref == 'release-please--branches--main' && github.event.pull_request.head.repo.full_name == github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        if: env.VERSION_PR != 'true'
+        with:
+          bun-version: 1.4.5
+          no-cache: true
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: env.VERSION_PR != 'true'
+        with:
+          node-version: '26.13.1'
+
+      - name: Publish the configured job limits
+        id: job_limits
+        run: |
+          jq -er '
+            .planner | {verify: .maxHostedVerificationGroups, browser: .maxHostedBrowserGroups} |
+            select(all(.[]; type == "number" and . > 0 and floor == .)) |
+            "limits=\(tojson)"
+          ' .github/scripts/config.json >> "$GITHUB_OUTPUT"
+
+      - name: Check the transferred plan against the checkout
+        if: env.VERSION_PR != 'true'
+        id: verify_plan
+        env:
+          MAIN: ${{ needs.plan.outputs.main }}
+          BASE: ${{ needs.plan.outputs.base }}
+          HEAD: ${{ needs.plan.outputs.head }}
+          INSTALL: ${{ needs.plan.outputs.install }}
+          AFFECTED_PLAN: ${{ needs.plan.outputs.plan }}
+          BROWSER_MATRIX: ${{ needs.plan.outputs.browser }}
+        run: |
+          [[ "$MAIN" =~ ^[0-9a-f]{40}$ && "$HEAD" == "$(git rev-parse HEAD)" ]] || exit 1
+          git update-ref refs/remotes/origin/main "$MAIN"
+          [[ "$BASE" == "$(git merge-base "$MAIN" "$HEAD")" && -n "$BASE" ]] || exit 1
+          plan="$(bun run .github/scripts/affected/select.ts --plan "$BASE" "$HEAD")"
+          [[ "$AFFECTED_PLAN" == "$plan" && -n "$BROWSER_MATRIX" ]] || exit 1
+          case "$INSTALL" in
+            true) [[ "${plan%%$'\n'*}" == 'install true' ]] || exit 1 ;;
+            false) [[ "$plan" == 'install false' && "$BROWSER_MATRIX" == '{"include":[]}' ]] || exit 1 ;;
+            *) echo "Missing or invalid install decision" >&2; exit 1 ;;
+          esac
+          count="$(jq -er '.include | arrays | length' <<< "$BROWSER_MATRIX")"
+          echo "groups=$count" >> "$GITHUB_OUTPUT"
+
+      - name: Install the dependencies
+        if: needs.plan.outputs.install == 'true'
+        run: bun install --frozen-lockfile
+
+      - name: Check pull request commits
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ needs.plan.outputs.head }}
+          INSTALL: ${{ needs.plan.outputs.install }}
+        run: |
+          if [ "$INSTALL" = true ]; then
+            node .github/scripts/commits/check.mts "$BASE" "$HEAD"
+          else
+            # The published image carries the same CLI and preset for plans that skip the workspace install.
+            docker run --rm --network none --user "$(id -u):$(id -g)" \
+              -v "$PWD:/repo:ro" -w /repo -e COMMITLINT_BIN=commitlint \
+              --entrypoint node commitlint/commitlint:21.3.0@sha256:62fd292ea9765218ae76b2db37d61d58b97ed11f1e15bc75d5419376e051ac5a \
+              --experimental-strip-types .github/scripts/commits/check.mts "$BASE" "$HEAD"
+          fi
+
+      - name: Execute the planned tasks and verify the reports
+        id: build
+        if: needs.plan.outputs.install == 'true'
+        env:
+          TURBO_SCM_BASE: ${{ needs.plan.outputs.base }}
+          TURBO_SCM_HEAD: ${{ needs.plan.outputs.head }}
+          AFFECTED_PLAN: ${{ needs.plan.outputs.plan }}
+          BROWSER_MATRIX: ${{ needs.plan.outputs.browser }}
+        run: bun .github/scripts/check/hosted.ts build
+
+      - name: Verification groups (${{ steps.build.outputs.count }})
+        if: needs.plan.outputs.install == 'true'
+        env:
+          GROUPS_JSON: ${{ steps.build.outputs.groups }}
+          EXPECTED: ${{ steps.build.outputs.count }}
+        run: |
+          [[ "$EXPECTED" =~ ^[0-9]+$ ]]
+          jq -e --argjson n "$EXPECTED" '. == [range(1; $n + 1)]' <<< "$GROUPS_JSON"
+
+      - name: Package the selection and verified build
+        if: steps.build.outputs.groups != '[]' && needs.plan.outputs.install == 'true' || steps.verify_plan.outputs.groups > 0
+        run: |
+          paths=(.turbo/selection.txt)
+          for entry in packages/test-kit/dist/browser apps/web/dist apps/web/test/dist apps/server/dist apps/extension/.output; do
+            if [[ -d "$entry" ]]; then paths+=("$entry"); fi
+          done
+          tar -cf "$RUNNER_TEMP/verified-build.tar" "${paths[@]}"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.build.outputs.groups != '[]' && needs.plan.outputs.install == 'true' || steps.verify_plan.outputs.groups > 0
+        with:
+          name: verified-build
+          path: ${{ runner.temp }}/verified-build.tar
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 1
+
+      - name: Remove the transferred build
+        if: always()
+        run: rm -f "$RUNNER_TEMP/verified-build.tar"
+
+      - name: Verified plan (${{ needs.plan.outputs.install }}, ${{ steps.build.outputs.browserCount || '0' }})
+        if: env.VERSION_PR != 'true'
+        env:
+          BROWSER_GROUPS: ${{ steps.verify_plan.outputs.groups }}
+          MATRIX: ${{ steps.build.outputs.browser }}
+          EXPECTED: ${{ steps.build.outputs.browserCount }}
+        run: |
+          if [[ "$BROWSER_GROUPS" == 0 ]]; then
+            [[ "${EXPECTED:-0}" == 0 && ( -z "$MATRIX" || "$MATRIX" == '{"include":[]}' ) ]]
+          else
+            [[ "$EXPECTED" =~ ^[1-9][0-9]*$ ]]
+            jq -e --argjson n "$EXPECTED" '[.include[].id] == [range(1; $n + 1)]' <<< "$MATRIX"
+          fi
+
+  verify_1:
+    name: verify (1)
+    needs: [plan, gates]
+    if: (github.event_name != 'pull_request' || !github.event.pull_request.draft) && needs.gates.outputs.verificationCount >= 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps: &verify_steps
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.plan.outputs.head }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.5
+          no-cache: true
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26.13.1'
+
+      - name: Install the dependencies
+        run: bun install --frozen-lockfile
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: verified-build
+          path: ${{ runner.temp }}
+          digest-mismatch: error
+
+      - name: Verify selected tasks and files
+        env:
+          MAIN: ${{ needs.plan.outputs.main }}
+          TURBO_SCM_BASE: ${{ needs.plan.outputs.base }}
+          TURBO_SCM_HEAD: ${{ needs.plan.outputs.head }}
+          AFFECTED_PLAN: ${{ needs.plan.outputs.plan }}
+        run: |
+          git update-ref refs/remotes/origin/main "$MAIN"
+          trap 'rm -f "$RUNNER_TEMP/verified-build.tar"' EXIT
+          tar -xf "$RUNNER_TEMP/verified-build.tar"
+          bun .github/scripts/check/hosted.ts verify "${GITHUB_JOB#verify_}"
+
+  verify_2:
+    name: verify (2)
+    needs: [plan, gates]
+    if: (github.event_name != 'pull_request' || !github.event.pull_request.draft) && needs.gates.outputs.verificationCount >= 2
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps: *verify_steps
+
+  verify_3:
+    name: verify (3)
+    needs: [plan, gates]
+    if: (github.event_name != 'pull_request' || !github.event.pull_request.draft) && needs.gates.outputs.verificationCount >= 3
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps: *verify_steps
+
+  verify_4:
+    name: verify (4)
+    needs: [plan, gates]
+    if: (github.event_name != 'pull_request' || !github.event.pull_request.draft) && needs.gates.outputs.verificationCount >= 4
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps: *verify_steps
+
+  verify_5:
+    name: verify (5)
+    needs: [plan, gates]
+    if: (github.event_name != 'pull_request' || !github.event.pull_request.draft) && needs.gates.outputs.verificationCount >= 5
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps: *verify_steps
+
+  verify_6:
+    name: verify (6)
+    needs: [plan, gates]
+    if: (github.event_name != 'pull_request' || !github.event.pull_request.draft) && needs.gates.outputs.verificationCount >= 6
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps: *verify_steps
+
+  verify_7:
+    name: verify (7)
+    needs: [plan, gates]
+    if: (github.event_name != 'pull_request' || !github.event.pull_request.draft) && needs.gates.outputs.verificationCount >= 7
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps: *verify_steps
+
+  verify_8:
+    name: verify (8)
+    needs: [plan, gates]
+    if: (github.event_name != 'pull_request' || !github.event.pull_request.draft) && needs.gates.outputs.verificationCount >= 8
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps: *verify_steps
+
+  verify_9:
+    name: verify (9)
+    needs: [plan, gates]
+    if: (github.event_name != 'pull_request' || !github.event.pull_request.draft) && needs.gates.outputs.verificationCount >= 9
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps: *verify_steps
+
+  verify_10:
+    name: verify (10)
+    needs: [plan, gates]
+    if: (github.event_name != 'pull_request' || !github.event.pull_request.draft) && needs.gates.outputs.verificationCount >= 10
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps: *verify_steps
+
+  verify_11:
+    name: verify (11)
+    needs: [plan, gates]
+    if: (github.event_name != 'pull_request' || !github.event.pull_request.draft) && needs.gates.outputs.verificationCount >= 11
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps: *verify_steps
+
+  verify_12:
+    name: verify (12)
+    needs: [plan, gates]
+    if: (github.event_name != 'pull_request' || !github.event.pull_request.draft) && needs.gates.outputs.verificationCount >= 12
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps: *verify_steps
+
+  browser_1:
+    name: browser (1)
+    needs: [plan, gates]
+    if: (github.event_name != 'pull_request' || !github.event.pull_request.draft) && needs.gates.outputs.browserCount >= 1
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 8
+    steps: &browser_steps
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.plan.outputs.head }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.5
+          no-cache: true
+
+      - name: Install the dependencies
+        run: bun install --frozen-lockfile
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: verified-build
+          path: ${{ runner.temp }}
+          digest-mismatch: error
+
+      - name: Restore the shared browser build
+        env:
+          MATRIX: ${{ needs.gates.outputs.browser }}
+          MAIN: ${{ needs.plan.outputs.main }}
+        run: |
+          trap 'rm -f "$RUNNER_TEMP/verified-build.tar"' EXIT
+          git update-ref refs/remotes/origin/main "$MAIN"
+          tar -xf "$RUNNER_TEMP/verified-build.tar"
+          mkdir browser-results
+          group="$(jq -ce --argjson id "${GITHUB_JOB#browser_}" '.include[] | select(.id == $id)' <<< "$MATRIX")"
+          jq -er '.files[]' <<< "$group" > browser-results/selected.txt
+          jq -er '"BROWSER_TASKS=" + .suites, "BROWSER_TESTS=" + (.tests | tostring)' <<< "$group" >> "$GITHUB_ENV"
+          workers="$(bun -p 'require("node:os").availableParallelism()')"
+          echo "BROWSER_WORKERS=$workers" >> "$GITHUB_ENV"
+
+      - name: Run selected suites in pinned headed Chrome
+        id: run_browser
+        env:
+          BROWSER_LIST: /repo/browser-results/selected.txt
+          REVIEW_DESK_VERIFIED_INSTALL: linux/arm64
+          PLAYWRIGHT_JSON_OUTPUT_FILE: /repo/browser-results/playwright.json
+        run: |
+          read -r -a tasks <<< "$BROWSER_TASKS"
+          filters=()
+          for task in "${tasks[@]:1}"; do
+            filters+=("browser/$task/")
+          done
+          bun run browser "${tasks[0]}" "${filters[@]}" --update-snapshots=none --trace retain-on-failure --output /repo/browser-results/raw \
+            --workers="$BROWSER_WORKERS" --reporter=list,json --test-list "$BROWSER_LIST"
+
+      - name: Verify the Playwright report against the selected suites
+        id: verify_browser
+        run: |
+          bun .github/scripts/affected/verify-browser.ts browser-results/playwright.json "$BROWSER_TASKS" "$BROWSER_WORKERS"
+
+      - name: Upload browser traces, report and picture differences
+        if: failure() && (steps.run_browser.outcome == 'failure' || steps.verify_browser.outcome == 'failure')
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ci-browser-failures-${{ github.job }}
+          path: |
+            browser-results/playwright.json
+            browser-results/**/trace.zip
+            browser-results/**/*-diff.png
+          if-no-files-found: warn
+          overwrite: true
+
+  browser_2:
+    name: browser (2)
+    needs: [plan, gates]
+    if: (github.event_name != 'pull_request' || !github.event.pull_request.draft) && needs.gates.outputs.browserCount >= 2
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 8
+    steps: *browser_steps
+
+  browser_3:
+    name: browser (3)
+    needs: [plan, gates]
+    if: (github.event_name != 'pull_request' || !github.event.pull_request.draft) && needs.gates.outputs.browserCount >= 3
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 8
+    steps: *browser_steps
+
+  browser_4:
+    name: browser (4)
+    needs: [plan, gates]
+    if: (github.event_name != 'pull_request' || !github.event.pull_request.draft) && needs.gates.outputs.browserCount >= 4
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 8
+    steps: *browser_steps
+
+  browser_5:
+    name: browser (5)
+    needs: [plan, gates]
+    if: (github.event_name != 'pull_request' || !github.event.pull_request.draft) && needs.gates.outputs.browserCount >= 5
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 8
+    steps: *browser_steps
+
+  browser_6:
+    name: browser (6)
+    needs: [plan, gates]
+    if: (github.event_name != 'pull_request' || !github.event.pull_request.draft) && needs.gates.outputs.browserCount >= 6
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 8
+    steps: *browser_steps
+
+  browser_7:
+    name: browser (7)
+    needs: [plan, gates]
+    if: (github.event_name != 'pull_request' || !github.event.pull_request.draft) && needs.gates.outputs.browserCount >= 7
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 8
+    steps: *browser_steps
+
+  browser_8:
+    name: browser (8)
+    needs: [plan, gates]
+    if: (github.event_name != 'pull_request' || !github.event.pull_request.draft) && needs.gates.outputs.browserCount >= 8
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 8
+    steps: *browser_steps
+
+  browser_9:
+    name: browser (9)
+    needs: [plan, gates]
+    if: (github.event_name != 'pull_request' || !github.event.pull_request.draft) && needs.gates.outputs.browserCount >= 9
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 8
+    steps: *browser_steps
+
+  browser_10:
+    name: browser (10)
+    needs: [plan, gates]
+    if: (github.event_name != 'pull_request' || !github.event.pull_request.draft) && needs.gates.outputs.browserCount >= 10
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 8
+    steps: *browser_steps
+
+  browser_11:
+    name: browser (11)
+    needs: [plan, gates]
+    if: (github.event_name != 'pull_request' || !github.event.pull_request.draft) && needs.gates.outputs.browserCount >= 11
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 8
+    steps: *browser_steps
+
+  browser_12:
+    name: browser (12)
+    needs: [plan, gates]
+    if: (github.event_name != 'pull_request' || !github.event.pull_request.draft) && needs.gates.outputs.browserCount >= 12
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 8
+    steps: *browser_steps
+
+  browser_13:
+    name: browser (13)
+    needs: [plan, gates]
+    if: (github.event_name != 'pull_request' || !github.event.pull_request.draft) && needs.gates.outputs.browserCount >= 13
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 8
+    steps: *browser_steps
+
+  browser_14:
+    name: browser (14)
+    needs: [plan, gates]
+    if: (github.event_name != 'pull_request' || !github.event.pull_request.draft) && needs.gates.outputs.browserCount >= 14
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 8
+    steps: *browser_steps
+
+  browser_15:
+    name: browser (15)
+    needs: [plan, gates]
+    if: (github.event_name != 'pull_request' || !github.event.pull_request.draft) && needs.gates.outputs.browserCount >= 15
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 8
+    steps: *browser_steps
+
+  browser_16:
+    name: browser (16)
+    needs: [plan, gates]
+    if: (github.event_name != 'pull_request' || !github.event.pull_request.draft) && needs.gates.outputs.browserCount >= 16
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 8
+    steps: *browser_steps
+
+  complete:
+    name: CI complete
+    needs: [plan, gates, verify_1, verify_2, verify_3, verify_4, verify_5, verify_6, verify_7, verify_8, verify_9, verify_10, verify_11, verify_12, browser_1, browser_2, browser_3, browser_4, browser_5, browser_6, browser_7, browser_8, browser_9, browser_10, browser_11, browser_12, browser_13, browser_14, browser_15, browser_16]
+    if: always() && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Require every planned job
+        id: require_jobs
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          jq -e '
+            def matches($prefix; $limit; $selected):
+              [keys[] | select(startswith($prefix))] as $jobs |
+              ($jobs | length) == $limit and
+              $jobs == ([range(1; $limit + 1) | $prefix + tostring] | sort) and
+              ([$jobs[] as $name | select(.[$name].result == "success") |
+                $name | ltrimstr($prefix) | tonumber] | sort) == $selected and
+              all($jobs[] as $name | .[$name].result; . == "success" or . == "skipped");
+            .plan.result == "success" and .gates.result == "success" and
+            (.gates.outputs as $plan |
+              ($plan.limits | fromjson) as $limits |
+              (.plan.outputs.install != "true" or (($plan.groups // "") != "" and ($plan.browser // "") != "")) and
+              matches("verify_"; $limits.verify; (($plan.groups // "") | if . == "" then [] else fromjson end)) and
+              matches("browser_"; $limits.browser; (($plan.browser // "") | if . == "" then [] else fromjson | [.include[].id] end)))
+          ' <<< "$RESULTS"

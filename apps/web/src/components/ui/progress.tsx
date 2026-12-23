@@ -3,6 +3,8 @@
 import { Progress as ProgressPrimitive } from "@base-ui/react/progress"
 import { cn } from "cn"
 
+const PROGRESS_SLOT: "progress" = "progress"
+
 function Progress({
   className,
   children,
@@ -12,7 +14,7 @@ function Progress({
   return (
     <ProgressPrimitive.Root
       value={value}
-      data-slot="progress"
+      data-slot={PROGRESS_SLOT}
       className={cn("flex flex-wrap gap-3", className)}
       {...props}
     >

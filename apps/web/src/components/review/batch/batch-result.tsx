@@ -1,3 +1,5 @@
+import { Fragment } from "react"
+import { Trans, useTranslation } from "@easter-review-desk/i18n/runtime"
 import { reviewsRoutes } from "@easter-review-desk/contract/http/reviews/group"
 import {
   useEffect,
@@ -10,10 +12,12 @@ import { Schema } from "effect"
 import { Decision } from "@easter-review-desk/contract/domain/decision"
 import { Frame } from "@easter-review-desk/contract/domain/media"
 import type { BatchResultRequest } from "@easter-review-desk/contract/http/reviews/requests"
+import { decisionReceipt } from "@/components/decisions/decision-text"
 import { write } from "@/components/review/batch/batch-detail"
 import { useLeaveGuard } from "@/components/review/leave-guard"
 import { screenAfterDecision } from "@/components/review/use-record-decision"
 import { Button } from "@/components/ui/button"
+import { batchNoResponse, errorText, toastTitle } from "@/lib/feedback"
 import { toast } from "@/components/ui/toast"
 import { batchProgress, type BatchReview } from "@/lib/batch-view"
 import { useDesk } from "@/lib/desk-context"
@@ -49,8 +53,8 @@ function beginPending(reviewId: string) {
   const unsubscribe = subscribeReconnectSnapshots(() => {
     release()
     toast.add({
-      title: "Nem érkezett válasz",
-      description: "A kérés válasza nem érkezett meg, a sorozat a friss állapotot mutatja.",
+      title: toastTitle("noResponse"),
+      description: batchNoResponse(),
       type: "error",
     })
   })
@@ -104,6 +108,7 @@ export function BatchDecision({
   onSelect: (frame: Frame) => void
   onBusyChange?: (busy: boolean) => void
 }) {
+  const { t } = useTranslation("web")
   const { state, applyDecision } = useDesk()
   const { state: guardState } = useLeaveGuard()
   const busy = useSyncExternalStore(
@@ -135,7 +140,7 @@ export function BatchDecision({
         const path = reviewsRoutes.setFrameResult
           .replace(":reviewId", encodeURIComponent(review.id))
           .replace(":frameId", encodeURIComponent(frame.id))
-        const saved = decodeFrame(await write(path, "PATCH", "decision", payload))
+        const saved = decodeFrame(await write(path, "PATCH", payload))
         if (!pending.isCurrent()) {
           // The snapshot already accounts for writes acknowledged before the reconnect.
           applySavedFrames([saved])
@@ -148,8 +153,8 @@ export function BatchDecision({
       if (!pending.isCurrent()) return
       if (updated.length > 0) applySavedFrames(updated)
       toast.add({
-        title: "Nem sikerült menteni",
-        description: error instanceof Error ? error.message : String(error),
+        title: toastTitle("saveFailed"),
+        description: errorText(error),
         type: "error",
       })
     } finally {
@@ -171,15 +176,14 @@ export function BatchDecision({
       const decision = decodeDecision(
         await write(
           reviewsRoutes.finishBatch.replace(":reviewId", encodeURIComponent(review.id)),
-          "POST",
-          "decision"
+          "POST"
         )
       )
       if (!pending.isCurrent()) return
       applyDecision(decision)
       toast.add({
-        title: "Döntés rögzítve",
-        description: `${decision.id} · ${decision.optionLabel}`,
+        title: toastTitle("decisionSaved"),
+        description: decisionReceipt(decision),
         type: "success",
       })
       const target = activeCloseTargets.get(review.id)?.current
@@ -191,8 +195,8 @@ export function BatchDecision({
       console.error("Could not record the decision", error)
       if (!pending.isCurrent()) return
       toast.add({
-        title: "A döntés nem mentődött",
-        description: error instanceof Error ? error.message : String(error),
+        title: toastTitle("decisionFailed"),
+        description: errorText(error),
         type: "error",
       })
     } finally {
@@ -213,16 +217,16 @@ export function BatchDecision({
           void acceptRemaining()
         }}
       >
-        A többi rendben
+        {t("editors.batch.restOk")}
       </Button>
-      <p>{String(open)} kép vár átnézésre</p>
+      <p><Trans ns="web" i18nKey="editors.batch.remaining" count={open} components={{ part: <Fragment /> }} /></p>
       <Button
         disabled={open > 0 || locked}
         onClick={() => {
           void finish()
         }}
       >
-        Lezárás
+        {t("editors.batch.finish")}
       </Button>
       <DecidedFrames
         review={review}

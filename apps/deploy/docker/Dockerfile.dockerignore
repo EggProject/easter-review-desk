@@ -8,6 +8,7 @@
 !apps/extension/package.json
 !apps/deploy/package.json
 !packages/contract/**
+!packages/i18n/**
 !packages/mark-engine/**
 !packages/test-kit/package.json
 !packages/theme/**

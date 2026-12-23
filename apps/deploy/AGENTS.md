@@ -76,7 +76,8 @@ its work directory untouched on help. Use `--check` for read-only inspection. `-
 DSM certificate verification with an empty certificate name. `--funnel` enables public HTTPS for both
 hosts and persists `ACCESS=public`. Keep new installations private by default.
 
-Run the package checks below from `apps/deploy` through `mise exec --` outside Docker.
+GitHub Actions runs [CI](../../AGENTS.md#installation-and-ci). Only run a local check when needed to diagnose a specific problem.
+The commands below use `apps/deploy` as the working directory and `mise exec --` outside Docker.
 
 - The whole test suite: `bun run test`. It uses a fake DSM (a local HTTPS server), stub
   `docker` and `git` commands on `PATH`, a fake address check and the local `openssl` and `tar`.

@@ -369,7 +369,7 @@ test("guards an unsent comment when a successful decision changes the screen", a
   await expect(page.getByTestId("fixture-screen")).toHaveAttribute("data-screen", "inbox")
 })
 
-test("shows a red toast with the server message and keeps the decision note when the decision is refused", async ({ page }) => {
+test("shows a red toast with the translated reason and keeps the decision note when the decision is refused", async ({ page }) => {
   await open(page, "r-refusal-decision", "refusalDecision")
   const note = "A gomb maradjon a kártyán."
   await noteField(page).fill(note)
@@ -379,13 +379,15 @@ test("shows a red toast with the server message and keeps the decision note when
       new URL(response.url()).pathname.endsWith("/decisions")
   )
   await acceptButton(page).click()
-  expect((await refused).status()).toBe(409)
+  const response = await refused
+  expect(response.status()).toBe(409)
+  expect(await response.json()).toStrictEqual({ _tag: "Refused", reason: "status" })
 
   const toast = page.locator('[data-slot="toast"]')
   await expect(toast).toBeVisible()
   await expect(toast.locator("svg.lucide-octagon-x")).toHaveCount(1)
   await expect(toast.locator("svg.lucide-octagon-x")).toHaveClass(/text-destructive/)
-  await expect(toast.locator('[data-slot="toast-description"]')).toHaveText("A döntést a szerver elutasította: status (409)")
+  await expect(toast.locator('[data-slot="toast-description"]')).toHaveText("A tétel jelenlegi állapotában ez a művelet nem végezhető el.")
   await expect(noteField(page)).toHaveValue(note)
   await expect(toast).toBeInViewport({ ratio: 1 })
   await page.screenshot({ path: join(evidenceFolder, "refusal-toast.png"), animations: screenshotAnimations })
@@ -409,7 +411,7 @@ test("shows a red toast with the server message and keeps the decision note when
   expect(readString(decision, "note")).toBe(note)
 })
 
-test("shows a red toast with the server message and keeps the typed comment when the comment is refused", async ({ page }) => {
+test("shows a red toast with the translated reason and keeps the typed comment when the comment is refused", async ({ page }) => {
   await open(page, "r-refusal-comment", "refusalComment")
   await page.getByRole("tab", { name: /^Megjegyzések/ }).click()
   const comment = "Miért került lejjebb a gomb?"
@@ -422,13 +424,15 @@ test("shows a red toast with the server message and keeps the typed comment when
       new URL(response.url()).pathname.endsWith("/comments")
   )
   await send.click()
-  expect((await refused).status()).toBe(409)
+  const response = await refused
+  expect(response.status()).toBe(409)
+  expect(await response.json()).toStrictEqual({ _tag: "Refused", reason: "author" })
 
   const toast = page.locator('[data-slot="toast"]')
   await expect(toast).toBeVisible()
   await expect(toast.locator("svg.lucide-octagon-x")).toHaveCount(1)
   await expect(toast.locator("svg.lucide-octagon-x")).toHaveClass(/text-destructive/)
-  await expect(toast.locator('[data-slot="toast-description"]')).toHaveText("A megjegyzést a szerver elutasította: author (409)")
+  await expect(toast.locator('[data-slot="toast-description"]')).toHaveText("Ezt a jelölést nem módosíthatod.")
   await expect(field).toHaveValue(comment)
   await expect(field).toBeEnabled()
   await expect(send).toBeEnabled()
@@ -459,12 +463,14 @@ test("falls back to the HTTP status when the refused decision body is unreadable
       new URL(response.url()).pathname.endsWith("/decisions")
   )
   await acceptButton(page).click()
-  expect((await refused).status()).toBe(409)
+  const response = await refused
+  expect(response.status()).toBe(409)
+  expect(await response.text()).toBe("not a refusal body")
 
   const toast = page.locator('[data-slot="toast"]')
   await expect(toast).toBeVisible()
   await expect(toast.locator("svg.lucide-octagon-x")).toHaveCount(1)
-  await expect(toast.locator('[data-slot="toast-description"]')).toHaveText("A döntést a szerver elutasította (409)")
+  await expect(toast.locator('[data-slot="toast-description"]')).toHaveText("A kérés sikertelen (HTTP 409).")
   await expect(acceptButton(page)).toBeEnabled()
   const state = await storedState("r-unreadable-decision")
   expect(readArray(state, "decisions")).toHaveLength(0)
@@ -484,12 +490,14 @@ test("falls back to the HTTP status when the refused comment body is unreadable"
       new URL(response.url()).pathname.endsWith("/comments")
   )
   await send.click()
-  expect((await refused).status()).toBe(409)
+  const response = await refused
+  expect(response.status()).toBe(409)
+  expect(await response.text()).toBe("not a refusal body")
 
   const toast = page.locator('[data-slot="toast"]')
   await expect(toast).toBeVisible()
   await expect(toast.locator("svg.lucide-octagon-x")).toHaveCount(1)
-  await expect(toast.locator('[data-slot="toast-description"]')).toHaveText("A megjegyzést a szerver elutasította (409)")
+  await expect(toast.locator('[data-slot="toast-description"]')).toHaveText("A kérés sikertelen (HTTP 409).")
   await expect(field).toHaveValue(comment)
   await expect(field).toBeEnabled()
   await expect(send).toBeEnabled()
@@ -537,9 +545,10 @@ test("disables the decision note and the three buttons while the decision reques
   expect(release.ok).toBe(true)
   const answer = await posted
   expect(answer.status()).toBe(409)
+  expect(await answer.json()).toStrictEqual({ _tag: "Refused", reason: "status" })
   const toast = page.locator('[data-slot="toast"]')
   await expect(toast).toBeVisible()
-  await expect(toast.locator('[data-slot="toast-description"]')).toHaveText("A döntést a szerver elutasította: status (409)")
+  await expect(toast.locator('[data-slot="toast-description"]')).toHaveText("A tétel jelenlegi állapotában ez a művelet nem végezhető el.")
   await expect(noteField(page)).toBeEnabled()
   await expect(noteField(page)).toHaveValue(note)
   await expect(acceptButton(page)).toBeEnabled()
@@ -672,7 +681,7 @@ test("shows the five fact rows from the controlled clock in separate label and v
   const facts = page.locator("dl")
   await expect(facts.locator("dt")).toHaveText([
     "Issue",
-    "Session",
+    "Munkamenet",
     "Oldal",
     "Címkék",
     "Érkezett",

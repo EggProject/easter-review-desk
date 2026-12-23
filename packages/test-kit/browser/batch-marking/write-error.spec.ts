@@ -1,4 +1,4 @@
-import { expect } from "@playwright/test"
+import { expect, type Request } from "@playwright/test"
 import { drag, editor, saveMark } from "./editor.ts"
 import { markText, noteText, test } from "./fixture.ts"
 
@@ -10,10 +10,10 @@ test("keeps the edited mark text and controls intact through a rejected send", a
   const field = ui.detail.getByRole("textbox", { name: "A 2. jelölés szövege" })
   await field.fill(noteText)
   const before = await batch.read()
-  const requested = Promise.withResolvers<undefined>()
+  const requested = Promise.withResolvers<Request>()
   const release = Promise.withResolvers<undefined>()
   await page.route("**/api/reviews/*/markers/*", async (route) => {
-    requested.resolve(undefined)
+    requested.resolve(route.request())
     await release.promise
     await route.fallback({ postData: JSON.stringify({ note: " " }) })
   }, { times: 1 })
@@ -27,8 +27,12 @@ test("keeps the edited mark text and controls intact through a rejected send", a
   } finally {
     release.resolve(undefined)
   }
+  const edit = await requested.promise
+  const refusal = await edit.response()
+  expect(refusal?.status()).toBe(409)
+  expect(await refusal?.json()).toStrictEqual({ _tag: "Refused", reason: "note" })
   await expect(page.locator('[data-slot="toast"] [data-slot="toast-description"]')).toHaveText(
-    "A jelölést a szerver elutasította: note (409)"
+    "Írj megjegyzést a folytatáshoz."
   )
   await expect(field).toHaveValue(noteText)
   await expect(ui.save).toBeEnabled()

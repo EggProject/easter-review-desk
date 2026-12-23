@@ -1,3 +1,5 @@
+import { Fragment } from "react"
+import { Trans, useTranslation } from "@easter-review-desk/i18n/runtime"
 import type { Submission } from "@easter-review-desk/contract/domain/submission"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -15,6 +17,7 @@ export function SubmissionCard({
   submission: Submission
   onAssign: (opener: HTMLButtonElement) => void
 }) {
+  const { t } = useTranslation("web")
   const { state } = useDesk()
   const { pageTitle, pageUrl, sentAt, marks, sessionId, issueKey } = submission
   return (
@@ -22,7 +25,7 @@ export function SubmissionCard({
       <CardHeader>
         <CardTitle className="wrap-anywhere">{pageTitle}</CardTitle>
         <CardDescription className="break-all">{pageUrl}</CardDescription>
-        <CardDescription>Beküldve: {waitingLabel(sentAt, state.now)}</CardDescription>
+        <CardDescription><Trans ns="web" i18nKey="navigation.submission.sent" values={{ time: waitingLabel(sentAt, state.now, t) }} components={{ part: <Fragment /> }} /></CardDescription>
       </CardHeader>
       <CardContent className="flex grow flex-wrap content-start gap-4">
         {marks.map(({ picture, note }, index) => (
@@ -33,7 +36,7 @@ export function SubmissionCard({
                 width={picture.width}
                 height={picture.height}
                 className="block h-auto w-full"
-                alt={`${pageTitle}, ${String(index + 1)}. jelölés képe`}
+                alt={t("navigation.submission.image", { pageTitle, number: index + 1 })}
               />
               <div
                 aria-hidden="true"
@@ -57,8 +60,8 @@ export function SubmissionCard({
             {issueKey !== undefined && <Badge variant="secondary">{issueKey}</Badge>}
           </>
         ) : (
-          <Button aria-haspopup="dialog" aria-label={`Hozzárendelés: ${pageTitle}`} onClick={(event) => { onAssign(event.currentTarget) }}>
-            Hozzárendelés
+          <Button aria-haspopup="dialog" aria-label={t("navigation.submission.assignPage", { pageTitle })} onClick={(event) => { onAssign(event.currentTarget) }}>
+            {t("navigation.submission.assign")}
           </Button>
         )}
       </CardFooter>

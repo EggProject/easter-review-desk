@@ -1,8 +1,8 @@
-import { checks, ci, planner } from "../../../../_github/scripts/config.ts"
+import { checks, ci, planner } from "../../../../.github/scripts/config.ts"
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
-import { needsDependencies } from "../../../../_github/scripts/affected/select.ts"
-import { rootChecks } from "../../../../_github/scripts/affected/root-checks.ts"
+import { needsDependencies } from "../../../../.github/scripts/affected/select.ts"
+import { rootChecks } from "../../../../.github/scripts/affected/root-checks.ts"
 
 const workspaces = [
   "apps/web",
@@ -31,8 +31,8 @@ it.effect("maps changed root files to the checks that read them", () =>
     expect(rootChecks(["eslint.config.mjs"])).toEqual([checks.quality])
     expect(rootChecks([planner.manifest])).toEqual([checks.quality])
     expect(rootChecks([planner.graph])).toEqual([checks.affected])
-    expect(rootChecks(["_github/workflows/ci.yml"])).toEqual([checks.affected])
-    expect(rootChecks(["_github/scripts/affected/select.ts"])).toEqual([checks.lint, checks.affected])
+    expect(rootChecks([".github/workflows/ci.yml"])).toEqual([checks.affected])
+    expect(rootChecks([".github/scripts/affected/select.ts"])).toEqual([checks.lint, checks.affected])
     expect(rootChecks([`${ci.root.prototype}/src/index.html`])).toEqual([checks.prototype])
     expect(rootChecks([`${ci.root.scripts}/${ci.root.qualityDir}/run.ts`, `${ci.root.prototype}/src/index.html`, "tsconfig.base.json"])).toEqual([
       checks.typecheck,

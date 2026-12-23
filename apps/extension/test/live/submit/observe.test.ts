@@ -2,6 +2,7 @@ import { expect, it, vi } from "@effect/vitest"
 import { afterEach } from "vitest"
 import { config } from "@/config/settings.ts"
 import { saveDeskSettings } from "@/config/server-address.ts"
+import type { DeskFailure } from "@/live/submit/failure.ts"
 import { observeDeskChoices } from "@/live/submit/observe.ts"
 import type { DeskChoices } from "@/live/submit/snapshot.ts"
 import { fakeStorage } from "../../support/fake-storage.ts"
@@ -23,8 +24,8 @@ function setup() {
 
 it("receives choices after an address is saved and its rejected key is replaced without reopening", async () => {
   const { storage, fetchImpl, listeners, change } = setup()
-  const missing = Promise.withResolvers<string>()
-  const rejected = Promise.withResolvers<string>()
+  const missing = Promise.withResolvers<DeskFailure>()
+  const rejected = Promise.withResolvers<DeskFailure>()
   const received = Promise.withResolvers<DeskChoices>()
   const onError = vi.fn().mockImplementationOnce(missing.resolve).mockImplementationOnce(rejected.resolve)
   const onReset = vi.fn()
@@ -44,11 +45,11 @@ it("receives choices after an address is saved and its rejected key is replaced 
 
   const stop = observeDeskChoices({ onError, onReset, onChoices: received.resolve })
   try {
-    expect(await missing.promise).toBe("Még nincs beállítva a Desk szerver címe")
+    expect(await missing.promise).toStrictEqual({ _tag: "MissingDeskAddress" })
     expect(fetchImpl).not.toHaveBeenCalled()
     await saveDeskSettings(storage, address + "/path", "revoked")
     change(config.addressKey)
-    expect(await rejected.promise).toContain("401")
+    expect(await rejected.promise).toStrictEqual({ _tag: "Unauthorized" })
     expect(onReset).toHaveBeenCalledTimes(1)
     change(config.addressKey, "sync")
     change(config.apiKeyPrefix + "https://other.example")
@@ -76,7 +77,7 @@ it("aborts an in-flight connection and ignores the old server after an address c
   await saveDeskSettings(storage, "https://first.example", "first")
   const started = Promise.withResolvers<AbortSignal>()
   const previous = Promise.withResolvers<Response>()
-  const rejected = Promise.withResolvers<string>()
+  const rejected = Promise.withResolvers<DeskFailure>()
   const onError = vi.fn(rejected.resolve)
   const onChoices = vi.fn()
   fetchImpl.mockImplementationOnce((_, options) => {
@@ -92,7 +93,7 @@ it("aborts an in-flight connection and ignores the old server after an address c
     change(config.addressKey)
     expect(firstRequest.aborted).toBe(true)
     previous.reject(new Error("first server disconnected"))
-    expect(await rejected.promise).toContain("401")
+    expect(await rejected.promise).toStrictEqual({ _tag: "Unauthorized" })
     expect(fetchImpl.mock.calls[1]?.[0]).toBe("https://second.example/api/events")
     expect(fetchImpl.mock.calls[1]?.[1]?.headers).toMatchObject({ "x-api-key": "second" })
     expect(onError).toHaveBeenCalledTimes(1)

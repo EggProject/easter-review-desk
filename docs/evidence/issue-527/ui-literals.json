@@ -1,0 +1,709 @@
+{
+  "apps/extension/src/config/server-address.ts": [
+    {"line": 5, "column": 35, "text": "Nem sikerült beolvasni a beállításokat."},
+    {"line": 6, "column": 35, "text": "Adj meg érvényes HTTP- vagy HTTPS-címet."},
+    {"line": 44, "column": 68, "text": "Add meg a Desk szerver címét."},
+    {"line": 49, "column": 28, "text": "Nem sikerült menteni a beállításokat."}
+  ],
+  "apps/extension/src/entrypoints/options/index.html": [
+    {"line": 7, "column": 12, "text": "Beállítások • Review Desk"}
+  ],
+  "apps/extension/src/entrypoints/sidepanel/index.html": [
+    {"line": 6, "column": 12, "text": "Jelölések • Review Desk"}
+  ],
+  "apps/extension/src/live/submit/desk-url.ts": [
+    {"line": 6, "column": 35, "text": "Még nincs beállítva a Desk szerver címe"}
+  ],
+  "apps/extension/src/live/submit/send.ts": [
+    {"line": 11, "column": 34, "text": "Megváltozott a Desk kapcsolata. Ellenőrizd a címzettet, majd küldd be újra."},
+    {"line": 38, "column": 34, "text": "A szerver nem érhető el."},
+    {"line": 45, "column": 34, "text": "A szerver válasza nem olvasható."},
+    {"line": 56, "column": 36, "text": "A szerver válasza hibás."},
+    {"line": 64, "column": 28, "text": "A beküldés nem mentődött (HTTP ${String(response.status)})."}
+  ],
+  "apps/extension/src/live/submit/snapshot.ts": [
+    {"line": 12, "column": 27, "text": "A Desk eseményfolyama nem érhető el."},
+    {"line": 13, "column": 27, "text": "A Desk eseményfolyama megszakadt."},
+    {"line": 71, "column": 57, "text": "Hiányzó vagy érvénytelen API-kulcs (HTTP 401)."},
+    {"line": 72, "column": 21, "text": "A Desk kiszolgáló nem válaszolt (HTTP ${String(response.status)})."},
+    {"line": 98, "column": 73, "text": "A Desk eseményfolyam snapshot nélkül zárult."}
+  ],
+  "apps/extension/src/screens/options/options.tsx": [
+    {"line": 37, "column": 17, "text": "Kapcsolat a Review Deskkel"},
+    {"line": 41, "column": 13, "text": "Add meg a szerver címét és a Fiók ablakban létrehozott API-kulcsot a jelölések beküldéséhez."},
+    {"line": 47, "column": 83, "text": "A Desk szerver címe"},
+    {"line": 67, "column": 46, "text": "API-kulcs"},
+    {"line": 80, "column": 17, "text": "A bővítmény csak a megadott szerverhez használja ezt a kulcsot."},
+    {"line": 96, "column": 17, "text": "Elmentve"},
+    {"line": 104, "column": 24, "text": "Mentés…"},
+    {"line": 104, "column": 36, "text": "Mentés"}
+  ],
+  "apps/extension/src/screens/sidepanel/mark-card.tsx": [
+    {"line": 12, "column": 26, "text": "Piros"},
+    {"line": 13, "column": 27, "text": "Kék"},
+    {"line": 14, "column": 28, "text": "Zöld"},
+    {"line": 15, "column": 29, "text": "Sárga"},
+    {"line": 16, "column": 29, "text": "Lila"},
+    {"line": 34, "column": 70, "text": ". jelölés"},
+    {"line": 42, "column": 81, "text": "Az ${String(position)}. jelölés színe"},
+    {"line": 60, "column": 27, "text": "Az ${String(position)}. jelölés törlése"},
+    {"line": 73, "column": 22, "text": "Az ${String(position)}. jelölés képe"},
+    {"line": 94, "column": 58, "text": "Megjegyzés"}
+  ],
+  "apps/extension/src/screens/sidepanel/panel.tsx": [
+    {"line": 73, "column": 13, "text": "Jelölés rajzolása"},
+    {"line": 76, "column": 76, "text": "Ezen az oldalon a Chrome nem engedi a jelölést."},
+    {"line": 82, "column": 40, "text": "Töltsd újra az oldalt a jelöléshez"},
+    {"line": 86, "column": 21, "text": "Oldal újratöltése"},
+    {"line": 98, "column": 42, "text": "Rajzolás bekapcsolva"},
+    {"line": 98, "column": 67, "text": "Még nincs jelölés"},
+    {"line": 100, "column": 34, "text": "Kapcsold be a rajzolást. "},
+    {"line": 101, "column": 21, "text": "Kattints egy elemre az oldalon, vagy húzz keretet egy terület köré. A rajzolást az"},
+    {"line": 102, "column": 51, "text": "billentyűvel állíthatod le."},
+    {"line": 113, "column": 30, "text": "Mihez tartozik?"},
+    {"line": 115, "column": 19, "text": "Nem kötelező. Üresen hagyva a „Nem hozzárendelt” csoportba kerül."},
+    {"line": 120, "column": 27, "text": "Munkamenet"},
+    {"line": 128, "column": 27, "text": "Feladat"}
+  ],
+  "apps/extension/src/screens/sidepanel/submit-feedback.tsx": [
+    {"line": 19, "column": 9, "text": "Beállítások megnyitása"},
+    {"line": 21, "column": 36, "text": "Nem sikerült megnyitni a beállításokat."},
+    {"line": 27, "column": 30, "text": "A beküldés folyamatban van."},
+    {"line": 28, "column": 48, "text": "A jelölés képe készül…"},
+    {"line": 29, "column": 36, "text": "A beküldéshez adj hozzá legalább egy jelölést."},
+    {"line": 30, "column": 51, "text": "A beküldéshez add meg a Desk szerver címét."},
+    {"line": 60, "column": 27, "text": "Beküldve"},
+    {"line": 62, "column": 91, "text": "Megnyitás a Deskben"},
+    {"line": 81, "column": 27, "text": "Beküldés…"},
+    {"line": 81, "column": 41, "text": "Beküldés"}
+  ],
+  "apps/extension/src/screens/sidepanel/tab-draft.ts": [
+    {"line": 110, "column": 54, "text": "Nem sikerült képet készíteni. Jelöld meg újra a területet."},
+    {"line": 159, "column": 32, "text": "Nem sikerült újratölteni az oldalt."}
+  ],
+  "apps/extension/src/screens/sidepanel/target-select.tsx": [
+    {"line": 24, "column": 27, "text": "Nincs megadva"}
+  ],
+  "apps/web/src/App.tsx": [
+    {"line": 57, "column": 17, "text": "Keresés"}
+  ],
+  "apps/web/src/components/account.tsx": [
+    {"line": 59, "column": 60, "text": "Fiók"},
+    {"line": 62, "column": 24, "text": "A bővítmény kulcsai"},
+    {"line": 64, "column": 13, "text": "A visszavont kulccsal többé nem küldhetsz be oldalt."},
+    {"line": 88, "column": 42, "text": "Kulcs neve"},
+    {"line": 92, "column": 15, "text": "Kulcs létrehozása"},
+    {"line": 96, "column": 47, "text": "Új API-kulcs"},
+    {"line": 99, "column": 19, "text": "Másold a bővítmény beállításaiba. Csak most láthatod."},
+    {"line": 106, "column": 27, "text": "A művelet nem sikerült. Próbáld újra."},
+    {"line": 126, "column": 15, "text": "Visszavonás"},
+    {"line": 148, "column": 13, "text": "Kijelentkezés"}
+  ],
+  "apps/web/src/components/app-header.tsx": [
+    {"line": 18, "column": 10, "text": "Várakozók"},
+    {"line": 19, "column": 14, "text": "Döntések"},
+    {"line": 20, "column": 16, "text": "Beküldések"},
+    {"line": 39, "column": 34, "text": "Oldalsáv nyitása és zárása"},
+    {"line": 44, "column": 30, "text": "Útvonal"},
+    {"line": 59, "column": 19, "text": "Várakozók"}
+  ],
+  "apps/web/src/components/app-sidebar.tsx": [
+    {"line": 29, "column": 35, "text": "session küld tételt"},
+    {"line": 38, "column": 20, "text": "Oldalsáv nyitása és zárása"},
+    {"line": 39, "column": 15, "text": "Oldalsáv nyitása és zárása"},
+    {"line": 50, "column": 9, "text": "Billentyűk"}
+  ],
+  "apps/web/src/components/command-palette.tsx": [
+    {"line": 64, "column": 13, "text": "Keresés"},
+    {"line": 65, "column": 19, "text": "Keress tételek és döntések között, vagy ugorj egy képernyőre."},
+    {"line": 71, "column": 23, "text": "Keresés..."},
+    {"line": 104, "column": 25, "text": "Nincs találat."},
+    {"line": 107, "column": 44, "text": "Tételek"},
+    {"line": 107, "column": 56, "text": "Rád vár"},
+    {"line": 122, "column": 31, "text": "Döntések"},
+    {"line": 137, "column": 31, "text": "Ugrás"},
+    {"line": 144, "column": 13, "text": "Várakozók"},
+    {"line": 152, "column": 13, "text": "Döntések"},
+    {"line": 160, "column": 13, "text": "Beküldések"}
+  ],
+  "apps/web/src/components/decisions/archived-thumbnail.tsx": [
+    {"line": 36, "column": 12, "text": "${String(width)} px széles képernyőkép"}
+  ],
+  "apps/web/src/components/decisions/decision-sheet.tsx": [
+    {"line": 72, "column": 23, "text": "Döntés részletei"},
+    {"line": 78, "column": 22, "text": "Bezárás"},
+    {"line": 92, "column": 13, "text": "Tétel megnyitása"}
+  ],
+  "apps/web/src/components/decisions/decisions-table.tsx": [
+    {"line": 42, "column": 23, "text": "${decision.id} részletei"},
+    {"line": 71, "column": 11, "text": "Azonosító"},
+    {"line": 72, "column": 11, "text": "Döntés"},
+    {"line": 73, "column": 11, "text": "Tétel"},
+    {"line": 76, "column": 11, "text": "Mikor"},
+    {"line": 77, "column": 11, "text": "Megjegyzés"},
+    {"line": 101, "column": 23, "text": "Nincs a keresésnek megfelelő döntés"}
+  ],
+  "apps/web/src/components/decisions/decisions-toolbar.tsx": [
+    {"line": 28, "column": 26, "text": "Mind"},
+    {"line": 29, "column": 31, "text": "Elfogadva"},
+    {"line": 30, "column": 44, "text": "Változtatással"},
+    {"line": 31, "column": 31, "text": "Elutasítva"},
+    {"line": 43, "column": 41, "text": "Minden issue"},
+    {"line": 82, "column": 13, "text": "Keresés a döntések között"},
+    {"line": 91, "column": 27, "text": "Keresés a döntések között"},
+    {"line": 104, "column": 20, "text": "Döntés eredménye"}
+  ],
+  "apps/web/src/components/inbox/inbox-badges.tsx": [
+    {"line": 29, "column": 27, "text": "Szűrés erre az issue-ra: ${review.issueKey}"},
+    {"line": 45, "column": 27, "text": "Szűrés erre a sessionre: ${review.sessionId}"},
+    {"line": 59, "column": 43, "text": ". kör"},
+    {"line": 64, "column": 49, "text": "Szélesség eltér"}
+  ],
+  "apps/web/src/components/inbox/inbox-list.tsx": [
+    {"line": 131, "column": 15, "text": "Nincs rád váró tétel"},
+    {"line": 132, "column": 15, "text": "Nincs a szűrésnek megfelelő tétel"},
+    {"line": 144, "column": 13, "text": "Szűrők törlése"},
+    {"line": 163, "column": 18, "text": "Várakozók"},
+    {"line": 196, "column": 22, "text": "Következő"},
+    {"line": 198, "column": 22, "text": "Előző"},
+    {"line": 203, "column": 9, "text": "Megnyitás"}
+  ],
+  "apps/web/src/components/inbox/inbox-preview.tsx": [
+    {"line": 27, "column": 18, "text": "Előnézet"},
+    {"line": 45, "column": 22, "text": "${String(shot.width)} px széles képernyőkép"},
+    {"line": 52, "column": 46, "text": "Lehetőségek"},
+    {"line": 60, "column": 46, "text": "Javasolt"},
+    {"line": 68, "column": 17, "text": "Legutóbbi megjegyzés"},
+    {"line": 82, "column": 7, "text": "Megnyitás"}
+  ],
+  "apps/web/src/components/inbox/inbox-toolbar.tsx": [
+    {"line": 53, "column": 24, "text": "Issue-szűrő törlése"},
+    {"line": 69, "column": 24, "text": "Sessionszűrő törlése"},
+    {"line": 89, "column": 9, "text": "Fajta"},
+    {"line": 119, "column": 20, "text": "Kire vár"},
+    {"line": 133, "column": 47, "text": "Rád vár"},
+    {"line": 134, "column": 48, "text": "Az agentre vár"},
+    {"line": 135, "column": 38, "text": "Mind"},
+    {"line": 138, "column": 20, "text": "Csoportosítás"},
+    {"line": 155, "column": 39, "text": "Fajta"},
+    {"line": 156, "column": 39, "text": "Nincs"},
+    {"line": 173, "column": 13, "text": "Keresés a várakozók között"},
+    {"line": 183, "column": 27, "text": "Keresés a tételek között"},
+    {"line": 196, "column": 22, "text": "Rendezés"},
+    {"line": 203, "column": 43, "text": "Legrégebb óta vár"},
+    {"line": 204, "column": 43, "text": "Legújabb"}
+  ],
+  "apps/web/src/components/keyboard-help.tsx": [
+    {"line": 12, "column": 13, "text": "Következő sor"},
+    {"line": 13, "column": 13, "text": "Előző sor"},
+    {"line": 14, "column": 13, "text": "Kijelölt tétel megnyitása"},
+    {"line": 15, "column": 9, "text": "Előző várakozó tétel"},
+    {"line": 16, "column": 9, "text": "Következő várakozó tétel"},
+    {"line": 17, "column": 11, "text": "Vissza a listához"},
+    {"line": 18, "column": 37, "text": "Keresés"},
+    {"line": 31, "column": 24, "text": "Billentyűk"},
+    {"line": 33, "column": 13, "text": "Billentyűparancsok a navigációhoz."}
+  ],
+  "apps/web/src/components/nav-main.tsx": [
+    {"line": 23, "column": 26, "text": "Munka"},
+    {"line": 28, "column": 45, "text": "Várakozók"},
+    {"line": 37, "column": 21, "text": "Várakozók"},
+    {"line": 43, "column": 45, "text": "Döntések"},
+    {"line": 50, "column": 21, "text": "Döntések"},
+    {"line": 55, "column": 45, "text": "Beküldések"},
+    {"line": 62, "column": 21, "text": "Beküldések"},
+    {"line": 79, "column": 26, "text": "Issue-k"}
+  ],
+  "apps/web/src/components/notifications/arrival-notifier.tsx": [
+    {"line": 37, "column": 16, "text": "Új tétel érkezett"},
+    {"line": 40, "column": 21, "text": "Megnyitás"}
+  ],
+  "apps/web/src/components/notifications/enable-notifications.tsx": [
+    {"line": 19, "column": 7, "text": "Értesítések engedélyezése"}
+  ],
+  "apps/web/src/components/review/batch/batch-detail.tsx": [
+    {"line": 91, "column": 16, "text": "Nem sikerült menteni"},
+    {"line": 288, "column": 17, "text": "Rendben"},
+    {"line": 297, "column": 17, "text": "Változtatni"},
+    {"line": 303, "column": 45, "text": "Húzz keretet a képre."}
+  ],
+  "apps/web/src/components/review/batch/batch-parts.tsx": [
+    {"line": 30, "column": 34, "text": "átnézve,"},
+    {"line": 30, "column": 52, "text": "változtatás"},
+    {"line": 50, "column": 20, "text": "Képszélesség"},
+    {"line": 58, "column": 58, "text": "Mind"},
+    {"line": 74, "column": 33, "text": "Rendben"},
+    {"line": 74, "column": 45, "text": "Változtatás kell"},
+    {"line": 96, "column": 23, "text": "Nincs megjeleníthető kép"},
+    {"line": 130, "column": 26, "text": "Aktív"},
+    {"line": 146, "column": 29, "text": "${frame.page}, ${String(frame.shot.width)} px kiválasztása"},
+    {"line": 151, "column": 17, "text": "Kiválasztás"}
+  ],
+  "apps/web/src/components/review/batch/batch-result.tsx": [
+    {"line": 52, "column": 14, "text": "Nem érkezett válasz"},
+    {"line": 53, "column": 20, "text": "A kérés válasza nem érkezett meg, a sorozat a friss állapotot mutatja."},
+    {"line": 151, "column": 16, "text": "Nem sikerült menteni"},
+    {"line": 181, "column": 16, "text": "Döntés rögzítve"},
+    {"line": 194, "column": 16, "text": "A döntés nem mentődött"},
+    {"line": 216, "column": 9, "text": "A többi rendben"},
+    {"line": 218, "column": 25, "text": "kép vár átnézésre"},
+    {"line": 225, "column": 9, "text": "Lezárás"}
+  ],
+  "apps/web/src/components/review/batch/decided-frames.tsx": [
+    {"line": 30, "column": 51, "text": "${label} nagyítása"},
+    {"line": 48, "column": 17, "text": "Bezárás"},
+    {"line": 80, "column": 26, "text": "Átnézett képek ("},
+    {"line": 106, "column": 31, "text": "${frame.page}, ${String(frame.shot.width)} px vissza a szerkesztőbe"},
+    {"line": 114, "column": 19, "text": "Vissza a szerkesztőbe"},
+    {"line": 122, "column": 29, "text": "Még nincs átnézett kép."}
+  ],
+  "apps/web/src/components/review/batch/frame-comment.tsx": [
+    {"line": 31, "column": 26, "text": "Megjegyzés az egész képhez"},
+    {"line": 45, "column": 41, "text": "Megjegyzés az egész képhez"},
+    {"line": 61, "column": 13, "text": "Nem egy kerethez tartozik. Mentéskor a kép „Változtatás kell” jelzést kap."},
+    {"line": 68, "column": 11, "text": "Megjegyzés mentése"},
+    {"line": 72, "column": 13, "text": "Mégse"}
+  ],
+  "apps/web/src/components/review/batch/frame-picture.tsx": [
+    {"line": 67, "column": 19, "text": "Ehhez a képhez nincs jelölés"}
+  ],
+  "apps/web/src/components/review/batch/ok-question.tsx": [
+    {"line": 19, "column": 23, "text": "megjegyzését"},
+    {"line": 20, "column": 18, "text": "${String(marks)} jelölését"},
+    {"line": 22, "column": 25, "text": "Törlöd a kép ${parts.join(\" és \")}?"},
+    {"line": 22, "column": 52, "text": " és "},
+    {"line": 54, "column": 13, "text": "A kép „Rendben” jelzést kap. Az agent jelölései megmaradnak."},
+    {"line": 58, "column": 49, "text": "Mégse"},
+    {"line": 60, "column": 13, "text": "Törlöm"}
+  ],
+  "apps/web/src/components/review/html/html-badge.tsx": [
+    {"line": 7, "column": 53, "text": "HTML prototípus"}
+  ],
+  "apps/web/src/components/review/html/html-frame.tsx": [
+    {"line": 76, "column": 15, "text": "A HTML csomag belépési oldala nem érhető el"},
+    {"line": 77, "column": 21, "text": "Kérd meg a beküldőt, hogy ellenőrizze a kezdőfájl elérési útját, és küldje be újra a csomagot."}
+  ],
+  "apps/web/src/components/review/html/html-mark-form.tsx": [
+    {"line": 36, "column": 51, "text": "Kép készül"},
+    {"line": 46, "column": 40, "text": "Mit látsz itt?"},
+    {"line": 55, "column": 69, "text": "Mentés"},
+    {"line": 56, "column": 70, "text": "Mégse"}
+  ],
+  "apps/web/src/components/review/html/html-mark-list.tsx": [
+    {"line": 27, "column": 21, "text": "${String(n)}. jelölés képe"},
+    {"line": 28, "column": 9, "text": "Kép"},
+    {"line": 34, "column": 31, "text": ". jelölés képe"},
+    {"line": 35, "column": 66, "text": "Bezárás"},
+    {"line": 71, "column": 56, "text": "Te"},
+    {"line": 77, "column": 68, "text": "px szélességen készült"},
+    {"line": 79, "column": 84, "text": "Most nem látszik"},
+    {"line": 109, "column": 26, "text": "Jelölések"},
+    {"line": 135, "column": 72, "text": "Nincs jelölés"}
+  ],
+  "apps/web/src/components/review/html/html-mark-picture.tsx": [
+    {"line": 13, "column": 45, "text": "A megjelölt HTML-oldal"}
+  ],
+  "apps/web/src/components/review/html/html-mark-toolbar.tsx": [
+    {"line": 46, "column": 42, "text": "Jelölések"},
+    {"line": 50, "column": 11, "text": "Jelölés rajzolása"},
+    {"line": 56, "column": 23, "text": "A jelöléshez bővítmény kell"},
+    {"line": 58, "column": 13, "text": "A Review Desk bővítmény készíti a jelölés képét. A prototípust a bővítménnyel a docs/extension mappában futtatott npm install és npm run open parancsokkal indíthatod."},
+    {"line": 66, "column": 23, "text": "A bővítmény ezt a címet nem szolgálja ki"},
+    {"line": 68, "column": 13, "text": "A bővítmény csak a saját gépedről megnyitott címen készít képet. Indítsd a prototípust a docs/extension mappában az npm run open paranccsal."},
+    {"line": 76, "column": 11, "text": "Kattints egy elemre, vagy húzz keretet a területre. Az Escape kilép."}
+  ],
+  "apps/web/src/components/review/html/html-scheme.tsx": [
+    {"line": 35, "column": 18, "text": "HTML-oldal színsémája"},
+    {"line": 43, "column": 49, "text": "Világos HTML-oldal"},
+    {"line": 44, "column": 42, "text": "Világos"},
+    {"line": 46, "column": 48, "text": "Sötét HTML-oldal"},
+    {"line": 47, "column": 43, "text": "Sötét"}
+  ],
+  "apps/web/src/components/review/html/html-width-toggle.tsx": [
+    {"line": 16, "column": 18, "text": "Nézet szélessége"},
+    {"line": 27, "column": 36, "text": "Illesztés"}
+  ],
+  "apps/web/src/components/review/html/open-in-tab.tsx": [
+    {"line": 14, "column": 19, "text": "${label} megnyitása új fülön"},
+    {"line": 23, "column": 7, "text": "Új fülön"}
+  ],
+  "apps/web/src/components/review/html/use-html-frame.ts": [
+    {"line": 153, "column": 20, "text": "A HTML keret ellenőrzése nem sikerült"}
+  ],
+  "apps/web/src/components/review/html/use-html-mark-draft.ts": [
+    {"line": 68, "column": 18, "text": "Nem sikerült képet készíteni"}
+  ],
+  "apps/web/src/components/review/image/image-toolbar.tsx": [
+    {"line": 22, "column": 30, "text": "A kép a rendelkezésre álló helyhez igazodik, de az eredeti méreténél nem lesz nagyobb."},
+    {"line": 23, "column": 28, "text": "A kép az eredeti méretében látszik."},
+    {"line": 24, "column": 28, "text": "A kép kétszeres méretben látszik."},
+    {"line": 25, "column": 10, "text": "A kép az eredeti méret ${String(zoom)}%-ában látszik."},
+    {"line": 80, "column": 13, "text": "Megmutatja vagy elrejti a képre rajzolt jelöléseket. Rajzolni csak látható jelölések mellett lehet."},
+    {"line": 84, "column": 40, "text": "Jelölések"},
+    {"line": 104, "column": 11, "text": "Jelölés rajzolása"},
+    {"line": 107, "column": 11, "text": "Húzz keretet a képre, és írd mellé, mit látsz ott."},
+    {"line": 113, "column": 13, "text": "A jelölések az Egymás mellett és az Egymás alatt nézetben látszanak"},
+    {"line": 129, "column": 18, "text": "Szélesség"},
+    {"line": 142, "column": 17, "text": "A ${String(item)} képpont széles képernyőn készült képek."},
+    {"line": 177, "column": 22, "text": "Nézet"},
+    {"line": 187, "column": 37, "text": "A két kép egymás mellett áll."},
+    {"line": 188, "column": 13, "text": "Egymás mellett"},
+    {"line": 192, "column": 18, "text": "A két kép egymás alatt áll, mindegyik a teljes szélességet kapja."},
+    {"line": 194, "column": 13, "text": "Egymás alatt"},
+    {"line": 198, "column": 18, "text": "A két kép egymáson van, a fogantyú húzásával váltasz köztük."},
+    {"line": 200, "column": 13, "text": "Húzó"},
+    {"line": 204, "column": 18, "text": "A két kép egymáson van, a csúszkával állítod, melyik mennyire látszik."},
+    {"line": 206, "column": 13, "text": "Áttűnés"},
+    {"line": 210, "column": 18, "text": "Csak az eltérés látszik: ami egyezik, fekete, ami eltér, világos."},
+    {"line": 212, "column": 13, "text": "Különbség"},
+    {"line": 217, "column": 20, "text": "Méret"},
+    {"line": 228, "column": 31, "text": "Illesztés"}
+  ],
+  "apps/web/src/components/review/image/image-views.tsx": [
+    {"line": 24, "column": 21, "text": "Ezen a szélességen nincs kép"},
+    {"line": 168, "column": 19, "text": "${a.label} és ${b.label} összehasonlítása"},
+    {"line": 228, "column": 24, "text": "Áttűnés mértéke"},
+    {"line": 239, "column": 14, "text": "A fekete rész egyezik, a világos eltér."},
+    {"line": 242, "column": 15, "text": "A két kép magassága eltér, az alsó rész nem hasonlítható össze."}
+  ],
+  "apps/web/src/components/review/image/image-warnings.tsx": [
+    {"line": 24, "column": 29, "text": "Szélesség eltér"},
+    {"line": 26, "column": 31, "text": ": Jelölt szélesség:"},
+    {"line": 26, "column": 63, "text": ", mért szélesség:"}
+  ],
+  "apps/web/src/components/review/image/mobile-image-toolbar.tsx": [
+    {"line": 16, "column": 18, "text": "Egymás mellett"},
+    {"line": 17, "column": 19, "text": "Egymás alatt"},
+    {"line": 18, "column": 20, "text": "Húzó"},
+    {"line": 19, "column": 18, "text": "Áttűnés"},
+    {"line": 20, "column": 24, "text": "Különbség"},
+    {"line": 24, "column": 27, "text": "Illesztés"},
+    {"line": 74, "column": 52, "text": "Illesztés"},
+    {"line": 75, "column": 45, "text": "Képbeállítások"},
+    {"line": 79, "column": 25, "text": "Képbeállítások"},
+    {"line": 80, "column": 31, "text": "A választás azonnal látszik a képpáron."},
+    {"line": 85, "column": 23, "text": "Szélesség"},
+    {"line": 87, "column": 30, "text": "Szélesség"},
+    {"line": 94, "column": 23, "text": "Nézet"},
+    {"line": 96, "column": 30, "text": "Nézet"},
+    {"line": 104, "column": 28, "text": "Méret"},
+    {"line": 108, "column": 54, "text": "Kész"},
+    {"line": 118, "column": 13, "text": "Jelölések"},
+    {"line": 122, "column": 73, "text": "Mégse"},
+    {"line": 122, "column": 83, "text": "Rajzolás"},
+    {"line": 126, "column": 54, "text": "Jelölni az egymás melletti vagy alatti nézetben lehet."}
+  ],
+  "apps/web/src/components/review/image/use-image-marks.ts": [
+    {"line": 125, "column": 16, "text": "A jelölést nem sikerült menteni"}
+  ],
+  "apps/web/src/components/review/leave-guard.tsx": [
+    {"line": 179, "column": 29, "text": "Eldobod a félkész megjegyzést?"},
+    {"line": 181, "column": 13, "text": "A beírt megjegyzés és a jelölés nem mentődik."},
+    {"line": 185, "column": 30, "text": "Maradok"},
+    {"line": 186, "column": 48, "text": "Eldobom"}
+  ],
+  "apps/web/src/components/review/marks/mark-color-picker.tsx": [
+    {"line": 15, "column": 18, "text": "A jelölés színe"}
+  ],
+  "apps/web/src/components/review/marks/mark-editor.tsx": [
+    {"line": 49, "column": 25, "text": "${String(marker.n)}. jelölés szerkesztése"},
+    {"line": 57, "column": 41, "text": "Szerkesztés"},
+    {"line": 80, "column": 25, "text": "${String(marker.n)}. jelölés törlése"},
+    {"line": 90, "column": 41, "text": "Törlés"},
+    {"line": 119, "column": 14, "text": "A ${String(marker.n)}. jelölés szövege"}
+  ],
+  "apps/web/src/components/review/marks/mark-shape-picker.tsx": [
+    {"line": 6, "column": 26, "text": "Téglalap"},
+    {"line": 7, "column": 29, "text": "Kör"},
+    {"line": 19, "column": 18, "text": "A jelölés alakja"}
+  ],
+  "apps/web/src/components/review/marks/picture-mark-form.tsx": [
+    {"line": 21, "column": 11, "text": "Mit látsz itt?"},
+    {"line": 100, "column": 13, "text": "Mentés"},
+    {"line": 103, "column": 13, "text": "Mégse"}
+  ],
+  "apps/web/src/components/review/marks/picture-mark-list.tsx": [
+    {"line": 46, "column": 52, "text": "Te"},
+    {"line": 93, "column": 26, "text": "Jelölések"}
+  ],
+  "apps/web/src/components/review/marks/picture-mark-overlay.tsx": [
+    {"line": 63, "column": 25, "text": "${String(marker.n)}. jelölés, ${label}"}
+  ],
+  "apps/web/src/components/review/refusal-error.ts": [
+    {"line": 7, "column": 13, "text": "A döntést"},
+    {"line": 8, "column": 12, "text": "A megjegyzést"},
+    {"line": 9, "column": 9, "text": "A jelölést"},
+    {"line": 10, "column": 18, "text": "A jelölés törlését"},
+    {"line": 24, "column": 9, "text": "${subjects[subject]} a szerver elutasította (${status})"},
+    {"line": 25, "column": 9, "text": "${subjects[subject]} a szerver elutasította: ${reason} (${status})"}
+  ],
+  "apps/web/src/components/review/review-decision.tsx": [
+    {"line": 25, "column": 13, "text": "Elfogadva"},
+    {"line": 26, "column": 28, "text": "Elfogadva változtatással"},
+    {"line": 27, "column": 13, "text": "Elutasítva"},
+    {"line": 31, "column": 23, "text": "Egyik sem"},
+    {"line": 67, "column": 34, "text": "Lehetőségek"},
+    {"line": 94, "column": 61, "text": "Javasolt"},
+    {"line": 112, "column": 36, "text": "Az elfogadáshoz válassz egy lehetőséget."},
+    {"line": 114, "column": 19, "text": "A változtatáshoz vagy az elutasításhoz írj megjegyzést."},
+    {"line": 140, "column": 9, "text": "Elfogadom"},
+    {"line": 149, "column": 9, "text": "Elfogadom változtatással"},
+    {"line": 158, "column": 9, "text": "Egyik sem jó"},
+    {"line": 201, "column": 11, "text": "Megjegyzés vagy kért változtatás"}
+  ],
+  "apps/web/src/components/review/review-details.tsx": [
+    {"line": 68, "column": 62, "text": "TE"},
+    {"line": 71, "column": 65, "text": "Te"},
+    {"line": 107, "column": 18, "text": "A megjegyzés nem mentődött"},
+    {"line": 141, "column": 17, "text": "Új megjegyzés az egész tételhez"},
+    {"line": 150, "column": 34, "text": "Mihez tartozik ez a megjegyzés?"},
+    {"line": 157, "column": 19, "text": "Az egész tételhez tartozik, nem egy képhez vagy jelöléshez. Egy részlethez rajzolj jelölést."},
+    {"line": 174, "column": 11, "text": "Küldés"},
+    {"line": 188, "column": 33, "text": ". kör"},
+    {"line": 193, "column": 19, "text": "Az agent küldte ·"},
+    {"line": 204, "column": 56, "text": "Te döntöttél"},
+    {"line": 242, "column": 19, "text": "Oldal"},
+    {"line": 244, "column": 21, "text": "Címkék"},
+    {"line": 254, "column": 19, "text": "Érkezett"}
+  ],
+  "apps/web/src/components/review/review-frame.tsx": [
+    {"line": 75, "column": 20, "text": "Várakozók közötti navigáció"},
+    {"line": 78, "column": 23, "text": "vár"},
+    {"line": 86, "column": 11, "text": "Következő váró"},
+    {"line": 93, "column": 18, "text": "Várakozók közötti navigáció"},
+    {"line": 99, "column": 20, "text": "Előző váró"},
+    {"line": 113, "column": 20, "text": "Következő váró"},
+    {"line": 154, "column": 48, "text": "Vissza"},
+    {"line": 188, "column": 26, "text": "Teljes képernyő"},
+    {"line": 196, "column": 11, "text": "Teljes képernyő: csak a tétel látszik, a teljes ablakban."},
+    {"line": 314, "column": 9, "text": "Kilépés a teljes képernyőből"},
+    {"line": 387, "column": 22, "text": "A nézet és a döntési panel méretezése"},
+    {"line": 417, "column": 28, "text": "A döntési panel és a jelölések listájának méretezése"}
+  ],
+  "apps/web/src/components/review/review-side-panel.tsx": [
+    {"line": 18, "column": 39, "text": "Döntés"},
+    {"line": 20, "column": 11, "text": "Megjegyzések ("},
+    {"line": 22, "column": 37, "text": "Körök ("},
+    {"line": 23, "column": 36, "text": "Adatok"}
+  ],
+  "apps/web/src/components/review/text/text-card.tsx": [
+    {"line": 130, "column": 11, "text": "Szöveges összehasonlítás"}
+  ],
+  "apps/web/src/components/review/text/text-controls.tsx": [
+    {"line": 27, "column": 20, "text": "Szövegnézet"},
+    {"line": 41, "column": 11, "text": "Egymás mellett"},
+    {"line": 48, "column": 11, "text": "Egyben"},
+    {"line": 52, "column": 25, "text": "szó törölve,"},
+    {"line": 52, "column": 52, "text": "szó hozzáadva"},
+    {"line": 56, "column": 11, "text": "Jelölj ki egy szövegrészt, és megjelölheted."}
+  ],
+  "apps/web/src/components/review/text/text-mark-form.tsx": [
+    {"line": 50, "column": 40, "text": "Mit látsz itt?"},
+    {"line": 68, "column": 13, "text": "Mentés"},
+    {"line": 71, "column": 13, "text": "Mégse"}
+  ],
+  "apps/web/src/components/review/text/text-mark-list.tsx": [
+    {"line": 31, "column": 26, "text": "Jelölések"},
+    {"line": 71, "column": 58, "text": "Te"}
+  ],
+  "apps/web/src/components/review/text/text-panels.tsx": [
+    {"line": 35, "column": 25, "text": "Változások"},
+    {"line": 38, "column": 13, "text": "A jelölések az Egymás mellett nézetben látszanak."}
+  ],
+  "apps/web/src/components/review/text/text-workspace.tsx": [
+    {"line": 105, "column": 23, "text": "A jelölés mentése nem sikerült"},
+    {"line": 118, "column": 27, "text": "A jelölés mentése nem sikerült"},
+    {"line": 125, "column": 27, "text": "A jelölés törlése nem sikerült"},
+    {"line": 186, "column": 15, "text": "Megjelölés"}
+  ],
+  "apps/web/src/components/review/use-record-decision.ts": [
+    {"line": 74, "column": 18, "text": "Döntés rögzítve"},
+    {"line": 83, "column": 18, "text": "A döntés nem mentődött"}
+  ],
+  "apps/web/src/components/review/variants/use-variant-mark-store.ts": [
+    {"line": 12, "column": 27, "text": "A jelölés mentése nem sikerült"},
+    {"line": 13, "column": 29, "text": "A jelölés törlése nem sikerült"}
+  ],
+  "apps/web/src/components/review/variants/variant-dialog.tsx": [
+    {"line": 40, "column": 18, "text": "Változatok"},
+    {"line": 115, "column": 17, "text": "Válassz változatot az összehasonlításhoz."},
+    {"line": 161, "column": 9, "text": "Bezárás"},
+    {"line": 164, "column": 9, "text": "Ezt választom"}
+  ],
+  "apps/web/src/components/review/variants/variant-picture.tsx": [
+    {"line": 52, "column": 18, "text": "Képek összehasonlítása"},
+    {"line": 61, "column": 41, "text": "Mostani állapot"},
+    {"line": 187, "column": 19, "text": "Ehhez a változathoz nincs jelölés"},
+    {"line": 227, "column": 9, "text": "Jelölés rajzolása"}
+  ],
+  "apps/web/src/components/review/variants/variants-viewer.tsx": [
+    {"line": 61, "column": 20, "text": "Javasolt"},
+    {"line": 115, "column": 23, "text": "${option.label}: ${selected ? \"Kiválasztva\" : \"Ezt választom\"}"},
+    {"line": 115, "column": 54, "text": "Kiválasztva"},
+    {"line": 115, "column": 70, "text": "Ezt választom"},
+    {"line": 119, "column": 23, "text": "Kiválasztva"},
+    {"line": 119, "column": 39, "text": "Ezt választom"},
+    {"line": 123, "column": 23, "text": "${option.label} nagyítása"},
+    {"line": 128, "column": 11, "text": "Nagyítás"},
+    {"line": 169, "column": 28, "text": "Mostani állapot"},
+    {"line": 171, "column": 19, "text": "A jelenlegi kép"},
+    {"line": 177, "column": 23, "text": "Mostani állapot"},
+    {"line": 181, "column": 47, "text": "Jelenlegi állapot"}
+  ],
+  "apps/web/src/components/review/video/recording-player.tsx": [
+    {"line": 251, "column": 82, "text": "Felvétel lejátszása"}
+  ],
+  "apps/web/src/components/review/video/video-marker-editor.tsx": [
+    {"line": 57, "column": 16, "text": "A jelölés mentése nem sikerült"},
+    {"line": 66, "column": 13, "text": "Mit látsz ennél a pillanatnál?"},
+    {"line": 67, "column": 13, "text": "Jelölés ideje: ${formatTime(time)}. A megállított képre keretet is húzhatsz."}
+  ],
+  "apps/web/src/components/review/video/video-markers.tsx": [
+    {"line": 39, "column": 34, "text": "Idővonal"},
+    {"line": 54, "column": 29, "text": "${String(marker.n)}. jelölés, ${formatTime(time)}"},
+    {"line": 81, "column": 26, "text": "Jelölések"},
+    {"line": 85, "column": 25, "text": "Még nincsenek jelölések"},
+    {"line": 136, "column": 68, "text": "Te"},
+    {"line": 138, "column": 50, "text": "kerettel"}
+  ],
+  "apps/web/src/components/review/video/video-viewer.tsx": [
+    {"line": 223, "column": 31, "text": "Léptetés képkockánként"},
+    {"line": 231, "column": 11, "text": "Előző kocka"},
+    {"line": 240, "column": 11, "text": "Következő kocka"},
+    {"line": 244, "column": 35, "text": "Aktuális idő:"},
+    {"line": 253, "column": 9, "text": "Jelölés ide"},
+    {"line": 349, "column": 25, "text": "A jelölés mentése nem sikerült"},
+    {"line": 358, "column": 25, "text": "A jelölés törlése nem sikerült"}
+  ],
+  "apps/web/src/components/submissions/assign-dialog.tsx": [
+    {"line": 30, "column": 40, "text": "Nincs megadva"},
+    {"line": 84, "column": 16, "text": "Beküldés hozzárendelve"},
+    {"line": 112, "column": 24, "text": "Mihez tartozik?"},
+    {"line": 114, "column": 14, "text": "Beküldés: ${submission.pageTitle}. Válassz munkamenetet, issue-t vagy mindkettőt. Az egyik is elég."},
+    {"line": 118, "column": 35, "text": "Munkamenet"},
+    {"line": 122, "column": 91, "text": "Mégse"},
+    {"line": 123, "column": 120, "text": "Hozzárendelés"}
+  ],
+  "apps/web/src/components/submissions/submission-card.tsx": [
+    {"line": 25, "column": 26, "text": "Beküldve:"},
+    {"line": 36, "column": 22, "text": "${pageTitle}, ${String(index + 1)}. jelölés képe"},
+    {"line": 60, "column": 54, "text": "Hozzárendelés: ${pageTitle}"},
+    {"line": 61, "column": 13, "text": "Hozzárendelés"}
+  ],
+  "apps/web/src/components/theme-provider.tsx": [
+    {"line": 28, "column": 43, "text": "A téma mentése nem sikerült."}
+  ],
+  "apps/web/src/components/theme-switcher.tsx": [
+    {"line": 16, "column": 39, "text": "Téma"},
+    {"line": 34, "column": 36, "text": "Mód"},
+    {"line": 43, "column": 42, "text": "Világos"},
+    {"line": 44, "column": 41, "text": "Sötét"},
+    {"line": 45, "column": 43, "text": "Rendszer"}
+  ],
+  "apps/web/src/components/ui/toast.tsx": [
+    {"line": 10, "column": 12, "text": "Hiba"},
+    {"line": 15, "column": 12, "text": "Siker"},
+    {"line": 20, "column": 12, "text": "Figyelmeztetés"},
+    {"line": 25, "column": 12, "text": "Értesítés"},
+    {"line": 106, "column": 28, "text": "Értesítések"}
+  ],
+  "apps/web/src/lib/capture-errors/reason.ts": [
+    {"line": 4, "column": 12, "text": "A bővítmény nem válaszolt időben."},
+    {"line": 5, "column": 12, "text": "A bővítmény ezt a címet nem szolgálja ki."},
+    {"line": 6, "column": 10, "text": "A keretből most semmi nem látszik a képernyőn."},
+    {"line": 7, "column": 10, "text": "A képet nem sikerült feldolgozni."},
+    {"line": 8, "column": 13, "text": "A kép csak akkor készül el, ha ez a fül van elöl."},
+    {"line": 9, "column": 12, "text": "A böngésző nem adott képet."}
+  ],
+  "apps/web/src/lib/mark-colors.ts": [
+    {"line": 5, "column": 25, "text": "Piros"},
+    {"line": 6, "column": 26, "text": "Kék"},
+    {"line": 7, "column": 27, "text": "Zöld"},
+    {"line": 8, "column": 28, "text": "Sárga"},
+    {"line": 9, "column": 28, "text": "Lila"}
+  ],
+  "apps/web/src/lib/review-logic.ts": [
+    {"line": 11, "column": 19, "text": "Előtte és utána"},
+    {"line": 12, "column": 21, "text": "Terv és megvalósítás"},
+    {"line": 13, "column": 24, "text": "Referencia és a miénk"},
+    {"line": 14, "column": 11, "text": "Egy kép"},
+    {"line": 15, "column": 13, "text": "Változatok"},
+    {"line": 16, "column": 9, "text": "Szöveg"},
+    {"line": 17, "column": 10, "text": "Videó"},
+    {"line": 18, "column": 10, "text": "Sorozat"},
+    {"line": 22, "column": 19, "text": "Rád vár"},
+    {"line": 23, "column": 20, "text": "Az agentre vár"},
+    {"line": 24, "column": 12, "text": "Eldöntve"},
+    {"line": 25, "column": 15, "text": "Felülírva"},
+    {"line": 39, "column": 40, "text": "${String(minutes)} perce"},
+    {"line": 43, "column": 33, "text": "${String(hours)} órája"},
+    {"line": 44, "column": 12, "text": "${String(hours)} óra ${String(remaining)} perce"},
+    {"line": 46, "column": 10, "text": "${String(Math.floor(minutes / minutesPerDay))} napja"}
+  ],
+  "apps/web/src/lib/submission-view.ts": [
+    {"line": 25, "column": 26, "text": "A hozzárendelés nem mentődött."},
+    {"line": 39, "column": 44, "text": "A beküldés nem található."}
+  ],
+  "apps/web/src/screens/consent.tsx": [
+    {"line": 24, "column": 22, "text": "Hozzáférés a Review Deskhez"},
+    {"line": 26, "column": 13, "text": "Csak akkor engedélyezd, ha te indítottad a kapcsolódást."},
+    {"line": 31, "column": 17, "text": "Kliens"},
+    {"line": 33, "column": 17, "text": "A válasz címe"},
+    {"line": 36, "column": 14, "text": "A kliens olvashatja a közös munkateret, tételeket küldhet és jelöléseket menthet."},
+    {"line": 37, "column": 26, "text": "A hozzáférést később újabb belépés nélkül megújíthatja."},
+    {"line": 38, "column": 38, "text": "A kérés érvénytelen vagy lejárt. Indítsd újra a kapcsolódást."},
+    {"line": 41, "column": 90, "text": "Elutasítás"},
+    {"line": 42, "column": 98, "text": "Engedélyezés"}
+  ],
+  "apps/web/src/screens/decisions.tsx": [
+    {"line": 81, "column": 25, "text": "Döntések"}
+  ],
+  "apps/web/src/screens/inbox.tsx": [
+    {"line": 110, "column": 22, "text": "A lista és az előnézet méretezése"}
+  ],
+  "apps/web/src/screens/review-html.tsx": [
+    {"line": 127, "column": 25, "text": "A jelölés mentése nem sikerült"},
+    {"line": 138, "column": 25, "text": "A jelölés mentése nem sikerült"},
+    {"line": 143, "column": 25, "text": "A jelölés törlése nem sikerült"},
+    {"line": 165, "column": 24, "text": "A két oldal elrendezése"},
+    {"line": 172, "column": 43, "text": "Egymás mellett"},
+    {"line": 173, "column": 44, "text": "Egymás alatt"},
+    {"line": 202, "column": 9, "text": "A beágyazott oldal kattintható. Amit benne csinálsz, az nem mentődik."}
+  ],
+  "apps/web/src/screens/review-image.tsx": [
+    {"line": 170, "column": 20, "text": "A jelölés törlése nem sikerült"},
+    {"line": 188, "column": 19, "text": "Ezen a szélességen nincs jelölés"}
+  ],
+  "apps/web/src/screens/review.tsx": [
+    {"line": 32, "column": 25, "text": "A jelölés mentése nem sikerült"},
+    {"line": 37, "column": 25, "text": "A jelölés törlése nem sikerült"},
+    {"line": 64, "column": 23, "text": "Ez a tétel nem található"},
+    {"line": 68, "column": 13, "text": "Vissza a listához"}
+  ],
+  "apps/web/src/screens/session-error.tsx": [
+    {"line": 9, "column": 15, "text": "A munkamenet nem indítható el."},
+    {"line": 10, "column": 21, "text": "Ellenőrizd a kapcsolatot, majd próbáld újra. Ha a hiba továbbra is fennáll, jelezd a Desk üzemeltetőjének."},
+    {"line": 13, "column": 54, "text": "Újrapróbálás"}
+  ],
+  "apps/web/src/screens/sign-in.tsx": [
+    {"line": 37, "column": 39, "text": "A belépés sikertelen. Ellenőrizd az adatokat, vagy indítsd újra a kapcsolódást."},
+    {"line": 42, "column": 54, "text": "A belépés átmenetileg zárolva van."},
+    {"line": 42, "column": 93, "text": "Hibás e-mail-cím vagy jelszó."},
+    {"line": 44, "column": 26, "text": "A szerver nem érhető el."},
+    {"line": 51, "column": 24, "text": "Belépés a Review Deskbe"},
+    {"line": 53, "column": 15, "text": "A fiókodat az adminisztrátor hozza létre."},
+    {"line": 59, "column": 45, "text": "E-mail-cím"},
+    {"line": 68, "column": 48, "text": "Jelszó"},
+    {"line": 81, "column": 15, "text": "Belépés"}
+  ],
+  "apps/web/src/screens/submissions.tsx": [
+    {"line": 15, "column": 14, "text": "Nem hozzárendelt"},
+    {"line": 16, "column": 14, "text": "Hozzárendelt"},
+    {"line": 20, "column": 25, "text": "Beküldések"},
+    {"line": 21, "column": 11, "text": "Beküldések"},
+    {"line": 34, "column": 29, "text": "Nincs beküldés ebben a csoportban."}
+  ],
+  "packages/theme/config.json": [
+    {"line": 9, "column": 17, "text": "Klasszikus"}
+  ]
+}

@@ -1,3 +1,4 @@
+import { useTranslation } from "@easter-review-desk/i18n/runtime"
 import { config } from "@/config"
 import {
   Dialog,
@@ -7,16 +8,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Kbd } from "@/components/ui/kbd"
+
 const palette = config.keys.palette.toUpperCase()
-const shortcuts = [
-  ["J / ↓", "Következő sor"],
-  ["K / ↑", "Előző sor"],
-  ["Enter", "Kijelölt tétel megnyitása"],
-  ["[", "Előző várakozó tétel"],
-  ["]", "Következő várakozó tétel"],
-  ["Esc", "Vissza a listához"],
-  [`⌘${palette} / Ctrl ${palette}`, "Keresés"],
-]
+
 export function KeyboardHelp({
   open,
   onOpenChange,
@@ -24,13 +18,23 @@ export function KeyboardHelp({
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
+  const { t } = useTranslation("web")
+  const shortcuts = [
+    ["J / ↓", t("navigation.keys.nextRow")],
+    ["K / ↑", t("navigation.keys.previousRow")],
+    [t("key.enter"), t("navigation.keys.open")],
+    ["[", t("navigation.keys.previousItem")],
+    ["]", t("navigation.keys.nextItem")],
+    [t("key.escape"), t("navigation.keys.back")],
+    [`⌘${palette} / Ctrl ${palette}`, t("navigation.search")],
+  ]
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent showCloseButton={false}>
         <DialogHeader>
-          <DialogTitle>Billentyűk</DialogTitle>
+          <DialogTitle>{t("navigation.keys.title")}</DialogTitle>
           <DialogDescription>
-            Billentyűparancsok a navigációhoz.
+            {t("navigation.keys.description")}
           </DialogDescription>
         </DialogHeader>
         <ul className="flex flex-col gap-2">
@@ -38,10 +42,10 @@ export function KeyboardHelp({
             <li className="flex items-center justify-between gap-4" key={key}>
               <span>{label}</span>
               <Kbd>
-                {key === "Enter" ? (
+                {key === t("key.enter") ? (
                   <>
                     <span aria-hidden="true">⏎</span>
-                    <span className="sr-only">Enter</span>
+                    <span className="sr-only">{t("key.enter")}</span>
                   </>
                 ) : (
                   key

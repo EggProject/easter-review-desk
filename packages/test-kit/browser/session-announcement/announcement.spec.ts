@@ -36,7 +36,7 @@ test("groups and filters both announced reviews and persists both selected assig
 
   await page.goto(url)
   await expect(page.getByText("Várakozók", { exact: true }).first()).toBeVisible()
-  await page.getByRole("group", { name: "Csoportosítás", exact: true }).getByRole("button", { name: "Session", exact: true }).click()
+  await page.getByRole("group", { name: "Csoportosítás", exact: true }).getByRole("button", { name: "Munkamenet", exact: true }).click()
   const rows = page.locator('[id^="inbox-row-"]')
   await expect(rows).toHaveCount(2)
   for (const { id, sessionId } of reviews) {

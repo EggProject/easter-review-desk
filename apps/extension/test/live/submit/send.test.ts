@@ -59,7 +59,7 @@ it("does not post if the connection changes while its API key is being read", as
   current = false
   delayedKey.resolve({ [slot]: "replacement" })
   expect(await submitted).toEqual({
-    ok: false, message: "Megváltozott a Desk kapcsolata. Ellenőrizd a címzettet, majd küldd be újra.",
+    ok: false, failure: { _tag: "ConnectionChanged" },
   })
   expect(fetchImpl).not.toHaveBeenCalled()
 })
@@ -78,7 +78,7 @@ it("links to the origin that received the submission even if the address changes
   })
 })
 
-it("passes refusal messages through", async () => {
+it("returns only the contract tag and reason for each submission refusal", async () => {
   const storage = fakeStorage()
   await saveServerAddress(storage, "http://127.0.0.1:4100")
   const missing = await submitToDesk(storage, request, vi.fn<typeof fetch>().mockResolvedValue(
@@ -88,7 +88,9 @@ it("passes refusal messages through", async () => {
       message: "Hiányzó jelöléskép",
     }, { status: 400 }),
   ))
-  expect(missing).toStrictEqual({ ok: false, message: "Hiányzó jelöléskép" })
+  expect(missing).toStrictEqual({
+    ok: false, failure: { _tag: "SubmissionInputRefused", reason: "missing-or-invalid-screenshot" },
+  })
 
   const emptyTarget = await submitToDesk(storage, request, vi.fn<typeof fetch>().mockResolvedValue(
     Response.json({
@@ -97,34 +99,51 @@ it("passes refusal messages through", async () => {
       message: "Assignment targets must be non-empty.",
     }, { status: 400 }),
   ))
-  expect(emptyTarget).toStrictEqual({ ok: false, message: "Assignment targets must be non-empty." })
+  expect(emptyTarget).toStrictEqual({
+    ok: false, failure: { _tag: "SubmissionInputRefused", reason: "empty-assignment-target" },
+  })
+})
+
+it("retains only the HTTP status when the server does not return a valid refusal", async () => {
+  const storage = fakeStorage()
+  await saveServerAddress(storage, "https://desk.example")
+  for (const body of [
+    { _tag: "SubmissionInputRefused", reason: "unknown", message: "Untrusted reason" },
+    { _tag: "SubmissionInputRefused", reason: "empty-assignment-target", message: 123 },
+    { message: "Untrusted message", detail: "Untrusted detail" },
+  ]) {
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(Response.json(body, { status: 400 }))
+    expect(await submitToDesk(storage, request, fetchImpl)).toStrictEqual({
+      ok: false, failure: { _tag: "RequestFailed", status: 400 },
+    })
+  }
 })
 
 it("reports a missing address, a network failure and malformed success", async () => {
   const fetchImpl = vi.fn<typeof fetch>()
   expect(await submitToDesk(fakeStorage(), request, fetchImpl)).toStrictEqual({
     ok: false,
-    message: "Még nincs beállítva a Desk szerver címe",
+    failure: { _tag: "MissingDeskAddress" },
   })
   expect(await submitToDesk({ get: () => Promise.reject(new Error("Cannot read setting")) }, request, fetchImpl))
-    .toStrictEqual({ ok: false, message: "Nem sikerült beolvasni a beállításokat." })
+    .toStrictEqual({ ok: false, failure: { _tag: "UnreadableSettings" } })
   expect(fetchImpl).not.toHaveBeenCalled()
 
   const storage = fakeStorage()
   await saveServerAddress(storage, "http://127.0.0.1:4100")
   expect(await submitToDesk(storage, request, vi.fn<typeof fetch>().mockRejectedValue(new Error("offline")))).toStrictEqual({
     ok: false,
-    message: "A szerver nem érhető el.",
+    failure: { _tag: "ServerUnavailable" },
   })
   expect(await submitToDesk(storage, request, vi.fn<typeof fetch>().mockResolvedValue(
     new Response("Internal server error", { status: 500 }),
-  ))).toStrictEqual({ ok: false, message: "Internal server error" })
+  ))).toStrictEqual({ ok: false, failure: { _tag: "RequestFailed", status: 500 } })
   expect(await submitToDesk(storage, request, vi.fn<typeof fetch>().mockResolvedValue(
     new Response("", { status: 500 }),
-  ))).toStrictEqual({ ok: false, message: "A beküldés nem mentődött (HTTP 500)." })
+  ))).toStrictEqual({ ok: false, failure: { _tag: "SubmissionFailed", status: 500 } })
   expect(await submitToDesk(storage, request, vi.fn<typeof fetch>().mockResolvedValue(
     new Response("{not json", { status: 200 }),
-  ))).toStrictEqual({ ok: false, message: "A szerver válasza hibás." })
+  ))).toStrictEqual({ ok: false, failure: { _tag: "InvalidResponse" } })
 })
 
 it("reports an unreadable response when reading the body fails", async () => {
@@ -137,7 +156,7 @@ it("reports an unreadable response when reading the body fails", async () => {
   })
   const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(new Response(body))
   expect(await submitToDesk(storage, request, fetchImpl))
-    .toStrictEqual({ ok: false, message: "A szerver válasza nem olvasható." })
+    .toStrictEqual({ ok: false, failure: { _tag: "UnreadableResponse" } })
 })
 
 it("only sends the stored key to its own Desk origin", async () => {

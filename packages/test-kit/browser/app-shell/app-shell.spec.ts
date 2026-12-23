@@ -215,16 +215,49 @@ function expectThumbRatio(geometry: ScrollGeometry, scene: string): void {
 }
 
 test("scrolls the overflowing queue inside the shadcn scroll area without moving the page", async ({ page }) => {
+  await checkQueueScroll(page, "Munkamenet")
+})
+
+test("keeps the original queue geometry with the prototype's shorter session label", async ({ page }) => {
+  await checkQueueScroll(page, "Session")
+})
+
+async function checkQueueScroll(page: Page, sessionLabel: "Munkamenet" | "Session") {
   await openDesk(page, suite.lightScheme)
   await page.keyboard.press("j")
   await waitForSelection(page, golden.light.firstRow.id)
   expect(await readSelectedRow(page)).toEqual(golden.light.selectedAfterJ)
+
+  // Only the control page changes the label. Both pages keep the language selector.
+  const grouping = page.getByRole("group", { name: "Csoportosítás", exact: true })
+  const session = grouping.getByRole("button", { name: "Munkamenet", exact: true })
+  await expect(session).toBeVisible()
+  const rows = await session.evaluate(async (button, label) => {
+    await document.fonts.ready
+    const text = button.firstChild
+    const group = button.parentElement
+    const waiting = group?.previousElementSibling
+    const toolbar = group?.parentElement
+    if (!(text instanceof Text) || text.nextSibling || !group || !waiting || !toolbar) {
+      throw new Error("Missing session label or queue toggle groups")
+    }
+    if (label === "Session") text.data = label
+    const first = waiting.getBoundingClientRect()
+    const second = group.getBoundingClientRect()
+    return {
+      heights: [first.height, second.height],
+      gap: getComputedStyle(toolbar).rowGap,
+      offset: second.top - first.top,
+    }
+  }, sessionLabel)
+  // At the reference width the translated group wraps by one 28px row and its 8px gap.
+  const extraHeight = sessionLabel === "Munkamenet" ? 28 + 8 : 0
+  expect(rows).toEqual({ heights: [28, 28], gap: "8px", offset: extraHeight })
+
   const list = await readViewportOverflow(page, listViewport)
+  // Session ids can wrap differently from the prototype's names inside the scrolling content.
   expect(list.scrollHeight).toBeGreaterThan(list.clientHeight)
-  // The queue content wraps the session label, which the owner decided shows the session id
-  // instead of the prototype's session name, so the bounds match and the content height
-  // legitimately differs by the wrapped badge lines.
-  expect(list.clientHeight).toBe(golden.scroll.list.clientHeight)
+  expect(list.clientHeight).toBe(golden.scroll.list.clientHeight - extraHeight)
   const preview = await readViewportOverflow(page, previewViewport)
   expect(preview.clientHeight).toBe(golden.scroll.preview.clientHeight)
   // The app scroller carries the shadcn scrollbar view and hides its own native scrollbar.
@@ -262,15 +295,18 @@ test("scrolls the overflowing queue inside the shadcn scroll area without moving
   expect(await thumb.evaluate((element) => element.checkVisibility({ checkOpacity: true }))).toBe(true)
   const scrolled = await readScrollGeometry(page, listViewport)
   const reference = golden.scroll.geometry
-  expect(scrolled.viewport).toEqual(reference.viewport)
-  expect(scrolled.scrollbar).toEqual(reference.scrollbar)
+  const belowToolbar = ([x, y, width, height]: ScrollGeometry["viewport"]) =>
+    [x, y + extraHeight, width, height - extraHeight]
+  expect(scrolled.viewport).toEqual(belowToolbar(reference.viewport))
+  expect(scrolled.scrollbar).toEqual(belowToolbar(reference.scrollbar))
   expect([scrolled.thumb[0], scrolled.thumb[2]]).toEqual([reference.thumb[0], reference.thumb[2]])
   expectThumbRatio(scrolled, "product")
   expectThumbRatio(reference, "prototype")
   expect(after.pageScrollTop).toBe(before.pageScrollTop)
   expect(after.headerTop).toBe(before.headerTop)
   expect(before.pageScrollHeight).toBeLessThanOrEqual(before.pageClientHeight)
-})
+  await expect(grouping.getByRole("button", { name: sessionLabel, exact: true })).toBeVisible()
+}
 
 test("scrolls the framed html natively inside the frame", async ({ page }) => {
   await page.route(`${deskUrl}/probe/**`, async (route) => {
@@ -359,10 +395,23 @@ test.describe("shell provenance guard", () => {
     ["field", "app", '"./label"', '"./separator"'],
     ["select", "app", "ChevronDownIcon", "ChevronUpIcon"],
     ["toggle", "app", "aria-pressed:ring-input", "aria-pressed:ring-border"],
+    ["breadcrumb", "app", "ui.breadcrumb", "ui.more"],
+    ["command", "app", "ui.suggestions", "ui.palette"],
+    ["dialog", "app", "ui.close", "ui.more"],
+    ["item", "app", "slot: ITEM_SLOT", 'slot: "group"'],
+    ["media-player", "app", "video.playPause", "video.mute"],
+    ["media-player", "app", "key={i18n.language}", 'key="fixed"'],
+    ["media-player", "prototype", "value <= 1", "value < 1"],
+    ["media-player", "prototype", "Play or pause", "Pause only"],
+    ["sheet", "app", "ui.close", "ui.more"],
+    ["sidebar", "app", "ui.mobileSidebar", "ui.sidebar"],
+    ["progress", "app", "data-slot={PROGRESS_SLOT}", 'data-slot="progress-track"'],
+    ["slider", "app", "data-slot={SLIDER_SLOT}", 'data-slot="slider-track"'],
+    ["spinner", "app", "ui.loading", "ui.more"],
     ["toast", "app", "sonner.custom", "sonner.error"],
     ["toast", "prototype", "ToastPrimitive.createToastManager", "ToastPrimitive.Provider"],
   ] as const) {
-    test(`rejects a changed ${source} ${component} source`, async () => {
+    test(`rejects a changed ${source} ${component} source (${original})`, async () => {
       const path = `src/components/ui/${component}.tsx`
       await expect(compareRegistrySource(path, (side, _, text) =>
         side === source ? text.replace(original, changed) : text)).rejects.toThrow(path)
@@ -389,6 +438,24 @@ test.describe("shell provenance guard", () => {
       message: /src\/App\.tsx AppShell/,
       edit: (source, path, text) => source === "app" && path === "src/App.tsx"
         ? text.replace("config.keys.palette", "config.keys.edit") : text,
+    },
+    {
+      name: "a different translation key in the search button",
+      message: /src\/App\.tsx AppShell/,
+      edit: (source, path, text) => source === "app" && path === "src/App.tsx"
+        ? text.replace("navigation.search", "navigation.sessions") : text,
+    },
+    {
+      name: "a different count in the translated session label",
+      message: /src\/components\/app-sidebar\.tsx AppSidebar/,
+      edit: (source, path, text) => source === "app" && path === "src/components/app-sidebar.tsx"
+        ? text.replace("count={state.sessions.length}", "count={1}") : text,
+    },
+    {
+      name: "a different translation key in the sidebar footer",
+      message: /src\/components\/app-sidebar\.tsx AppSidebarFooter/,
+      edit: (source, path, text) => source === "app" && path === "src/components/app-sidebar.tsx"
+        ? text.replace("navigation.keys.title", "navigation.search") : text,
     },
     ...["import type { ScrollArea", "import { type ScrollArea"].map((replacement): Rejection => ({
       name: `a type-only primitive via ${replacement}`,

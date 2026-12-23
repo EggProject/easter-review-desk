@@ -2,8 +2,8 @@ import { keySlot, readKey } from "./key.ts"
 import { config } from "./settings.ts"
 
 const key = config.addressKey
-export const unreadableSettings = "Nem sikerült beolvasni a beállításokat."
-export const invalidDeskAddress = "Adj meg érvényes HTTP- vagy HTTPS-címet."
+export const unreadableSettings = "UnreadableSettings"
+export const invalidDeskAddress = "InvalidDeskAddress"
 
 export interface ServerAddressStorage {
   get(key: string): Promise<Record<string, unknown>>
@@ -30,7 +30,7 @@ export async function readDeskSettings(storage: Pick<ServerAddressStorage, "get"
     const address = await readServerAddress(storage) ?? ""
     return { address, apiKey: await readKey(storage, address) }
   } catch {
-    return { address: "", apiKey: "", storageError: unreadableSettings }
+    return { address: "", apiKey: "", storageError: unreadableSettings } as const
   }
 }
 
@@ -41,11 +41,11 @@ export async function saveDeskSettings(
 ) {
   const trimmed = address.trim()
   const slot = serverKeySlot(trimmed)
-  if (!slot) return { addressError: trimmed ? invalidDeskAddress : "Add meg a Desk szerver címét." }
+  if (!slot) return { addressError: trimmed ? invalidDeskAddress : "AddressRequired" } as const
   try {
     await storage.set({ [key]: trimmed, [slot]: apiKey.trim() })
     return { saved: true }
   } catch {
-    return { storageError: "Nem sikerült menteni a beállításokat." }
+    return { storageError: "SaveFailed" } as const
   }
 }

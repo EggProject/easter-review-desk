@@ -1,4 +1,3 @@
-import { Decision } from "@easter-review-desk/contract/domain/decision"
 import type { DecisionDetail } from "@easter-review-desk/contract/http/queries/shapes"
 import { UploadMeta } from "@easter-review-desk/contract/http/reviews/requests"
 import { Effect, Schema } from "effect"
@@ -9,13 +8,13 @@ import { RoundMedia } from "../reviews/intake/media.ts"
 import { namesIn } from "../reviews/intake/references.ts"
 import { IntakeFolder } from "../reviews/intake/save.ts"
 import { decisionOptionLabel } from "../reviews/lifecycle/decide.ts"
+import { DecisionRow, readDecisionRow } from "../reviews/lifecycle/decision-row.ts"
 import { agentMarks } from "../reviews/marks/rounds.ts"
 import { readStoredMarkRows } from "../reviews/marks/rows.ts"
 import { reviewContent, roundMedia } from "./review-content.ts"
 
 const decode = Schema.decodeUnknownSync(Schema.Struct({
-  ...Decision.fields,
-  optionId: Schema.NullOr(Schema.String),
+  ...DecisionRow.fields,
   n: Schema.Int,
   roundAt: Schema.String,
   content: Schema.fromJsonString(UploadMeta),
@@ -27,7 +26,7 @@ export const readDecisionDetail = Effect.fnUntraced(function* (decisionId: strin
   const [row] = yield* sql`
     SELECT d.id, d.review_id AS "reviewId", d.review_title AS "reviewTitle", d.issue_key AS "issueKey",
       d.session_id AS "sessionId", d.outcome, d.option_id AS "optionId", d.option_label AS "optionLabel",
-      d.note, d.at, i.n, r.at AS "roundAt", i.content, i.media
+      d.note, d.at, d.batch, i.n, r.at AS "roundAt", i.content, i.media
     FROM review_decision d
     JOIN review_intake i ON i.decision_id = d.id
     JOIN review_round r ON r.review_id = i.review_id AND r.n = i.n
@@ -35,7 +34,8 @@ export const readDecisionDetail = Effect.fnUntraced(function* (decisionId: strin
   `
   if (row === undefined) return undefined
 
-  const { n, roundAt, content, media, optionId, ...decision } = decode(row)
+  const { n, roundAt, content, media, ...stored } = decode(row)
+  const decision = readDecisionRow(stored)
   const key = `${decision.reviewId}/${String(n)}`
   const { options, sides, panes, current, src, before, after } = reviewContent({ n, content, media }, roundAt, key)
   const { shot } = roundMedia(media, roundAt, key)
@@ -63,8 +63,7 @@ export const readDecisionDetail = Effect.fnUntraced(function* (decisionId: strin
   return {
     decision: {
       ...decision,
-      optionLabel: decisionOptionLabel(decision.outcome, optionId, decision.optionLabel),
-      ...(optionId === null ? {} : { optionId }),
+      optionLabel: decisionOptionLabel(decision.outcome, decision.optionId, decision.optionLabel),
     },
     round: {
       n, question: content.question, kind: content.kind, options,

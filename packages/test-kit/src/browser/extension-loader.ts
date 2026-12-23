@@ -38,6 +38,7 @@ export async function launchChromeWithExtension(
   deviceScaleFactor: number | null = config.browser.deviceScaleFactor,
   args: readonly string[] = [],
   colorScheme?: BrowserContextOptions["colorScheme"],
+  language?: { readonly locale: string; readonly linux: string },
 ): Promise<ChromeWithExtension> {
   const profile = await mkdtemp(join(tmpdir(), "review-desk-chrome-"))
   let context: BrowserContext | undefined
@@ -45,7 +46,18 @@ export async function launchChromeWithExtension(
     context = await chromium.launchPersistentContext(profile, {
       headless: false,
       reducedMotion: config.browser.reducedMotion,
-      args: ["--enable-unsafe-extension-debugging", ...args],
+      args: ["--enable-unsafe-extension-debugging", ...args,
+        ...(!language || process.platform === "linux" ? [] : [`--lang=${language.locale}`]),
+      ],
+      ...(language && { locale: language.locale }),
+      ...(language && process.platform === "linux" && {
+        env: {
+          ...process.env,
+          LANGUAGE: language.locale.replace("-", "_"),
+          LC_ALL: language.linux,
+          LANG: language.linux,
+        },
+      }),
       ignoreDefaultArgs: ["--disable-extensions"],
       ...(colorScheme === undefined ? {} : { colorScheme }),
       ...(deviceScaleFactor === null ? { viewport: null, deviceScaleFactor: undefined } : { viewport: config.browser.viewport, deviceScaleFactor }),

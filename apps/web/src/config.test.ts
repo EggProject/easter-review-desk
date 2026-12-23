@@ -1,4 +1,5 @@
 import { describe, expect, it } from "@effect/vitest"
+import { CaptureError } from "./lib/capture-errors/reason"
 import { vi } from "vitest"
 import settings from "../config.json" with { type: "json" }
 import { config, decodeConfig } from "./config"
@@ -118,7 +119,8 @@ it("keeps availability and capture deadlines independent", async () => {
     expect(failure).not.toHaveBeenCalled()
     await vi.advanceTimersByTimeAsync(Math.min(1, requestMs))
     await request
-    expect(failure).toHaveBeenCalledWith(expect.objectContaining({ message: "A bővítmény nem válaszolt időben." }))
+    expect(failure).toHaveBeenCalledExactlyOnceWith(expect.any(CaptureError))
+    expect(failure).toHaveBeenCalledWith(expect.objectContaining({ reason: "timeout" }))
   } finally {
     vi.useRealTimers()
     vi.unstubAllGlobals()

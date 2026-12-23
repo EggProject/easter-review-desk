@@ -5,6 +5,7 @@ import { flows } from "../review-flows/config.ts"
 // Keep the list independent of the drivers. Removing a scene must not shorten the expected set.
 const groups = [
   [desktop, [
+    "nyelvvalaszto-zarva", "nyelvvalaszto-nyitva",
     "varakozok", "temavalaszto", "dontesek", "dontes-reszlet", "kereso", "parancspaletta", "elhagyas", "billentyusugo",
     "nem-talalhato", "html-nem-elerheto", "munkamenet-hiba", "hibaertesites", "belepes", "kulcskezeles", "hozzajarulas",
     "keret-ures", "keret-sajat", "keret-media", "keret-meta",

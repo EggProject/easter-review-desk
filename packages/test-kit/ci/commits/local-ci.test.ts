@@ -1,4 +1,4 @@
-import { checks, controller, planner } from "../../../../_github/scripts/config.ts"
+import { checks, controller, planner } from "../../../../.github/scripts/config.ts"
 import { existsSync, statSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { expect, it } from "@effect/vitest"
@@ -19,8 +19,9 @@ for (const entrypoint of ["local-ci", "merge-pr"]) {
     })
     expect(result.status).toBe(1)
     expect(result.stdout).toBe("")
-    const command = `bun _github/scripts/commits/${script} <pr-number>`
-    expect(result.stderr).toBe(`usage: ${command}\nREVIEW_DESK_CI_STATUS_TOKEN="$(gh auth token)" ${command}\n`)
+    const command = `bun .github/scripts/commits/${script} <pr-number>`
+    const recipe = entrypoint === "local-ci" ? `REVIEW_DESK_CI_STATUS_TOKEN="$(gh auth token)" ${command}\n` : ""
+    expect(result.stderr).toBe(`usage: ${command}\n${recipe}`)
     expect(existsSync(join(root, "calls"))).toBe(false)
   }))
 }
@@ -28,7 +29,7 @@ for (const entrypoint of ["local-ci", "merge-pr"]) {
 it.effect("validates ordinary commits without installing when the plan needs no dependencies", () =>
   withProcessFixture((root) => {
     const fixture = localCiFixture(root, "no-install")
-    const result = fixture.merge()
+    const result = fixture.diagnostic()
     expect(result.status, result.stderr).toBe(0)
     const checkout = fixture.calls().match(/"-v","([^"]+\/gates):\/repo:ro"/u)?.[1]
     if (checkout === undefined) throw new Error("expected a disposable gates checkout")
@@ -38,7 +39,7 @@ it.effect("validates ordinary commits without installing when the plan needs no 
       "--user", [uid, gid].join(":"), "-v", `${checkout}:/repo:ro`, "-w", "/repo",
       "-e", "CI=true", "-e", "COMMITLINT_BIN=commitlint", "--entrypoint", "node",
       "commitlint/commitlint:21.3.0@sha256:62fd292ea9765218ae76b2db37d61d58b97ed11f1e15bc75d5419376e051ac5a",
-      "--experimental-strip-types", "_github/scripts/commits/check.mts", fixture.target, fixture.head]))
+      "--experimental-strip-types", ".github/scripts/commits/check.mts", fixture.target, fixture.head]))
     expect(fixture.calls()).not.toContain('["bun","install"')
     expect(fixture.calls()).not.toContain("browser-plan.ts")
     expect(fixture.calls()).toContain('"--plan"')
@@ -47,31 +48,31 @@ it.effect("validates ordinary commits without installing when the plan needs no 
 it.effect("runs root-only checks without browser integration or affected Turbo tasks", () =>
   withProcessFixture((root) => {
     const fixture = localCiFixture(root, "root-only")
-    const result = fixture.merge()
+    const result = fixture.diagnostic()
     expect(result.status, result.stderr).toBe(0)
     expect(fixture.calls()).not.toContain('["bunx","turbo"')
     expect(fixture.calls()).not.toContain('["bun","run","browser"')
     expect(fixture.calls()).not.toContain('["docker"')
     expect(fixture.calls().split("\n").filter((line) => line.includes("check/run.ts"))).toEqual([
-      JSON.stringify(["bun", "run", "_github/scripts/check/run.ts", checks.affected]),
+      JSON.stringify(["bun", "run", ".github/scripts/check/run.ts", checks.affected]),
     ])
     expect(fixture.calls()).not.toContain("test:ci-browser")
   }))
 
 it.effect("rejects a missing local script without trying the retired root", () =>
   withProcessFixture((root) => {
-    const fixture = localCiFixture(root, "missing-candidate-script", "_github")
-    const result = fixture.merge()
+    const fixture = localCiFixture(root, "missing-candidate-script", ".github")
+    const result = fixture.diagnostic()
     expect(result.status).not.toBe(0)
-    expect(result.stderr).toContain("missing candidate script _github/scripts/affected/select.ts")
-    expect(fixture.calls()).not.toContain(".github/scripts/")
+    expect(result.stderr).toContain("missing candidate script .github/scripts/affected/select.ts")
+    expect(fixture.calls()).not.toContain("_github/scripts/")
     expect(fixture.calls()).not.toContain("state=success")
     expect(fixture.calls()).not.toContain('["gh","pr","merge"')
   }))
 
 it.effect("leaves integration to the selected test-kit test", () => withProcessFixture((root) => {
   const fixture = localCiFixture(root, "test-kit")
-  const result = fixture.merge()
+  const result = fixture.diagnostic()
   expect(result.status, result.stderr).toBe(0)
   expect(fixture.calls()).toContain(JSON.stringify(["bunx", "turbo", "run", "@easter-review-desk/test-kit#test",
     "--only", "--cache=local:w", "--summarize"]))
@@ -81,7 +82,7 @@ it.effect("leaves integration to the selected test-kit test", () => withProcessF
 }))
 
 it.effect("runs standalone diagnostics without authenticating for release", () => withProcessFixture((root) => {
-  const fixture = localCiFixture(root, "no-install", "_github")
+  const fixture = localCiFixture(root, "no-install", ".github")
   const result = fixture.diagnostic()
   expect(result.status, result.stderr).toBe(0)
   expect(fixture.report()).toContain('"verdict": "success"')
@@ -96,7 +97,7 @@ it.effect("executes exactly the planned task IDs one kind at a time and reuses t
     const result = fixture.diagnostic()
     expect(result.status, result.stderr).toBe(0)
     const calls = fixture.calls().split("\n")
-    expect(calls).toContain(JSON.stringify(["bun", "run", "_github/scripts/affected/browser-plan.ts", fixture.comparison, fixture.head]))
+    expect(calls).toContain(JSON.stringify(["bun", "run", ".github/scripts/affected/browser-plan.ts", fixture.comparison, fixture.head]))
     const browser = calls.filter(line => line.startsWith('["bun","run","browser",'))
     expect(browser).toHaveLength(groupCount + 1)
     const options = ["--update-snapshots=none", "--trace", "retain-on-failure", "--output", "/repo/browser-results/raw"]
@@ -150,8 +151,8 @@ it.effect("reports the verified parallel workflow digest in standalone CI", () =
   const report: unknown = JSON.parse(fixture.report())
   expect(report).toMatchObject({
     head: fixture.head,
-    workflowPath: "_github/workflows/ci.yml",
-    workflowSha256: "ac4ed3f665ef145485b0e820c63f86a8d65c85c4028addef81d636ef010fac37",
+    workflowPath: ".github/workflows/ci.yml",
+    workflowSha256: "6518589475f8740b28ecd7773a3d1be2792b0e1b4a3c47396141166e124914e6",
     verdict: "success",
   })
 }))

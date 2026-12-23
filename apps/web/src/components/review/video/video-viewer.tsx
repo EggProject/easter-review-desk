@@ -1,3 +1,4 @@
+import { useTranslation } from "@easter-review-desk/i18n/runtime"
 import {
   useEffect,
   useRef,
@@ -11,6 +12,7 @@ import { deleteReviewMark, editReviewMark, saveReviewMark } from "@/components/r
 import { useRefreshedMarkers } from "@/components/review/image/use-refreshed-markers"
 import { Button } from "@/components/ui/button"
 import { ButtonGroup } from "@/components/ui/button-group"
+import { errorText, toastTitle } from "@/lib/feedback"
 import { toast } from "@/components/ui/toast"
 import { useScreenKeys } from "@/hooks/use-screen-keys"
 import { defaultMarkColor } from "@/lib/mark-colors"
@@ -218,9 +220,10 @@ function VideoFrameControls({
   canEdit: boolean
   markerButton: RefObject<HTMLButtonElement | null>
 }) {
+  const { t } = useTranslation("web")
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <ButtonGroup aria-label="Léptetés képkockánként">
+      <ButtonGroup aria-label={t("video.frameControls")}>
         <Button
           variant="outline"
           size="sm"
@@ -228,7 +231,7 @@ function VideoFrameControls({
             onStep(-1)
           }}
         >
-          Előző kocka
+          {t("video.stepBackward")}
         </Button>
         <Button
           variant="outline"
@@ -237,12 +240,12 @@ function VideoFrameControls({
             onStep(1)
           }}
         >
-          Következő kocka
+          {t("video.stepForward")}
         </Button>
       </ButtonGroup>
       <span data-testid="video-current-time" className="tabular-nums">
-        <span className="sr-only">Aktuális idő: </span>
-        {formatTime(time)}
+        <span className="sr-only">{t("video.currentTime")} </span>
+        {formatTime(time, t)}
       </span>
       <Button
         ref={markerButton}
@@ -250,7 +253,7 @@ function VideoFrameControls({
         disabled={!canEdit}
         onClick={onAddMarker}
       >
-        Jelölés ide
+        {t("video.markHere")}
       </Button>
     </div>
   )
@@ -333,10 +336,10 @@ export function VideoViewer({ review }: { review: VideoReview }) {
     }
   }
 
-  function reportFailure(title: string, error: unknown) {
+  function reportFailure(title: "markFailed" | "deleteFailed", error: unknown) {
     toast.add({
-      title,
-      description: error instanceof Error ? error.message : String(error),
+      title: toastTitle(title),
+      description: errorText(error),
       type: "error",
     })
   }
@@ -346,7 +349,7 @@ export function VideoViewer({ review }: { review: VideoReview }) {
       void editReviewMark(reviewId, markerId, change)
         .then(replace)
         .catch((error: unknown) => {
-          reportFailure("A jelölés mentése nem sikerült", error)
+          reportFailure("markFailed", error)
         })
     },
     deleteMark(reviewId, markerId) {
@@ -355,7 +358,7 @@ export function VideoViewer({ review }: { review: VideoReview }) {
           remove(markerId)
         })
         .catch((error: unknown) => {
-          reportFailure("A jelölés törlése nem sikerült", error)
+          reportFailure("deleteFailed", error)
         })
     },
   }

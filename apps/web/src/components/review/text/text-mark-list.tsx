@@ -1,3 +1,4 @@
+import { useTranslation } from "@easter-review-desk/i18n/runtime"
 import { useId } from "react"
 import type { Marker } from "@easter-review-desk/contract/domain/mark"
 import {
@@ -21,6 +22,7 @@ export function TextMarkList({
   selectedId?: string
   onSelect: (id: string) => void
 }) {
+  const { t } = useTranslation("web")
   const headingId = useId()
   const { editingId, setEditingId } = useMarkEditing()
   const editable = review.status === "waiting-user"
@@ -28,7 +30,7 @@ export function TextMarkList({
   if (!rows.length) return null
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-2">
-      <h2 id={headingId}>Jelölések</h2>
+      <h2 id={headingId}>{t("editors.mark.title")}</h2>
       <ItemGroup aria-labelledby={headingId}>
         {rows.map((mark) =>
           editingId === mark.id ? (
@@ -68,7 +70,7 @@ export function TextMarkList({
                 </Badge>
                 <span className="flex min-w-0 flex-1 flex-col gap-1">
                   <span>
-                    {mark.author === "agent" ? "Agent" : "Te"} ·{" "}
+                    {mark.author === "agent" ? t("author.agent") : t("author.user")} ·{" "}
                     {review[mark.passage.side].label}
                   </span>
                   <span className="wrap-anywhere">„{mark.passage.quote}”</span>

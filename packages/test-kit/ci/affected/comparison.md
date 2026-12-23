@@ -10,21 +10,21 @@ the test that proves each case.
   `harness-remote-control` repository.
 - Artifacts reference: `.github/workflows/ci.yml` and `turbo.json` of the
   `mi-artifacts` repository.
-- This implementation: `_github/workflows/ci.yml`, `turbo.json`,
-  `_github/scripts/config.json`, `_github/scripts/affected/` and `_github/scripts/check/`.
+- This implementation: `.github/workflows/ci.yml`, `turbo.json`,
+  `.github/scripts/config.json`, `.github/scripts/affected/` and `.github/scripts/check/`.
 
 ## Pairing
 
 | Part | Harness reference | Artifacts reference | This implementation |
 | --- | --- | --- | --- |
-| Checkout history | `fetch-depth: 0` | `fetch-depth: 0` and `filter: blob:none` | `fetch-depth: 0` and `filter: blob:none` (`ci.yml`) |
+| Checkout history | `fetch-depth: 0` | `fetch-depth: 0` and `filter: blob:none` | Planning and gates fetch the full history and blobs for both revisions. Browser jobs use `filter: blob:none`. |
 | Comparison range | Base from `git merge-base origin/main HEAD`, then `HEAD~1` | Implicit branch range of `--affected` | The merge base of fetched `origin/main` and the checked-out head, passed through `planner.baseVariable` and `planner.headVariable` |
 | Shallow history | Assumed complete | Assumed complete | Refused with a non zero exit before the selection (`git-range.mts`) |
-| Selection | `turbo run lint typecheck test build --affected` | `turbo run typecheck lint format test build --affected` | The dry run uses `planner.affectedFlag` and adds `planner.onlyFlag` for browser tasks. The controller executes explicit task IDs by kind. |
+| Selection | `turbo run lint typecheck test build --affected` | `turbo run typecheck lint format test build --affected` | The dry run uses `planner.affectedFlag` and adds `planner.onlyFlag` for browser tasks. The gates job runs explicit task IDs and verifies the Turbo summaries. |
 | Task level inputs | Not configured | `futureFlags.affectedUsingTaskInputs: true` with task `inputs` | `futureFlags.affectedUsingTaskInputs: true`; `typecheck`, `lint` and the server test declare the root files they read |
-| Dependency install | Once per job, plus `bun install --lockfile-only` for the lock check | Once, unconditionally | Once, and only when the plan says some work can be selected |
-| Root checks | Unconditional `knip`, prettier and the CI scripts' tests | Unconditional `bun run typecheck:root && bun test test/lint test/hooks` | Targeted checks derived from the changed paths (`root-checks.ts`, `check/run.ts`) |
-| Lock drift | `bun install --lockfile-only && git diff --exit-code -- bun.lock` | None | The single `bun install --frozen-lockfile` fails with a lockfile diagnostic; the offline proof is in `lock.test.ts` |
+| Dependency install | Once per job, plus `bun install --lockfile-only` for the lock check | Once, unconditionally | Once per job that needs the dependencies, according to the plan |
+| Root checks | Unconditional `knip`, prettier and the CI scripts' tests | Unconditional `bun run typecheck:root && bun test test/lint test/hooks` | Changed paths select checks. In `--selection`, only files owned by `ci-affected` run under that check. |
+| Lock drift | `bun install --lockfile-only && git diff --exit-code -- bun.lock` | None | `bun install --frozen-lockfile` rejects drift. See `lock.test.ts`. |
 | Triggers | `workflow_dispatch` only | `push` on main and `pull_request` | `pull_request` and `workflow_dispatch`, as the owner decided for this repository |
 
 ## Faults found in the references and not repeated
@@ -40,7 +40,7 @@ Harness reference:
 
 Artifacts reference:
 
-- It triggers on a push to main, which this repository does not do.
+- It runs CI on pushes to main. Here, the release workflow handles that event.
 - It installs dependencies unconditionally.
 - It runs `--affected` without an explicit base and head, so the comparison
   depends on branch inference.
@@ -48,7 +48,14 @@ Artifacts reference:
   step on every pull request.
 - It downloads the secret scanner from the network on every run.
 
-## Cases and the tests that prove them
+## Workflow migration
+
+`files.test.ts` compares a Git history spanning the move to `.github`. It checks
+that the earlier discovery settings and input declarations still select the
+surviving consumers. It also checks that each file has one owner and that
+unclassified paths fail selection in either directory.
+
+## Historical test results
 
 Every observed result below comes from the `bun run test:ci-affected` run of this
 change in `packages/test-kit` on 2026-12-14: 21 tests, 21 passed, exit 0.
@@ -114,7 +121,7 @@ Lock:
   "installs frozen on a clean checkout, builds the affected task and reuses the
   cache". Observed: passed.
 
-## Real Actions runs
+## Historical Actions runs
 
 Both runs below exercised the workflow of this change on GitHub Actions.
 

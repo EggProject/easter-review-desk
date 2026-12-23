@@ -24,6 +24,7 @@ it.effect("allocates D-0001, D-0002 and D-0003 across ordinary and batch decisio
       const { reviewId } = yield* upload(request, yield* batchUpload(folder, 1), "batch between ordinary reviews")
       yield* patchFrame(request, reviewId, "frame-01", { verdict: "change", note: firstNote })
       const batch = yield* decodeDecision(yield* send(request, "POST", `${reviewId}/frames/finish`))
+      expect(batch.batch).toStrictEqual({ ok: 0, change: 1, notes: [{ page: "Admin page 1", width: 1280, text: firstNote }] })
       const stored = yield* readBatchDecision(batch.id)
       expect(stored).toStrictEqual({ ...batch, frames: [{ id: "frame-01", verdict: "change", note: firstNote }] })
       return { ordinary, batch, stored }

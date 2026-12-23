@@ -1,6 +1,7 @@
+import { useTranslation } from "@easter-review-desk/i18n/runtime"
 import { config } from "@/config"
 import { createI18n } from "@videojs/react/i18n"
-import hungarian from "@videojs/react/i18n/locales/hu"
+import "@videojs/react/i18n/locales/hu/register"
 import { useEffect, useRef, type ComponentProps, type KeyboardEvent } from "react"
 import {
   MediaPlayer,
@@ -10,6 +11,7 @@ import {
   MediaPlayerPlay,
   MediaPlayerPlaybackSpeed,
   MediaPlayerSeek,
+  MediaPlayerShortcuts,
   MediaPlayerTime,
   MediaPlayerVideo,
 } from "@/components/ui/media-player"
@@ -139,6 +141,7 @@ export function RecordingPlayer({
 > & {
   onPresentedFrame?: (frame: PresentedFrame) => void
 }) {
+  const { t, i18n } = useTranslation("web")
   const containerRef = useRef<HTMLDivElement>(null)
   const clockRef = useRef<FrameClock | null>(null)
   if (clockRef.current === null) clockRef.current = new FrameClock()
@@ -220,7 +223,8 @@ export function RecordingPlayer({
     const target = event.target
     if (
       target instanceof HTMLElement &&
-      (target.isContentEditable ||
+      (target.closest('[data-slot="media-player-shortcuts"]') ||
+        target.isContentEditable ||
         target.tagName === "INPUT" ||
         target.tagName === "TEXTAREA" ||
         target.tagName === "SELECT")
@@ -242,13 +246,13 @@ export function RecordingPlayer({
   }
 
   return (
-    <I18nProvider locale="hu" translations={hungarian}>
+    <I18nProvider locale={i18n.language}>
       <div
         ref={containerRef}
         className="aspect-video w-full"
         onKeyDownCapture={stepFrame}
       >
-        <MediaPlayer {...config.player} speeds={[...config.player.speeds]} label="Felvétel lejátszása">
+        <MediaPlayer {...config.player} speeds={[...config.player.speeds]} label={t("video.recording")}>
           <MediaPlayerVideo
             {...config.source}
             {...props}
@@ -266,6 +270,7 @@ export function RecordingPlayer({
             <MediaPlayerPlaybackSpeed {...config.playbackSpeed} />
             <MediaPlayerFullscreen />
           </MediaPlayerControls>
+          <MediaPlayerShortcuts />
         </MediaPlayer>
       </div>
     </I18nProvider>

@@ -1,3 +1,4 @@
+import { useTranslation } from "@easter-review-desk/i18n/runtime"
 import { useCallback, useState, type RefObject } from "react"
 import type { Marker } from "@easter-review-desk/contract/domain/mark"
 import { useReportDraft } from "@/components/review/leave-guard"
@@ -7,6 +8,7 @@ import type {
   MarkPen,
 } from "@/components/review/marks/picture-mark-overlay"
 import { toast } from "@/components/ui/toast"
+import { errorText, toastTitle } from "@/lib/feedback"
 import { formatTime } from "@/lib/video-view"
 
 export type VideoDraft = { time: number; rect: MarkerRect | null; pen: MarkPen }
@@ -35,6 +37,7 @@ export function VideoMarkerEditor({
   onSave: (marker: NewVideoMarker) => Promise<void>
   onClose: () => void
 }) {
+  const { t } = useTranslation("web")
   useReportDraft("draft")
   const [note, setNote] = useState("")
   const focusNote = useCallback(
@@ -54,8 +57,8 @@ export function VideoMarkerEditor({
       : { ...noFrame, note, time }
     void onSave(marker).catch((error: unknown) => {
       toast.add({
-        title: "A jelölés mentése nem sikerült",
-        description: error instanceof Error ? error.message : String(error),
+        title: toastTitle("markFailed"),
+        description: errorText(error),
         type: "error",
       })
     })
@@ -63,8 +66,8 @@ export function VideoMarkerEditor({
 
   return (
     <PictureMarkForm
-      label="Mit látsz ennél a pillanatnál?"
-      hint={`Jelölés ideje: ${formatTime(time)}. A megállított képre keretet is húzhatsz.`}
+      label={t("video.noteLabel")}
+      hint={t("video.noteHint", { time: formatTime(time, t) })}
       noteRef={focusNote}
       note={note}
       setNote={setNote}

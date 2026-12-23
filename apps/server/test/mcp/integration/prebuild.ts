@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url"
 import { paneFixture } from "./settings.ts"
 
 async function build(name: string, settings = { minify: config.tests.minifyMcp }, plugins: Bun.BunPlugin[] = []) {
-  const outdir = fileURLToPath(new URL(`../../../../dist/integration/${name}/`, import.meta.url))
+  const outdir = fileURLToPath(new URL(`../../../dist/integration/${name}/`, import.meta.url))
   const server = fileURLToPath(new URL("../../runtime/clock-entry.ts", import.meta.url))
   const observer = fileURLToPath(new URL("./observed-clock.ts", import.meta.url))
   await Bun.build({

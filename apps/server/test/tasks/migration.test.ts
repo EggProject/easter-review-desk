@@ -4,7 +4,7 @@ import { Effect } from "effect"
 import { SqlClient } from "effect/sql"
 import { migrate } from "../../src/storage/migrator.ts"
 import { tasksMigration } from "../../src/tasks/migrations/tasks.ts"
-import { openBatchStore } from "../reviews/batch/store.ts"
+import { openBatchStore, openHistoricalBatchStore } from "../reviews/batch/store.ts"
 import { actedAt, later, sentAt, taskClient, working } from "./client.ts"
 import { hasColumn } from "../../src/storage/sql/columns.ts"
 import { startTaskProcess } from "./process.ts"
@@ -15,7 +15,7 @@ it.effect("backfills existing closed and working tasks from creation when openin
     const id = "r-legacy"
     const closed = { ...working(`${id}:1`, sentAt), status: "cancelled", result: { status: "stopped" } }
     const live = working(`${id}:2`, actedAt)
-    yield* openBatchStore(folder, Effect.gen(function* () {
+    yield* openHistoricalBatchStore(folder, Effect.gen(function* () {
       yield* migrate([tasksMigration])
       const sql = yield* SqlClient.SqlClient
       yield* sql`INSERT INTO review_identity (id) VALUES (${id})`

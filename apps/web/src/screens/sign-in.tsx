@@ -1,3 +1,4 @@
+import { useTranslation } from "@easter-review-desk/i18n/runtime"
 import { useState, useTransition } from "react"
 import { auth } from "@/lib/auth"
 import { webPreferences } from "@/lib/preferences/handlers"
@@ -13,8 +14,19 @@ import {
 import { Field, FieldLabel, FieldGroup } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 
+type Credentials = Pick<Parameters<typeof auth.signIn.email>[0], "email" | "password">
+const emailField = "email" satisfies keyof Credentials
+const passwordField = "password" satisfies keyof Credentials
+
 export function SignIn() {
-  const [message, setMessage] = useState("")
+  const { t } = useTranslation("web")
+  const [failure, setFailure] = useState<"connection" | "locked" | "invalid" | "offline">()
+  const messages = {
+    connection: t("signIn.connection"),
+    locked: t("signIn.locked"),
+    invalid: t("signIn.invalid"),
+    offline: t("signIn.offline"),
+  }
   const [pending, start] = useTransition()
   return (
     <main className="grid min-h-dvh place-items-center p-4">
@@ -23,8 +35,8 @@ export function SignIn() {
         onSubmit={(event) => {
           event.preventDefault()
           const data = new FormData(event.currentTarget)
-          const email = data.get("email")
-          const password = data.get("password")
+          const email = data.get(emailField)
+          const password = data.get(passwordField)
           if (typeof email !== "string" || typeof password !== "string") return
           start(async () => {
             try {
@@ -34,51 +46,51 @@ export function SignIn() {
                   onSuccess: webPreferences.clear,
                   body: { email, password, oauth_query: location.search.slice(1) },
                 })
-                if (error) setMessage("A belépés sikertelen. Ellenőrizd az adatokat, vagy indítsd újra a kapcsolódást.")
+                if (error) setFailure("connection")
                 return
               }
               const { error } = await auth.signIn.email({ email, password }, { onSuccess: webPreferences.clear })
               if (!error) window.location.reload()
-              else setMessage(error.status === 403 ? "A belépés átmenetileg zárolva van." : "Hibás e-mail-cím vagy jelszó.")
+              else setFailure(error.status === 403 ? "locked" : "invalid")
             } catch {
-              setMessage("A szerver nem érhető el.")
+              setFailure("offline")
             }
           })
         }}
       >
         <Card>
           <CardHeader>
-            <CardTitle>Belépés a Review Deskbe</CardTitle>
+            <CardTitle>{t("signIn.title")}</CardTitle>
             <CardDescription>
-              A fiókodat az adminisztrátor hozza létre.
+              {t("signIn.description")}
             </CardDescription>
           </CardHeader>
           <CardContent>
             <FieldGroup>
               <Field>
-                <FieldLabel htmlFor="email">E-mail-cím</FieldLabel>
+                <FieldLabel htmlFor={emailField}>{t("signIn.email")}</FieldLabel>
                 <Input
                   required
                   type="email"
                   autoComplete="username"
-                  name="email" id="email"
+                  name={emailField} id={emailField}
                 />
               </Field>
               <Field>
-                <FieldLabel htmlFor="password">Jelszó</FieldLabel>
+                <FieldLabel htmlFor={passwordField}>{t("signIn.password")}</FieldLabel>
                 <Input
                   required
                   type="password"
                   autoComplete="current-password"
-                  name="password" id="password"
+                  name={passwordField} id={passwordField}
                 />
               </Field>
-              {message ? <p role="alert">{message}</p> : null}
+              {failure ? <p role="alert">{messages[failure]}</p> : null}
             </FieldGroup>
           </CardContent>
           <CardFooter>
             <Button type="submit" disabled={pending} className="w-full">
-              Belépés
+              {t("signIn.submit")}
             </Button>
           </CardFooter>
         </Card>

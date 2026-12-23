@@ -12,6 +12,8 @@ description: >-
 
 ## Mikor használd
 
+A Review Desk CI a GitHub Actionsben fut. Helyben csak szükséges, célzott hibavizsgálatot végezz. Az alábbi lépések az agent-native saját smoke-próbájára vonatkoznak.
+
 - Egy main deploy-images futás „Smoke the selected app images” lépése időnként bukik, és újrafuttatásra átmegy.
 - A bukás okát a CI-napló nem nevezi meg, és ugyanazokkal az image-ekkel, helyben kell előidézni.
 - A smoke harness egy változását egy valódi smoke-futáson kell kipróbálni, mielőtt a main-re kerül.
@@ -68,7 +70,7 @@ flowchart TD
 8. **Megszakadt keret kikényszerítése:** `-e BER528_TEST_WINDOW_CAP_MS=1` a futás parancsában. A keret 1 ms-os
    határral zárul, a futás exit 3-mal áll le, és a harness kiírja a megszakadt keret diagnosztikáját, ha a
    kipróbált commitban már benne van.
-9. **Takarítás** siker, hiba és megszakítás után is a [clean skill](../clean/SKILL.md) szerint. Rögzítsd minden saját ideiglenes erőforrás pontos azonosítóját a létrehozáskor. Kizárólag a saját próbakonténereket, teszthez létrehozott képcímkéket, privát buildert, a hozzá tartozó gyorsítótárat és munkamappákat szabad eltávolítani az utolsó használat után. A szükséges naplók és a megosztott képek megmaradnak. Kövesd a [helyreállítási útmutatót](../../../_github/merge.md#cleanup-and-recovery).
+9. **Takarítás** siker, hiba és megszakítás után is a [clean skill](../clean/SKILL.md) szerint. Rögzítsd minden saját ideiglenes erőforrás pontos azonosítóját a létrehozáskor. Kizárólag a saját próbakonténereket, teszthez létrehozott képcímkéket, privát buildert, a hozzá tartozó gyorsítótárat és munkamappákat szabad eltávolítani az utolsó használat után. A szükséges naplók és a megosztott képek megmaradnak. Kövesd a [helyreállítási útmutatót](../../../.github/merge.md#cleanup-and-recovery).
 
 ## Buktatók
 

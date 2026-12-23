@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 import { createRoot } from "react-dom/client"
+import { createTranslations } from "@easter-review-desk/i18n/runtime"
 import { Button } from "@/components/ui/button"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Textarea } from "@/components/ui/textarea"
@@ -102,4 +103,5 @@ function App() {
 
 const root = document.getElementById("root")
 if (!root) throw new Error("Missing probe root")
+await createTranslations()
 createRoot(root).render(<App />)

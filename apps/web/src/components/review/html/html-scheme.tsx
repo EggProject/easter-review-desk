@@ -1,3 +1,4 @@
+import { useTranslation } from "@easter-review-desk/i18n/runtime"
 import { createContext, use, useState, type ReactNode } from "react"
 import { Moon, Sun } from "lucide-react"
 import type { Mode } from "@easter-review-desk/theme/config"
@@ -29,10 +30,11 @@ export function useHtmlScheme() {
 }
 
 export function HtmlSchemeToggle() {
+  const { t } = useTranslation("web")
   const { mode, setMode } = useHtmlScheme()
   return (
     <ToggleGroup
-      aria-label="HTML-oldal színsémája"
+      aria-label={t("editors.html.scheme")}
       variant="outline"
       spacing={0}
       value={[mode]}
@@ -40,11 +42,11 @@ export function HtmlSchemeToggle() {
         if (next === "light" || next === "dark") setMode(next)
       }}
     >
-      <ToggleGroupItem value="light" aria-label="Világos HTML-oldal">
-        <Sun data-icon="inline-start" /> Világos
+      <ToggleGroupItem value={"light" satisfies Mode} aria-label={t("editors.html.lightLabel")}>
+        <Sun data-icon="inline-start" /> {t("editors.html.light")}
       </ToggleGroupItem>
-      <ToggleGroupItem value="dark" aria-label="Sötét HTML-oldal">
-        <Moon data-icon="inline-start" /> Sötét
+      <ToggleGroupItem value={"dark" satisfies Mode} aria-label={t("editors.html.darkLabel")}>
+        <Moon data-icon="inline-start" /> {t("editors.html.dark")}
       </ToggleGroupItem>
     </ToggleGroup>
   )

@@ -1,3 +1,4 @@
+import { useTranslation } from "@easter-review-desk/i18n/runtime"
 import { config } from "@/config"
 import { useCallback, useState } from "react"
 import { Pencil, Trash2 } from "lucide-react"
@@ -39,6 +40,7 @@ export function EditMarkButton({
   disabled: boolean
   onEdit: () => void
 }) {
+  const { t } = useTranslation("web")
   return (
     <Tooltip>
       <TooltipTrigger
@@ -46,7 +48,7 @@ export function EditMarkButton({
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label={`${String(marker.n)}. jelölés szerkesztése`}
+            aria-label={t("editors.mark.editLabel", { n: marker.n })}
             disabled={disabled}
             onClick={onEdit}
           />
@@ -54,7 +56,7 @@ export function EditMarkButton({
       >
         <Pencil data-icon="inline-start" />
       </TooltipTrigger>
-      <TooltipContent {...config.popup}>Szerkesztés</TooltipContent>
+      <TooltipContent {...config.popup}>{t("editors.mark.edit")}</TooltipContent>
     </Tooltip>
   )
 }
@@ -69,6 +71,7 @@ export function DeleteMarkButton({
   marker: Marker
   disabled: boolean
 }) {
+  const { t } = useTranslation("web")
   const actions = useMarkActions()
   return (
     <Tooltip>
@@ -77,7 +80,7 @@ export function DeleteMarkButton({
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label={`${String(marker.n)}. jelölés törlése`}
+            aria-label={t("editors.mark.deleteLabel", { n: marker.n })}
             disabled={disabled}
             onClick={() => {
               actions.deleteMark(reviewId, marker.id)
@@ -87,7 +90,7 @@ export function DeleteMarkButton({
       >
         <Trash2 data-icon="inline-start" />
       </TooltipTrigger>
-      <TooltipContent {...config.popup}>Törlés</TooltipContent>
+      <TooltipContent {...config.popup}>{t("editors.mark.delete")}</TooltipContent>
     </Tooltip>
   )
 }
@@ -104,6 +107,7 @@ export function MarkEditor({
   look?: "none" | "color" | "color-and-shape"
   onClose: () => void
 }) {
+  const { t } = useTranslation("web")
   const actions = useMarkActions()
   useReportDraft("draft")
   const [note, setNote] = useState(marker.note)
@@ -116,7 +120,7 @@ export function MarkEditor({
   }, [])
   return (
     <PictureMarkForm
-      label={`A ${String(marker.n)}. jelölés szövege`}
+      label={t("editors.mark.text", { n: marker.n })}
       noteRef={focusNote}
       note={note}
       setNote={setNote}

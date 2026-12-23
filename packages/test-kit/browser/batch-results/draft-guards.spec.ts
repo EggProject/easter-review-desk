@@ -226,7 +226,7 @@ test("surfaces red refusal toast when closing fails and leaves decisions unchang
   const errorToast = page.locator('[data-slot="toast"][data-type="error"]')
   await expect(errorToast).toBeVisible()
   await expect(errorToast).toContainText("A döntés nem mentődött")
-  await expect(errorToast).toContainText(/unreviewed/)
+  await expect(errorToast.locator('[data-slot="toast-description"]')).toHaveText("A lezáráshoz nézd át az összes képet.")
   await expectDestructiveToastIndicator(page, errorToast)
   expect(await batch.read()).toStrictEqual(before)
 })
@@ -259,7 +259,7 @@ test("surfaces red refusal toast when bulk approval fails and leaves remaining f
   const errorToast = page.locator('[data-slot="toast"][data-type="error"]')
   await expect(errorToast).toBeVisible()
   await expect(errorToast).toContainText("Nem sikerült menteni")
-  await expect(errorToast).toContainText(/status/)
+  await expect(errorToast.locator('[data-slot="toast-description"]')).toHaveText("A tétel jelenlegi állapotában ez a művelet nem végezhető el.")
   await expectDestructiveToastIndicator(page, errorToast)
   expect(await batch.read()).toStrictEqual(before)
 })
@@ -300,10 +300,13 @@ test("preserves saved picture notes and verdicts across a comments-only update",
   await ui.close.click()
   expect(await rendered(page, async () => (await batch.read()).decisions.length, matches(1))).toBe(1)
   const stored = await batch.read()
-  expect(stored.decisions[0]?.optionLabel).toBe(
-    "25 rendben, 1 változtatás kell"
-  )
-  expect(stored.decisions[0]?.note).toContain(savedNote)
+  expect(stored.decisions[0]?.optionLabel).toBe("")
+  expect(stored.decisions[0]?.note).toBe("")
+  expect(stored.decisions[0]?.batch).toStrictEqual({
+    ok: 25,
+    change: 1,
+    notes: [{ page: "Belépés", width: 390, text: savedNote }],
+  })
 })
 
 test("locks editor fields, write controls, and A/X shortcuts while preserving comment typing during bulk approval", async ({
@@ -638,7 +641,8 @@ test("removes picture editing controls when a mounted series receives a decision
       issueKey: "SHOP-104",
       sessionId: "s-w22",
       outcome: "accepted",
-      optionLabel: "26 rendben, 0 változtatás kell",
+      optionLabel: "",
+      batch: { ok: 26, change: 0, notes: [] },
       note: "",
       at: "2026-12-11T15:30:00.000Z",
     },
@@ -703,7 +707,7 @@ test("allows leaving during pending close without a dialog and shows red error t
   const errorToast = page.locator('[data-slot="toast"][data-type="error"]')
   await expect(errorToast).toBeVisible()
   await expect(errorToast).toContainText("A döntés nem mentődött")
-  await expect(errorToast).toContainText(/unreviewed/)
+  await expect(errorToast.locator('[data-slot="toast-description"]')).toHaveText("A lezáráshoz nézd át az összes képet.")
   await expectDestructiveToastIndicator(page, errorToast)
   await expect(page.getByLabel("Útvonal")).toContainText("Döntések")
   expect((await batch.read()).decisions).toHaveLength(0)
@@ -1004,7 +1008,7 @@ test("allows leaving during pending bulk approval without a dialog and shows red
   const errorToast = page.locator('[data-slot="toast"][data-type="error"]')
   await expect(errorToast).toBeVisible()
   await expect(errorToast).toContainText("Nem sikerült menteni")
-  await expect(errorToast).toContainText(/status/)
+  await expect(errorToast.locator('[data-slot="toast-description"]')).toHaveText("A tétel jelenlegi állapotában ez a művelet nem végezhető el.")
   await expectDestructiveToastIndicator(page, errorToast)
   await expect(page.getByLabel("Útvonal")).toContainText("Döntések")
   const stored = await batch.read()

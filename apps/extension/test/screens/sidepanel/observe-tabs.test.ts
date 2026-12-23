@@ -364,6 +364,54 @@ it("does not apply an obsolete drawing acknowledgement, foreign event or failed 
   }
 })
 
+it("stores only drawing failure codes and clears them after a successful retry", async () => {
+  const panel = await openPanel()
+  try {
+    const { actions } = panel.current()
+    panel.sendMessage.mockResolvedValueOnce(false)
+    await actions.togglePicking()
+    panel.reload.mockRejectedValueOnce(new Error("Browser reload failed"))
+    await actions.reload()
+    expect(panel.current()).toMatchObject({ needsReload: true, drawingError: "ReloadFailed" })
+    await actions.reload()
+    expect(panel.current().drawingError).toBeUndefined()
+    await actions.togglePicking()
+    panel.capture.mockRejectedValueOnce(new Error("Browser capture failed"))
+    const discarded = panel.nextCommand()
+    panel.receive({ live: "mark", mark })
+    expect(await discarded).toEqual([first.id, { live: "discarded", id: mark.id }])
+    expect(panel.current()).toMatchObject({ marks: [], drawingError: "CaptureFailed" })
+    await panel.add(mark.id)
+    expect(panel.current().drawingError).toBeUndefined()
+  } finally {
+    panel.stop()
+  }
+})
+
+it("keeps the draft and no server text after a refused or malformed submission", async () => {
+  const panel = await openPanel()
+  try {
+    const { actions } = panel.current()
+    await actions.togglePicking()
+    await panel.add(mark.id)
+    actions.changeNote(mark.id, "Megjegyzés")
+    const marks = panel.current().marks
+    panel.fetchRequest.mockResolvedValueOnce(Response.json({
+      _tag: "SubmissionInputRefused", reason: "missing-or-invalid-screenshot", message: "Untrusted message",
+    }, { status: 400 })).mockResolvedValueOnce(new Response("Unexpected server text", { status: 500 }))
+    await actions.submit()
+    expect(panel.current().status).toStrictEqual({
+      kind: "error", failure: { _tag: "SubmissionInputRefused", reason: "missing-or-invalid-screenshot" },
+    })
+    expect(panel.current().marks).toEqual(marks)
+    await actions.submit()
+    expect(panel.current().status).toStrictEqual({ kind: "error", failure: { _tag: "RequestFailed", status: 500 } })
+    expect(panel.current().marks).toEqual(marks)
+  } finally {
+    panel.stop()
+  }
+})
+
 it("keeps the original draft and never posts it to a new Desk while reading the address", async () => {
   const panel = await openPanel()
   try {
@@ -385,7 +433,7 @@ it("keeps the original draft and never posts it to a new Desk while reading the 
     expect(panel.current()).toMatchObject({
       sending: false, sessionId: "", issueKey: "",
       marks: [{ mark: { id: "counter" }, note: "Első megjegyzés", dataUrl }],
-      status: { kind: "error", message: "Megváltozott a Desk kapcsolata. Ellenőrizd a címzettet, majd küldd be újra." },
+      status: { kind: "error", failure: { _tag: "ConnectionChanged" } },
     })
   } finally {
     panel.stop()
@@ -405,7 +453,10 @@ it("retains a failed draft, then clears only the submitted tab after switching d
     await panel.add("counter")
     actions.changeNote("counter", "Megjegyzés")
     await actions.submit()
-    expect(panel.current()).toMatchObject({ sending: false, marks: [{ note: "Megjegyzés" }], status: { kind: "error" } })
+    expect(panel.current()).toMatchObject({
+      sending: false, marks: [{ note: "Megjegyzés" }],
+      status: { kind: "error", failure: { _tag: "ServerUnavailable" } },
+    })
     panel.onUpdated.emit(first.id, { title: "Új cím" }, { ...first, active: true })
     const submitted = actions.submit()
     expect(panel.current().sending).toBe(true)

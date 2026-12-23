@@ -320,7 +320,7 @@ test("groups the same identifiers by issue, session and kind and orders by oldes
   await openDesk(page)
   await expectList(page, WAITING_BY_ISSUE_OLDEST)
 
-  await clickToggle(page, "Csoportosítás", "Session")
+  await clickToggle(page, "Csoportosítás", "Munkamenet")
   await expectList(page, WAITING_BY_SESSION_OLDEST)
   await clickToggle(page, "Csoportosítás", "Fajta")
   await expectList(page, WAITING_BY_KIND_OLDEST)
@@ -331,7 +331,7 @@ test("groups the same identifiers by issue, session and kind and orders by oldes
 
   await clickToggle(page, "Rendezés", "Legújabb")
   await expectList(page, WAITING_BY_ISSUE_NEWEST)
-  await clickToggle(page, "Csoportosítás", "Session")
+  await clickToggle(page, "Csoportosítás", "Munkamenet")
   await expectList(page, WAITING_BY_SESSION_NEWEST)
   await clickToggle(page, "Csoportosítás", "Fajta")
   await expectList(page, WAITING_BY_KIND_NEWEST)
@@ -603,7 +603,7 @@ test("shows the session id s-w27 in the row badge, filter label, session group h
   await expect(sessionBadgeButton).toBeVisible()
   await expect(sessionBadgeButton).toHaveText("s-w27")
 
-  await clickToggle(page, "Csoportosítás", "Session")
+  await clickToggle(page, "Csoportosítás", "Munkamenet")
   await expectList(page, WAITING_BY_SESSION_OLDEST)
   await expectPreview(page, "r-price")
 

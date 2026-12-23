@@ -1,3 +1,4 @@
+import { useTranslation } from "@easter-review-desk/i18n/runtime"
 import { Account } from "@/components/account"
 import { useOptionalLeaveGuard } from "@/components/review/leave-guard"
 import { useDesk } from "@/lib/desk-context"
@@ -14,13 +15,8 @@ import {
 import type { ReactNode } from "react"
 import type { Screen } from "@/lib/types"
 
-const screenTitles: Record<Exclude<Screen["name"], "review">, string> = {
-  inbox: "Várakozók",
-  decisions: "Döntések",
-  submissions: "Beküldések",
-}
-
 export function AppHeader({ children }: { children?: ReactNode }) {
+  const { t } = useTranslation("web")
   const { state, openScreen: deskOpenScreen } = useDesk()
   const leaveGuard = useOptionalLeaveGuard()
   const openScreen = leaveGuard
@@ -29,6 +25,11 @@ export function AppHeader({ children }: { children?: ReactNode }) {
       }
     : deskOpenScreen
   const screen = state.screen
+  const screenTitles = {
+    inbox: t("navigation.inbox"),
+    decisions: t("navigation.decisions"),
+    submissions: t("navigation.submissions"),
+  }
   const title =
     screen.name === "review"
       ? (state.reviews.find((review) => review.id === screen.reviewId)?.title ??
@@ -36,12 +37,12 @@ export function AppHeader({ children }: { children?: ReactNode }) {
       : ""
   return (
     <header className="flex h-14 items-center gap-3 px-4">
-      <SidebarTrigger aria-label="Oldalsáv nyitása és zárása" />
+      <SidebarTrigger aria-label={t("navigation.toggleSidebar")} />
       <Separator
         orientation="vertical"
         className="h-4 data-vertical:self-center"
       />
-      <Breadcrumb aria-label="Útvonal">
+      <Breadcrumb aria-label={t("navigation.breadcrumb")}>
         <BreadcrumbList>
           {screen.name === "review" ? (
             <>
@@ -56,7 +57,7 @@ export function AppHeader({ children }: { children?: ReactNode }) {
                     />
                   }
                 >
-                  Várakozók
+                  {t("navigation.inbox")}
                 </BreadcrumbLink>
               </BreadcrumbItem>
               <BreadcrumbSeparator />

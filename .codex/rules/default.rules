@@ -1,9 +1,0 @@
-# Codex project rules for this repository, loaded only when the project .codex/ layer is trusted.
-# Read-only process listing, used to measure host load during local CI runs.
-prefix_rule(
-    pattern = ["ps"],
-    decision = "allow",
-    justification = "Read-only process listing for measuring CI load",
-    match = ["ps -axo pid,ppid,etime,pcpu,rss,command", "ps aux"],
-    not_match = ["pkill node", "kill 123"],
-)

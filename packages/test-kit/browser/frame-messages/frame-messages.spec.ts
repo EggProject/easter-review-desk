@@ -156,8 +156,8 @@ test("keeps numbered marks and lists on their own pane and package page, and ope
   await expect(b.rows.getByText("Most nem látszik")).toHaveCount(0)
   await b.frame.locator("#target").evaluate((element) => { element.remove() })
   await expect(b.rows.getByText("Most nem látszik")).toBeVisible()
-  const pictureButton = b.rows.getByRole("button", { name: "2. jelölés képe" })
-  await expect(pictureButton).toHaveText("Kép")
+  const pictureButton = b.rows.getByRole("button", { name: "2. jelölés képe", exact: true })
+  await expect(pictureButton.getByText("Kép", { exact: true })).toBeVisible()
   await pictureButton.click()
   const picture = page.getByRole("dialog").getByRole("img", { name: "A megjelölt HTML-oldal" })
   await expect(picture).toBeVisible()
@@ -1058,7 +1058,9 @@ for (const failure of ["transport", "server"] as const) {
     await expect(toast).toBeVisible()
     await expect(toast.locator("[data-slot='toast-title']")).toHaveText("A HTML keret ellenőrzése nem sikerült")
     await expect(toast.locator("[data-slot='toast-icon'] svg")).toHaveClass(/text-destructive/)
-    if (failure === "server") await expect(toast).toContainText("A keret ellenőrzése hibás")
+    if (failure === "server") {
+      await expect(toast.locator('[data-slot="toast-description"]')).toHaveText("A kérés sikertelen (HTTP 500).")
+    }
   })
 }
 

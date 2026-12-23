@@ -3,6 +3,7 @@ import { SessionError } from "@/screens/session-error"
 import { SignIn } from "@/screens/sign-in"
 import { readPreferences } from "@/lib/preferences"
 import { watchPreferenceChanges, webPreferences } from "@/lib/preferences/handlers"
+import { languagePreference } from "@/lib/preferences/language"
 import { prepareSession } from "@/lib/session"
 import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
@@ -15,7 +16,7 @@ import { ThemeProvider } from "@/components/theme-provider.tsx"
 const root = document.getElementById("root")
 if (!root) throw new Error("Missing application root")
 
-async function preparePage() {
+async function preparePage(): Promise<Awaited<ReturnType<typeof prepareSession>> | "consent"> {
   if (location.pathname === "/login" || location.pathname === "/consent") {
     webPreferences.apply(undefined)
     return location.pathname === "/login" ? "signed-out" : "consent"
@@ -31,6 +32,7 @@ async function preparePage() {
 }
 
 const status = await preparePage()
+await languagePreference.initialize()
 
 createRoot(root).render(
   <StrictMode>

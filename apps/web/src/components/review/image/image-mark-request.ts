@@ -2,7 +2,7 @@ import { reviewsRoutes } from "@easter-review-desk/contract/http/reviews/group"
 import { Schema } from "effect"
 import { Marker } from "@easter-review-desk/contract/domain/mark"
 import type { SaveMarkRequest } from "@easter-review-desk/contract/http/reviews/requests"
-import { refusalError } from "@/components/review/refusal-error"
+import { responseError } from "@/lib/response-error"
 
 const decodeMarker = Schema.decodeUnknownSync(Marker)
 
@@ -18,7 +18,7 @@ export async function saveImageMark(
       body: JSON.stringify(request),
     }
   )
-  if (!response.ok) throw await refusalError("mark", response)
+  if (!response.ok) throw await responseError(response)
   const body: unknown = await response.json()
   return decodeMarker(body)
 }

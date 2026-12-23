@@ -1,3 +1,4 @@
+import { useTranslation } from "@easter-review-desk/i18n/runtime"
 import { Button } from "@/components/ui/button"
 import { config } from "@/config"
 import { cn } from "cn"
@@ -7,22 +8,18 @@ import { toast as sonner, Toaster as Sonner } from "sonner"
 
 const appearances = {
   error: {
-    label: "Hiba",
     icon: <OctagonXIcon className="text-destructive" aria-hidden="true" />,
     panel: "border-danger/50 bg-danger-bg text-danger-fg",
   },
   success: {
-    label: "Siker",
     icon: <CircleCheckIcon aria-hidden="true" />,
     panel: "border-success/50 bg-success-bg text-success-fg",
   },
   warning: {
-    label: "Figyelmeztetés",
     icon: <TriangleAlertIcon aria-hidden="true" />,
     panel: "border-warning/50 bg-warning-bg text-warning-fg",
   },
   info: {
-    label: "Értesítés",
     icon: <InfoIcon aria-hidden="true" />,
     panel: "border-border text-popover-foreground",
   },
@@ -30,55 +27,69 @@ const appearances = {
 
 interface ToastOptions {
   type?: keyof typeof appearances
-  title: string
-  description?: string
-  actionProps?: { children: string; onClick: () => void }
+  title: ReactNode
+  description?: ReactNode
+  actionProps?: { children: ReactNode; onClick: () => void }
+}
+
+function Notification({
+  id, type = "info", title, description, actionProps,
+}: ToastOptions & { id: string | number }) {
+  const { t } = useTranslation("web")
+  const labels = {
+    error: t("ui.error"),
+    success: t("ui.success"),
+    warning: t("ui.warning"),
+    info: t("ui.notification"),
+  }
+  const { icon, panel } = appearances[type]
+  return (
+    <div
+      data-slot="toast"
+      data-type={type}
+      role="group"
+      aria-label={labels[type]}
+      className="rounded-xl bg-popover font-sans text-sm shadow-lg"
+    >
+      <div
+        data-slot="toast-content"
+        className={cn("flex items-start gap-3 rounded-xl border p-4", panel)}
+      >
+        <span data-slot="toast-icon" className="shrink-0 [&_svg]:size-5">
+          {icon}
+        </span>
+        <div className="flex min-w-0 flex-1 flex-col items-start gap-1 wrap-anywhere">
+          <div data-slot="toast-title" className="font-semibold text-pretty">{title}</div>
+          {description ? (
+            <div data-slot="toast-description" className="text-popover-foreground">{description}</div>
+          ) : null}
+          {actionProps ? (
+            <Button data-slot="toast-action" className="mt-2" size="sm" {...actionProps} />
+          ) : null}
+        </div>
+        <Button
+          data-slot="toast-close"
+          aria-label={t("ui.closeToast")}
+          className="-m-1"
+          variant="ghost"
+          size="icon-sm"
+          onClick={() => sonner.dismiss(id)}
+        >
+          <XIcon aria-hidden="true" />
+        </Button>
+      </div>
+    </div>
+  )
 }
 
 export const toast = {
-  add({ type = "info", title, description, actionProps }: ToastOptions) {
-    const { label, icon, panel } = appearances[type]
-    return sonner.custom((id) => (
-      <div
-        data-slot="toast"
-        data-type={type}
-        role="group"
-        aria-label={label}
-        className="rounded-xl bg-popover font-sans text-sm shadow-lg"
-      >
-        <div
-          data-slot="toast-content"
-          className={cn("flex items-start gap-3 rounded-xl border p-4", panel)}
-        >
-          <span data-slot="toast-icon" className="shrink-0 [&_svg]:size-5">
-            {icon}
-          </span>
-          <div className="flex min-w-0 flex-1 flex-col items-start gap-1 wrap-anywhere">
-            <div data-slot="toast-title" className="font-semibold text-pretty">{title}</div>
-            {description ? (
-              <div data-slot="toast-description" className="text-popover-foreground">{description}</div>
-            ) : null}
-            {actionProps ? (
-              <Button data-slot="toast-action" className="mt-2" size="sm" {...actionProps} />
-            ) : null}
-          </div>
-          <Button
-            data-slot="toast-close"
-            aria-label="Close toast"
-            className="-m-1"
-            variant="ghost"
-            size="icon-sm"
-            onClick={() => sonner.dismiss(id)}
-          >
-            <XIcon aria-hidden="true" />
-          </Button>
-        </div>
-      </div>
-    ))
+  add(options: ToastOptions) {
+    return sonner.custom((id) => <Notification id={id} {...options} />)
   },
 }
 
 export function Toaster({ children }: { children: ReactNode }) {
+  const { t } = useTranslation("web")
   const region = useRef<HTMLElement>(null)
 
   useEffect(() => {
@@ -103,7 +114,7 @@ export function Toaster({ children }: { children: ReactNode }) {
       <Sonner
         ref={region}
         hotkey={[config.keys.notifications]}
-        containerAriaLabel="Értesítések"
+        containerAriaLabel={t("ui.notifications")}
         toastOptions={{ className: "w-full data-[expanded=false]:data-[front=false]:overflow-clip" }}
       />
     </>

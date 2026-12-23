@@ -1,3 +1,4 @@
+import { useTranslation } from "@easter-review-desk/i18n/runtime"
 import { config } from "@/config"
 import { useState } from "react"
 import { cn } from "cn"
@@ -18,10 +19,11 @@ import type { ImageSize } from "./image-toolbar"
 import type { ImageMarks } from "./use-image-marks"
 
 function MissingImage() {
+  const { t } = useTranslation("web")
   return (
     <Empty>
       <EmptyHeader>
-        <EmptyTitle>Ezen a szélességen nincs kép</EmptyTitle>
+        <EmptyTitle>{t("editors.image.missing")}</EmptyTitle>
       </EmptyHeader>
     </Empty>
   )
@@ -156,6 +158,7 @@ function DragComparison({
   shotB: Shot
   size: ImageSize
 }) {
+  const { t } = useTranslation("web")
   const { stageWidth, dimensions } = comparisonStageDimensions(
     shotA,
     shotB,
@@ -165,7 +168,7 @@ function DragComparison({
     <CompareSlider
       {...config.comparison}
       data-testid="image-drag-comparison"
-      aria-label={`${a.label} és ${b.label} összehasonlítása`}
+      aria-label={t("editors.image.compare", { first: a.label, second: b.label })}
       style={dimensions}
     >
       <CompareSliderAfter>
@@ -207,6 +210,7 @@ type ComparisonProps = {
 }
 
 function Comparison({ a, b, shotA, shotB, view, size }: ComparisonProps) {
+  const { t } = useTranslation("web")
   const [opacity, setOpacity] = useState([config.image.opacityPct])
   const opacityValue = opacity[0] ?? config.image.opacityPct
   const { stageWidth, stageHeight, dimensions } = comparisonStageDimensions(
@@ -225,7 +229,7 @@ function Comparison({ a, b, shotA, shotB, view, size }: ComparisonProps) {
           <span>{a.label}</span>
           <Slider
             className="min-w-8 flex-1"
-            aria-label="Áttűnés mértéke"
+            aria-label={t("editors.image.fadeAmount")}
             value={opacity}
             onValueChange={(value) => {
               if (Array.isArray(value)) setOpacity(value)
@@ -236,10 +240,10 @@ function Comparison({ a, b, shotA, shotB, view, size }: ComparisonProps) {
       )}
       {view === "difference" && (
         <div>
-          <p>A fekete rész egyezik, a világos eltér.</p>
+          <p>{t("editors.image.explainDifference")}</p>
           {shotA.height !== shotB.height && (
             <p>
-              A két kép magassága eltér, az alsó rész nem hasonlítható össze.
+              {t("editors.image.heightMismatch")}
             </p>
           )}
         </div>

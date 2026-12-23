@@ -1,3 +1,4 @@
+import { useTranslation } from "@easter-review-desk/i18n/runtime"
 import { Fragment, type Ref } from "react"
 import type { Marker, Passage } from "@easter-review-desk/contract/domain/mark"
 import { Badge } from "@/components/ui/badge"
@@ -113,6 +114,7 @@ export function TextCard({
   selectedId?: string
   textRef?: Ref<HTMLParagraphElement>
 }) {
+  const { t } = useTranslation("web")
   const ranges = marks.flatMap((mark) =>
     mark.passage && mark.passage.side === side
       ? [{ id: mark.id, ...mark.passage }]
@@ -127,7 +129,7 @@ export function TextCard({
       <CardHeader>
         <CardTitle>{title}</CardTitle>
         <CardDescription className="sr-only">
-          Szöveges összehasonlítás
+          {t("editors.text.compare")}
         </CardDescription>
       </CardHeader>
       <CardContent>

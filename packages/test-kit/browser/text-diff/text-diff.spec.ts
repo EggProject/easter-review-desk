@@ -755,10 +755,9 @@ fixtureTest("shows the server refusal in a red toast and saves the retained draf
   const note = "Ezt a megjegyzést szeretném menteni.\nA pontos szöveg maradjon meg."
   await noteField.fill(note)
   await save.click()
-  const toast = page.locator('[data-slot="toast"]').filter({
-    hasText: "A jelölést a szerver elutasította: kind (409)",
-  })
+  const toast = page.locator('[data-slot="toast"][data-type="error"]')
   await expect(toast).toBeVisible()
+  await expect(toast.locator('[data-slot="toast-description"]')).toHaveText("Ehhez a tételhez ez a művelet nem használható.")
   await expect(toast.locator('[data-slot="toast-icon"] svg')).toHaveClass(/text-destructive/u)
   await expect(noteField).toHaveValue(note)
   await expect(form).toHaveAttribute("data-passage-quote", quote)

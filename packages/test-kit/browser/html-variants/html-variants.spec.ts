@@ -161,7 +161,7 @@ test("loads three distinct cart HTML bundles on cards with one Javasolt badge, r
   for (const variant of CART_VARIANTS) {
     const card = variantCard(page, variant.label)
     await expect(card).toBeVisible()
-    await expect(card.locator('[data-slot="badge"]', { hasText: "HTML mockup" })).toBeVisible()
+    await expect(card.locator('[data-slot="badge"]', { hasText: /^HTML-terv$/u })).toBeVisible()
 
     const recommendationBadge = card.locator('[data-slot="badge"]', {
       hasText: "Javasolt",

@@ -1,14 +1,21 @@
 import { themeConfig } from "@easter-review-desk/theme/config"
 import { Option, Schema } from "effect"
 
-const Revision = Schema.Struct({ account: Schema.Natural, theme: Schema.Natural, mode: Schema.Natural })
+const Revision = Schema.Struct({
+  account: Schema.Natural,
+  theme: Schema.Natural,
+  mode: Schema.Natural,
+  language: Schema.optionalKey(Schema.Natural),
+})
 const decode = Schema.decodeUnknownOption(Schema.fromJsonString(Revision), { onExcessProperty: "error" })
-const initial = { account: 0, theme: 0, mode: 0 }
+const initial = { account: 0, theme: 0, mode: 0, language: 0 }
 
 export function readPreferenceRevision() {
   try {
     const stored = localStorage.getItem(themeConfig.preferenceRevisionKey)
-    return stored === null ? initial : Option.getOrElse(decode(stored), () => initial)
+    if (stored === null) return initial
+    // Older tabs have written only account, theme and mode counters.
+    return { ...initial, ...Option.getOrElse(decode(stored), () => initial) }
   } catch {
     return undefined
   }

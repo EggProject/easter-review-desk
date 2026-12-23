@@ -1,3 +1,4 @@
+import { useTranslation } from "@easter-review-desk/i18n/runtime"
 import { config } from "@/config"
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react"
 import { useReportDraft } from "@/components/review/leave-guard"
@@ -42,6 +43,7 @@ function Comparison({
   current: Shot
   option: PictureOption
 }) {
+  const { t } = useTranslation("web")
   const ratio = Math.max(
     current.height / current.measuredWidth,
     option.shot.height / option.shot.measuredWidth
@@ -49,7 +51,7 @@ function Comparison({
   return (
     <CompareSlider
       {...config.comparison}
-      aria-label="Képek összehasonlítása"
+      aria-label={t("editors.variants.compare")}
       style={{ aspectRatio: String(1 / ratio) }}
     >
       <CompareSliderAfter>
@@ -58,7 +60,7 @@ function Comparison({
       <CompareSliderBefore>
         <img src={option.shot.src} alt="" className="w-full" />
       </CompareSliderBefore>
-      <CompareSliderLabel side="before">Mostani állapot</CompareSliderLabel>
+      <CompareSliderLabel side="before">{t("editors.variants.current")}</CompareSliderLabel>
       <CompareSliderLabel side="after">{option.label}</CompareSliderLabel>
       <CompareSliderHandle />
     </CompareSlider>
@@ -142,6 +144,7 @@ function VariantNotes({
 }: {
   state: ReturnType<typeof useVariantMarks>
 }) {
+  const { t } = useTranslation("web")
   const focusNote = useCallback(
     (node: HTMLTextAreaElement | null) => node?.focus(),
     []
@@ -184,7 +187,7 @@ function VariantNotes({
         rows={marks.map((marker) => ({ marker }))}
         selectedId={selectedId}
         onSelect={setSelectedId}
-        emptyText="Ehhez a változathoz nincs jelölés"
+        emptyText={t("editors.variants.noMarks")}
         editReviewId={state.canDraw ? state.reviewId : undefined}
       />
     </>
@@ -202,6 +205,7 @@ export function VariantPicture({
   cancelRef: RefObject<VariantMarkControls | null>
   saveMark: (draft: OptionMarkDraft) => Promise<boolean>
 }) {
+  const { t } = useTranslation("web")
   const state = useVariantMarks(review, option, cancelRef, saveMark)
   const {
     toggleRef,
@@ -224,7 +228,7 @@ export function VariantPicture({
         disabled={!canDraw}
         onPressedChange={toggleDrawing}
       >
-        Jelölés rajzolása
+        {t("editors.mark.draw")}
       </Toggle>
       <div className="relative" data-variant-picture>
         {active || !review.current ? (

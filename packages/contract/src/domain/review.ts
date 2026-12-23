@@ -1,5 +1,6 @@
 import { contractConfig } from "../config.ts"
 import { Schema } from "effect"
+import { BatchSummary } from "./batch-summary.ts"
 import { Frame, HtmlBundle, HtmlPane, Shot, Side } from "./media.ts"
 import { Marker } from "./mark.ts"
 
@@ -12,7 +13,10 @@ export type Option = typeof Option.Type
 const VariantOption = Option.check(Schema.makeFilter((option) => (option.shot === undefined) !== (option.bundle === undefined) || { path: ["shot"], issue: "Expected exactly one picture or HTML bundle" }))
 export const Comment = Schema.Struct({ id: Schema.String, author: Schema.Literals(["agent", "user"]), text: Schema.String, at: Schema.String })
 export type Comment = typeof Comment.Type
-export const Round = Schema.Struct({ n: Schema.Number, at: Schema.String, summary: Schema.String, outcome: Schema.optional(Outcome), note: Schema.optional(Schema.String) })
+export const Round = Schema.Struct({
+  n: Schema.Number, at: Schema.String, summary: Schema.String,
+  outcome: Schema.optional(Outcome), note: Schema.optional(Schema.String), batch: Schema.optionalKey(BatchSummary),
+})
 export type Round = typeof Round.Type
 const base = { id: Schema.String, title: Schema.String, question: Schema.String, issueKey: Schema.String, sessionId: Schema.String, page: Schema.String, tags: Schema.Array(Schema.String), status: ReviewStatus, createdAt: Schema.String, rounds: Schema.Array(Round), options: Schema.Array(Option), markers: Schema.Array(Marker), comments: Schema.Array(Comment), decisionId: Schema.optional(Schema.String) }
 const pair = (kind: "before-after" | "spec-vs-result" | "reference-vs-ours") => Schema.Struct({ ...base, kind: Schema.Literal(kind), sides: Schema.Tuple([Side, Side]) })

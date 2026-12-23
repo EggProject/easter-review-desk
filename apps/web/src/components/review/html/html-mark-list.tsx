@@ -1,4 +1,5 @@
-import { useId } from "react"
+import { Trans, useTranslation } from "@easter-review-desk/i18n/runtime"
+import { Fragment, useId } from "react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogClose, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
@@ -19,20 +20,22 @@ import type { HtmlFrameStatus } from "./use-html-frame"
 import { HtmlMarkPicture } from "./html-mark-picture"
 
 function MarkPicture({ marker, disabled }: { marker: Marker; disabled: boolean }) {
+  const { t } = useTranslation("web")
   const { picture, n } = marker
   if (!picture) return null
+  const name = <Trans ns="web" i18nKey="editors.html.markImage" values={{ n }} components={{ part: <Fragment /> }} />
   return (
     <Dialog>
-      <DialogTrigger render={<Button type="button" variant="outline" />} disabled={disabled}
-        aria-label={`${String(n)}. jelölés képe`}>
-        Kép
+      <DialogTrigger render={<Button type="button" variant="outline" />} disabled={disabled}>
+        <span className="sr-only">{name}</span>
+        <span aria-hidden="true">{t("editors.html.image")}</span>
       </DialogTrigger>
       <DialogContent className="max-h-[90dvh] p-0 sm:max-w-3xl" showCloseButton={false}>
         <ScrollArea className="max-h-[inherit] min-w-0 *:data-[slot=scroll-area-viewport]:max-h-[inherit]">
           <div className="grid gap-4 p-4">
             <DialogHeader className="flex-row items-center justify-between gap-3">
-              <DialogTitle>{n}. jelölés képe</DialogTitle>
-              <DialogClose render={<Button variant="outline" />}>Bezárás</DialogClose>
+              <DialogTitle>{name}</DialogTitle>
+              <DialogClose render={<Button variant="outline" />}>{t("editors.close")}</DialogClose>
             </DialogHeader>
             <HtmlMarkPicture picture={picture} color={markerColor(marker)} />
           </div>
@@ -57,6 +60,7 @@ function MarkRow({ row: { pane, marker, status }, paired, selected, disabled, pi
   onSelect: () => void
   edit?: { reviewId: string; disabled: boolean; open: () => void }
 }) {
+  const { t } = useTranslation("web")
   return (
     <div role="listitem" data-html-mark-side={pane.id} className="flex items-start gap-2">
       <Item
@@ -68,15 +72,15 @@ function MarkRow({ row: { pane, marker, status }, paired, selected, disabled, pi
       >
         <Badge className={markColorClasses[markerColor(marker)].badge}>{marker.n}</Badge>
         <span className="flex min-w-0 flex-1 flex-col gap-1">
-          <span>{marker.author === "agent" ? "Agent" : "Te"}{paired && ` · ${pane.label}`}</span>
+          <span>{marker.author === "agent" ? t("author.agent") : t("author.user")}{paired && ` · ${pane.label}`}</span>
           <span className="wrap-anywhere">{marker.note}</span>
           {marker.anchor?.text && (
             <span className="wrap-anywhere text-muted-foreground">{marker.anchor.text}</span>
           )}
           {status && marker.width !== undefined && !sameWidth(marker.width, status.width) && (
-            <span className="text-muted-foreground">{marker.width} px szélességen készült</span>
+            <span className="text-muted-foreground">{t("editors.html.capturedWidth", { width: marker.width })}</span>
           )}
-          {status && !status.found.includes(marker.id) && <Badge variant="outline">Most nem látszik</Badge>}
+          {status && !status.found.includes(marker.id) && <Badge variant="outline">{t("editors.html.hidden")}</Badge>}
         </span>
       </Item>
       {edit && marker.author === "user" && (
@@ -102,11 +106,12 @@ export function HtmlMarkList({
   /** The review whose marks the person may rewrite here. Left out where they cannot. */
   editReviewId?: string
 }) {
+  const { t } = useTranslation("web")
   const headingId = useId()
   const { editingId, setEditingId } = useMarkEditing()
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-2">
-      <h2 id={headingId}>Jelölések</h2>
+      <h2 id={headingId}>{t("editors.mark.title")}</h2>
       {rows.length ? (
         <ItemGroup aria-labelledby={headingId}>
           {rows.map((row) => editReviewId && editingId === row.marker.id ? (
@@ -132,7 +137,7 @@ export function HtmlMarkList({
           ))}
         </ItemGroup>
       ) : (
-        <Empty className="items-start p-0 text-left"><EmptyDescription>Nincs jelölés</EmptyDescription></Empty>
+        <Empty className="items-start p-0 text-left"><EmptyDescription>{t("editors.mark.empty")}</EmptyDescription></Empty>
       )}
     </section>
   )

@@ -1,3 +1,4 @@
+import { useTranslation } from "@easter-review-desk/i18n/runtime"
 import type { ReactNode, Ref } from "react"
 import type { Marker, Passage } from "@easter-review-desk/contract/domain/mark"
 import type { WordDiff } from "@/lib/text-view"
@@ -29,13 +30,14 @@ export function TextPanels({
   /** Stands over the selected text, see `markButtonPlace`. */
   markButton: ReactNode
 }) {
+  const { t } = useTranslation("web")
   if (layout === "combined")
     return (
       <div className="flex flex-col gap-2">
-        <TextCard title="Változások" parts={parts} marks={[]} draft={null} />
+        <TextCard title={t("editors.text.changes")} parts={parts} marks={[]} draft={null} />
         {marks.length > 0 && (
           <p className="text-muted-foreground">
-            A jelölések az Egymás mellett nézetben látszanak.
+            {t("editors.text.sideHint")}
           </p>
         )}
       </div>

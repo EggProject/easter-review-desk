@@ -1,3 +1,7 @@
+import { Language } from "@easter-review-desk/contract/domain/language"
+import type { Preferences } from "@easter-review-desk/contract/http/preferences/preferences"
+import { applicationLabels } from "@easter-review-desk/i18n/labels"
+import { useTranslation } from "@easter-review-desk/i18n/runtime"
 import { themeItems } from "@easter-review-desk/theme/runtime/theme-preference"
 import { useId } from "react"
 import { config } from "@/config"
@@ -10,12 +14,26 @@ export function ThemeSwitcher() {
   const { theme, mode, saving, save } = useTheme()
   const themeId = useId()
   const modeLabel = useId()
+  const languageId = useId()
+  const { t, i18n } = useTranslation("web")
+  const { language, languageNames } = applicationLabels(i18n.t)
+  const languages = Language.literals.map(value => ({ value, label: languageNames[value] }))
+  const themeNames: Record<string, string> = {
+    klasszikus: t("themes.klasszikus"),
+    eggproject: t("themes.eggproject"),
+  }
+  const themes = themeItems.map(({ value, label }) => ({ value, label: themeNames[value] ?? label }))
+  const modes: Record<NonNullable<Preferences["mode"]>, string> = {
+    light: t("modes.light"),
+    dark: t("modes.dark"),
+    system: t("modes.system"),
+  }
   return (
     <FieldGroup className="gap-3">
       <Field data-disabled={saving || undefined}>
-        <FieldLabel htmlFor={themeId}>Téma</FieldLabel>
+        <FieldLabel htmlFor={themeId}>{t("theme")}</FieldLabel>
         <Select
-          items={themeItems}
+          items={themes}
           value={theme}
           onValueChange={(value) => { if (value && value !== theme) save({ theme: value }) }}
           disabled={saving}
@@ -25,13 +43,13 @@ export function ThemeSwitcher() {
           </SelectTrigger>
           <SelectContent {...config.popup} {...config.select}>
             <SelectGroup>
-              {themeItems.map(({ value, label }) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
+              {themes.map(({ value, label }) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
             </SelectGroup>
           </SelectContent>
         </Select>
       </Field>
       <Field data-disabled={saving || undefined}>
-        <FieldLabel id={modeLabel}>Mód</FieldLabel>
+        <FieldLabel id={modeLabel}>{t("mode")}</FieldLabel>
         <ToggleGroup
           aria-labelledby={modeLabel}
           value={[mode]}
@@ -40,10 +58,28 @@ export function ThemeSwitcher() {
             if (value === "light" || value === "dark" || value === "system") save({ mode: value })
           }}
         >
-          <ToggleGroupItem value="light">Világos</ToggleGroupItem>
-          <ToggleGroupItem value="dark">Sötét</ToggleGroupItem>
-          <ToggleGroupItem value="system">Rendszer</ToggleGroupItem>
+          {Object.entries(modes).map(([value, label]) => (
+            <ToggleGroupItem key={value} value={value}>{label}</ToggleGroupItem>
+          ))}
         </ToggleGroup>
+      </Field>
+      <Field data-disabled={saving || undefined}>
+        <FieldLabel htmlFor={languageId}>{language}</FieldLabel>
+        <Select
+          items={languages}
+          value={languages.find(item => item.value === i18n.language)?.value}
+          onValueChange={(value) => { if (value && value !== i18n.language) save({ language: value }) }}
+          disabled={saving}
+        >
+          <SelectTrigger id={languageId} className="w-full">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent {...config.popup} {...config.select}>
+            <SelectGroup>
+              {languages.map(({ value, label }) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
+            </SelectGroup>
+          </SelectContent>
+        </Select>
       </Field>
     </FieldGroup>
   )

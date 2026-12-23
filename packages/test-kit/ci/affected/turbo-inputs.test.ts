@@ -1,11 +1,11 @@
-import { ci, planner } from "../../../../_github/scripts/config.ts"
+import { ci, planner } from "../../../../.github/scripts/config.ts"
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { Effect } from "effect"
-import { needsDependencies } from "../../../../_github/scripts/affected/select.ts"
+import { needsDependencies } from "../../../../.github/scripts/affected/select.ts"
 import { expect, it } from "@effect/vitest"
-import { isTurboRootInput, turboRootInputs } from "../../../../_github/scripts/affected/turbo-inputs.ts"
+import { isTurboRootInput, turboRootInputs } from "../../../../.github/scripts/affected/turbo-inputs.ts"
 import { workspaceRoot } from "./workspace.ts"
 
 it.effect("reads the root inputs of the task graph and matches changed paths against them", () =>

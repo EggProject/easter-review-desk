@@ -5,14 +5,15 @@ import { SubmissionInputRefused } from "@easter-review-desk/contract/http/submis
 import { Option, Schema } from "effect"
 import type { ServerAddressStorage } from "../../config/server-address.ts"
 import { deskEndpoint } from "./desk-url.ts"
+import type { DeskFailure } from "./failure.ts"
 
 const decodeSubmission = Schema.decodeUnknownSync(Schema.fromJsonString(Submission))
 const decodeRefusal = Schema.decodeUnknownOption(Schema.fromJsonString(SubmissionInputRefused))
-export const connectionChanged = "Megváltozott a Desk kapcsolata. Ellenőrizd a címzettet, majd küldd be újra."
+export const connectionChanged = { _tag: "ConnectionChanged" } as const
 
 export type SubmitOutcome =
   | { readonly ok: true; readonly submission: Submission; readonly submissionsUrl: string }
-  | { readonly ok: false; readonly message: string }
+  | { readonly ok: false; readonly failure: DeskFailure }
 
 export async function submitToDesk(
   storage: Pick<ServerAddressStorage, "get">,
@@ -22,8 +23,8 @@ export async function submitToDesk(
 ): Promise<SubmitOutcome> {
   const endpoint = await deskEndpoint(storage, `${submissionsRoutes.submit}/`)
   // Both storage reads can outlive the connection that supplied the assignment targets.
-  if (canSend && !canSend()) return { ok: false, message: connectionChanged }
-  if ("message" in endpoint) return { ok: false, message: endpoint.message }
+  if (canSend && !canSend()) return { ok: false, failure: connectionChanged }
+  if ("failure" in endpoint) return { ok: false, failure: endpoint.failure }
 
   let response: Response
   try {
@@ -35,14 +36,14 @@ export async function submitToDesk(
       body: JSON.stringify(request),
     })
   } catch {
-    return { ok: false, message: "A szerver nem érhető el." }
+    return { ok: false, failure: { _tag: "ServerUnavailable" } }
   }
 
   let text: string
   try {
     text = await response.text()
   } catch {
-    return { ok: false, message: "A szerver válasza nem olvasható." }
+    return { ok: false, failure: { _tag: "UnreadableResponse" } }
   }
 
   if (response.ok) {
@@ -53,14 +54,17 @@ export async function submitToDesk(
         submissionsUrl: new URL("/?screen=submissions", endpoint.url).href,
       }
     } catch {
-      return { ok: false, message: "A szerver válasza hibás." }
+      return { ok: false, failure: { _tag: "InvalidResponse" } }
     }
   }
 
   const refusal = decodeRefusal(text)
-  if (Option.isSome(refusal)) return { ok: false, message: refusal.value.message }
+  if (Option.isSome(refusal)) {
+    const { _tag, reason } = refusal.value
+    return { ok: false, failure: { _tag, reason } }
+  }
   return {
     ok: false,
-    message: text === "" ? `A beküldés nem mentődött (HTTP ${String(response.status)}).` : text,
+    failure: { _tag: text === "" ? "SubmissionFailed" : "RequestFailed", status: response.status },
   }
 }

@@ -20,7 +20,12 @@ function recordDecision(review: Review, decision: Decision): Review {
     status: decision.outcome === "accepted" ? "decided" : "waiting-agent",
     decisionId: decision.id,
     rounds: review.rounds.map((round, index) => index === review.rounds.length - 1
-      ? { ...round, outcome: decision.outcome, note: decision.note }
+      ? {
+        ...round,
+        outcome: decision.outcome,
+        note: decision.note,
+        ...(decision.batch && { batch: decision.batch }),
+      }
       : round),
   }
 }

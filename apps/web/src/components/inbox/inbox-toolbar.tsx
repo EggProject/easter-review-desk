@@ -1,3 +1,4 @@
+import { useTranslation } from "@easter-review-desk/i18n/runtime"
 import { config } from "@/config"
 import { type RefObject } from "react"
 import { Search, X } from "lucide-react"
@@ -38,6 +39,7 @@ function InboxFilterChips({
 }: {
   searchRef: RefObject<HTMLInputElement | null>
 }) {
+  const { t } = useTranslation("web")
   const { filter, setFilter } = useInboxFilter()
   const { issueKey, sessionId } = filter
   if (!issueKey && !sessionId) return null
@@ -50,7 +52,7 @@ function InboxFilterChips({
           <Button
             size="icon-xs"
             variant="ghost"
-            aria-label="Issue-szűrő törlése"
+            aria-label={t("navigation.list.clearIssue")}
             onClick={() => {
               setFilter({ issueKey: undefined })
               searchRef.current?.focus()
@@ -66,7 +68,7 @@ function InboxFilterChips({
           <Button
             size="icon-xs"
             variant="ghost"
-            aria-label="Sessionszűrő törlése"
+            aria-label={t("navigation.list.clearSession")}
             onClick={() => {
               setFilter({ sessionId: undefined })
               searchRef.current?.focus()
@@ -81,12 +83,13 @@ function InboxFilterChips({
 }
 
 function InboxKinds() {
+  const { t } = useTranslation("web")
   const { filter, setFilter } = useInboxFilter()
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger render={<Button variant="outline" />}>
-        Fajta
+        {t("navigation.list.kind")}
       </DropdownMenuTrigger>
       <DropdownMenuContent {...config.popup}>
         <DropdownMenuGroup>
@@ -102,7 +105,7 @@ function InboxKinds() {
                 })
               }}
             >
-              {kindLabel(kind)}
+              {kindLabel(kind, t)}
             </DropdownMenuCheckboxItem>
           ))}
         </DropdownMenuGroup>
@@ -112,11 +115,12 @@ function InboxKinds() {
 }
 
 function InboxToggles() {
+  const { t } = useTranslation("web")
   const { filter, setFilter } = useInboxFilter()
   return (
     <div className="flex flex-wrap gap-2">
       <ToggleGroup
-        aria-label="Kire vár"
+        aria-label={t("navigation.list.waitingFor")}
         size="sm"
         variant="outline"
         spacing={0}
@@ -130,12 +134,12 @@ function InboxToggles() {
             setFilter({ scope })
         }}
       >
-        <ToggleGroupItem value="waiting-user">Rád vár</ToggleGroupItem>
-        <ToggleGroupItem value="waiting-agent">Az agentre vár</ToggleGroupItem>
-        <ToggleGroupItem value="all">Mind</ToggleGroupItem>
+        <ToggleGroupItem value={"waiting-user" satisfies typeof filter.scope}>{t("navigation.status.user")}</ToggleGroupItem>
+        <ToggleGroupItem value={"waiting-agent" satisfies typeof filter.scope}>{t("navigation.status.agent")}</ToggleGroupItem>
+        <ToggleGroupItem value={"all" satisfies typeof filter.scope}>{t("navigation.all")}</ToggleGroupItem>
       </ToggleGroup>
       <ToggleGroup
-        aria-label="Csoportosítás"
+        aria-label={t("navigation.list.group")}
         size="sm"
         variant="outline"
         spacing={0}
@@ -150,10 +154,10 @@ function InboxToggles() {
             setFilter({ groupBy })
         }}
       >
-        <ToggleGroupItem value="issue">Issue</ToggleGroupItem>
-        <ToggleGroupItem value="session">Session</ToggleGroupItem>
-        <ToggleGroupItem value="kind">Fajta</ToggleGroupItem>
-        <ToggleGroupItem value="none">Nincs</ToggleGroupItem>
+        <ToggleGroupItem value={"issue" satisfies typeof filter.groupBy}>{t("navigation.issue")}</ToggleGroupItem>
+        <ToggleGroupItem value={"session" satisfies typeof filter.groupBy}>{t("navigation.session")}</ToggleGroupItem>
+        <ToggleGroupItem value={"kind" satisfies typeof filter.groupBy}>{t("navigation.list.kind")}</ToggleGroupItem>
+        <ToggleGroupItem value={"none" satisfies typeof filter.groupBy}>{t("navigation.list.none")}</ToggleGroupItem>
       </ToggleGroup>
     </div>
   )
@@ -164,13 +168,14 @@ export function InboxToolbar({
 }: {
   searchRef: RefObject<HTMLInputElement | null>
 }) {
+  const { t } = useTranslation("web")
   const { filter, setFilter } = useInboxFilter()
   return (
     <div className="flex flex-col gap-2">
       <FieldGroup>
         <Field>
           <FieldLabel htmlFor="inbox-query" className="sr-only">
-            Keresés a várakozók között
+            {t("navigation.list.search")}
           </FieldLabel>
           <InputGroup>
             <InputGroupAddon>
@@ -180,7 +185,7 @@ export function InboxToolbar({
               ref={searchRef}
               id="inbox-query"
               type="search"
-              placeholder="Keresés a tételek között"
+              placeholder={t("navigation.list.placeholder")}
               value={filter.query}
               onChange={(event) => {
                 setFilter({ query: event.target.value })
@@ -193,15 +198,15 @@ export function InboxToolbar({
       <div className="flex flex-wrap gap-2">
         <InboxKinds />
         <ToggleGroup
-          aria-label="Rendezés"
+          aria-label={t("navigation.list.sort")}
           variant="outline"
           value={[filter.order]}
           onValueChange={([order]) => {
             if (order === "oldest" || order === "newest") setFilter({ order })
           }}
         >
-          <ToggleGroupItem value="oldest">Legrégebb óta vár</ToggleGroupItem>
-          <ToggleGroupItem value="newest">Legújabb</ToggleGroupItem>
+          <ToggleGroupItem value={"oldest" satisfies typeof filter.order}>{t("navigation.list.oldest")}</ToggleGroupItem>
+          <ToggleGroupItem value={"newest" satisfies typeof filter.order}>{t("navigation.list.newest")}</ToggleGroupItem>
         </ToggleGroup>
       </div>
       <InboxFilterChips searchRef={searchRef} />

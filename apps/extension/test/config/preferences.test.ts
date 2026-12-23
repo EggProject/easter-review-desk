@@ -5,7 +5,7 @@ import { fakeStorage } from "../support/fake-storage.ts"
 
 it("sends a read-only request to the configured origin using only its key", async () => {
   const storage = fakeStorage()
-  const preferences = { theme: "klasszikus", mode: "light" }
+  const preferences = { theme: "klasszikus", mode: "light", language: "hu" }
   const fetchImpl = vi.fn<typeof fetch>().mockResolvedValueOnce(Response.json(preferences))
   await saveDeskSettings(storage, "https://other.example", "other")
   await saveDeskSettings(storage, "https://desk.example/desk", "current")
@@ -30,7 +30,7 @@ it("sends nothing for missing, invalid or unreadable settings or a missing key",
 it("distinguishes a valid unset response from rejected, unavailable or malformed responses", async () => {
   const storage = fakeStorage()
   await saveDeskSettings(storage, "https://desk.example", "key")
-  const unset = { theme: null, mode: null }
+  const unset = { theme: null, mode: null, language: null }
   const fetchImpl = vi.fn<typeof fetch>()
     .mockRejectedValueOnce(new Error("offline"))
     .mockResolvedValueOnce(Response.json(unset, { status: 401 }))
@@ -39,7 +39,9 @@ it("distinguishes a valid unset response from rejected, unavailable or malformed
     .mockResolvedValueOnce(Response.json({ theme: "klasszikus" }))
     .mockResolvedValueOnce(Response.json({ ...unset, extra: true }))
     .mockResolvedValueOnce(Response.json({ ...unset, mode: "auto" }))
+    .mockResolvedValueOnce(Response.json({ theme: null, mode: null }))
+    .mockResolvedValueOnce(Response.json({ ...unset, language: "de" }))
     .mockResolvedValueOnce(Response.json(unset))
-  for (let index = 0; index < 7; index++) expect(await readPreferences(storage, fetchImpl)).toBeUndefined()
+  for (let index = 0; index < 9; index++) expect(await readPreferences(storage, fetchImpl)).toBeUndefined()
   expect(await readPreferences(storage, fetchImpl)).toEqual(unset)
 })

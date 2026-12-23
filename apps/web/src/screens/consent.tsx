@@ -1,3 +1,4 @@
+import { useTranslation } from "@easter-review-desk/i18n/runtime"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -13,6 +14,7 @@ export function Consent({ decide, pending = false, failed = false }: {
   pending?: boolean
   failed?: boolean
 }) {
+  const { t } = useTranslation("web")
   const params = new URLSearchParams(location.search)
   const client = params.get("client_id")
   const destination = params.get("redirect_uri")
@@ -21,25 +23,25 @@ export function Consent({ decide, pending = false, failed = false }: {
     <main className="grid min-h-dvh place-items-center p-4">
       <Card className="w-full max-w-md">
         <CardHeader>
-          <CardTitle>Hozzáférés a Review Deskhez</CardTitle>
+          <CardTitle>{t("consent.title")}</CardTitle>
           <CardDescription>
-            Csak akkor engedélyezd, ha te indítottad a kapcsolódást.
+            {t("consent.confirm")}
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4">
           <dl className="grid gap-1">
-            <dt>Kliens</dt>
+            <dt>{t("consent.client")}</dt>
             <dd className="wrap-anywhere">{client}</dd>
-            <dt>A válasz címe</dt>
+            <dt>{t("consent.redirect")}</dt>
             <dd className="wrap-anywhere">{destination}</dd>
           </dl>
-          <p>A kliens olvashatja a közös munkateret, tételeket küldhet és jelöléseket menthet.</p>
-          {offline && <p>A hozzáférést később újabb belépés nélkül megújíthatja.</p>}
-          {failed && <p role="alert">A kérés érvénytelen vagy lejárt. Indítsd újra a kapcsolódást.</p>}
+          <p>{t("consent.permissions")}</p>
+          {offline && <p>{t("consent.offline")}</p>}
+          {failed && <p role="alert">{t("consent.failed")}</p>}
         </CardContent>
         <CardFooter className="justify-end gap-2">
-          <Button variant="outline" disabled={pending} onClick={() => { decide(false) }}>Elutasítás</Button>
-          <Button disabled={pending || !client || !destination} onClick={() => { decide(true) }}>Engedélyezés</Button>
+          <Button variant="outline" disabled={pending} onClick={() => { decide(false) }}>{t("consent.reject")}</Button>
+          <Button disabled={pending || !client || !destination} onClick={() => { decide(true) }}>{t("consent.allow")}</Button>
         </CardFooter>
       </Card>
     </main>

@@ -1415,12 +1415,15 @@ test("shows a red error toast, unlocks after refusal, and keeps the draft open w
   await refusalHold.reached
   await expectMarkFormLocked(page, true)
   await refusalHold.release()
+  const refusal = await refusalHold.response
+  expect(refusal.status()).toBe(422)
+  expect(await refusal.json()).toStrictEqual({ _tag: "Refused", reason: "status" })
 
   const errorToast = page.locator('[data-slot="toast"][data-type="error"]')
   await expect(errorToast).toBeVisible()
   await expect(errorToast.locator('[data-slot="toast-icon"] svg.text-destructive')).toBeVisible()
   await expect(errorToast.locator('[data-slot="toast-description"]')).toHaveText(
-    "A jelölést a szerver elutasította: status (422)"
+    "A tétel jelenlegi állapotában ez a művelet nem végezhető el."
   )
   await expect(page.getByTestId("image-draft-card")).toBeVisible()
   await expect(page.locator("[data-mark-draft]")).toBeVisible()
@@ -1453,13 +1456,18 @@ test("falls back to the HTTP status when a refused mark body is unreadable", asy
   await page.request.post(baseUrl + "/fixture/refuse-next-mark", {
     data: { status: 409, unreadable: true },
   })
-  await page.getByRole("button", { name: "Mentés", exact: true }).click()
+  const [refusal] = await Promise.all([
+    page.waitForResponse(saveGlob),
+    page.getByRole("button", { name: "Mentés", exact: true }).click(),
+  ])
+  expect(refusal.status()).toBe(409)
+  expect(await refusal.text()).toBe("not a refusal body")
 
   const errorToast = page.locator('[data-slot="toast"][data-type="error"]')
   await expect(errorToast).toBeVisible()
   await expect(errorToast.locator('[data-slot="toast-icon"] svg.text-destructive')).toBeVisible()
   await expect(errorToast.locator('[data-slot="toast-description"]')).toHaveText(
-    "A jelölést a szerver elutasította (409)"
+    "A kérés sikertelen (HTTP 409)."
   )
   await expect(page.getByTestId("image-draft-card")).toBeVisible()
   await expect(noteField(page)).toHaveValue(note)
@@ -1656,11 +1664,12 @@ test("keeps a saved pair mark through a refused delete and stale refresh until a
       deleteButton.click(),
     ])
     expect(response.status()).toBe(409)
+    expect(await response.json()).toStrictEqual({ _tag: "Refused", reason })
     expect(deletePaths).toEqual([markerPath])
     const toast = page.locator('[data-slot="toast"][data-type="error"]')
     await expect(toast.locator('[data-slot="toast-title"]')).toHaveText("A jelölés törlése nem sikerült")
     await expect(toast.locator('[data-slot="toast-description"]')).toHaveText(
-      `A jelölés törlését a szerver elutasította: ${reason} (409)`
+      "Ezt a jelölést nem módosíthatod."
     )
     await expect(toast.locator('[data-slot="toast-icon"] svg.text-destructive')).toBeVisible()
   } finally {

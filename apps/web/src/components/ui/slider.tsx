@@ -1,6 +1,8 @@
 import { Slider as SliderPrimitive } from "@base-ui/react/slider"
 import { cn } from "cn"
 
+const SLIDER_SLOT: "slider" = "slider"
+
 function Slider({
   className,
   defaultValue,
@@ -18,7 +20,7 @@ function Slider({
   return (
     <SliderPrimitive.Root
       className={cn("data-horizontal:w-full data-vertical:h-full", className)}
-      data-slot="slider"
+      data-slot={SLIDER_SLOT}
       defaultValue={defaultValue}
       value={value}
       min={min}

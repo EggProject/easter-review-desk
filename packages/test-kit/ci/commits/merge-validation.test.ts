@@ -1,4 +1,4 @@
-import { planner } from "../../../../_github/scripts/config.ts"
+import { planner } from "../../../../.github/scripts/config.ts"
 import { expect, it } from "@effect/vitest"
 import { localCiFixture, withProcessFixture } from "./process-fixture.ts"
 
@@ -6,9 +6,13 @@ const invalidPr = "must be open, non-draft, mergeable"
 const changed = "PR head or source branch changed"
 const drift = "ci.yml differs"
 const evidenceError = "could not retain local CI evidence"
-const rejected = {
+const refused = {
   closed: invalidPr, draft: invalidPr, conflict: invalidPr, fork: invalidPr, "invalid-sha": "invalid PR head SHA",
   "head-changed": changed, "target-branch-changed": invalidPr,
+  expired: "approved bootstrap", "wrong-approval": "approved bootstrap",
+  "bootstrap-title": "changed while reading the title", "bootstrap-main": "approved bootstrap target or origin/main changed",
+}
+const rejected = {
   "bad-plan": "invalid affected install", "invalid-matrix": "invalid browser group",
   "commit-failed": "commit check exited 1", "missing-tool": "commit check could not run",
   interrupted: "SIGTERM", "docker-unavailable": "inspect validation Docker could not run",
@@ -16,20 +20,20 @@ const rejected = {
   "evidence-failed": evidenceError, "log-failed": evidenceError, "late-log": evidenceError,
   "browser-failed": "browser-1 tests exited 1", symlink: "symlink in browser artifact path",
   skipped: "missing passing headed MV3", absent: "missing passing headed MV3",
-  omitted: "required local CI steps are incomplete", expired: "approved bootstrap", "wrong-approval": "approved bootstrap",
+  omitted: "required local CI steps are incomplete",
   older: "commit check exited 1", hosted: "commit check exited 1",
 }
 
 it.effect.each([
-  { layout: "both", scenario: "", diagnostic: "forbidden hosted CI workflow" },
-  { layout: ".github", scenario: "", diagnostic: "forbidden hosted CI workflow" },
-  { layout: "neither", scenario: "", diagnostic: "candidate is missing _github/workflows/ci.yml" },
-  { layout: "_github", scenario: "workflow-tree-error", diagnostic: "cannot inspect tree" },
-  { layout: "_github", scenario: "workflow-symlink", diagnostic: "tracked regular file" },
-  { layout: "_github", scenario: "workflow-malformed", diagnostic: "malformed candidate workflow tree entry" },
-  { layout: "_github", scenario: "workflow-read-error", diagnostic: "cannot read workflow blob" },
+  { layout: "both", scenario: "", diagnostic: "forbidden legacy CI workflow" },
+  { layout: "_github", scenario: "", diagnostic: "forbidden legacy CI workflow" },
+  { layout: "neither", scenario: "", diagnostic: "candidate is missing .github/workflows/ci.yml" },
+  { layout: ".github", scenario: "workflow-tree-error", diagnostic: "cannot inspect tree" },
+  { layout: ".github", scenario: "workflow-symlink", diagnostic: "tracked regular file" },
+  { layout: ".github", scenario: "workflow-malformed", diagnostic: "malformed candidate workflow tree entry" },
+  { layout: ".github", scenario: "workflow-read-error", diagnostic: "cannot read workflow blob" },
   ...["workflow-crossed", "workflow-byte", "workflow-command", "workflow-condition", "workflow-browser"]
-    .map((scenario) => ({ layout: "_github" as const, scenario, diagnostic: drift })),
+    .map((scenario) => ({ layout: ".github" as const, scenario, diagnostic: drift })),
 ] as const)("rejects an invalid workflow under $layout ($scenario) before candidate execution", ({ layout, scenario, diagnostic }) =>
   withProcessFixture((root) => {
     const fixture = localCiFixture(root, scenario, layout)
@@ -40,7 +44,7 @@ it.effect.each([
     expect(calls).not.toMatch(/"(?:bundle|clone|checkout)"|\["(?:bun|node|docker|bunx)"|\["gh","pr","merge"/u)
     expect(calls).not.toContain("state=success")
     expect(calls).not.toContain(fixture.authCall)
-    expect(calls).toContain("state=error")
+    expect(calls).not.toContain("statuses/")
     expect(fixture.report()).toContain('"verdict": "error"')
     expect(fixture.report()).not.toContain('"workflowSha256"')
     expect(fixture.log()).not.toContain("Verified candidate workflow")
@@ -54,19 +58,15 @@ it.effect.each([
     expect(fixture.workspaces()).toEqual([])
   }))
 
-it.effect.each(Object.entries(rejected).map(([scenario, diagnostic]) => ({ scenario, diagnostic })))("refuses to merge on $scenario", ({ scenario, diagnostic }) => withProcessFixture((root) => {
+it.effect.each(Object.entries(rejected).map(([scenario, diagnostic]) => ({ scenario, diagnostic })))("fails diagnostics on $scenario", ({ scenario, diagnostic }) => withProcessFixture((root) => {
   const fixture = localCiFixture(root, scenario)
-  const result = fixture.merge()
+  const result = fixture.diagnostic()
   expect(result.status, result.stdout).not.toBe(0)
   expect(result.stderr).toContain(diagnostic)
   const calls = fixture.calls()
   expect(calls).not.toContain('["gh","pr","merge"')
   expect(calls).not.toContain(fixture.authCall)
   expect(fixture.workspaces()).toEqual([])
-  if (["closed", "draft", "conflict", "fork", "invalid-sha"].includes(scenario)) {
-    expect(calls).not.toContain("state=pending")
-    return
-  }
   const state = ["commit-failed", "older", "hosted", "browser-failed", "absent", "skipped"].includes(scenario)
     ? "failure" : "error"
   expect(calls.match(/state=(?:pending|success|error|failure)/gu)?.at(-1)).toBe(`state=${state}`)
@@ -86,4 +86,34 @@ it.effect.each(Object.entries(rejected).map(([scenario, diagnostic]) => ({ scena
   if (["older", "hosted", "omitted", "skipped", "absent", "log-failed", "evidence-failed", "docker-unavailable"].includes(scenario)) {
     expect(calls).not.toContain("state=success")
   }
+}))
+
+it.effect.each([
+  ...Object.entries(refused).map(([scenario, diagnostic]) => ({ scenario, diagnostic })),
+  ...["head", "branch", "pr", "repo", "fork", "event", "path", "target", "empty", "missing"]
+    .map(reason => ({ scenario: "actions-" + reason, diagnostic: "No matching .github/workflows/ci.yml run" })),
+  ...["failed", "skipped", "pending"].map(reason => ({ scenario: "actions-" + reason, diagnostic: "did not succeed" })),
+  ...["skip-plan", "skip-gates", "skip-step-plan", "skip-step-gates", "missing-plan", "missing-gates", "job-run", "job-head",
+    "skip-browser (1)", "skip-browser-run", "skip-browser-report", "skip-verify (1)", "skip-verify", "offset-browser", "duplicate-verify"]
+    .map(reason => ({ scenario: "actions-" + reason, diagnostic: "Expected one successful" })),
+  ...["missing-marker", "skip-marker", "duplicate-marker", "inconsistent", "overflow", "skip-execution"]
+    .map(reason => ({ scenario: "actions-" + reason, diagnostic: "Invalid or incomplete verified plan" })),
+  { scenario: "actions-skip-groups", diagnostic: "Invalid verification group count" },
+  { scenario: "actions-missing-verify", diagnostic: "Unexpected verify groups" },
+  { scenario: "actions-run-unselected", diagnostic: "Expected one skipped" },
+  { scenario: "actions-skip-matrix", diagnostic: "Expected one successful CI complete" },
+  { scenario: "actions-missing-complete", diagnostic: "Expected one successful CI complete" },
+  { scenario: "actions-missing-browser", diagnostic: "Unexpected browser groups" },
+  { scenario: "actions-extra-browser", diagnostic: "Unexpected browser groups" },
+  { scenario: "actions-retry", diagnostic: "run changed during verification" },
+])("refuses to merge on $scenario", ({ scenario, diagnostic }) => withProcessFixture(root => {
+  const fixture = localCiFixture(root, scenario)
+  const result = fixture.merge()
+  expect(result.status, result.stdout).toBe(1)
+  expect(result.stderr).toContain(diagnostic)
+  expect(fixture.calls()).not.toMatch(/statuses\/|"bundle"|"clone"|"docker"|"bun"|"bunx"|"pr","merge"/u)
+  expect(fixture.calls()).not.toContain(fixture.authCall)
+  expect(fixture.workspaces()).toEqual([])
+  expect(fixture.locked()).toBe(false)
+  if (scenario.startsWith("actions-")) expect(fixture.report()).toContain('"verdict": "error"')
 }))

@@ -6,12 +6,13 @@ import { defaultMarkColor, livePanelPort } from "../../live/capture/panel-messag
 import { pictureSize } from "../../live/capture/picture-size.ts"
 import { requestPicture } from "../../live/capture/request-picture.ts"
 import { sendToTab } from "../../live/capture/send-to-tab.ts"
+import type { DeskFailure } from "../../live/submit/failure.ts"
 import { submissionRequest, type SubmissionMark } from "../../live/submit/request.ts"
 import { connectionChanged, submitToDesk } from "../../live/submit/send.ts"
 
 type SubmissionStatus =
   | { kind: "success"; submissionsUrl: string }
-  | { kind: "error"; message: string }
+  | { kind: "error"; failure: DeskFailure }
 
 interface Draft {
   tab: ActiveTab
@@ -24,7 +25,7 @@ interface Draft {
   pendingMark?: string
   sending: boolean
   status?: SubmissionStatus
-  drawingError?: string
+  drawingError?: "CaptureFailed" | "ReloadFailed"
 }
 
 const noTargets = { sessionId: "", issueKey: "" }
@@ -107,7 +108,7 @@ export function createTabDraft(tab: ActiveTab, changed: () => void) {
     update({ pendingMark: mark.id, drawingError: undefined })
     const dataUrl = await requestPicture(tab.id)
     if (dataUrl === undefined || isClosed()) {
-      update({ pendingMark: undefined, drawingError: "Nem sikerült képet készíteni. Jelöld meg újra a területet." })
+      update({ pendingMark: undefined, drawingError: "CaptureFailed" })
       await discard()
       return
     }
@@ -143,8 +144,8 @@ export function createTabDraft(tab: ActiveTab, changed: () => void) {
         status: { kind: "success", submissionsUrl: outcome.submissionsUrl },
       })
     } else {
-      const message = revision === deskRevision ? outcome.message : connectionChanged
-      update({ sending: false, status: { kind: "error", message } })
+      const failure = revision === deskRevision ? outcome.failure : connectionChanged
+      update({ sending: false, status: { kind: "error", failure } })
     }
   }
 
@@ -156,7 +157,7 @@ export function createTabDraft(tab: ActiveTab, changed: () => void) {
         await chrome.tabs.reload(tab.id)
         update({ needsReload: false, drawingError: undefined })
       } catch {
-        update({ drawingError: "Nem sikerült újratölteni az oldalt." })
+        update({ drawingError: "ReloadFailed" })
       }
     },
     setSession(sessionId: string) { update({ sessionId }) },

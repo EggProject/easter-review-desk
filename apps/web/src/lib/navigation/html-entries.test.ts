@@ -1,3 +1,4 @@
+import { testTranslations } from "../../../test/translations"
 import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { DeskProvider } from "../desk-context"
@@ -45,6 +46,7 @@ describe("html-entries", () => {
 })
 
 it.each([1, 2])("preserves pane identity through entry resolution and decision reads with exactly %i panes", async (count) => {
+  await testTranslations("hu")
   vi.resetModules()
   vi.doMock(import("@easter-review-desk/contract/config"), async (original) => {
     const contract = await original()

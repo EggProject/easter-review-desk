@@ -3,7 +3,7 @@ import type { SaveMarkRequest } from "@easter-review-desk/contract/http/reviews/
 import type { Side } from "@easter-review-desk/contract/domain/media"
 import { useReportDraft } from "@/components/review/leave-guard"
 import type { MarkerRect } from "@/components/review/marks/picture-mark-overlay"
-import { toast } from "@/components/ui/toast"
+import { reportMarkError } from "@/components/review/marks/mark-error"
 import {
   draftAfterDrag,
   markersFor,
@@ -121,11 +121,7 @@ export function useImageMarks(
         pendingVersionRef.current = null
         setSaving(false)
       }
-      toast.add({
-        title: "A jelölést nem sikerült menteni",
-        description: error instanceof Error ? error.message : String(error),
-        type: "error",
-      })
+      reportMarkError("imageMarkFailed", error)
       return false
     }
   }

@@ -9,7 +9,7 @@ import { fakeStorage } from "../support/fake-storage.ts"
 vi.mock(import("@easter-review-desk/contract/http/preferences/fields"), async importOriginal => {
   const fields = await importOriginal()
   const { Schema } = await import("effect")
-  return { ...fields, preferenceFields: { ...fields.preferenceFields, language: Schema.Literals(["hu", "en"]) } }
+  return { ...fields, preferenceFields: { ...fields.preferenceFields, density: Schema.Literals(["normal", "compact"]) } }
 })
 
 afterEach(() => {
@@ -25,8 +25,8 @@ it("delivers an added contract field to registered handlers and clears it on a C
   const onChanged = { addListener: changes.add.bind(changes), removeListener: changes.delete.bind(changes) }
   vi.stubGlobal("chrome", { storage: { local: storage, onChanged } })
   vi.stubGlobal("fetch", vi.fn<typeof fetch>().mockImplementation(() => Promise.resolve(new Response(null, { status: 401 }))))
-  const first = { theme: null, mode: null, language: "hu" }
-  const next = { ...first, language: "en" }
+  const first = { theme: null, mode: null, language: "hu", density: "normal" }
+  const next = { ...first, language: "en", density: "compact" }
   const fetchImpl = vi.fn<typeof fetch>().mockResolvedValueOnce(Response.json(first)).mockResolvedValueOnce(Response.json(next))
   const loaded = Promise.withResolvers<undefined>()
   const changed = Promise.withResolvers<undefined>()

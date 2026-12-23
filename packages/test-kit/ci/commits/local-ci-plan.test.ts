@@ -1,11 +1,11 @@
 import { vi } from "vitest"
-import { checks } from "../../../../_github/scripts/config.ts"
+import { checks } from "../../../../.github/scripts/config.ts"
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
-import { isTaskId, record, strings, readBrowserMatrix, readGraph, readPlan, readSummary, readTasks } from "../../../../_github/scripts/commits/local-ci-plan.ts"
+import { isTaskId, record, strings, readBrowserMatrix, readGraph, readPlan, readSummary, readTasks } from "../../../../.github/scripts/commits/local-ci-plan.ts"
 
 // These fixtures exercise a four-group matrix, including its overflow boundary.
-vi.mock(import("../../../../_github/scripts/config.ts"), async original => {
+vi.mock(import("../../../../.github/scripts/config.ts"), async original => {
   const settings = await original()
   return { ...settings, planner: { ...settings.planner, maxBrowserGroups: 4 } }
 })

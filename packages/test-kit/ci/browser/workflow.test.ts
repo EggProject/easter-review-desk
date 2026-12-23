@@ -1,23 +1,25 @@
-import { planner } from "../../../../_github/scripts/config.ts"
+import { browserFiles, distributeBrowserFiles } from "../../../../.github/scripts/affected/hosted-browser.ts"
+import { verifyBrowser } from "../../../../.github/scripts/affected/verify-browser.ts"
+import { planner } from "../../../../.github/scripts/config.ts"
 import { tempFolder } from "../../src/effect/temp-folder.ts"
 import { promisify } from "node:util"
 import { execFile, spawnSync } from "node:child_process"
-import { readFileSync } from "node:fs"
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { createRequire } from "node:module"
 import { join } from "node:path"
 import { beforeAll, describe, expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { vi } from "vitest"
-import { browserPlan } from "../../../../_github/scripts/affected/browser-plan.ts"
-import { changedFiles } from "../../../../_github/scripts/affected/git-range.mts"
-import { affectedTasks, selectedTasks, taskGraph } from "../../../../_github/scripts/affected/turbo-tasks.ts"
+import { browserPlan } from "../../../../.github/scripts/affected/browser-plan.ts"
+import { changedFiles } from "../../../../.github/scripts/affected/git-range.mts"
+import { affectedTasks, selectedTasks, taskGraph } from "../../../../.github/scripts/affected/turbo-tasks.ts"
 import { affected, graph } from "./mock-tasks.ts"
-import { run, select, withFixtureEffect, type Fixture } from "../affected/fixture.ts"
+import { run, select, withFixtureEffect, workspaceRoot, type Fixture } from "../affected/fixture.ts"
 import { browserSuites } from "./suites.ts"
 
-vi.mock(import("../../../../_github/scripts/affected/turbo-tasks.ts"))
+vi.mock(import("../../../../.github/scripts/affected/turbo-tasks.ts"))
 
-const workflow = new URL("../../../../_github/workflows/ci.yml", import.meta.url)
+const workflow = new URL("../../../../.github/workflows/ci.yml", import.meta.url)
 const testKit = new URL("../../", import.meta.url)
 const playwright = createRequire(import.meta.url).resolve("@playwright/test/cli")
 const capture = /^  ci-browser-smoke\/extension\.SPEC\.ts:\d+:\d+ › the headed MV3 worker captures the reference colours and returns the request ID$/
@@ -44,11 +46,11 @@ it.effect("includes the headed capture suite in browser discovery", () => Effect
 }))
 
 // The workflow sends the first suite as the feature and every other suite as a filter.
-function browserArguments(tasks: readonly string[]) {
+function browserArguments(tasks: readonly string[], list = "selected.txt") {
   const command = spawnSync("bash", ["-e", "-o", "pipefail", "-c", `
     bun() { printf '%s\\n' "$@"; }
     ${workflowStep("run_browser")}
-  `], { encoding: "utf8", env: { ...process.env, BROWSER_TASKS: tasks.join(" ") } })
+  `], { encoding: "utf8", env: { ...process.env, BROWSER_TASKS: tasks.join(" "), BROWSER_LIST: list, BROWSER_WORKERS: "2" } })
   expect(command.status, command.stderr).toBe(0)
   const [run, browser, feature, ...rest] = command.stdout.trimEnd().split("\n")
   expect([run, browser, feature]).toEqual(["run", "browser", tasks[0]])
@@ -60,7 +62,7 @@ async function list(folder: string, label: string, args: string[]) {
   // A file preserves the final line even if the CLI exits with pending pipe writes.
   await promisify(execFile)("bash", ["-e", "-c",
     'exec bun --bun "$PLAYWRIGHT_CLI" test --list "$@" > "$LISTING"', label, ...args], {
-    cwd: testKit, env: { ...process.env, LISTING: file, PLAYWRIGHT_CLI: playwright },
+    cwd: testKit, env: { ...process.env, LISTING: file, PLAYWRIGHT_CLI: playwright, PLAYWRIGHT_JSON_OUTPUT_FILE: file + ".json" },
   })
   const output = readFileSync(file, "utf8")
   const tests = listedTests(output)
@@ -68,15 +70,30 @@ async function list(folder: string, label: string, args: string[]) {
   return tests
 }
 
-describe("workflow capture exclusion", () => {
+function passingReport(entries: string[]) {
+  const rootDir = "/repo/packages/test-kit/browser"
+  const specs = entries.map(line => ({
+    id: line, ok: true, file: line.trim().split(":")[0], title: line.split(" › ").at(-1),
+    tests: [{ status: "expected", expectedStatus: "passed", results: [{ status: "passed", retry: 0, errors: [] }] }],
+  }))
+  return {
+    config: { rootDir, workers: 2, projects: [{ testDir: rootDir, repeatEach: 1, retries: 0 }] },
+    errors: [], stats: { startTime: "2026-01-01T00:00:00Z", expected: specs.length, unexpected: 0, skipped: 0, flaky: 0 },
+    suites: [{ specs }],
+  }
+}
+
+describe("hosted browser selection", () => {
   let local: string[]
   let ci: string[]
   let options: string[]
   // Collect each real spec once per mode. Each group must produce the same options.
   beforeAll(() => Effect.gen(function* () {
     const folder = yield* tempFolder
-    const args = browserArguments(suites)
-    options = args.slice(suites.length)
+    const selected = join(folder, "selected.txt")
+    writeFileSync(selected, browserFiles(suites).join("\n"))
+    const args = browserArguments(suites, selected)
+    options = [...args.slice(suites.length, -1), "selected.txt"]
     const lists = yield* Effect.promise(() => Promise.all([
       list(folder, "local", suites.map(task => `browser/${task}/`)),
       list(folder, "ci", args),
@@ -85,12 +102,12 @@ describe("workflow capture exclusion", () => {
     ci = lists[1]
   }))
 
-  it.effect("excludes only the headed MV3 capture across the complete registry", () => Effect.sync(() => {
+  it.effect("runs the complete registry including the headed MV3 capture", () => Effect.sync(() => {
     expect(local.filter(line => capture.test(line))).toHaveLength(1)
-    expect(ci).toEqual(local.filter(line => !capture.test(line)))
+    expect(ci).toEqual(local)
   }))
 
-  it.effect.each(groups)("checks the workflow capture exclusion in browser group $index", ({ tasks }) =>
+  it.effect.each(groups)("verifies every selected suite and file in browser group $index", ({ tasks }) =>
     Effect.sync(() => {
       const [first, ...others] = tasks
       expect(browserArguments(tasks)).toEqual([
@@ -100,7 +117,63 @@ describe("workflow capture exclusion", () => {
       const selected = (line: string) => tasks.some(task => line.startsWith("  " + task + "/"))
       const entries = local.filter(selected)
       expect(entries.filter(line => capture.test(line))).toHaveLength(tasks.includes("ci-browser-smoke") ? 1 : 0)
-      expect(ci.filter(selected)).toEqual(entries.filter(line => !capture.test(line)))
+      expect(ci.filter(selected)).toEqual(entries)
+      expect(verifyBrowser(passingReport(entries), tasks, 2)).toEqual(tasks)
+    }))
+
+  it.effect("assigns every selected file once and verifies each job against its file list and count", () => Effect.sync(() => {
+    const paths = browserFiles(suites)
+    const listing = [...local, `Total: ${String(local.length)} tests in ${String(paths.length)} files`].join("\n")
+    const jobs = distributeBrowserFiles(suites, listing)
+    expect(jobs.flatMap(job => job.files).sort()).toEqual(paths.sort())
+    expect(jobs.filter(job => job.suites.split(" ").includes("ci-browser-smoke"))).toHaveLength(1)
+    expect(jobs.length).toBeLessThanOrEqual(planner.maxHostedBrowserGroups)
+    expect(() => distributeBrowserFiles(suites, listing.slice(0, -3))).toThrow("discovery")
+    expect(() => distributeBrowserFiles(["ci-browser-smoke"], listing)).toThrow("discovery")
+    for (const job of jobs) {
+      const tasks = job.suites.split(" ")
+      const entries = local.filter(line => job.files.some(file => line.startsWith("  " + file + ":")))
+      const report = passingReport(entries)
+      expect(verifyBrowser(report, tasks, 2, job.files, job.tests)).toEqual(tasks)
+      expect(() => verifyBrowser(report, tasks, 2, job.files, job.tests + 1)).toThrow("count")
+      expect(() => verifyBrowser(report, tasks, 2, job.files.slice(1), job.tests)).toThrow("files differ")
+    }
+  }))
+
+  it.effect("the workflow fails on a missing or skipped Playwright report", () => Effect.gen(function* () {
+    const folder = yield* tempFolder
+    const smoke = passingReport(ci.filter(line => line.startsWith("  ci-browser-smoke/")))
+    const results = join(folder, "browser-results")
+    mkdirSync(results)
+    writeFileSync(join(results, "selected.txt"), browserFiles(["ci-browser-smoke"]).join("\n"))
+    const verify = () => spawnSync("bash", ["-e", "-o", "pipefail", "-c", `
+      bun() { command bun "$WORKSPACE/$1" "\${@:2}"; }
+      ${workflowStep("verify_browser")}
+    `], {
+      cwd: folder, encoding: "utf8",
+      env: { ...process.env, WORKSPACE: workspaceRoot, BROWSER_TESTS: String(smoke.stats.expected), BROWSER_TASKS: "ci-browser-smoke", BROWSER_WORKERS: "2" },
+    })
+    expect(verify().status).toBe(1)
+    writeFileSync(join(results, "playwright.json"), JSON.stringify(smoke))
+    const passed = verify()
+    expect(passed.status, passed.stderr).toBe(0)
+    smoke.stats.skipped++
+    writeFileSync(join(results, "playwright.json"), JSON.stringify(smoke))
+    const skipped = verify()
+    expect(skipped.status).toBe(1)
+    expect(skipped.stderr).toContain("invalid Playwright report")
+  }))
+
+  it.effect("rejects a missing headed capture, missing suite, missing spec file or a different worker count", () =>
+    Effect.sync(() => {
+      const tasks = ["ci-browser-smoke"]
+      const smoke = ci.filter(line => line.startsWith("  ci-browser-smoke/"))
+      expect(() => verifyBrowser(passingReport(smoke.filter(line => !capture.test(line))), tasks, 2)).toThrow("differs")
+      expect(() => verifyBrowser(passingReport(smoke), [...tasks, "video-marks"], 2)).toThrow("differs")
+      expect(() => verifyBrowser(passingReport(smoke.filter(line => capture.test(line))), tasks, 2)).toThrow("files differ")
+      expect(() => verifyBrowser(passingReport(smoke), tasks, 1)).toThrow("worker count")
+      expect(() => verifyBrowser(passingReport(smoke), ["video-marks"], 2)).toThrow("foreign")
+      expect(() => verifyBrowser(passingReport(smoke), tasks, 0)).toThrow("Invalid browser group")
     }))
 })
 
@@ -111,11 +184,11 @@ it.effect("runs one browser command and propagates its failure", () => Effect.sy
       return 23
     }
     ${workflowStep("run_browser")}
-  `], { encoding: "utf8", env: { ...process.env, BROWSER_TASKS: "image-pair video-marks" } })
+  `], { encoding: "utf8", env: { ...process.env, BROWSER_TASKS: "image-pair video-marks", BROWSER_LIST: "selected.txt", BROWSER_WORKERS: "2" } })
   expect(result.status).toBe(23)
-  expect(result.stdout.split("\n").slice(0, 9)).toEqual([
+  expect(result.stdout.trimEnd().split("\n")).toEqual([
     "run", "browser", "image-pair", "browser/video-marks/", "--update-snapshots=none",
-    "--trace", "retain-on-failure", "--output", "/repo/browser-results/raw",
+    "--trace", "retain-on-failure", "--output", "/repo/browser-results/raw", "--workers=2", "--reporter=list,json", "--test-list", "selected.txt",
   ])
   expect(result.stdout.match(/^run$/gm)).toHaveLength(1)
 }))
@@ -129,6 +202,54 @@ function resolveRange(fixture: Fixture, event: string, dispatchBase = "") {
     output,
   }
 }
+
+it.effect("publishes the whole plan and checks the transfer before installation, including an explicit empty matrix", () =>
+  withFixtureEffect(fixture => {
+    const output = join(fixture.root, ".git", "outputs")
+    const base = fixture.head
+    fixture.write("scripts/changed.ts", "export {}")
+    const head = fixture.commit("change root checks")
+    const execute = (step: string, variables: NodeJS.ProcessEnv) => {
+      writeFileSync(output, "")
+      const result = run("bash", ["-e", "-o", "pipefail", "-c", `
+        bun() { command bun "$WORKSPACE/$2" "\${@:3}"; }
+        ${workflowStep(step)}
+      `], fixture.root, {
+        ...process.env, WORKSPACE: workspaceRoot, GITHUB_OUTPUT: output, BASE: base, MAIN: base, HEAD: head, ...variables,
+      })
+      return { ...result, output: readFileSync(output, "utf8") }
+    }
+    const plan = execute("plan", {})
+    expect(plan.status, plan.stderr).toBe(0)
+    const affected = "install true\ncheck root-typecheck\ncheck root-lint"
+    expect(plan.output).toBe(`install=true\nplan<<END_PLAN\n${affected}\nEND_PLAN\n`)
+    const group = { id: 1, suites: "ci-browser-smoke", prerequisites: "" }
+    const empty = '{"include":[]}'
+    const inputs = { INSTALL: "true", AFFECTED_PLAN: affected, BROWSER_MATRIX: JSON.stringify({ include: [group] }) }
+    fixture.git("update-ref", "refs/remotes/origin/main", head)
+    const result = execute("verify_plan", inputs)
+    expect(result.status, result.stderr).toBe(0)
+    expect(result.output).toBe("groups=1\n")
+    expect(fixture.git("rev-parse", "origin/main")).toBe(base)
+    for (const change of [
+      { INSTALL: "" }, { INSTALL: "false" }, { INSTALL: "maybe" }, { AFFECTED_PLAN: "" },
+      { AFFECTED_PLAN: "install true" }, { BROWSER_MATRIX: "" }, { BROWSER_MATRIX: "{}" },
+      { MAIN: "" }, { BASE: "" }, { HEAD: "" }, { HEAD: base }, { BASE: head },
+    ]) {
+      expect(execute("verify_plan", { ...inputs, ...change }).status, JSON.stringify(change)).not.toBe(0)
+    }
+    const noInstall = { BASE: head, MAIN: head, INSTALL: "false", AFFECTED_PLAN: "install false", BROWSER_MATRIX: empty }
+    const skipped = execute("plan", noInstall)
+    expect(skipped.status, skipped.stderr).toBe(0)
+    expect(skipped.output).toBe("install=false\nplan<<END_PLAN\ninstall false\nEND_PLAN\n")
+    expect(execute("browser", noInstall).output).toBe(`matrix=${empty}\n`)
+    const verified = execute("verify_plan", noInstall)
+    expect(verified.status, verified.stderr).toBe(0)
+    expect(verified.output).toBe("groups=0\n")
+    for (const change of [{ INSTALL: "" }, { AFFECTED_PLAN: "" }, { BROWSER_MATRIX: "" }, { BROWSER_MATRIX: inputs.BROWSER_MATRIX }]) {
+      expect(execute("verify_plan", { ...noInstall, ...change }).status, JSON.stringify(change)).not.toBe(0)
+    }
+  }))
 
 it.effect("uses the same main merge base for preplanning, browsers and packages on a stacked pull request", () =>
   withFixtureEffect((fixture) => {
@@ -145,8 +266,8 @@ it.effect("uses the same main merge base for preplanning, browsers and packages 
     const range = resolveRange(fixture, "pull_request")
     expect(range.status, range.stderr).toBe(0)
     const published = readFileSync(range.output, "utf8")
-    expect(published).toBe(`base=${fixture.head}\nhead=${head}\n`)
-    const args = published.trimEnd().split("\n").map((line) => line.slice(line.indexOf("=") + 1))
+    expect(published).toBe(`main=${main}\nbase=${fixture.head}\nhead=${head}\n`)
+    const args = published.trimEnd().split("\n").slice(1).map((line) => line.slice(line.indexOf("=") + 1))
     const preplan = select(fixture.root, ["--plan", ...args])
     expect(preplan.status, preplan.stderr).toBe(0)
     expect(preplan.install).toBe("true")
@@ -177,8 +298,60 @@ it.effect("accepts a manual SHA from main history and rejects a SHA from the bra
 
     const valid = resolveRange(fixture, "workflow_dispatch", main)
     expect(valid.status, valid.stderr).toBe(0)
-    expect(readFileSync(valid.output, "utf8")).toBe(`base=${fixture.head}\nhead=${head}\n`)
+    expect(readFileSync(valid.output, "utf8")).toBe(`main=${main}\nbase=${fixture.head}\nhead=${head}\n`)
     const invalid = resolveRange(fixture, "workflow_dispatch", head)
     expect(invalid.status).toBe(1)
     expect(invalid.stderr).toBe("The manual base must be a commit SHA on main history.\n")
   }))
+
+it.effect("publishes the hosted job limits even without a build", () => Effect.gen(function* () {
+  const folder = yield* tempFolder
+  const output = join(folder, "limits")
+  const result = run("bash", ["-e", "-c", workflowStep("job_limits")], workspaceRoot, { ...process.env, GITHUB_OUTPUT: output })
+  expect(result.status, result.stderr).toBe(0)
+  const limits = { verify: planner.maxHostedVerificationGroups, browser: planner.maxHostedBrowserGroups }
+  expect(readFileSync(output, "utf8")).toBe("limits=" + JSON.stringify(limits) + "\n")
+}))
+
+it.effect("requires each selected job and skips every other job before runner assignment", () => Effect.sync(() => {
+  const contents = readFileSync(workflow, "utf8")
+  const skipped: Record<string, string> = {}
+  const limits = JSON.stringify({ verify: planner.maxHostedVerificationGroups, browser: planner.maxHostedBrowserGroups })
+  for (const [prefix, limit, count] of [
+    ["verify", planner.maxHostedVerificationGroups, "verificationCount"],
+    ["browser", planner.maxHostedBrowserGroups, "browserCount"],
+  ] as const) {
+    for (let number = 1; number <= limit; number++) {
+      const job = prefix + "_" + String(number)
+      skipped[job] = "skipped"
+      const block = contents.split("  " + job + ":\n")[1]?.split("\n\n")[0]
+      expect(block).toContain("name: " + prefix + " (" + String(number) + ")\n")
+      expect(block).toContain("needs.gates.outputs." + count + " >= " + String(number) + "\n")
+    }
+  }
+  const complete = (values: Record<string, string>, selected = true, publishedLimits = limits) => {
+    const groups = selected ? "[1]" : "[]"
+    const browser = selected ? '{"include":[{"id":1}]}' : '{"include":[]}'
+    const results = {
+      plan: { result: "success", outputs: { install: String(selected) } },
+      gates: { result: "success", outputs: { groups, browser, limits: publishedLimits } },
+      ...Object.fromEntries(Object.entries(values).map(([name, result]) => [name, { result }])),
+    }
+    return spawnSync("bash", ["-e", "-c", workflowStep("require_jobs")], {
+      env: { ...process.env, RESULTS: JSON.stringify(results) },
+    }).status
+  }
+  const assigned = { ...skipped, verify_1: "success", browser_1: "success" }
+  expect(complete(assigned)).toBe(0)
+  expect(complete(assigned, true, "")).not.toBe(0)
+  for (const key of ["plan", "gates", "verify_1", "browser_1"]) {
+    for (const status of ["failure", "cancelled", "skipped"]) expect(complete({ ...assigned, [key]: status })).not.toBe(0)
+  }
+  expect(complete({ ...assigned, browser_2: "success" })).not.toBe(0)
+  for (const key of ["verify_1", "browser_1", "verify_2", "browser_2"]) {
+    const missing = Object.fromEntries(Object.entries(assigned).filter(([name]) => name !== key))
+    expect(complete(missing), key).not.toBe(0)
+    expect(complete({ ...missing, [key + "00"]: "skipped" }), key).not.toBe(0)
+  }
+  expect(complete(skipped, false)).toBe(0)
+}))

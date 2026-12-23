@@ -1,3 +1,6 @@
+import { PixelWidth } from "../pixel-width"
+import { Fragment } from "react"
+import { Trans, useTranslation } from "@easter-review-desk/i18n/runtime"
 import { ScrollArea as ScrollAreaPrimitive } from "@base-ui/react/scroll-area"
 import { cn } from "cn"
 import type { Frame } from "@easter-review-desk/contract/domain/media"
@@ -27,7 +30,7 @@ export function BatchProgress({ review }: { review: BatchReview }) {
   return (
     <Progress value={total ? ((total - open) / total) * 100 : 0}>
       <ProgressLabel>
-        {total - open} / {total} átnézve, {change} változtatás
+        <Trans ns="web" i18nKey="editors.batch.progress" count={change} values={{ reviewed: total - open, total }} components={{ part: <Fragment /> }} />
       </ProgressLabel>
     </Progress>
   )
@@ -44,10 +47,11 @@ export function BatchToolbar({
   onWidth: (width: number | "all") => void
   disabled: boolean
 }) {
+  const { t } = useTranslation("web")
   return (
     <div className="flex flex-col gap-3">
       <ToggleGroup
-        aria-label="Képszélesség"
+        aria-label={t("editors.batch.width")}
         disabled={disabled}
         value={[String(width)]}
         onValueChange={(value) => {
@@ -55,10 +59,10 @@ export function BatchToolbar({
             onWidth(value[0] === "all" ? "all" : Number(value[0]))
         }}
       >
-        <ToggleGroupItem value="all" disabled={disabled}>Mind</ToggleGroupItem>
+        <ToggleGroupItem value={"all" satisfies typeof width} disabled={disabled}>{t("editors.batch.all")}</ToggleGroupItem>
         {batchWidths(review).map((item) => (
           <ToggleGroupItem key={item} value={String(item)} disabled={disabled}>
-            {item} px
+            <PixelWidth width={item} />
           </ToggleGroupItem>
         ))}
       </ToggleGroup>
@@ -68,10 +72,11 @@ export function BatchToolbar({
 }
 
 export function Verdict({ frame }: { frame: Frame }) {
+  const { t } = useTranslation("web")
   if (!frame.verdict) return null
   return (
     <Badge variant="secondary">
-      {frame.verdict === "ok" ? "Rendben" : "Változtatás kell"}
+      {frame.verdict === "ok" ? t("editors.batch.ok") : t("editors.batch.needsChange")}
     </Badge>
   )
 }
@@ -89,11 +94,12 @@ export function FrameGrid({
   wide: boolean
   selectionDisabled: boolean
 }) {
+  const { t } = useTranslation("web")
   if (!frames.length)
     return (
       <Empty>
         <EmptyHeader>
-          <EmptyTitle>Nincs megjeleníthető kép</EmptyTitle>
+          <EmptyTitle>{t("editors.batch.empty")}</EmptyTitle>
         </EmptyHeader>
       </Empty>
     )
@@ -124,17 +130,17 @@ export function FrameGrid({
           >
             <CardHeader>
               <CardTitle className="wrap-anywhere">{frame.page}</CardTitle>
-              <CardDescription>{frame.shot.width} px</CardDescription>
+              <CardDescription><PixelWidth width={frame.shot.width} /></CardDescription>
               {selectedId === frame.id && (
                 <CardAction>
-                  <Badge>Aktív</Badge>
+                  <Badge>{t("editors.batch.active")}</Badge>
                 </CardAction>
               )}
             </CardHeader>
             <CardContent>
               <img
                 src={frame.shot.src}
-                alt={`${frame.page}, ${String(frame.shot.width)} px`}
+                alt={t("editors.frame", { page: frame.page, width: frame.shot.width })}
                 className="w-full"
               />
             </CardContent>
@@ -143,12 +149,12 @@ export function FrameGrid({
               <Button
                 variant={selectedId === frame.id ? "default" : "outline"}
                 aria-current={selectedId === frame.id || undefined}
-                aria-label={`${frame.page}, ${String(frame.shot.width)} px kiválasztása`}
+                aria-label={t("editors.batch.selectLabel", { page: frame.page, width: frame.shot.width })}
                 disabled={selectionDisabled && selectedId !== frame.id}
                 focusableWhenDisabled
                 className="aria-disabled:opacity-50"
               >
-                Kiválasztás
+                {t("editors.batch.select")}
               </Button>
             </CardFooter>
           </Card>

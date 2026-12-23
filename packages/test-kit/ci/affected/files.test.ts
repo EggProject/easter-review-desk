@@ -1,11 +1,11 @@
-import { turboConfig } from "../../../../_github/scripts/affected/turbo-inputs.ts"
-import inputs from "../../../../_github/scripts/test-inputs.json" with { type: "json" }
-import { ci, decodeDiscovery } from "../../../../_github/scripts/config.ts"
+import { turboConfig } from "../../../../.github/scripts/affected/turbo-inputs.ts"
+import inputs from "../../../../.github/scripts/test-inputs.json" with { type: "json" }
+import { ci, decodeDiscovery } from "../../../../.github/scripts/config.ts"
 import { realpathSync, symlinkSync, writeFileSync, readFileSync } from "node:fs"
 import { join, matchesGlob } from "node:path"
 import { beforeAll, describe, expect, it } from "@effect/vitest"
 import { Effect } from "effect"
-import { readSelection, verifyTests } from "../../../../_github/scripts/commits/local-ci-plan.ts"
+import { readSelection, verifyTests } from "../../../../.github/scripts/commits/local-ci-plan.ts"
 import { config } from "../../src/config.ts"
 import { run, scopedFixture, select, selectAsync, withFixtureEffect, workspaceRoot } from "./fixture.ts"
 
@@ -19,6 +19,8 @@ const integration = "apps/server/test/mcp/integration/config.test.ts"
 const golden = "apps/server/test/media/images/service.test.ts"
 const skill = "apps/server/test/mcp/skill/skill.test.ts"
 const source = "apps/server/src/item.ts"
+const catalogue = "packages/i18n/locales/hu/common.json"
+const catalogueTest = "packages/i18n/test/catalogue.test.ts"
 const shared = kit + "/src/shared.ts"
 const literals = "packages/theme/test/literals.test.ts"
 const probe = 'import { it, expect } from "vitest"\nit("runs", () => expect(true).toBe(true))\n'
@@ -31,17 +33,19 @@ const cases: [string, string[], string][] = [
   ["six", consumers, "test-kit#lint test-kit#test test-kit#typecheck"],
   [commit, [commit], "test-kit#lint test-kit#test test-kit#typecheck"],
   [helper, [commit], "test-kit#lint test-kit#test test-kit#typecheck"],
-  [source, [server], "contract#build mark-engine#build server#build server#lint server#test server#typecheck theme#build web#build"],
-  ["apps/server/src/index.ts", [integration, server], "contract#build mark-engine#build server#build server#lint server#test server#typecheck theme#build web#build"],
-  ["apps/server/test/media/images/interior-crop.json", [golden], "contract#build mark-engine#build server#build server#lint server#test server#typecheck theme#build web#build"],
-  ["docs/artifact/site-src/pages/skill.html", [skill], "contract#build mark-engine#build server#build server#test theme#build web#build"],
-  ["_github/workflows/ci.yml", [commit, workflow], "test-kit#test"],
-  [shared, [server, integration], "contract#build mark-engine#build server#build server#test test-kit#lint test-kit#typecheck theme#build web#build"],
-  ["apps/server/vitest.config.ts", [skill, integration, server, golden], "contract#build mark-engine#build server#build server#lint server#test server#typecheck theme#build web#build"],
-  ["apps/server/src/unused.ts", [], "server#build server#lint server#typecheck"],
-  ["add", ["apps/server/test/new.test.ts"], "contract#build mark-engine#build server#build server#lint server#test server#typecheck theme#build web#build"],
+  [catalogue, [catalogueTest], "contract#build extension#build i18n#build i18n#lint i18n#test i18n#typecheck mark-engine#build theme#build web#build"],
+  [source, [server], "contract#build i18n#build mark-engine#build server#build server#lint server#test server#typecheck theme#build web#build"],
+  ["apps/server/src/index.ts", [integration, server], "contract#build i18n#build mark-engine#build server#build server#lint server#test server#typecheck theme#build web#build"],
+  ["apps/server/test/media/images/interior-crop.json", [golden], "contract#build i18n#build mark-engine#build server#build server#lint server#test server#typecheck theme#build web#build"],
+  ["docs/artifact/site-src/pages/skill.html", [skill], "contract#build i18n#build mark-engine#build server#build server#test theme#build web#build"],
+  [".github/workflows/ci.yml", [commit, workflow], "test-kit#test"],
+  [shared, [server, integration], "contract#build i18n#build mark-engine#build server#build server#test test-kit#lint test-kit#typecheck theme#build web#build"],
+  ["apps/server/vitest.config.ts", [skill, integration, server, golden], "contract#build i18n#build mark-engine#build server#build server#lint server#test server#typecheck theme#build web#build"],
+  // The decision-label scan reads every .ts file under the server source tree.
+  ["apps/server/src/unused.mts", [], "server#build server#lint server#typecheck"],
+  ["add", ["apps/server/test/new.test.ts"], "contract#build i18n#build mark-engine#build server#build server#lint server#test server#typecheck theme#build web#build"],
   ["remove", [], "server#build server#lint server#typecheck"],
-  ["rename", ["apps/server/test/renamed.test.ts"], "contract#build mark-engine#build server#build server#lint server#test server#typecheck theme#build web#build"],
+  ["rename", ["apps/server/test/renamed.test.ts"], "contract#build i18n#build mark-engine#build server#build server#lint server#test server#typecheck theme#build web#build"],
   ["mixed", [commit, planner], "test-kit#lint test-kit#test test-kit#typecheck"],
 ]
 
@@ -54,8 +58,8 @@ for (const [path, expected, ids] of cases) describe(`affected files for ${path}`
   beforeAll(() => Effect.gen(function* () {
     const fixture = yield* scopedFixture
     root = fixture.root
-    fixture.write("_github/scripts/config.json", JSON.stringify({
-      ...ci, planner: { ...ci.planner, noTestInputs: [...ci.planner.noTestInputs, "apps/server/src/unused.ts"] },
+    fixture.write(".github/scripts/config.json", JSON.stringify({
+      ...ci, planner: { ...ci.planner, noTestInputs: [...ci.planner.noTestInputs, "apps/server/src/unused.mts"] },
     }))
     fixture.write(helper, "export {}")
     fixture.write(shared, "export {}")
@@ -64,20 +68,31 @@ for (const [path, expected, ids] of cases) describe(`affected files for ${path}`
     fixture.write(integration, 'import "../../../src/index.ts"\nimport "../../../../../packages/test-kit/src/shared.ts"\n' + probe)
     fixture.write(commit, 'import "./process-fixture.ts"\n' + probe)
     for (const file of [golden, skill, workflow, planner]) fixture.write(file, probe)
+    if (path === catalogue) {
+      fixture.write(catalogue, '{"title":"before"}')
+      fixture.write("packages/i18n/src/index.ts", 'export { default as messages } from "../locales/hu/common.json"')
+      fixture.write(catalogueTest, `import { messages } from "../src/index.ts"
+import { it, expect } from "vitest"
+it("reads the updated catalogue", () => expect(messages.title).toBe("after"))
+`)
+    }
     if (path === "six") {
       for (const file of consumers) fixture.write(file, 'import "./process-fixture.ts"\n' + probe)
       fixture.write(kit + "/ci/commits/local-ci-plan.test.ts", probe)
-      fixture.write(commit, 'import "./process-fixture.ts"\nimport "../../../../_github/scripts/commits/local-ci-workflow.ts"\n' + probe)
-      fixture.write("_github/merge.md", "workflow")
-      fixture.write("_github/scripts/commits/local-ci-workflow.ts", "export {}")
+      fixture.write(commit, 'import "./process-fixture.ts"\nimport "../../../../.github/scripts/commits/local-ci-workflow.ts"\n' + probe)
+      fixture.write(".github/merge.md", "workflow")
+      fixture.write(".github/scripts/commits/local-ci-workflow.ts", "export {}")
     }
     base = fixture.commit("fixture tests")
     switch (path) {
       case "six":
-        for (const file of ["_github/merge.md", "_github/scripts/commits/local-ci-workflow.ts", helper,
+        for (const file of [".github/merge.md", ".github/scripts/commits/local-ci-workflow.ts", helper,
           ...["local-ci-workflow", "local-ci", "merge-pr"].map(name => kit + "/ci/commits/" + name + ".test.ts")]) {
           fixture.append(file, "\n")
         }
+        break
+      case catalogue:
+        fixture.write(catalogue, '{"title":"after"}')
         break
       case "mixed":
         fixture.append(commit, "\n")
@@ -96,7 +111,7 @@ for (const [path, expected, ids] of cases) describe(`affected files for ${path}`
         fixture.write("apps/server/test/renamed.test.ts", 'import "../src/renamed.ts"\n' + probe)
         break
       default:
-        if ([source, shared, commit, helper, "apps/server/src/index.ts", "_github/workflows/ci.yml"].includes(path)) fixture.append(path, "\n")
+        if ([source, shared, commit, helper, "apps/server/src/index.ts", ".github/workflows/ci.yml"].includes(path)) fixture.append(path, "\n")
         else fixture.write(path, path.endsWith(".ts") ? "export default {}" : "{}")
     }
     head = fixture.commit(path)
@@ -109,6 +124,9 @@ for (const [path, expected, ids] of cases) describe(`affected files for ${path}`
     expect(second.stdout).toBe(first.stdout)
     const plan = readSelection(first.stdout, initial, base, head)
     expect(plan.files.map(item => item.file).sort()).toEqual(expected.toSorted())
+    if (path === catalogue) {
+      expect(plan.files).toEqual([{ file: catalogueTest, owner: "@easter-review-desk/i18n#test", reasons: [catalogue] }])
+    }
     expect(plan.checks).toEqual(path === "mixed" ? [ci.checks.affected] : initial)
     expect(plan.tasks.toSorted()).toEqual(tasks(ids))
   }))
@@ -220,6 +238,34 @@ it.effect("selects the literal scan for changed, added and removed application t
   }
 }))
 
+it.effect("selects the translation CLI for source text in both clients without running their imports", () => withFixtureEffect(fixture => {
+  const file = "packages/i18n/test/cli.test.ts"
+  const view = "apps/web/src/view.tsx"
+  const panel = "apps/extension/src/screens/sidepanel/panel.tsx"
+  const configuration = "packages/i18n/i18next.config.ts"
+  const settings = "packages/i18n/config.json"
+  fixture.write(file, probe)
+  fixture.write(configuration, 'import "./config.json"')
+  fixture.write(settings, "{}")
+  fixture.write(view, 'import "@/browser-only"')
+  fixture.write(panel, 'import "@/extension-only"')
+  const base = fixture.commit("translation inputs")
+  fixture.git("rm", view)
+  fixture.append(panel, "\n")
+  fixture.append(settings, "\n")
+  const head = fixture.commit("change both clients and translation settings")
+  const result = select(fixture.root, [ci.planner.selectionFlag, base, head])
+  expect(result.status, result.stderr).toBe(0)
+  const plan = readSelection(result.stdout, [], base, head)
+  const owner = "@easter-review-desk/i18n#test"
+  expect(plan.tasks).toContain(owner)
+  expect(plan.files).toEqual([{ file, owner, reasons: [view, panel, settings].sort() }])
+  const patterns = turboConfig(fixture.root).tasks[owner]?.inputs ?? []
+  for (const reason of [view, panel]) {
+    expect(patterns.some(pattern => matchesGlob("$TURBO_ROOT$/" + reason, pattern)), reason).toBe(true)
+  }
+}))
+
 it.effect("follows imports of scanned text only for the test executing it", () => withFixtureEffect(fixture => {
   const view = "apps/web/src/view.ts"
   fixture.write(literals, probe)
@@ -243,7 +289,7 @@ it.effect("follows imports of scanned text only for the test executing it", () =
 it.effect("links runtime inputs matched by single-character and class globs", () => withFixtureEffect(fixture => {
   fixture.write(server, probe)
   fixture.write(integration, probe)
-  fixture.write("_github/scripts/test-inputs.json", JSON.stringify({
+  fixture.write(".github/scripts/test-inputs.json", JSON.stringify({
     [server]: ["apps/server/src/ite?.ts"],
     [integration]: ["apps/server/src/ite[cm].ts"],
   }))
@@ -357,8 +403,65 @@ it.effect("uses the same workspace graph through a symlinked temporary root", ()
   expect(linked.stdout).toBe(direct.stdout)
 }))
 
+it.effect("tracks both CI trees and keeps planner tests separate when workflows move", () => withFixtureEffect(fixture => {
+  const retired = "apps/extension/test/retired/example.test.ts"
+  const discovery = { ...ci.planner.discovery, extension: ["test/retired"] }
+  fixture.git("mv", ".github", "_github")
+  fixture.write("_github/merge.md", "guide")
+  fixture.write("_github/workflows/release.yml", "name: release")
+  fixture.write("_github/scripts/config.json", JSON.stringify({ planner: { discovery } }))
+  fixture.write("_github/scripts/test-inputs.json", JSON.stringify({
+    [planner]: ["_github/workflows/ci.yml"], [workflow]: ["_github/scripts/reader.ts"],
+  }))
+  fixture.write("_github/scripts/reader.ts", 'import "./dependency.ts"')
+  fixture.write("_github/scripts/dependency.ts", "export {}")
+  for (const file of [retired, planner, workflow, commit, ...discovery.optIn, kit + "/test/probe.test.ts"]) fixture.write(file, probe)
+  for (const folder of ci.planner.discovery.extension) fixture.write("apps/extension/" + folder + "/probe.test.ts", probe)
+  const base = fixture.commit("legacy CI paths and discovery")
+  fixture.git("mv", "_github", ".github")
+  fixture.git("rm", retired)
+  fixture.write(".github/scripts/config.json", JSON.stringify(ci))
+  fixture.write(".github/scripts/test-inputs.json", JSON.stringify({
+    [planner]: [".github/workflows/ci.yml"], [commit]: [".github/workflows/release.yml"],
+  }))
+  const head = fixture.commit("move workflows and retire an extension test")
+  const initial = select(fixture.root, [ci.planner.planFlag, base, head])
+  expect(initial.status, initial.stderr).toBe(0)
+  expect(initial.install).toBe("true")
+  expect(initial.checks).toEqual([ci.checks.lint, ci.checks.affected])
+  const result = select(fixture.root, [ci.planner.selectionFlag, base, head])
+  expect(result.status, result.stderr).toBe(0)
+  const plan = readSelection(result.stdout, [ci.checks.lint, ci.checks.affected], base, head)
+  expect(plan.files).toEqual([
+    { file: planner, owner: ci.checks.affected, reasons: [".github/workflows/ci.yml", "_github/workflows/ci.yml"] },
+    { file: workflow, owner: "@easter-review-desk/test-kit#test", reasons: ["_github/scripts/dependency.ts", "_github/scripts/reader.ts"] },
+    { file: commit, owner: "@easter-review-desk/test-kit#test", reasons: [".github/workflows/release.yml"] },
+  ])
+  expect(plan.tasks.filter(id => id.endsWith("#test"))).toEqual(tasks("test-kit#test"))
+  expect(plan.checks).toEqual([ci.checks.lint, ci.checks.affected])
+}))
+
+it.effect.each(["_github/workflows/unknown.yml", ".github/workflows/unknown.yml"])(
+  "rejects an unclassified workflow at %s", path => withFixtureEffect(fixture => {
+    fixture.write(path, "name: unknown")
+    const head = fixture.commit("unclassified workflow")
+    const result = select(fixture.root, [ci.planner.selectionFlag, fixture.head, head])
+    expect(result.status).toBe(2)
+    expect(result.stderr).toContain("Unclassified test input " + path)
+  }))
+
+it.effect("rejects deleted CI inputs without a classified replacement", () => withFixtureEffect(fixture => {
+  const unknown = "_github/workflows/unknown.yml"
+  fixture.write(unknown, "name: unknown")
+  const base = fixture.commit("legacy unclassified workflow")
+  fixture.git("rm", unknown)
+  const result = select(fixture.root, [ci.planner.selectionFlag, base, fixture.commit("delete unknown workflow")])
+  expect(result.status).toBe(2)
+  expect(result.stderr).toContain("Unclassified test input " + unknown)
+}))
+
 it.effect("uses only the merge base discovery while rejecting retired options at the head", () => withFixtureEffect(fixture => {
-  const settings = "_github/scripts/config.json"
+  const settings = ".github/scripts/config.json"
   const file = "apps/extension/test/retired/old.test.ts"
   const discovery = { ...ci.planner.discovery, extension: ["test/retired"] }
   const old = JSON.stringify({
@@ -432,7 +535,7 @@ it.effect("rejects unclassified paths before skipping installation", () => withF
 it.effect("rejects an exemption even when a document is only read at runtime", () => withFixtureEffect(fixture => {
   const page = "docs/artifact/site-src/pages/skill.html"
   fixture.write(skill, probe)
-  fixture.write("_github/scripts/config.json", JSON.stringify({
+  fixture.write(".github/scripts/config.json", JSON.stringify({
     ...ci, planner: { ...ci.planner, noTestInputs: [...ci.planner.noTestInputs, page] },
   }))
   const base = fixture.commit("consumer")
@@ -447,7 +550,7 @@ it.effect("matches the recorded runtime dependencies of document and sample read
     [skill]: ["apps/server/src/mcp/skill/register.ts", "docs/artifact/site-src/pages/skill.html"],
     "packages/contract/test/http/reviews/media.test.ts": ["packages/contract/test/http/reviews/samples.json"],
     "packages/contract/test/http/reviews/reviews.test.ts": ["packages/contract/test/http/reviews/samples.json"],
-    [helper]: ["_github/workflows/ci.yml", kit + "/package.json", "commitlint.config.mjs", "_github/scripts/config.json"],
+    [helper]: [".github/workflows/ci.yml", kit + "/package.json", "commitlint.config.mjs", ".github/scripts/config.json"],
   }
   for (const [file, expected] of Object.entries(ledger)) {
     const actual = Object.entries(inputs).flatMap(([consumer, paths]) => matchesGlob(file, consumer) ? paths : [])
@@ -457,7 +560,7 @@ it.effect("matches the recorded runtime dependencies of document and sample read
 
 it.effect("changes discovery through tracked settings and rejects stale directories", () => withFixtureEffect(fixture => {
   const file = "apps/extension/test/extra/new.test.ts"
-  const settings = "_github/scripts/config.json"
+  const settings = ".github/scripts/config.json"
   const discovery = { ...ci.planner.discovery, extension: [...ci.planner.discovery.extension, "test/extra"] }
   fixture.write(settings, JSON.stringify({ ...ci, planner: { ...ci.planner, discovery } }))
   const base = fixture.commit("include additional extension tests")
@@ -468,7 +571,7 @@ it.effect("changes discovery through tracked settings and rejects stale director
   expect(readSelection(result.stdout, [], base, head).files).toEqual([
     { file, owner: "@easter-review-desk/extension#test", reasons: [file] },
   ])
-  fixture.write("_github/scripts/test-inputs.json", "{}")
+  fixture.write(".github/scripts/test-inputs.json", "{}")
   const missing = select(fixture.root, [head, fixture.commit("stale manual entry")])
   expect(missing.status).toBe(2)
   expect(missing.stderr).toContain("Stale opt-in test")
@@ -489,7 +592,7 @@ it.effect.each(["origin-server.ts", "report.ts", "probe.html", "probe.js"])(
     fixture.write(directory + "report.ts", "export {}")
     fixture.write(directory + "probe.html", "<html></html>")
     fixture.write(directory + "probe.js", "export {}")
-    fixture.write("_github/scripts/test-inputs.json", JSON.stringify(
+    fixture.write(".github/scripts/test-inputs.json", JSON.stringify(
       Object.fromEntries(Object.entries(inputs).filter(([key]) => key === harness || key.startsWith(directory))),
     ))
     const base = fixture.commit("installation harness")
@@ -515,6 +618,15 @@ it.effect("routes a planner-only edit through the package task on the trusted co
     expect(plan.files.map(item => item.file)).toEqual([planner])
     expect(plan.checks).toEqual([ci.checks.affected])
     expect(plan.tasks.filter(id => id.endsWith("#test"))).toEqual([])
+  }))
+
+it.effect.each(["", "18n", "-i18n", "i18n-", "i--18n", "I18n", "i18n_bad", "i18n/test", "i18n#test"])(
+  "rejects the malformed workspace @easter-review-desk/%s", suffix => withFixtureEffect(fixture => {
+    const name = "@easter-review-desk/" + suffix
+    fixture.write("packages/i18n/package.json", JSON.stringify({ name }))
+    const result = select(fixture.root, [ci.planner.selectionFlag, fixture.head, fixture.commit("invalid workspace")])
+    expect(result.status).toBe(2)
+    expect(result.stderr).toContain("Invalid workspace " + name)
   }))
 
 it.effect("reads an older revision whose workspaces used another scope", () => withFixtureEffect(fixture => {

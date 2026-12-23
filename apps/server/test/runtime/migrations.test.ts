@@ -51,13 +51,15 @@ it.live("upgrades both previous production schemas and reopens without replay or
     const fresh = yield* tempFolder
     yield* Effect.scoped(start(fresh, entry))
     const expected = schema(fresh)
-    expect(history(fresh)).toMatchObject([
+    const expectedHistory = [
       { migration_id: 1, name: "review" }, { migration_id: 2, name: "lifecycle" },
       { migration_id: 3, name: "intake" }, { migration_id: 4, name: "marks" },
       { migration_id: 5, name: "batch" }, { migration_id: 6, name: "tasks" },
       { migration_id: 7, name: "submissions" }, { migration_id: 8, name: "task-updated-at" },
-      { migration_id: 9, name: "sessions" },
-    ])
+      { migration_id: 9, name: "sessions" }, { migration_id: 10, name: "no-option-label" },
+      { migration_id: 11, name: "batch-summary" },
+    ]
+    expect(history(fresh)).toMatchObject(expectedHistory)
     yield* Effect.forEach([7, 8], (prefix) => Effect.gen(function* () {
       const folder = yield* tempFolder
       yield* prepare(folder, prefix)
@@ -68,7 +70,7 @@ it.live("upgrades both previous production schemas and reopens without replay or
       expect(schema(folder)).toStrictEqual(expected)
       expect(history(folder).slice(0, prefix)).toStrictEqual(before)
       const upgraded = history(folder)
-      expect(upgraded).toHaveLength(9)
+      expect(upgraded).toMatchObject(expectedHistory)
       expect(readTask()).toStrictEqual(task)
       expect(rows(folder, "SELECT id FROM review_identity")).toStrictEqual([{ id: "retained-review" }])
       yield* Effect.scoped(start(folder, entry))

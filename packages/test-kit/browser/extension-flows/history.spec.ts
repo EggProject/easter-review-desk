@@ -175,7 +175,7 @@ test("history: decision-stacked.png keeps the first round of the two-state HTML 
     .filter({ hasText: "Döntés rögzítve" })
     .filter({ hasText: decision.id })
   await confirmation.hover()
-  await confirmation.getByRole("button", { name: "Close toast" }).click()
+  await confirmation.getByRole("button", { name: "Értesítés bezárása", exact: true }).click()
   await expect(confirmation).toHaveCount(0)
   const first = await firstRound(snapshot.reviews)
   const second = secondRound(first, reviewId)

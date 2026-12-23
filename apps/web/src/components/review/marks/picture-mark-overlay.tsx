@@ -1,3 +1,4 @@
+import { useTranslation } from "@easter-review-desk/i18n/runtime"
 import { config } from "@/config"
 import { useRef, useState, type PointerEvent } from "react"
 import { cn } from "cn"
@@ -54,13 +55,14 @@ function MarkButton({
   drawing: boolean
   onSelect: () => void
 }) {
+  const { t } = useTranslation("web")
   return (
     <Tooltip>
       <TooltipTrigger
         render={
           <button
             type="button"
-            aria-label={`${String(marker.n)}. jelölés, ${label}`}
+            aria-label={t("editors.mark.target", { n: marker.n, label })}
             aria-current={selected || undefined}
             className={cn(
               "absolute cursor-pointer outline-2 -outline-offset-2 focus-visible:ring-2 focus-visible:ring-ring",

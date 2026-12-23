@@ -236,7 +236,24 @@
         "at": "2026-02-01T10:03:00.000Z",
         "summary": "",
         "outcome": "accepted-with-changes",
-        "note": "Admin page 1, 1280: Move the field.\nAdmin page 1, 1280, 2. jelölés: Keep the field inside the column."
+        "note": "",
+        "batch": {
+          "ok": 2,
+          "change": 1,
+          "notes": [
+            {
+              "page": "Admin page 1",
+              "width": 1280,
+              "text": "Move the field."
+            },
+            {
+              "page": "Admin page 1",
+              "width": 1280,
+              "mark": 2,
+              "text": "Keep the field inside the column."
+            }
+          ]
+        }
       }
     ],
     "options": [],
@@ -328,9 +345,26 @@
       "issueKey": "SHOP-101",
       "sessionId": "review-session",
       "outcome": "accepted-with-changes",
-      "optionLabel": "2 rendben, 1 változtatás kell",
-      "note": "Admin page 1, 1280: Move the field.\nAdmin page 1, 1280, 2. jelölés: Keep the field inside the column.",
-      "at": "2026-02-01T10:04:00.000Z"
+      "optionLabel": "",
+      "note": "",
+      "at": "2026-02-01T10:04:00.000Z",
+      "batch": {
+        "ok": 2,
+        "change": 1,
+        "notes": [
+          {
+            "page": "Admin page 1",
+            "width": 1280,
+            "text": "Move the field."
+          },
+          {
+            "page": "Admin page 1",
+            "width": 1280,
+            "mark": 2,
+            "text": "Keep the field inside the column."
+          }
+        ]
+      }
     }
   },
   "batchResult": {
@@ -341,9 +375,26 @@
       "issueKey": "SHOP-101",
       "sessionId": "review-session",
       "outcome": "accepted-with-changes",
-      "optionLabel": "2 rendben, 1 változtatás kell",
-      "note": "Admin page 1, 1280: Move the field.\nAdmin page 1, 1280, 2. jelölés: Keep the field inside the column.",
-      "at": "2026-02-01T10:04:00.000Z"
+      "optionLabel": "",
+      "note": "",
+      "at": "2026-02-01T10:04:00.000Z",
+      "batch": {
+        "ok": 2,
+        "change": 1,
+        "notes": [
+          {
+            "page": "Admin page 1",
+            "width": 1280,
+            "text": "Move the field."
+          },
+          {
+            "page": "Admin page 1",
+            "width": 1280,
+            "mark": 2,
+            "text": "Keep the field inside the column."
+          }
+        ]
+      }
     },
     "round": {
       "n": 1,

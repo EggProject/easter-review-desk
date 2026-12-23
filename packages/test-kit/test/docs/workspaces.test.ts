@@ -9,6 +9,19 @@ const workspaces = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Struct(
 })))(read("package.json")).workspaces
 const manifest = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Struct({ name: Schema.String })))
 
+function workspaceReferences(text: string) {
+  return text.match(/@easter-review-desk\/[^\s/`]*/g) ?? []
+}
+
+it("reads complete package names before checking them against the workspace list", () => {
+  const name = "@easter-review-desk/i18n"
+  expect(workspaceReferences(`# ${name}\n\`${name}/messages\``)).toEqual([name, name])
+  for (const invalid of ["", "i18n_", "i18n.extra", "i18n-", "I18n"]) {
+    const reference = "@easter-review-desk/" + invalid
+    expect(workspaceReferences(reference)).toEqual([reference])
+  }
+})
+
 it("keeps the workspace table and package guides aligned with the installed workspaces", () => {
   const names = workspaces.map(folder => manifest(read(folder + "/package.json")).name)
   const rows = [...read("AGENTS.md").matchAll(/^\| `(@[^ ]+)` \| `([^ ]+)` \|$/gm)]
@@ -18,7 +31,7 @@ it("keeps the workspace table and package guides aligned with the installed work
   const guides = globSync(["apps/*/AGENTS.md", "packages/*/AGENTS.md"], { cwd: root })
   expect(guides.sort()).toEqual(workspaces.map(folder => folder + "/AGENTS.md").sort())
   for (const file of guides) {
-    for (const [name] of read(file).matchAll(/@easter-review-desk\/[a-z-]+/g)) expect(names, file).toContain(name)
+    for (const name of workspaceReferences(read(file))) expect(names, file).toContain(name)
   }
 })
 

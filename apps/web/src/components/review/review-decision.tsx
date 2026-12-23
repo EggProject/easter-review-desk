@@ -1,3 +1,5 @@
+import { useTranslation, type TFunction } from "@easter-review-desk/i18n/runtime"
+import { DecisionChoice, DecisionNotes } from "@/components/decisions/decision-text"
 import { useLeaveGuard } from "@/components/review/leave-guard"
 import { useId, useState } from "react"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -21,17 +23,12 @@ import type { Review } from "@/lib/types"
 import { useReviewDraft } from "./review-draft"
 import { useRecordDecision } from "./use-record-decision"
 
-const outcomes: Record<Outcome, string> = {
-  accepted: "Elfogadva",
-  "accepted-with-changes": "Elfogadva változtatással",
-  rejected: "Elutasítva",
-}
-
-// The server stores no option label for a rejection or an item without options.
-const noOptionLabel = "Egyik sem"
-
-export function outcomeLabel(outcome: Outcome): string {
-  return outcomes[outcome]
+export function outcomeLabel(outcome: Outcome, t: TFunction<"web">): string {
+  switch (outcome) {
+    case "accepted": return t("decision.accepted")
+    case "accepted-with-changes": return t("decision.changed")
+    case "rejected": return t("decision.rejected")
+  }
 }
 
 // The server refuses the same cases, so a button is disabled exactly when the server would refuse it.
@@ -60,11 +57,12 @@ export function decisionProblem(
 }
 
 function ReviewOptions({ options }: { options: Review["options"] }) {
+  const { t } = useTranslation("web")
   const { optionId, setOptionId } = useReviewDraft()
   const legendId = useId()
   return (
     <FieldSet>
-      <FieldLegend id={legendId}>Lehetőségek</FieldLegend>
+      <FieldLegend id={legendId}>{t("decision.options")}</FieldLegend>
       <RadioGroup
         aria-labelledby={legendId}
         value={optionId ?? null}
@@ -79,6 +77,7 @@ function ReviewOptions({ options }: { options: Review["options"] }) {
 }
 
 function ReviewOption({ option }: { option: Review["options"][number] }) {
+  const { t } = useTranslation("web")
   const id = useId()
   return (
     <Field orientation="horizontal">
@@ -91,7 +90,7 @@ function ReviewOption({ option }: { option: Review["options"][number] }) {
       <FieldContent>
         <FieldLabel id={`${id}-label`} htmlFor={id}>
           {option.label}
-          {option.recommended && <Badge variant="secondary">Javasolt</Badge>}
+          {option.recommended && <Badge variant="secondary">{t("decision.recommended")}</Badge>}
         </FieldLabel>
         <FieldDescription id={`${id}-description`}>
           {option.description}
@@ -108,11 +107,15 @@ function DecisionHint({
   missingOption: boolean
   missingNote: boolean
 }) {
-  const messages: string[] = []
-  if (missingOption) messages.push("Az elfogadáshoz válassz egy lehetőséget.")
-  if (missingNote)
-    messages.push("A változtatáshoz vagy az elutasításhoz írj megjegyzést.")
-  return messages.length > 0 && <p>{messages.join(" ")}</p>
+  const { t } = useTranslation("web")
+  if (!missingOption && !missingNote) return null
+  return (
+    <p>
+      {missingOption && t("decision.optionHint")}
+      {missingOption && missingNote && " "}
+      {missingNote && t("decision.noteHint")}
+    </p>
+  )
 }
 
 function DecisionButtons({
@@ -128,6 +131,7 @@ function DecisionButtons({
   sending: boolean
   decide: (outcome: Outcome) => void
 }) {
+  const { t } = useTranslation("web")
   const { state } = useLeaveGuard()
   return (
     <div className="flex flex-wrap gap-2">
@@ -137,7 +141,7 @@ function DecisionButtons({
           decide("accepted")
         }}
       >
-        Elfogadom
+        {t("decision.accept")}
       </Button>
       <Button
         variant="outline"
@@ -146,7 +150,7 @@ function DecisionButtons({
           decide("accepted-with-changes")
         }}
       >
-        Elfogadom változtatással
+        {t("decision.change")}
       </Button>
       <Button
         variant="destructive"
@@ -155,13 +159,14 @@ function DecisionButtons({
           decide("rejected")
         }}
       >
-        Egyik sem jó
+        {t("decision.reject")}
       </Button>
     </div>
   )
 }
 
 function DecisionForm({ review }: { review: Review }) {
+  const { t } = useTranslation("web")
   const [note, setNote] = useState("")
   const noteId = useId()
   const { optionId } = useReviewDraft()
@@ -183,14 +188,11 @@ function DecisionForm({ review }: { review: Review }) {
 
   function decide(outcome: Outcome) {
     const choice = outcome === "rejected" ? undefined : option
-    record(
-      {
-        outcome,
-        note: note.trim(),
-        ...(choice ? { optionId: choice.id } : {}),
-      },
-      choice?.label ?? noOptionLabel
-    )
+    record({
+      outcome,
+      note: note.trim(),
+      ...(choice ? { optionId: choice.id } : {}),
+    })
   }
 
   return (
@@ -198,7 +200,7 @@ function DecisionForm({ review }: { review: Review }) {
       {review.options.length > 0 && <ReviewOptions options={review.options} />}
       <Field data-disabled={sending}>
         <FieldLabel htmlFor={noteId}>
-          Megjegyzés vagy kért változtatás
+          {t("decision.comment")}
         </FieldLabel>
         <Textarea
           id={noteId}
@@ -222,6 +224,7 @@ function DecisionForm({ review }: { review: Review }) {
 }
 
 export function ReviewDecision({ review }: { review: Review }) {
+  const { t } = useTranslation("web")
   const { state } = useDesk()
   if (review.status === "waiting-user") return <DecisionForm review={review} />
 
@@ -232,16 +235,14 @@ export function ReviewDecision({ review }: { review: Review }) {
     <Alert>
       <AlertTitle>
         {decision
-          ? outcomeLabel(decision.outcome)
-          : (review.decisionId ?? statusLabel(review.status))}
+          ? outcomeLabel(decision.outcome, t)
+          : (review.decisionId ?? statusLabel(review.status, t))}
       </AlertTitle>
       {decision && (
-        <AlertDescription className="flex flex-col gap-1">
-          <div>{decision.optionLabel || noOptionLabel}</div>
-          {decision.note && (
-            <div className="whitespace-pre-wrap">{decision.note}</div>
-          )}
-          <div>{waitingLabel(decision.at, state.now)}</div>
+        <AlertDescription className="flex flex-col gap-1 [&_p:not(:last-child)]:mb-0">
+          <div><DecisionChoice decision={decision} /></div>
+          <DecisionNotes source={decision} />
+          <div>{waitingLabel(decision.at, state.now, t)}</div>
         </AlertDescription>
       )}
     </Alert>

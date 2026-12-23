@@ -23,7 +23,7 @@ const themeList = "@easter-review-desk/theme/themes.css"
 const compilerOptions = { moduleResolution: ts.ModuleResolutionKind.Bundler, allowJs: true, resolveJsonModule: true }
 
 function modulePath(file: string, name: string): string | undefined {
-  const local = name.match(/^@easter-review-desk\/(contract|mark-engine|test-kit|theme)\/(.+)$/)
+  const local = name.match(/^@easter-review-desk\/(contract|i18n|mark-engine|test-kit|theme)\/(.+)$/)
   const library = local?.[1]
   const entry = local?.[2]
   const target = library !== undefined && entry !== undefined
@@ -247,7 +247,7 @@ export function importedInputs(suite: string, snapshotText?: string): string[] {
     entries.push(web, `${kit}browser/html-mark-capture/fixture-app.ts`,
       `${kit}browser/html-viewer/assets.ts`, `${kit}browser/html-viewer/project.ts`)
   }
-  if (["app-routes", "extension-flows", "inbox", "review-flows", "review-send", "server-mark-reload",
+  if (["app-routes", "extension-flows", "i18n-screens", "inbox", "review-flows", "review-send", "server-mark-reload",
     "session-announcement", "text-diff", "theme-screens"].includes(suite)) {
     entries.push(`${web}/dist`, `${kit}browser/inbox/bundle.ts`)
   }
@@ -266,12 +266,14 @@ export function importedInputs(suite: string, snapshotText?: string): string[] {
       ...["Dockerfile", "Dockerfile.dockerignore", "compose.yaml", "local.env"].map((name) => `apps/deploy/docker/${name}`))
   }
   if (suite === "session-announcement") entries.push("scripts/browser/submissions-project.ts")
-  if (suite === "live-page-submit" || suite === "theme-screens") {
+  if (suite === "live-page-submit" || suite === "theme-screens" || suite === "i18n-screens") {
     entries.push(...["index.html", "style.css", "app.js"].map((name) => `${kit}browser/live-page-marks/${name}`))
   }
   if (suite === "theme-screens") {
     entries.push("scripts/browser/theme-build.ts", themeScreens.probe.file)
     entries.push(...globSync("docs/design/logo/opus/2/*.{svg,png}", { cwd: workspaceRoot }))
+  }
+  if (suite === "theme-screens" || suite === "i18n-screens") {
     entries.push(...["ures", "sajat", "media", "meta"].map((name) => `${kit}fixtures/theme-screens/frames/${name}.html`))
   }
   const inputs = dependencies(entries)

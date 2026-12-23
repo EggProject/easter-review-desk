@@ -1,5 +1,5 @@
 import { vi } from "vitest"
-import { checks, controller } from "../../../../_github/scripts/config.ts"
+import { checks, controller } from "../../../../.github/scripts/config.ts"
 import { createHash } from "node:crypto"
 import { cpSync, existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path"
@@ -7,72 +7,66 @@ import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import {
   bounded, CheckFailed, Execution, Registry, treeManifest, VerificationFailed, Worker, type Job,
-} from "../../../../_github/scripts/commits/local-ci-execution.ts"
+} from "../../../../.github/scripts/commits/local-ci-execution.ts"
 import {
   discoverWorkflow, executeWorkflow, reviewedWorkflow, selectWorkflow, verifyWorkflow,
-} from "../../../../_github/scripts/commits/local-ci-workflow.ts"
-import { readBrowserResults } from "../../../../_github/scripts/commits/local-ci-plan.ts"
+} from "../../../../.github/scripts/commits/local-ci-workflow.ts"
+import { readBrowserResults } from "../../../../.github/scripts/commits/local-ci-plan.ts"
 import { run, scripts, withProcessFixture } from "./process-fixture.ts"
 
 // These fixtures exercise a four-group matrix, including its overflow boundary.
-vi.mock(import("../../../../_github/scripts/config.ts"), async original => {
+vi.mock(import("../../../../.github/scripts/config.ts"), async original => {
   const settings = await original()
   return { ...settings, planner: { ...settings.planner, maxBrowserGroups: 4 } }
 })
 
-const bytes = readFileSync(new URL("../../../../_github/workflows/ci.yml", import.meta.url))
+const bytes = readFileSync(new URL("../../../../.github/workflows/ci.yml", import.meta.url))
 const contents = bytes.toString("utf8")
-const hostedPath = ".github/workflows/ci.yml"
-const hostedContents = contents.replaceAll("_github/scripts/", ".github/scripts/")
+const legacyPath = "_github/workflows/ci.yml"
+const legacyContents = contents.replaceAll(".github/scripts/", "_github/scripts/")
 const oid = "a".repeat(40)
 const entry = (path: string, mode = "100644 blob") => [mode + " " + oid, path].join("\t") + "\0"
 
-it.effect("matches the current literal pin and six local script prefixes", () => Effect.sync(() => {
+it.effect("matches the reviewed hosted workflow and its script paths", () => Effect.sync(() => {
   expect(Buffer.from(contents)).toEqual(bytes)
-  expect(createHash("sha256").update(bytes).digest("hex")).toBe("ac4ed3f665ef145485b0e820c63f86a8d65c85c4028addef81d636ef010fac37")
-  expect(contents).toMatch(/^ +bunx turbo run test --affected$/mu)
-  expect(contents.match(/_github\/scripts\//gu)).toHaveLength(6)
-  expect(contents).not.toContain(".github/scripts/")
+  expect(createHash("sha256").update(bytes).digest("hex")).toBe("6518589475f8740b28ecd7773a3d1be2792b0e1b4a3c47396141166e124914e6")
+  expect(contents).toContain("bun .github/scripts/check/hosted.ts")
+  expect(contents).not.toContain("_github/scripts/")
   expect(verifyWorkflow(selectWorkflow(entry(reviewedWorkflow.path)), contents)).toEqual(reviewedWorkflow)
-  for (const changed of [hostedContents, "X" + contents.slice(1), contents.slice(0, -1),
-    contents.replace("bunx turbo run build", "bunx turbo run lint"),
-    contents.replace("steps.select.outputs.tasks != ''", "steps.select.outputs.tasks == ''"),
+  for (const changed of [legacyContents, "X" + contents.slice(1), contents.slice(0, -1),
+    contents.replace("check/hosted.ts", "check/other.ts"),
+    contents.replace("needs.plan.outputs.install == 'true'", "needs.plan.outputs.install == 'false'"),
     contents.replace("retain-on-failure", "off")]) {
     expect(() => verifyWorkflow(reviewedWorkflow, changed)).toThrow("differs")
   }
 }))
 
 it.effect("rejects the retired workflow and its command-only edit", () => Effect.sync(() => {
-  const comments = `        # One task kind at a time, as before the affected selection: run together they starve the slower server tests.
-        # One test package at a time too: next to the server and test-kit tests the archived image case of the stdio MCP tests took 3163 ms instead of 1149 ms (median of 5),
-        # and the slowest case reached 4993 ms of the 5000 ms limit. One package at a time the case took 1224 ms (issue 328).
-`
-  const commandOnly = contents.replace("        run: |\n          bunx turbo run build", comments + "        run: |\n          bunx turbo run build")
+  const commandOnly = contents.replace("bun .github/scripts/check/hosted.ts", "bunx turbo run test --affected")
   const serial = commandOnly.replace("bunx turbo run test --affected", "bunx turbo run test --affected --concurrency=1")
-  expect(createHash("sha256").update(serial).digest("hex")).toBe("d164fe255eab4a8eb95ec9a1c69e6e9fea5a9c9541d49f0d0374cb86052b9846")
   for (const candidate of [serial, commandOnly]) {
     expect(() => verifyWorkflow(reviewedWorkflow, candidate)).toThrow("differs from the reviewed workflow")
   }
 }))
 
-it.effect("rejects hosted, missing, non-regular and malformed tree results", () => Effect.sync(() => {
-  const local = entry(reviewedWorkflow.path)
-  const hosted = entry(hostedPath)
+it.effect("rejects legacy, missing, non-regular and malformed tree results", () => Effect.sync(() => {
+  const hosted = entry(reviewedWorkflow.path)
+  const legacy = entry(legacyPath)
   expect(selectWorkflow(entry(reviewedWorkflow.path, "100755 blob"))).toEqual(reviewedWorkflow)
-  for (const tree of [hosted, hosted + local, local + hosted]) {
-    expect(() => selectWorkflow(tree)).toThrow("forbidden hosted CI workflow")
+  for (const tree of [legacy, legacy + hosted, hosted + legacy]) {
+    expect(() => selectWorkflow(tree)).toThrow("forbidden legacy CI workflow")
   }
-  expect(() => selectWorkflow(local + local)).toThrow("multiple workflow entries")
-  expect(() => selectWorkflow("")).toThrow("candidate is missing _github/workflows/ci.yml")
+  expect(() => selectWorkflow(hosted + hosted)).toThrow("multiple workflow entries")
+  expect(() => selectWorkflow("")).toThrow("candidate is missing .github/workflows/ci.yml")
   for (const mode of ["120000 blob", "040000 tree", "160000 commit"]) {
     expect(() => selectWorkflow(entry(reviewedWorkflow.path, mode))).toThrow("tracked regular file")
   }
-  for (const tree of [local.slice(0, -1), entry(reviewedWorkflow.path, "invalid"), entry("_github/workflows/other.yml")]) {
+  for (const tree of [hosted.slice(0, -1), entry(reviewedWorkflow.path, "invalid"), entry("_github/workflows/other.yml")]) {
     expect(() => selectWorkflow(tree)).toThrow("malformed")
   }
 }))
 
-it.effect("verifies the local-only head and rejects a mixed head in real bare Git history", () => withProcessFixture(async (root) => {
+it.effect("verifies the hosted head and rejects a mixed head in real bare Git history", () => withProcessFixture(async (root) => {
   const history = join(root, "history.git")
   const env = { PATH: process.env.PATH, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1" }
   function git(...args: string[]): string {
@@ -90,7 +84,7 @@ it.effect("verifies the local-only head and rejects a mixed head in real bare Gi
       "commit-tree", tree, "-m", "Workflow layout fixture").trim()
   }
   const head = commitWorkflow(reviewedWorkflow.path, contents)
-  const mixed = commitWorkflow(hostedPath, hostedContents)
+  const mixed = commitWorkflow(legacyPath, legacyContents)
   writeFileSync(join(root, reviewedWorkflow.path), "working tree decoy")
   const discover = (revision: string) =>
     discoverWorkflow((_step, ...args) => Promise.resolve(git("--git-dir=" + history, ...args)), revision)
@@ -98,7 +92,7 @@ it.effect("verifies the local-only head and rejects a mixed head in real bare Gi
   const blob = git("--git-dir=" + history, "show", head + ":" + selected.path)
   const verified = verifyWorkflow(selected, blob)
   expect(verified).toEqual(reviewedWorkflow)
-  await expect(discover(mixed)).rejects.toThrow("forbidden hosted CI workflow")
+  await expect(discover(mixed)).rejects.toThrow("forbidden legacy CI workflow")
 
   const affected = join(verified.scripts, "affected")
   cpSync(join(scripts, "../affected"), join(root, affected), { recursive: true })
@@ -329,7 +323,7 @@ it.effect("runs every group and a full headed smoke invocation with the workflow
     execution.releaseImmediately = true
     await promise
     const commands = execution.calls.map(({ argv }) => argv)
-    expect(commands).toContainEqual(["bun", "run", "_github/scripts/affected/browser-plan.ts", comparison, head])
+    expect(commands).toContainEqual(["bun", "run", ".github/scripts/affected/browser-plan.ts", comparison, head])
     const build = ["bunx", "turbo", "run", "@scope/web#build", "--only", "--cache=local:w", "--summarize"]
     expect(commands.filter(args => args.includes("--summarize"))).toEqual([build])
     const launches = commands.filter(args => args[2] === "browser")

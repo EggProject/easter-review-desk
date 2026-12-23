@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { Effect } from "effect"
-import { checks, ci, decodeConfig, planner } from "../../../../_github/scripts/config.ts"
+import { checks, ci, decodeConfig, planner } from "../../../../.github/scripts/config.ts"
 import { expect, it } from "@effect/vitest"
 import { planConsumers, run, withFixtureEffect, workspaceRoot } from "./fixture.ts"
 
@@ -17,14 +17,18 @@ it.effect("reports each planner failure for an absent revision", () =>
     }
   }))
 
-it.effect.each(["config.json", "config.ts", "check/run.ts"])("selects the CI consumers for %s alone", (file) =>
+it.effect.each(["config.json", "config.ts", "check/run.ts", "check/hosted.ts"])("selects the CI consumers for %s alone", (file) =>
   withFixtureEffect(async (fixture) => {
-    const path = `_github/scripts/${file}`
+    const path = `.github/scripts/${file}`
     for (const dependency of ["config.ts", "config.json", "affected/root-checks.ts", "check/run.ts"]) {
-      const input = "_github/scripts/" + dependency
+      const input = ".github/scripts/" + dependency
       fixture.write(input, readFileSync(join(workspaceRoot, input), "utf8"))
     }
-    fixture.write("packages/test-kit/ci/affected/consumer.test.ts", 'import "../../../../_github/scripts/check/run.ts"')
+    fixture.write("packages/test-kit/ci/affected/consumer.test.ts", 'import "../../../../.github/scripts/check/run.ts"')
+    if (file === "check/hosted.ts") {
+      fixture.write(path, "export {}")
+      fixture.write("packages/test-kit/ci/hosted.test.ts", 'import "../../../.github/scripts/check/hosted.ts"')
+    }
     const base = fixture.commit("consumer")
     fixture.append(path, "\n")
     const head = fixture.commit(file)
@@ -36,6 +40,7 @@ it.effect.each(["config.json", "config.ts", "check/run.ts"])("selects the CI con
     expect(browser.status, browser.stderr).toBe(0)
     expect(browser.stdout).toBe('{"include":[]}\n')
     const expected: string[] = []
+    if (file === "check/hosted.ts") expected.push("test-kit#test")
     if (file.endsWith(".ts")) expected.push("test-kit#typecheck")
     expect(result.tasks).toEqual(expected.sort().map((task) => `@easter-review-desk/${task}`))
   }))
@@ -52,6 +57,7 @@ it.effect.each([
   ].map((change) => JSON.stringify({ ...ci, root: { ...ci.root, ...change } })),
   ...[
     { themeScreenShards: 1.5 }, { themeScreenShards: 0 }, { themeScreenShards: undefined },
+    { maxHostedBrowserGroups: 0 }, { maxHostedVerificationGroups: 0 }, { hostedBrowserTestsPerGroup: 0 },
     { maxBrowserGroups: 0 }, { maxBrowserGroups: 1.5 }, { maxBufferBytes: -1 },
     { maxBufferBytes: Number.MAX_SAFE_INTEGER + 1 }, { maxBufferBytes: "1" },
     { selectionFlag: "--plan" }, { selectionFlag: undefined }, { planFlag: "--other" }, { planFlag: undefined }, { extra: false }, { localTurbo: "../turbo" },
@@ -82,7 +88,7 @@ it.effect("loads the bootstrap configuration beside the scripts before install a
     const folder = "isolated"
     for (const script of ["config.ts", "test-inputs.json", "affected/test-files.ts", "affected/test-plan.ts", "affected/browser-plan.ts", "affected/root-checks.ts", "affected/git-range.mts",
       "affected/select.ts", "affected/vitest-plan.ts", "affected/turbo-inputs.ts", "affected/turbo-tasks.ts", "check/run.ts"]) {
-      fixture.write(`${folder}/${script}`, readFileSync(join(workspaceRoot, "_github/scripts", script), "utf8"))
+      fixture.write(`${folder}/${script}`, readFileSync(join(workspaceRoot, ".github/scripts", script), "utf8"))
     }
     fixture.write(`${folder}/config.json`, JSON.stringify({
       ...ci, checks: { ...checks, affected: "alternate" },

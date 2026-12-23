@@ -1,5 +1,14 @@
-import { describe, expect, it } from "@effect/vitest"
-import { CaptureError, captureErrorText, captureReplyError } from "./reason"
+import { renderToStaticMarkup } from "react-dom/server"
+import { testTranslations } from "../../../test/translations"
+import { captureErrorText as captureFeedback } from "../feedback"
+import { beforeEach, describe, expect, it } from "@effect/vitest"
+import { CaptureError, captureReplyError } from "./reason"
+
+function captureErrorText(error: unknown) {
+  return renderToStaticMarkup(captureFeedback(error))
+}
+
+beforeEach(async () => { await testTranslations("hu") })
 
 describe("HTML capture error reasons", () => {
   const localCases = [
@@ -10,6 +19,12 @@ describe("HTML capture error reasons", () => {
 
   it.each(localCases)("explains %s", (reason, message) => {
     expect(captureErrorText(new CaptureError(reason))).toBe(message)
+  })
+
+  it("shows a timed-out request in English after a language change", async () => {
+    const error = new CaptureError("timeout")
+    await testTranslations("en")
+    expect(captureErrorText(error)).toBe("The extension didn’t respond in time.")
   })
 
   it("explains address refusal", () => {

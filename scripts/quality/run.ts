@@ -43,7 +43,7 @@ check("good.ts lint", ["x", "eslint", `${fixtures}/good.ts`])
 const project = mkdtempSync(join(tmpdir(), "quality-"))
 try {
   const files = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard",
-    "--", "apps", "packages", "scripts", "_github", ":(top,glob)*", "docs/prototype/src"],
+    "--", "apps", "packages", "scripts", ".github", ":(top,glob)*", "docs/prototype/src", ":(glob)docs/evidence/**/*.json"],
     { cwd: root, encoding: "utf8" })
   for (const name of files.split("\0").filter(Boolean)) {
     const source = join(root, name)
@@ -66,6 +66,11 @@ try {
   check("unused guard", ["scripts/quality/guards.ts", factory], /Untested type guard: .*factory\.test\.ts create$/, project)
   writeFileSync(factory, definition + "const guard = create()\nguard(1)\n")
   check("returned guard", ["scripts/quality/guards.ts", factory], undefined, project)
+  const selection = "function select() { function valid(v: unknown): v is number { return typeof v === 'number' } return { valid } }\n"
+  writeFileSync(factory, selection + "const { valid } = { valid: () => true }\nvalid()\n")
+  check("unrelated binding", ["scripts/quality/guards.ts", factory], /Untested type guard: .*factory\.test\.ts valid$/, project)
+  writeFileSync(factory, selection + "const { valid: matches } = select()\nmatches(1)\n")
+  check("destructured guard", ["scripts/quality/guards.ts", factory], undefined, project)
   unlinkSync(factory)
   unlinkSync(guard)
   check("guard calls", ["scripts/quality/guards.ts"])
@@ -76,7 +81,7 @@ try {
   check("assertion.ts", ["x", "eslint", assertion], banned, project)
   writeFileSync(assertion, "export const value = [1] as const satisfies readonly number[]\n")
   check("literal and satisfies", ["x", "eslint", assertion], undefined, project)
-  const controller = join(project, "_github/scripts/assertion.ts")
+  const controller = join(project, ".github/scripts/assertion.ts")
   writeFileSync(controller, "export const value = <number>1\n")
   check("controller assertion", ["x", "eslint", controller], banned, project)
   unlinkSync(controller)

@@ -4,7 +4,7 @@ import { writeFileSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 import { setTimeout } from "node:timers/promises"
 import { vi } from "vitest"
-import { ghJson, publishStatus, readPullRequest } from "../../../../_github/scripts/commits/local-ci-status.ts"
+import { ghJson, publishStatus, readPullRequest } from "../../../../.github/scripts/commits/local-ci-status.ts"
 import { localCiFixture, withProcessFixture } from "./process-fixture.ts"
 
 it.effect.each([undefined, ""])("reports the status recipe without credentials for token %#", (token) =>
@@ -25,7 +25,7 @@ it.effect.each([
   { scenario: "bad-plan", state: "error" },
 ])("publishes $state for $scenario against the tested head", ({ scenario, state }) => withProcessFixture((root) => {
   const fixture = localCiFixture(root, scenario)
-  expect(fixture.merge().status).not.toBe(0)
+  expect(fixture.diagnostic().status).not.toBe(0)
   expect(fixture.calls()).toContain(`statuses/${fixture.head}`)
   expect(fixture.calls()).toContain("state=pending")
   expect(fixture.calls()).toContain(`state=${state}`)
@@ -113,11 +113,11 @@ it.effect.each([
   for (const mergeable of ["UNKNOWN", "MERGEABLE"]) {
     const changed = { ...eligible, ...change, mergeable }
     const polling = scripted([eligible, changed, ready])
-    await expect(readPullRequest("17", polling)).rejects.toThrow("changed; rerun local CI")
+    await expect(readPullRequest("17", polling)).rejects.toThrow("changed; rerun the check")
     expect(polling.reads()).toBe(2)
     expect(polling.sleeps).toEqual([5000])
     const recheck = scripted([changed, ready])
-    await expect(readPullRequest("17", { ...recheck, expected: request })).rejects.toThrow("changed; rerun local CI")
+    await expect(readPullRequest("17", { ...recheck, expected: request })).rejects.toThrow("changed; rerun the check")
     expect(recheck.reads()).toBe(1)
     expect(recheck.sleeps).toEqual([])
   }

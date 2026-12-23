@@ -150,7 +150,7 @@ test("keeps two Chrome desks synchronized through typed writes, refusal, reload 
 
         const refusedDecision = await save(first, "Save decision", `${copyPath}/decisions`, "A replacement draft.", 409)
         expect(refusedDecision).toStrictEqual({ _tag: "Refused", reason: "status" })
-        await expect(errorToast.getByText("Refused: status", { exact: true })).toBeVisible()
+        await expect(errorToast.getByText("A tétel jelenlegi állapotában ez a művelet nem végezhető el.", { exact: true })).toBeVisible()
         for (const desk of desks) await expectDesk(desk, [commentNote, offlineNote], "other-session")
         await second.reload()
         await expectDesk(second, [commentNote, offlineNote], "other-session")

@@ -44,9 +44,9 @@ Ez a fájl azt írja le, hogyan halad egy issue munkája. A parancsok részletei
 
 ## PR, review és merge
 
-1. A PR reviewra késznek jelölésével (`gh pr ready`) az issue In review lesz.
+1. A PR reviewra késznek jelölésével (`gh pr ready`) az issue In review lesz, és a GitHub Actions ellenőrzi a PR aktuális fejét. Helyben csak akkor futtass célzott próbát, ha szükséges a hiba feltárásához.
 2. Minden PR független reviewt kap: friss, csak olvasó futás, nem az, amelyik a kódot írta. A talált hibát egy új futás javítja ugyanabban a PR-ben, és az új fej új reviewt kap.
-3. **A merge-et az ágens végzi a független review után**, a repó saját merge-szabályai szerint, és nem vár a userre. Ha a user mást kér (például ő mergel), azt követed, és a `settings` paranccsal az issue-ba írod (`merge=user`); merge előtt a `settings` kiolvasásával nézed meg.
+3. **A merge-et az ágens végzi a független review és a pontos fej sikeres GitHub Actions-ellenőrzése után.** A tiszta, megbízható `main` ágról futtatott `merge-pr.ts` a meglévő eredményt ellenőrzi. Ha a user mást kér (például ő mergel), azt követed, és a `settings` paranccsal az issue-ba írod (`merge=user`); merge előtt a `settings` kiolvasásával nézed meg.
 4. Egy kész PR nem áll órákig: ha a merge a usertől függ, a `needs-human` jelzi.
 
 ## Lezárás

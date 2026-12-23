@@ -1,3 +1,4 @@
+import { useTranslation } from "@easter-review-desk/i18n/runtime"
 import { useState, type ReactNode } from "react"
 import type { Frame } from "@easter-review-desk/contract/domain/media"
 import type { useMarkEditing } from "@/components/review/marks/mark-editor"
@@ -33,9 +34,10 @@ export function FramePicture({
   buttons: ReactNode
   form: ReactNode
 }) {
+  const { t } = useTranslation("web")
   const [selectedId, setSelectedId] = useState<string>()
   const marks = pictureMarks(markersOfFrame(review, frame.id))
-  const label = `${frame.page}, ${String(frame.shot.width)} px`
+  const label = t("editors.frame", { page: frame.page, width: frame.shot.width })
   const waiting = review.status === "waiting-user"
   return (
     <>
@@ -64,7 +66,7 @@ export function FramePicture({
         rows={marks.map((marker) => ({ marker }))}
         selectedId={selectedId}
         onSelect={setSelectedId}
-        emptyText="Ehhez a képhez nincs jelölés"
+        emptyText={t("editors.batch.noMarks")}
         editReviewId={waiting ? review.id : undefined}
         editing={markEditing}
       />

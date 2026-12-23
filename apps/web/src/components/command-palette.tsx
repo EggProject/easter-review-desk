@@ -1,3 +1,5 @@
+import { useTranslation } from "@easter-review-desk/i18n/runtime"
+import { decisionLabel } from "@/lib/decision-labels"
 import { config } from "@/config"
 import { useCallback, useEffect, useState } from "react"
 import { useLeaveGuard } from "@/components/review/leave-guard"
@@ -22,6 +24,7 @@ export function CommandPalette({
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
+  const { t } = useTranslation("web")
   const { openScreen } = useLeaveGuard()
   const [query, setQuery] = useState("")
   const changeOpen = useCallback(
@@ -61,14 +64,14 @@ export function CommandPalette({
         if (details.reason === "escape-key") details.cancel()
         else changeOpen(value)
       }}
-      title="Keresés"
-      description="Keress tételek és döntések között, vagy ugorj egy képernyőre."
+      title={t("navigation.search")}
+      description={t("navigation.palette.description")}
     >
       <Command shouldFilter={false}>
         <CommandInput
           value={query}
           onValueChange={setQuery}
-          placeholder="Keresés..."
+          placeholder={t("navigation.palette.placeholder")}
         />
         <PaletteResults query={query} choose={choose} />
       </Command>
@@ -85,7 +88,13 @@ function PaletteResults({
 }) {
   const { state } = useDesk()
   const searching = query.trim().length > 0
-  const results = searchAll(state, query)
+  const { t } = useTranslation("web")
+  const destinations: { screen: Screen; label: string }[] = [
+    { screen: { name: "inbox" }, label: t("navigation.inbox") },
+    { screen: { name: "decisions" }, label: t("navigation.decisions") },
+    { screen: { name: "submissions" }, label: t("navigation.submissions") },
+  ]
+  const results = searchAll(state, query, t)
   const waiting = sortReviews(
     state.reviews.filter((review) => review.status === "waiting-user"),
     "oldest"
@@ -101,10 +110,10 @@ function PaletteResults({
       {searching &&
         results.reviews.length === 0 &&
         results.decisions.length === 0 && (
-          <CommandEmpty>Nincs találat.</CommandEmpty>
+          <CommandEmpty>{t("navigation.palette.empty")}</CommandEmpty>
         )}
       {reviews.length > 0 && (
-        <CommandGroup heading={searching ? "Tételek" : "Rád vár"}>
+        <CommandGroup heading={searching ? t("navigation.palette.items") : t("navigation.status.user")}>
           {reviews.map((review) => (
             <CommandItem
               key={review.id}
@@ -119,7 +128,7 @@ function PaletteResults({
         </CommandGroup>
       )}
       {searching && results.decisions.length > 0 && (
-        <CommandGroup heading="Döntések">
+        <CommandGroup heading={t("navigation.decisions")}>
           {results.decisions.map((decision) => (
             <CommandItem
               key={decision.id}
@@ -128,37 +137,18 @@ function PaletteResults({
                 choose({ name: "decisions" })
               }}
             >
-              {decision.id} {decision.optionLabel} {decision.reviewTitle}
+              {decision.id} {decisionLabel(decision, t)} {decision.reviewTitle}
             </CommandItem>
           ))}
         </CommandGroup>
       )}
       {!searching && (
-        <CommandGroup heading="Ugrás">
-          <CommandItem
-            value="inbox"
-            onSelect={() => {
-              choose({ name: "inbox" })
-            }}
-          >
-            Várakozók
-          </CommandItem>
-          <CommandItem
-            value="decisions"
-            onSelect={() => {
-              choose({ name: "decisions" })
-            }}
-          >
-            Döntések
-          </CommandItem>
-          <CommandItem
-            value="submissions"
-            onSelect={() => {
-              choose({ name: "submissions" })
-            }}
-          >
-            Beküldések
-          </CommandItem>
+        <CommandGroup heading={t("navigation.palette.jump")}>
+          {destinations.map(({ screen, label }) => (
+            <CommandItem key={screen.name} value={screen.name} onSelect={() => { choose(screen) }}>
+              {label}
+            </CommandItem>
+          ))}
         </CommandGroup>
       )}
     </CommandList>

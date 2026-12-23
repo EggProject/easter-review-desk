@@ -1,4 +1,5 @@
 import { createRoot } from "react-dom/client"
+import { createTranslations } from "@easter-review-desk/i18n/runtime"
 import { AppProviders } from "@/components/app-providers"
 import { AppHeader } from "@/components/app-header"
 import { AppSidebar } from "@/components/app-sidebar"
@@ -12,6 +13,7 @@ import { readInitialSnapshot } from "@/lib/snapshot-stream"
 import { SubmissionsScreen } from "@/screens/submissions"
 import "./fixture.css"
 
+await createTranslations()
 const root = createRoot(document.getElementById("root"))
 readInitialSnapshot((snapshot) => {
   const initialState = { ...deskStateFromSnapshot(snapshot, ""), screen: { name: "submissions" } }

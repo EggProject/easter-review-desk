@@ -20,8 +20,8 @@ it.effect("rejects an invalid PR number before calling GitHub", () => withProces
   const result = fixture.merge("--auto")
   expect(result.status).not.toBe(0)
   expect(result.status).toBe(1)
-  expect(result.stderr).toContain("usage: bun _github/scripts/commits/merge-pr.ts")
-  expect(result.stderr).toContain('REVIEW_DESK_CI_STATUS_TOKEN="$(gh auth token)"')
+  expect(result.stderr).toContain("usage: bun .github/scripts/commits/merge-pr.ts")
+  expect(result.stderr).not.toContain('REVIEW_DESK_CI_STATUS_TOKEN="$(gh auth token)"')
   expect(result.stdout + result.stderr).not.toContain(fixture.credentials.REVIEW_DESK_CI_STATUS_TOKEN)
   expect(fixture.calls()).toBe("")
 }))
@@ -63,14 +63,14 @@ it.effect.each([
   { scenario: "release-drift", phase: "workflow layout", diagnostic: "candidate and landed release workflow layouts differ", calls: 0 },
 ])("preserves the merge after $scenario fails release", ({ scenario, phase, diagnostic, calls }) =>
   withProcessFixture((root) => {
-    const fixture = localCiFixture(root, scenario, "_github")
+    const fixture = localCiFixture(root, scenario, ".github")
     const result = fixture.merge()
     expect(result.status, result.stderr).toBe(2)
     expect(result.stdout).toContain(`merged as ${fixture.merged}`)
     expect(result.stderr).toContain(`Release failed in ${phase}`)
-    expect(result.stderr).toContain("bun _github/scripts/commits/local-ci-release.ts")
+    expect(result.stderr).toContain("bun .github/scripts/commits/local-ci-release.ts")
     expect(fixture.report()).toContain('"verdict": "success"')
-    expect(fixture.calls().match(/state=(?:pending|success|error|failure)/gu)?.at(-1)).toBe("state=success")
+    expect(fixture.calls()).not.toContain("statuses/")
     expect(fixture.releaseProcesses()).toHaveLength(calls)
     const releaseLog = scenario === "release-log-error" ? "" : fixture.releaseLog()
     if (diagnostic) expect(releaseLog).toContain(diagnostic)
@@ -84,12 +84,12 @@ it.effect.each([
     expect(fixture.locked()).toBe(false)
   }))
 
-it.effect("rejects a branch change on the final PR read after publishing success", () => withProcessFixture((root) => {
-  const fixture = localCiFixture(root, "no-install", "_github", [{}, {}, { headRefName: "replacement" }])
+it.effect("rejects a branch change on the final PR read before verifying Actions", () => withProcessFixture((root) => {
+  const fixture = localCiFixture(root, "no-install", ".github", [{}, {}, { headRefName: "replacement" }])
   const result = fixture.merge()
   expect(result.status).toBe(1)
-  expect(result.stderr).toContain("changed; rerun local CI")
-  expect(fixture.calls()).toContain("state=success")
+  expect(result.stderr).toContain("changed; rerun the check")
+  expect(fixture.calls()).not.toContain("statuses/")
   expect(fixture.report()).toContain('"verdict": "error"')
   expect(fixture.calls()).not.toContain('["gh","pr","merge"')
   expect(fixture.calls()).not.toContain(fixture.authCall)

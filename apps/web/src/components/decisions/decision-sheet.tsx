@@ -1,3 +1,4 @@
+import { useTranslation } from "@easter-review-desk/i18n/runtime"
 import { ScrollArea as ScrollAreaPrimitive } from "@base-ui/react/scroll-area"
 import { X } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
@@ -14,12 +15,14 @@ import {
 } from "@/components/ui/sheet"
 import type { DecisionDetail } from "@easter-review-desk/contract/http/queries/shapes"
 import { outcomeLabel } from "@/components/review/review-decision"
+import { DecisionLabel, DecisionNotes } from "./decision-text"
 import { decisionThumbnail } from "./decision-thumbnail"
 import { ArchivedThumbnail } from "./archived-thumbnail"
 
 type Detail = typeof DecisionDetail.Type
 
 function DecisionDetails({ decision, round }: Detail) {
+  const { t } = useTranslation("web")
   const shot = decisionThumbnail(round)
 
   return (
@@ -29,12 +32,10 @@ function DecisionDetails({ decision, round }: Detail) {
         style={{ minWidth: "auto" }}
       >
         <div className="flex flex-wrap items-center gap-2">
-          <Badge variant="secondary">{outcomeLabel(decision.outcome)}</Badge>
-          <span>{decision.optionLabel}</span>
+          <Badge variant="secondary">{outcomeLabel(decision.outcome, t)}</Badge>
+          <span><DecisionLabel decision={decision} /></span>
         </div>
-        {decision.note && (
-          <p className="break-words whitespace-pre-wrap">{decision.note}</p>
-        )}
+        <DecisionNotes source={decision} />
         <div className="flex flex-col gap-1">
           <h2>{decision.reviewTitle}</h2>
           <p>{round.question}</p>
@@ -58,6 +59,7 @@ export function DecisionSheet({
   onClose: () => void
   onOpenReview: (reviewId: string, decisionId: string) => void
 }) {
+  const { t } = useTranslation("web")
   const { decision } = detail
 
   return (
@@ -69,13 +71,13 @@ export function DecisionSheet({
     >
       <SheetContent showCloseButton={false} finalFocus={() => opener}>
         <SheetHeader className="pr-12">
-          <SheetTitle>Döntés részletei</SheetTitle>
+          <SheetTitle>{t("navigation.decision.title")}</SheetTitle>
           <SheetDescription>
             <code>{decision.id}</code>
           </SheetDescription>
         </SheetHeader>
         <SheetClose
-          aria-label="Bezárás"
+          aria-label={t("navigation.close")}
           render={
             <Button
               variant="ghost"
@@ -89,7 +91,7 @@ export function DecisionSheet({
         <DecisionDetails {...detail} />
         <SheetFooter>
           <Button onClick={() => { onOpenReview(decision.reviewId, decision.id) }}>
-            Tétel megnyitása
+            {t("navigation.decision.openItem")}
           </Button>
         </SheetFooter>
       </SheetContent>

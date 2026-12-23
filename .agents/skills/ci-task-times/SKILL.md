@@ -10,6 +10,8 @@ description: >-
 
 ## Mikor használd
 
+A Review Desk CI a GitHub Actionsben fut. A méréshez az ottani eredményeket használd. Ha nincs megfelelő artifact, jelezd a hiányt. Helyben csak szükséges, célzott hibavizsgálatot végezz.
+
 - A CI-only taskok korlátjához friss mérés kell, vagy a mérési fájlt (agent-native: `scripts/ci-only-task-measurements.json`) kell frissíteni.
 - Egy CI-only task lassulását kell taskonként, futások számával igazolni.
 - Nem ezt használod, ha jobok vagy lépések idejét méred a jobs API-ból: arra a `ci-step-times` skill való.

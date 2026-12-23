@@ -1,4 +1,4 @@
-import { planner, testIncludes } from "../../_github/scripts/config.ts"
+import { planner, testIncludes } from "../../.github/scripts/config.ts"
 import { defineConfig } from "vitest/config"
 import { config } from "./src/config.ts"
 

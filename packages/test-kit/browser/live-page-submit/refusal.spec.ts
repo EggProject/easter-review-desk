@@ -30,6 +30,7 @@ declare const chrome: {
 
 const decodeRefusal = Schema.decodeUnknownSync(Schema.fromJsonString(SubmissionInputRefused))
 const refusalReason = "Hiányzó jelöléskép"
+const refusalDescription = "A jelölés képe hiányzik vagy hibás."
 const fixtures = fileURLToPath(new URL("../live-page-marks/", import.meta.url))
 
 
@@ -67,10 +68,12 @@ async function checkRefusal(panel: Panel, submitLabel: string) {
 
   const alert = '[data-submit-status="error"]'
   const message = () => panel.evaluate(`document.querySelector('${alert}')?.textContent ?? ""`)
-  expect(await rendered(panel, message, matches(refusalReason))).toBe(refusalReason)
+  expect(await rendered(panel, message, matches(refusalDescription))).toBe(refusalDescription)
   const displayed = await message()
-  expect(displayed).toBe(refusalReason)
-  expect(displayed).toBe(refusal.message)
+  expect(displayed).toBe(refusalDescription)
+  const panelText = await panel.evaluate("document.body.innerText")
+  expect(panelText).not.toContain(refusal.message)
+  expect(panelText).not.toContain(refusal.reason)
   await expectTheme(panel, alert, {
     "background-color": "var(--card)", color: "var(--destructive)", "border-radius": "var(--radius)",
   })

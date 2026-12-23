@@ -5,7 +5,7 @@ import { config } from "../../src/config.ts"
 import { requirePlatform } from "./config.ts"
 import { inventory } from "./inventory.ts"
 import {
-  afterFeedback, afterModeChange, beforeAlertChange, beforeFeedback, beforePreferences,
+  afterFeedback, afterModeChange, beforeAlertChange, beforeFeedback, beforeLanguage, beforePreferences,
   changedPixels, changedScreens, changes, original,
 } from "./klasszikus-changes.ts"
 
@@ -66,8 +66,9 @@ test("the approved list covers every changed HTML screen and the other pre-feedb
   // Hash each unchanged path and its PNG digest in path order, independently of the active theme list.
   const hash = createHash("sha256")
   for (const path of inventory(folders).map((entry) => entry.path).sort()) {
-    // The open selector did not exist in the original 100-screen comparison.
-    if (changedScreens.has(path) || path.endsWith("/temavalaszto.png")) continue
+    // Neither selector was present in the original 100-screen comparison.
+    if (changedScreens.has(path) || path.endsWith("/temavalaszto.png") ||
+      changes.language.selectors.some(({ screen }) => screen === path)) continue
     const png = await readFile(new URL(beforeFeedback(path), root))
     hash.update(path).update("\0").update(createHash("sha256").update(png).digest())
   }
@@ -114,7 +115,26 @@ test("the approved sidebar controls replace exactly the prior branded screens", 
     expect(branded.get(screen), screen).toBe(before)
     branded.delete(screen)
     expect(after, screen).not.toBe(before)
-    await approved(screen, after)
+    await approved(beforeLanguage(screen), after)
   }
   expect([...branded.keys()]).toEqual([])
 })
+
+test("the language control is covered when closed and open in both Klasszikus modes", { tag }, async () => {
+  const expected = folders.flatMap(folder => ["zarva", "nyitva"].map(state => `${folder}/nyelvvalaszto-${state}.png`))
+  expect(changes.language.selectors.map(({ screen }) => screen).sort()).toEqual(expected.sort())
+  for (const { screen, after } of changes.language.selectors) await approved(screen, after)
+})
+
+for (const folder of folders) {
+  test(`the language changes in ${folder} match both images and the measured pixels`, { tag }, async ({ page }) => {
+    const available = new Set(inventory([folder]).map(({ path }) => path))
+    for (const { screen, before, after, pixels, box } of changes.language.screens) {
+      if (!screen.startsWith(`${folder}/`)) continue
+      expect(available.delete(screen), `Duplicate or unknown screen ${screen}`).toBe(true)
+      const from = await approved(beforeLanguage(screen), before)
+      const to = await approved(screen, after)
+      expect(await changedPixels(page, from, to), screen).toEqual({ pixels, box })
+    }
+  })
+}

@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises"
+import { testTranslations } from "../../../test/translations"
 import { describe, expect, it } from "@effect/vitest"
 import { deskStateFromSnapshot } from "../desk-snapshot"
 import { decodeLiveEvent } from "../snapshot-stream"
@@ -19,31 +20,35 @@ const ids = (rows: readonly { id: string }[]) => rows.map(({ id }) => id)
 
 describe("search over items and decisions", () => {
   it("finds an item and an earlier decision for a query typed without accents", async () => {
+    const t = (await testTranslations("hu")).getFixedT(null, "web")
     const state = await prototypeState()
-    const found = searchAll(state, "nyil")
+    const found = searchAll(state, "nyil", t)
     expect(ids(found.reviews)).toContain("r-carousel")
     expect(ids(found.decisions)).toContain("D-0008")
-    expect(searchAll(state, "NYÍL")).toEqual(found)
+    expect(searchAll(state, "NYÍL", t)).toEqual(found)
   })
 
   it("matches the accented word Ár for ar and for AR", async () => {
+    const t = (await testTranslations("hu")).getFixedT(null, "web")
     const state = await prototypeState()
     const titled = { ...state, reviews: state.reviews.filter(({ id }) => id === "r-price-size") }
     for (const query of ["ar", "AR", "Ár"]) {
-      expect(ids(searchAll(titled, query).reviews)).toEqual(["r-price-size"])
+      expect(ids(searchAll(titled, query, t).reviews)).toEqual(["r-price-size"])
     }
   })
 
   it("searches the tags of an item and the note of a decision", async () => {
+    const t = (await testTranslations("hu")).getFixedT(null, "web")
     const state = await prototypeState()
-    expect(ids(searchAll(state, "mobil").reviews)).toContain("r-menu")
-    expect(ids(searchAll(state, "magasságot foglal").decisions)).toEqual(["D-0008"])
+    expect(ids(searchAll(state, "mobil", t).reviews)).toContain("r-menu")
+    expect(ids(searchAll(state, "magasságot foglal", t).decisions)).toEqual(["D-0008"])
   })
 
   it("returns nothing for a blank query and for text that is absent", async () => {
+    const t = (await testTranslations("hu")).getFixedT(null, "web")
     const state = await prototypeState()
-    expect(searchAll(state, "")).toEqual({ reviews: [], decisions: [] })
-    expect(searchAll(state, "   ")).toEqual({ reviews: [], decisions: [] })
-    expect(searchAll(state, "ez a szöveg sehol sincs")).toEqual({ reviews: [], decisions: [] })
+    expect(searchAll(state, "", t)).toEqual({ reviews: [], decisions: [] })
+    expect(searchAll(state, "   ", t)).toEqual({ reviews: [], decisions: [] })
+    expect(searchAll(state, "ez a szöveg sehol sincs", t)).toEqual({ reviews: [], decisions: [] })
   })
 })

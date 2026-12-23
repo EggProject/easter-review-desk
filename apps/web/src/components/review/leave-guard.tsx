@@ -1,3 +1,4 @@
+import { useTranslation } from "@easter-review-desk/i18n/runtime"
 import {
   createContext,
   useCallback,
@@ -160,6 +161,7 @@ function LeaveDialog({
   discard: () => void
   opener: React.RefObject<HTMLElement | null>
 }) {
+  const { t } = useTranslation("web")
   return (
     <AlertDialog
       open={asking}
@@ -176,14 +178,14 @@ function LeaveDialog({
         }
       >
         <AlertDialogHeader>
-          <AlertDialogTitle>Eldobod a félkész megjegyzést?</AlertDialogTitle>
+          <AlertDialogTitle>{t("leave.title")}</AlertDialogTitle>
           <AlertDialogDescription>
-            A beírt megjegyzés és a jelölés nem mentődik.
+            {t("leave.description")}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Maradok</AlertDialogCancel>
-          <AlertDialogAction onClick={discard}>Eldobom</AlertDialogAction>
+          <AlertDialogCancel>{t("leave.stay")}</AlertDialogCancel>
+          <AlertDialogAction onClick={discard}>{t("leave.discard")}</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

@@ -1,3 +1,5 @@
+import { Fragment } from "react"
+import { Trans, useTranslation } from "@easter-review-desk/i18n/runtime"
 import { config } from "@/config"
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import { ScrollArea as ScrollAreaPrimitive } from "@base-ui/react/scroll-area"
@@ -68,14 +70,15 @@ function ReviewNavigation({
   neighbours: ReturnType<typeof neighbourWaitingIds>
   onOpen: (id?: string) => void
 }) {
+  const { t } = useTranslation("web")
   const { prev, next, index, total } = neighbours
   if (index < 0)
     return (
       <nav
-        aria-label="Várakozók közötti navigáció"
+        aria-label={t("review.queue")}
         className="flex items-center gap-2"
       >
-        <span>{total} vár</span>
+        <span><Trans ns="web" i18nKey="review.waiting" count={total} components={{ part: <Fragment /> }} /></span>
         <Button
           variant="outline"
           disabled={!next}
@@ -83,20 +86,20 @@ function ReviewNavigation({
             onOpen(next)
           }}
         >
-          Következő váró
+          {t("review.next")}
         </Button>
       </nav>
     )
 
   return (
     <nav
-      aria-label="Várakozók közötti navigáció"
+      aria-label={t("review.queue")}
       className="flex items-center gap-2"
     >
       <Button
         variant="outline"
         size="icon"
-        aria-label="Előző váró"
+        aria-label={t("review.previous")}
         disabled={!prev}
         onClick={() => {
           onOpen(prev)
@@ -105,12 +108,13 @@ function ReviewNavigation({
         <ChevronLeft data-icon="inline-start" />
       </Button>
       <span>
-        {index + 1} / {total}
+        {/* Preserve the three text runs used in the original header's font metrics. */}
+        {t("review.position", { index: index + 1, total }).split(/( \/ )/u)}
       </span>
       <Button
         variant="outline"
         size="icon"
-        aria-label="Következő váró"
+        aria-label={t("review.next")}
         disabled={!next}
         onClick={() => {
           onOpen(next)
@@ -135,6 +139,7 @@ function ReviewHeader({
   onBack: () => void
   onMaximize: () => void
 }) {
+  const { t } = useTranslation("web")
   const titleRef = useRef<HTMLHeadingElement>(null)
   const [maximizeTooltipOpen, setMaximizeTooltipOpen] = useState(false)
   useEffect(() => {
@@ -151,7 +156,7 @@ function ReviewHeader({
   return (
     <header className="flex flex-wrap items-start gap-3 p-4">
       <Button variant="outline" onClick={onBack}>
-        <ArrowLeft data-icon="inline-start" /> Vissza
+        <ArrowLeft data-icon="inline-start" /> {t("review.back")}
       </Button>
       {/* The minimum width sends the buttons to a row of their own before a word of the title runs under them. */}
       <div className="flex min-w-32 flex-1 flex-col gap-2">
@@ -159,10 +164,10 @@ function ReviewHeader({
           {review.title}
         </h1>
         <div className="flex flex-wrap gap-1">
-          <Badge variant="secondary">{kindLabel(review.kind)}</Badge>
+          <Badge variant="secondary">{kindLabel(review.kind, t)}</Badge>
           <Badge variant="outline">{review.issueKey}</Badge>
           <Badge variant="outline">{review.sessionId}</Badge>
-          <Badge variant="secondary">{statusLabel(review.status)}</Badge>
+          <Badge variant="secondary">{statusLabel(review.status, t)}</Badge>
         </div>
       </div>
       <Tooltip
@@ -185,7 +190,7 @@ function ReviewHeader({
             <Button
               variant="outline"
               size="icon"
-              aria-label="Teljes képernyő"
+              aria-label={t("review.full")}
               onClick={onMaximize}
             />
           }
@@ -193,7 +198,7 @@ function ReviewHeader({
           <Maximize2 data-icon="inline-start" />
         </TooltipTrigger>
         <TooltipContent {...config.popup}>
-          Teljes képernyő: csak a tétel látszik, a teljes ablakban.
+          {t("review.fullHint")}
         </TooltipContent>
       </Tooltip>
       <ReviewNavigation neighbours={neighbours} onOpen={onOpen} />
@@ -306,14 +311,15 @@ function RestoreKey({ restore }: { restore?: () => void }) {
 type Maximized = { title: string; restore: () => void }
 
 function MaximizedBar({ title, restore }: Maximized) {
+  const { t } = useTranslation("web")
   return (
     <div className="flex items-center gap-3 px-4 py-2">
       <h2 className="min-w-0 flex-1 truncate">{title}</h2>
       <Button variant="outline" onClick={restore}>
         <Minimize2 data-icon="inline-start" />
-        Kilépés a teljes képernyőből{" "}
+        {t("review.exit")}{" "}
         <Kbd data-icon="inline-end" className="translate-x-0.5">
-          Esc
+          {t("key.escape")}
         </Kbd>
       </Button>
     </div>
@@ -335,6 +341,7 @@ function ReviewLayout({
   ownScroll: boolean
   maximized?: Maximized
 }) {
+  const { t } = useTranslation("web")
   // Bounded: the viewer has a height of its own to scroll in.
   const bounded = wide || maximized !== undefined
   const scrollClass = wide
@@ -384,11 +391,11 @@ function ReviewLayout({
         <ResizableHandle
           withHandle
           className={cn(!wide && "hidden")}
-          aria-label="A nézet és a döntési panel méretezése"
+          aria-label={t("review.resize")}
         />
         <ResizablePanel
           defaultSize={`${String(100 - config.review.viewerPct)}%`}
-          minSize={`${String(config.review.sideMinPx)}px`}
+          minSize={config.review.sideMinPx}
           inert={maximized !== undefined}
           aria-hidden={maximized !== undefined || undefined}
           className={cn(
@@ -414,7 +421,7 @@ function ReviewLayout({
               <ResizableHandle
                 withHandle
                 className={cn(!wide && "hidden")}
-                aria-label="A döntési panel és a jelölések listájának méretezése"
+                aria-label={t("review.resizeMarks")}
               />
               <ResizablePanel
                 defaultSize={`${String(100 - config.nested.firstPct)}%`}

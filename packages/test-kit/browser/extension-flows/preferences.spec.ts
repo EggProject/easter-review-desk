@@ -56,8 +56,9 @@ for (const system of modes) {
           response.request().headers()["x-api-key"] === next.key),
         connect(options, service.url, next.key),
       ])
-      expect(await fresh.json()).toEqual({ theme: null, mode: null })
+      expect(await fresh.json()).toEqual({ theme: null, mode: null, language: null })
       for (const page of [panel, options]) {
+        await expect(page.locator("html")).toHaveAttribute("lang", "hu")
         await expect(page.locator("html")).toHaveAttribute("data-system-mode", "")
         await expectAppearance(page, "eggproject", system, [null, "system"])
       }
@@ -99,7 +100,7 @@ test("null preferences retain both values cached for the same key", async ({ ser
   await options.close()
   const panel = await loaded.context.newPage()
   const [response] = await Promise.all([preferenceResponse(panel, "GET"), panel.goto(panelUrl(loaded))])
-  expect(await response.json()).toEqual({ theme: null, mode: null })
+  expect(await response.json()).toEqual({ theme: null, mode: null, language: null })
   await expectAppearance(panel, "klasszikus", "dark", ["klasszikus", "dark"])
 })
 

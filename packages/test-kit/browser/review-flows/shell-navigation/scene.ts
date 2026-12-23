@@ -64,6 +64,41 @@ const withLabels = (tasks: Awaited<ReturnType<typeof readTasks>>, labels: readon
   return tasks.map(({ count }) => count)
 }
 
+// The longer grouping label wraps the controls onto a second row. Only the
+// queue badges move down one row. The last badge is in the preview.
+export const groupingRowHeight = 36
+
+export async function checkSessionLayout(
+  page: Page, cells: Locator, filename: keyof typeof scenes | "varakozok.png",
+  checkOriginalLayout?: () => Promise<void>,
+) {
+  const decisions = filename === "dontesek.png" || filename === "dontes-reszlet.png"
+  const label = decisions
+    ? page.locator('section[aria-label="Döntések"] table thead th:nth-child(5)')
+    : page.locator('[aria-label="Csoportosítás"]').getByText("Munkamenet", { exact: true })
+  await expect(label).toHaveText("Munkamenet")
+  const translated = sessionLabels[filename].map((cell, index, cells) => {
+    // The longer Hungarian heading redistributes the auto-sized table columns.
+    if (decisions) return { ...cell, left: 984.21875, box: { ...cell.box, x: 976.21875, width: 112.65625 } }
+    if (index === cells.length - 1) return cell
+    return { ...cell, baseline: cell.baseline + groupingRowHeight, box: { ...cell.box, y: cell.box.y + groupingRowHeight } }
+  })
+  await checkLabels(cells, { [filename]: translated }, filename)
+  const restore = await label.evaluateHandle(element => {
+    const children = [...element.childNodes]
+    element.textContent = "Session"
+    return () => { element.replaceChildren(...children) }
+  })
+  try {
+    await checkLabels(cells, sessionLabels, filename)
+    await checkOriginalLayout?.()
+  } finally {
+    await restore.evaluate(undo => { undo() })
+    await restore.dispose()
+  }
+  await checkLabels(cells, { [filename]: translated }, filename)
+}
+
 // The product at the scene: its pictures, footer, issue keys with their counts and session IDs as the prototype had them.
 export async function driveScene(scene: Scene, page: Page, deskUrl: string, filename: keyof typeof scenes) {
   const frozen = scenes[filename]
@@ -81,7 +116,7 @@ export async function driveScene(scene: Scene, page: Page, deskUrl: string, file
   const keyed = issues.map(({ key }) => ({ label: key }))
   expect(withLabels(await readTasks(page, issues.length), keyed), "the product shows the issue keys").toEqual(frozen.counts)
   await expect(scene.sessions(page)).toHaveText(frozen.ids, { useInnerText: true })
-  await checkLabels(scene.sessions(page), sessionLabels, filename)
+  await checkSessionLayout(page, scene.sessions(page), filename)
   const sources = images.map(({ src }) => src)
   if (new Set(sources).size > 1) {
     await replaceArtwork(art, sources.toReversed())

@@ -16,16 +16,12 @@ import { submissionHandlers } from "../../src/http/submissions/handlers.ts"
 import { ImageService } from "../../src/media/images/service.ts"
 import { IntakeFolder } from "../../src/reviews/intake/save.ts"
 import { MediaFinalizer } from "../../src/storage/media.ts"
-import { migrate } from "../../src/storage/migrator.ts"
-import { submissionsMigration } from "../../src/submissions/migrations/submissions.ts"
-import { tasksMigration } from "../../src/tasks/migrations/tasks.ts"
 
 const api = HttpApi.make("review-desk").add(EventsGroup, ReviewsGroup, SubmissionsGroup)
 
 type EventProbe = (request: Request, arrival: Arrival["Service"], forward: (request: Request) => Promise<Response>) => Effect.Effect<Response> | undefined
 
 export const makeEventHttp = Effect.fnUntraced(function* (probe?: EventProbe) {
-  yield* migrate([tasksMigration, submissionsMigration])
   const routes = deskRoutes(api).pipe(Layer.provide([
     eventHandlers, postCommitHandlers, submissionHandlers(yield* IntakeFolder),
   ]))

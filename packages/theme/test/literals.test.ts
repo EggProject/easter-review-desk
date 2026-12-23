@@ -80,6 +80,48 @@ it("finds classes in plain text and checks colour values even beside marker data
   `).map(hit => hit.literal)).toEqual(["bg-slate-950", "red", "#fff", "bg-white"])
 })
 
+it("recognizes translated marker options and their expected labels", () => {
+  expect(scanLiterals("web.ts", `
+    function markColors(t) {
+      return [{ color: "red", name: t("editors.mark.red") }]
+    }
+  `)).toEqual([])
+  expect(scanLiterals("panel.tsx", `
+    const markColors = [{ value: "green", label: t("mark.green"), swatch: "bg-mark-green" }]
+  `)).toEqual([])
+  expect(scanLiterals("web.test.ts", `
+    expect(markColors(t)).toEqual([{ color: "blue", name: "Kék" }, { color: "blue", name: "Blue" }])
+  `)).toEqual([])
+})
+
+it("keeps checking styles, raw labels and unrelated keys beside marker options", () => {
+  expect(scanLiterals("panel.tsx", `
+    const markColors = [
+      { value: "red", label: t("mark.red"), swatch: "blue", style: { color: "green" } },
+      { value: "green", label: t("mark.blue"), swatch: "bg-red-500" },
+      { value: "yellow", label: t("red") },
+      { value: "purple", label: t("mark.purple", "red") },
+      { value: "red", label: "Red" }
+    ]
+    const style = { color: t("mark.red"), background: "editors.mark.blue" }
+  `).map(hit => hit.literal)).toEqual(["blue", "green", "blue", "bg-red-500", "red", "red", "Red", "red", "blue"])
+  expect(scanLiterals("web.test.ts", `
+    expect(markColors(t)).toEqual([{ color: "blue", name: "Red", background: "blue" }])
+    expect(other(t)).toEqual([{ color: "red", name: "Red" }])
+    function styles(t) { return [{ color: "purple", name: t("editors.mark.purple") }] }
+  `).map(hit => hit.literal)).toEqual(["Red", "blue", "red", "Red", "purple", "purple"])
+  expect(scanLiterals("web.ts", `
+    function markColors(t) {
+      return [
+        { color: "red" },
+        { color: "blue", name: t("mark.blue") },
+        { color: "white", name: t("editors.mark.white") },
+        { color: "green", name: t("editors.mark.green"), fill: "green" }
+      ]
+    }
+  `).map(hit => hit.literal)).toEqual(["red", "blue", "blue", "white", "white", "green"])
+})
+
 it("allows theme roles, mark tokens, alpha, inheritance and transparent or current colours", () => {
   expect(scanLiterals("page.css", `
     .card { color: currentColor; border-color: transparent; background: color-mix(in oklab, var(--card), transparent) }

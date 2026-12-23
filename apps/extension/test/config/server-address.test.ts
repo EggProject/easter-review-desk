@@ -70,7 +70,7 @@ it.each(["", "  ", "ftp://example.org", "abc", "https:", "http:abc", "http:///de
   async (address) => {
     const set = vi.fn()
     expect(await saveDeskSettings({ set }, address, "test-key")).toEqual({
-      addressError: address.trim() ? "Adj meg érvényes HTTP- vagy HTTPS-címet." : "Add meg a Desk szerver címét.",
+      addressError: address.trim() ? "InvalidDeskAddress" : "AddressRequired",
     })
     expect(set).not.toHaveBeenCalled()
   },
@@ -80,11 +80,11 @@ it("reports storage failures without disclosing a browser error or credentials",
   const get = vi.fn().mockRejectedValue(new Error("storage failed"))
   const set = vi.fn().mockRejectedValue(new Error("storage failed"))
   const address = "https://desk.example"
-  const failed = { address: "", apiKey: "", storageError: "Nem sikerült beolvasni a beállításokat." }
+  const failed = { address: "", apiKey: "", storageError: "UnreadableSettings" }
   expect(await readDeskSettings({ get })).toEqual(failed)
   get.mockResolvedValueOnce({ [config.addressKey]: address })
   expect(await readDeskSettings({ get })).toEqual(failed)
   expect(await saveDeskSettings({ set }, address, "test-key")).toEqual({
-    storageError: "Nem sikerült menteni a beállításokat.",
+    storageError: "SaveFailed",
   })
 })

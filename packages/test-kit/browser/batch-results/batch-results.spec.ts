@@ -338,16 +338,17 @@ test("accepts remaining frames, closes with one decision and reopens both saved 
   expect(closedState.frames).toStrictEqual(beforeClose.frames)
   expect(closedState.decisions).toHaveLength(1)
   expect(closedState.decisions[0]?.outcome).toBe("accepted-with-changes")
-  expect(closedState.decisions[0]?.optionLabel).toBe(
-    "24 rendben, 2 változtatás kell"
-  )
-  expect(closedState.decisions[0]?.note).toBe(
-    [
-      `Termék szerkesztése, 390: ${firstChangeNote}`,
-      `Termék szerkesztése, 1440: ${secondChangeNote}`,
-      `Termék szerkesztése, 1440, 2. jelölés: ${secondMarkNote}`,
-    ].join("\n")
-  )
+  expect(closedState.decisions[0]?.optionLabel).toBe("")
+  expect(closedState.decisions[0]?.note).toBe("")
+  expect(closedState.decisions[0]?.batch).toStrictEqual({
+    ok: 24,
+    change: 2,
+    notes: [
+      { page: "Termék szerkesztése", width: 390, text: firstChangeNote },
+      { page: "Termék szerkesztése", width: 1440, text: secondChangeNote },
+      { page: "Termék szerkesztése", width: 1440, mark: 2, text: secondMarkNote },
+    ],
+  })
 
   // Reopen the closed batch from the inbox Mind filter to verify the decision result view.
   await page.getByRole("button", { name: "Mind", exact: true }).click()

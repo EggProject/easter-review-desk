@@ -1,3 +1,4 @@
+import { useTranslation } from "@easter-review-desk/i18n/runtime"
 import { useId, useState } from "react"
 import { cancelNoteOnEscape } from "@/components/review/marks/note-escape"
 import { Button } from "@/components/ui/button"
@@ -21,6 +22,7 @@ export function FrameComment({
   onSave: () => void
   onCancel: () => void
 }) {
+  const { t } = useTranslation("web")
   const fieldId = useId()
   const [whitespaceEdit, setWhitespaceEdit] = useState<{ saved: string; text: string }>()
   const text = draftText === saved && whitespaceEdit?.saved === saved ? whitespaceEdit.text : draftText
@@ -28,7 +30,7 @@ export function FrameComment({
   if (!waiting)
     return saved ? (
       <section aria-labelledby={fieldId} className="flex flex-col gap-2">
-        <h2 id={fieldId}>Megjegyzés az egész képhez</h2>
+        <h2 id={fieldId}>{t("editors.batch.comment")}</h2>
         <p className="wrap-anywhere whitespace-pre-wrap">{saved}</p>
       </section>
     ) : null
@@ -42,7 +44,7 @@ export function FrameComment({
     >
       <FieldGroup>
         <Field data-disabled={disabled || undefined}>
-          <FieldLabel htmlFor={fieldId}>Megjegyzés az egész képhez</FieldLabel>
+          <FieldLabel htmlFor={fieldId}>{t("editors.batch.comment")}</FieldLabel>
           <Textarea
             id={fieldId}
             aria-describedby={`${fieldId}-hint`}
@@ -58,18 +60,17 @@ export function FrameComment({
             }}
           />
           <FieldDescription id={`${fieldId}-hint`}>
-            Nem egy kerethez tartozik. Mentéskor a kép „Változtatás kell”
-            jelzést kap.
+            {t("editors.batch.commentHint")}
           </FieldDescription>
         </Field>
       </FieldGroup>
       <div className="flex flex-wrap gap-2">
         <Button type="submit" variant="outline" disabled={disabled || !dirty || !text.trim()}>
-          Megjegyzés mentése
+          {t("editors.batch.saveComment")}
         </Button>
         {dirty && (
           <Button type="button" variant="ghost" onClick={onCancel} disabled={disabled}>
-            Mégse
+            {t("editors.cancel")}
           </Button>
         )}
       </div>

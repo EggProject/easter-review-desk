@@ -1,4 +1,4 @@
-import type { Frame } from "@easter-review-desk/contract/domain/media"
+import { useTranslation } from "@easter-review-desk/i18n/runtime"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -9,34 +9,30 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-import { markersOfFrame, type BatchReview } from "@/lib/batch-view"
-
-export function okQuestion(review: BatchReview, frame: Frame) {
-  const marks = markersOfFrame(review, frame.id).filter(
-    (mark) => mark.author === "user"
-  ).length
-  const parts = [
-    ...(frame.note ? ["megjegyzését"] : []),
-    ...(marks ? [`${String(marks)} jelölését`] : []),
-  ]
-  return parts.length ? `Törlöd a kép ${parts.join(" és ")}?` : undefined
-}
 
 export function OkQuestion({
   open,
-  question,
+  comment,
+  marks,
   pending,
   focusAfter,
   onClose,
   onConfirm,
 }: {
   open: boolean
-  question: string
+  comment: boolean
+  marks: number
   pending: boolean
   focusAfter: () => void
   onClose: () => void
   onConfirm: () => void
 }) {
+  const { t } = useTranslation("web")
+  const question = !marks
+    ? t("editors.batch.clearComment")
+    : comment
+      ? t("editors.batch.clearBoth", { count: marks })
+      : t("editors.batch.clearMarks", { count: marks })
   return (
     <AlertDialog
       open={open}
@@ -51,13 +47,13 @@ export function OkQuestion({
         <AlertDialogHeader>
           <AlertDialogTitle>{question}</AlertDialogTitle>
           <AlertDialogDescription>
-            A kép „Rendben” jelzést kap. Az agent jelölései megmaradnak.
+            {t("editors.batch.clearHint")}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={pending}>Mégse</AlertDialogCancel>
+          <AlertDialogCancel disabled={pending}>{t("editors.cancel")}</AlertDialogCancel>
           <AlertDialogAction disabled={pending} onClick={onConfirm}>
-            Törlöm
+            {t("editors.batch.confirmDelete")}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

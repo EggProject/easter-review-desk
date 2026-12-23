@@ -53,7 +53,8 @@ server. It is required for marking an HTML item, and only Chrome is supported.
 
 ## Commands
 
-Run the package commands below from `apps/extension`.
+GitHub Actions runs [CI](../../AGENTS.md#installation-and-ci). Only run a local check when needed to diagnose a specific problem.
+The package commands below use `apps/extension` as the working directory.
 
 - The whole test suite: `bun run test`.
 - After building, run `bun run extension:install-check` on macOS. It launches
@@ -69,7 +70,7 @@ Run the package commands below from `apps/extension`.
 A single test script, when the manifest has one, runs from the package folder,
 `apps/extension`. `bun run browser <feature>` runs from the repository root and starts a
 suite of `packages/test-kit/browser/<feature>/` in a real Chrome browser.
-Follow [cleanup and recovery](../../_github/merge.md#cleanup-and-recovery) for browser
+Follow [cleanup and recovery](../../.github/merge.md#cleanup-and-recovery) for browser
 images, build caches, evidence copies and temporary worktrees.
 
 ## Rules
@@ -106,6 +107,21 @@ Register each new setting in `src/preferences/follow.ts` with its apply, clear a
 dispose operations. Apply receives undefined on startup to restore the local cache.
 A local address or API key change clears all registered caches before reading again.
 Dispose releases listeners and invalidates outstanding reads.
+
+## Language
+
+The options tab and the panel use the shared i18n runtime and the same UI
+components as the web app. Both start with the last language in local Chrome
+storage, defaulting to Hungarian. The connected user controls the language
+from the web app. Keep the listener in `src/preferences/language.ts` active
+before the first storage read. A language change updates the page title and
+document language without resetting drafts, settings or the active tab.
+
+The submit and event stream modules report typed failures. Keep failure data
+in the draft so the panel can translate a displayed error again when the
+language changes. Never render a raw response body, server message or exception.
+The shared catalogue bundle belongs to the two extension pages. Keep the
+content scripts independent of i18next and preserve the host page language.
 
 ## Connection and drafts
 

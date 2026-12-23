@@ -1,5 +1,5 @@
 import { config } from "../../src/config.ts"
-import { expect, type Locator, type Page } from "@playwright/test"
+import { expect, type Locator, type Page, type Request } from "@playwright/test"
 import { editor } from "./editor.ts"
 import { test } from "./fixture.ts"
 
@@ -99,7 +99,7 @@ test("releases a pending close on an open snapshot and keeps the retry locked wh
 
   const finishSeen = Promise.withResolvers<undefined>()
   const finishGate = Promise.withResolvers<undefined>()
-  const retrySeen = Promise.withResolvers<undefined>()
+  const retrySeen = Promise.withResolvers<Request>()
   const retryGate = Promise.withResolvers<undefined>()
   let finishRequests = 0
 
@@ -111,7 +111,7 @@ test("releases a pending close on an open snapshot and keeps the retry locked wh
       await route.fallback()
       return
     }
-    retrySeen.resolve(undefined)
+    retrySeen.resolve(route.request())
     await retryGate.promise
     await route.fallback()
   })
@@ -168,7 +168,11 @@ test("releases a pending close on an open snapshot and keeps the retry locked wh
     retryGate.resolve(undefined)
   }
 
-  await expect(errorToast).toContainText("A döntést a szerver elutasította: status (409)")
+  const retry = await retrySeen.promise
+  const refusal = await retry.response()
+  expect(refusal?.status()).toBe(409)
+  expect(await refusal?.json()).toStrictEqual({ _tag: "Refused", reason: "status" })
+  await expect(errorToast.locator('[data-slot="toast-description"]')).toHaveText("A tétel jelenlegi állapotában ez a művelet nem végezhető el.")
   await expect(ui.close).toBeEnabled()
   expect((await batch.read()).decisions).toHaveLength(1)
 })

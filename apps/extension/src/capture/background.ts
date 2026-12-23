@@ -6,6 +6,8 @@ import type { ServerAddressStorage } from "../config/server-address.ts"
 import { captureFailure } from "./capture-failure.ts"
 import { allowedOrigin } from "./origin.ts"
 
+const missingTab: keyof Sender = "tab"
+
 interface CaptureBrowser {
   runtime: { getManifest(): { version: string } }
   tabs: {
@@ -42,7 +44,7 @@ export function createBackgroundHandler(browser: CaptureBrowser, storage: Pick<S
     }
     const tabId = sender.tab?.id
     const windowId = sender.tab?.windowId
-    if (tabId === undefined || windowId === undefined) return captureFailure(id, "tab")
+    if (tabId === undefined || windowId === undefined) return captureFailure(id, missingTab)
     if (!sender.tab?.active) return captureFailure(id, "inactive")
 
     return capture(browser, id, tabId, windowId).catch((error: unknown) => captureFailure(id, error))

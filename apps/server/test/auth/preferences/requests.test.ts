@@ -9,8 +9,8 @@ import { cartSubmission } from "../../submissions/cart.ts"
 import { savedRecord, write } from "../../submissions/requests.ts"
 import { createAccount, openPreferencesServer, readPreferences } from "./server.ts"
 
-const defaults = { theme: null, mode: null }
-const saved = { theme: "klasszikus", mode: "dark" }
+const defaults = { theme: null, mode: null, language: null }
+const saved = { theme: "klasszikus", mode: "dark", language: "en" }
 const extension = "chrome-extension://abcdefghijklmnopabcdefghijklmnop"
 
 it.live("keeps partial updates through a server and database restart", () => Effect.scoped(Effect.gen(function* () {
@@ -20,14 +20,26 @@ it.live("keeps partial updates through a server and database restart", () => Eff
     const { auth, get, patch, url } = yield* openPreferencesServer(folder, secret)
     const { session } = yield* createAccount(auth)
     expect(yield* readPreferences(yield* get(session))).toStrictEqual(defaults)
-    expect(yield* readPreferences(yield* patch({ theme: saved.theme }, session, url))).toStrictEqual({ ...saved, mode: null })
-    expect(yield* readPreferences(yield* patch({ mode: saved.mode }, session, url))).toStrictEqual(saved)
-    expect(yield* readPreferences(yield* get(session))).toStrictEqual(saved)
+    const themeOnly = { ...defaults, theme: saved.theme }
+    expect(yield* readPreferences(yield* patch({ theme: saved.theme }, session, url))).toStrictEqual(themeOnly)
+    const appearance = { ...themeOnly, mode: saved.mode }
+    expect(yield* readPreferences(yield* patch({ mode: saved.mode }, session, url))).toStrictEqual(appearance)
+    expect(yield* readPreferences(yield* get(session))).toStrictEqual(appearance)
+    for (const language of ["hu", "en"]) {
+      const expected = { ...appearance, language }
+      expect(yield* readPreferences(yield* patch({ language }, session, url))).toStrictEqual(expected)
+      expect(yield* readPreferences(yield* get(session))).toStrictEqual(expected)
+    }
     return session
   }))
   yield* openBatchStore(folder, Effect.gen(function* () {
-    const { get } = yield* openPreferencesServer(folder, secret)
+    const { get, patch, url } = yield* openPreferencesServer(folder, secret)
     expect(yield* readPreferences(yield* get(session))).toStrictEqual(saved)
+    const themed = { ...saved, theme: "eggproject" }
+    expect(yield* readPreferences(yield* patch({ theme: themed.theme }, session, url))).toStrictEqual(themed)
+    const light = { ...themed, mode: "light" }
+    expect(yield* readPreferences(yield* patch({ mode: light.mode }, session, url))).toStrictEqual(light)
+    expect(yield* readPreferences(yield* get(session))).toStrictEqual(light)
   }))
 })))
 
@@ -39,10 +51,15 @@ it.live("rejects malformed or untrusted writes without changing preferences or p
     const first = yield* openFrames(authenticated(session))
     const second = yield* openFrames(authenticated(other.key))
     for (const next of [first, second]) expect((yield* next).kind).toBe("snapshot")
-    expect(yield* readPreferences(yield* patch(saved, session, url))).toStrictEqual(saved)
+    const appearance = { theme: saved.theme, mode: saved.mode }
+    expect(yield* readPreferences(yield* patch(appearance, session, url))).toStrictEqual({ ...appearance, language: null })
+    for (const next of [first, second]) expect(yield* next).toStrictEqual({ kind: "preferences" })
+    expect(yield* readPreferences(yield* patch({ language: saved.language }, session, url))).toStrictEqual(saved)
     for (const next of [first, second]) expect(yield* next).toStrictEqual({ kind: "preferences" })
     for (const invalid of [
       "{", {}, { theme: "nincs-ilyen" }, { theme: "" }, { theme: 1 }, { theme: null },
+      ...["de", "", 1, false, {}, ["en"], null].map(language => ({ language })),
+      { language: "de", mode: "light" },
       { mode: "auto" }, { theme: "klasszikus", x: 1 }, { mode: "light", theme: "nincs-ilyen" },
     ]) {
       expect((yield* patch(invalid, session, url)).status).toBe(400)

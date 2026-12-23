@@ -1,3 +1,4 @@
+import { useTranslation } from "@easter-review-desk/i18n/runtime"
 import { config } from "@/config"
 import { Search } from "lucide-react"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
@@ -17,6 +18,8 @@ import {
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import type { Outcome } from "@easter-review-desk/contract/domain/review"
 
+export const allDecisions = "all" satisfies DecisionsFilter["outcome"]
+
 type IssueOption = { value: string; label: string }
 
 export type DecisionsFilter = {
@@ -24,12 +27,6 @@ export type DecisionsFilter = {
   issue: string
   outcome: Outcome | "all"
 }
-const outcomes = [
-  { value: "all", label: "Mind" },
-  { value: "accepted", label: "Elfogadva" },
-  { value: "accepted-with-changes", label: "Változtatással" },
-  { value: "rejected", label: "Elutasítva" },
-] as const
 
 function IssueSelect({
   issue,
@@ -40,7 +37,8 @@ function IssueSelect({
   issues: IssueOption[]
   onChange: (issue: string) => void
 }) {
-  const items = [{ value: "all", label: "Minden issue" }, ...issues]
+  const { t } = useTranslation("web")
+  const items = [{ value: allDecisions, label: t("navigation.decision.allIssues") }, ...issues]
   return (
     <Select
       items={items}
@@ -49,7 +47,7 @@ function IssueSelect({
         if (value) onChange(value)
       }}
     >
-      <SelectTrigger aria-label="Issue" className="max-w-full">
+      <SelectTrigger aria-label={t("navigation.issue")} className="max-w-full">
         <SelectValue />
       </SelectTrigger>
       <SelectContent {...config.popup} {...config.select}>
@@ -74,12 +72,19 @@ export function DecisionsToolbar({
   issues: IssueOption[]
   onChange: (patch: Partial<DecisionsFilter>) => void
 }) {
+  const { t } = useTranslation("web")
+  const outcomes = [
+    { value: allDecisions, label: t("navigation.all") },
+    { value: "accepted", label: t("navigation.decision.accepted") },
+    { value: "accepted-with-changes", label: t("navigation.decision.changes") },
+    { value: "rejected", label: t("navigation.decision.rejected") },
+  ] as const
   return (
     <div className="flex flex-wrap items-center gap-2">
       <FieldGroup className="w-full sm:w-64">
         <Field>
           <FieldLabel className="sr-only" htmlFor="decisions-query">
-            Keresés a döntések között
+            {t("navigation.decision.search")}
           </FieldLabel>
           <InputGroup>
             <InputGroupAddon>
@@ -88,7 +93,7 @@ export function DecisionsToolbar({
             <InputGroupInput
               id="decisions-query"
               type="search"
-              placeholder="Keresés a döntések között"
+              placeholder={t("navigation.decision.search")}
               value={filter.query}
               onChange={(event) => { onChange({ query: event.target.value }) }}
             />
@@ -101,7 +106,7 @@ export function DecisionsToolbar({
         onChange={(issue) => { onChange({ issue }) }}
       />
       <ToggleGroup
-        aria-label="Döntés eredménye"
+        aria-label={t("navigation.decision.outcome")}
         variant="outline"
         size="sm"
         className="flex-wrap"

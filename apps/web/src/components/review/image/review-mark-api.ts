@@ -5,20 +5,16 @@ import type {
   EditMarkRequest,
   SaveMarkRequest,
 } from "@easter-review-desk/contract/http/reviews/requests"
-import {
-  refusalError,
-  type RefusalSubject,
-} from "@/components/review/refusal-error"
+import { responseError } from "@/lib/response-error"
 
 const decodeMarker = Schema.decodeUnknownSync(Marker)
 
 async function requestMarker(
   path: string,
-  init: RequestInit,
-  subject: RefusalSubject
+  init: RequestInit
 ): Promise<Marker> {
   const response = await fetch(path, init)
-  if (!response.ok) throw await refusalError(subject, response)
+  if (!response.ok) throw await responseError(response)
   const body: unknown = await response.json()
   return decodeMarker(body)
 }
@@ -39,8 +35,7 @@ export async function saveReviewMark(
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(request),
-    },
-    "mark"
+    }
   )
 }
 
@@ -55,8 +50,7 @@ export async function editReviewMark(
       method: "PATCH",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(change),
-    },
-    "mark"
+    }
   )
 }
 
@@ -69,7 +63,6 @@ export async function deleteReviewMark(
     {
       method: "DELETE",
       headers: { "content-type": "application/json" },
-    },
-    "mark-delete"
+    }
   )
 }

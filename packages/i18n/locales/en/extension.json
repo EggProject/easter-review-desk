@@ -1,0 +1,74 @@
+{
+  "error": {
+    "addressRequired": "Enter the Desk server address.",
+    "connectionChanged": "The Desk connection changed. Check the recipient and submit again.",
+    "invalidDeskAddress": "Enter a valid HTTP or HTTPS address.",
+    "missingDeskAddress": "No Desk server address is set",
+    "missingSnapshot": "The Desk event stream ended without a snapshot.",
+    "saveFailed": "Could not save the settings.",
+    "serverUnavailable": "The server is unavailable.",
+    "streamFailed": "The Desk server did not respond (HTTP {{status}}).",
+    "streamInterrupted": "The Desk event stream was interrupted.",
+    "streamUnavailable": "The Desk event stream is unavailable.",
+    "submissionFailed": "Could not save the submission (HTTP {{status}}).",
+    "unauthorized": "Missing or invalid API key (HTTP 401).",
+    "unreadableResponse": "Could not read the server response.",
+    "unreadableSettings": "Could not read the settings."
+  },
+  "mark": {
+    "blue": "Blue",
+    "color": "Color of mark {{position, number(useGrouping: false)}}",
+    "green": "Green",
+    "heading": "Mark {{position, number(useGrouping: false)}}",
+    "image": "Image of mark {{position, number(useGrouping: false)}}",
+    "note": "Comment",
+    "purple": "Purple",
+    "red": "Red",
+    "remove": "Delete mark {{position, number(useGrouping: false)}}",
+    "yellow": "Yellow"
+  },
+  "options": {
+    "address": "Desk server address",
+    "description": "To submit marks, enter the server address and the API key you created in Account.",
+    "example": "https://desk.example.com",
+    "heading": "Connect to Review Desk",
+    "key": "API key",
+    "keyHint": "The extension uses this key only for the specified server.",
+    "save": "Save",
+    "saved": "Saved",
+    "saving": "Saving…"
+  },
+  "panel": {
+    "assignment": "What does this belong to?",
+    "assignmentHint": "Optional. Leave both fields blank to add this to the “Unassigned” group.",
+    "captureFailed": "Could not capture the image. Mark the area again.",
+    "draw": "Draw a mark",
+    "empty": "No marks yet",
+    "enabled": "Drawing on",
+    "instructions": "Click an element on the page or drag a box around an area. Press <key>Esc</key> to stop drawing.",
+    "issue": "Issue",
+    "none": "Not set",
+    "reload": "Reload page",
+    "reloadFailed": "Could not reload the page.",
+    "reloadHint": "Reload the page to add marks",
+    "restricted": "Chrome does not allow marks on this page.",
+    "session": "Session",
+    "start": "<intro>Turn on drawing. </intro>Click an element on the page or drag a box around an area. Press <key>Esc</key> to stop drawing."
+  },
+  "submit": {
+    "addMark": "Add at least one mark to submit.",
+    "addServer": "Enter the Desk server address to submit.",
+    "capturing": "Capturing the mark…",
+    "open": "Open in Desk",
+    "pending": "Submission in progress.",
+    "send": "Submit",
+    "sending": "Submitting…",
+    "sent": "Submitted",
+    "settings": "Open settings",
+    "settingsFailed": "Could not open settings."
+  },
+  "title": {
+    "options": "Settings • Review Desk",
+    "sidePanel": "Marks • Review Desk"
+  }
+}

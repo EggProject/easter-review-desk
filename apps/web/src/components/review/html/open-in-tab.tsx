@@ -1,3 +1,4 @@
+import { useTranslation } from "@easter-review-desk/i18n/runtime"
 import { ExternalLink } from "lucide-react"
 import { Button } from "@/components/ui/button"
 
@@ -8,10 +9,11 @@ export function OpenInTabButton({
   src: string | undefined
   label: string
 }) {
+  const { t } = useTranslation("web")
   return (
     <Button
       variant="outline"
-      aria-label={`${label} megnyitása új fülön`}
+      aria-label={t("editors.html.openLabel", { label })}
       disabled={src === undefined}
       onClick={() => {
         if (src !== undefined) {
@@ -20,7 +22,7 @@ export function OpenInTabButton({
       }}
     >
       <ExternalLink data-icon="inline-start" />
-      Új fülön
+      {t("editors.html.open")}
     </Button>
   )
 }

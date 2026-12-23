@@ -1,3 +1,6 @@
+import { PixelWidth } from "../pixel-width"
+import { Fragment } from "react"
+import { Trans, useTranslation } from "@easter-review-desk/i18n/runtime"
 import { useId } from "react"
 import type { Frame } from "@easter-review-desk/contract/domain/media"
 import { Button } from "@/components/ui/button"
@@ -23,11 +26,12 @@ import { decidedFrames, type BatchReview } from "@/lib/batch-view"
 import { Verdict } from "./batch-parts"
 
 function FrameThumbnail({ frame }: { frame: Frame }) {
-  const label = `${frame.page}, ${String(frame.shot.width)} px`
+  const { t } = useTranslation("web")
+  const label = t("editors.frame", { page: frame.page, width: frame.shot.width })
   return (
     <Dialog>
       <DialogTrigger
-        render={<button type="button" aria-label={`${label} nagyítása`} />}
+        render={<button type="button" aria-label={t("editors.zoom", { label })} />}
         className="block w-20 overflow-hidden rounded-sm border outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
       >
         <img
@@ -45,7 +49,7 @@ function FrameThumbnail({ frame }: { frame: Frame }) {
             <DialogHeader className="flex-row items-center justify-between gap-3">
               <DialogTitle>{label}</DialogTitle>
               <DialogClose render={<Button variant="outline" />}>
-                Bezárás
+                {t("editors.close")}
               </DialogClose>
             </DialogHeader>
             <img
@@ -73,11 +77,12 @@ export function DecidedFrames({
   selectionDisabled: boolean
   onSelect: (frame: Frame) => void
 }) {
+  const { t } = useTranslation("web")
   const headingId = useId()
   const decided = decidedFrames(review)
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-2">
-      <h2 id={headingId}>Átnézett képek ({String(decided.length)})</h2>
+      <h2 id={headingId}><Trans ns="web" i18nKey="editors.batch.reviewed" count={decided.length} components={{ part: <Fragment /> }} /></h2>
       {decided.length ? (
         <ItemGroup role="list" aria-labelledby={headingId}>
           {decided.map((frame) => (
@@ -93,7 +98,7 @@ export function DecidedFrames({
               </ItemMedia>
               <ItemContent className="min-w-24 items-start">
                 <ItemTitle>
-                  {frame.page} · {String(frame.shot.width)} px
+                  {frame.page} · <PixelWidth width={frame.shot.width} />
                 </ItemTitle>
                 <Verdict frame={frame} />
                 {frame.note ? <p className="wrap-anywhere">{frame.note}</p> : null}
@@ -103,7 +108,7 @@ export function DecidedFrames({
                   variant="outline"
                   size="sm"
                   aria-current={selectedId === frame.id || undefined}
-                  aria-label={`${frame.page}, ${String(frame.shot.width)} px vissza a szerkesztőbe`}
+                  aria-label={t("editors.batch.returnLabel", { page: frame.page, width: frame.shot.width })}
                   disabled={selectionDisabled}
                   focusableWhenDisabled
                   className="aria-disabled:opacity-50"
@@ -111,7 +116,7 @@ export function DecidedFrames({
                     onSelect(frame)
                   }}
                 >
-                  Vissza a szerkesztőbe
+                  {t("editors.batch.return")}
                 </Button>
               </ItemActions>
             </Item>
@@ -119,7 +124,7 @@ export function DecidedFrames({
         </ItemGroup>
       ) : (
         <Empty className="items-start p-0 text-left">
-          <EmptyDescription>Még nincs átnézett kép.</EmptyDescription>
+          <EmptyDescription>{t("editors.batch.noneReviewed")}</EmptyDescription>
         </Empty>
       )}
     </section>

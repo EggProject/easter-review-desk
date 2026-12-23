@@ -1,4 +1,4 @@
-import { ci } from "../../../../_github/scripts/config.ts"
+import { ci } from "../../../../.github/scripts/config.ts"
 import { commitlintRecording } from "./commitlint-recording.ts"
 import { spawnSync } from "node:child_process"
 import { createHash } from "node:crypto"
@@ -8,7 +8,7 @@ import { delimiter, dirname, join, resolve } from "node:path"
 import { afterAll } from "@effect/vitest"
 import { Effect } from "effect"
 
-export const scripts = resolve(import.meta.dirname, "../../../../_github/scripts/commits")
+export const scripts = resolve(import.meta.dirname, "../../../../.github/scripts/commits")
 
 export function withProcessFixture(use: (root: string) => void | Promise<void>): Effect.Effect<void> {
   return Effect.promise(async () => {
@@ -87,9 +87,9 @@ function execute(command, args, process) {
 let { root, tools, state, lock, calls, head, target, main, comparison, merged, workflow, scenario, layout, credentials, ownerGh,
   trustedRoot, cli, authCall, views } = fixture
 const releaseToken = createHash("sha256").update(root).digest("hex")
-const workflowPaths = [".github/workflows/ci.yml", "_github/workflows/ci.yml"]
+const workflowPaths = ["_github/workflows/ci.yml", ".github/workflows/ci.yml"]
 const present = workflowPaths.filter((path) => layout === "both" || path.startsWith(layout + "/"))
-const scripts = "_github/scripts"
+const scripts = ".github/scripts"
 const selector = scripts + "/affected/select.ts"
 const browserPlanner = scripts + "/affected/browser-plan.ts"
 const checker = scripts + "/commits/check.mts"
@@ -134,8 +134,8 @@ if (command === "bun" && fresh) {
   symlinkSync(join(trustedRoot,"packages/test-kit/node_modules"), "packages/test-kit/node_modules")
   symlinkSync(join(trustedRoot,"commitlint.config.mjs"), "commitlint.config.mjs")
   cpSync(join(trustedRoot,"packages/test-kit/package.json"), "packages/test-kit/package.json")
-  cpSync(join(trustedRoot,"_github/workflows"), "_github/workflows", {recursive:true})
-  cpSync(join(trustedRoot,"_github/scripts"), "_github/scripts", {recursive:true})
+  cpSync(join(trustedRoot,".github/workflows"), ".github/workflows", {recursive:true})
+  cpSync(join(trustedRoot,".github/scripts"), ".github/scripts", {recursive:true})
   process.exit(0)
 }
 if (command === "node" && (args[0] === cli || fresh && args[0] === join(process.cwd(),relative(trustedRoot,cli)))) {
@@ -211,6 +211,72 @@ if (command === "gh") {
   if (JSON.stringify([command, ...args]) === authCall) {
     if (scenario === "release-auth-error") fail("auth stderr " + releaseToken)
     if (scenario !== "release-empty-token") out(releaseToken + "\\n")
+  } else if (is("api", "repos/EggProject/easter-review-desk/commits/refs%2Fheads%2Frelease-please--branches--main")) {
+    out({sha:scenario === "version-branch" ? merged : head, author:{login:scenario === "version-commit-author" ? "other" : "eggproject-release[bot]"},
+      committer:{login:scenario === "version-committer" ? "other" : "web-flow"}, commit:{verification:{verified:scenario !== "version-unsigned"}}})
+  } else if (is("api", "repos/EggProject/easter-review-desk/actions/runs?event=pull_request&head_sha=" + head + "&branch=feature")) {
+    if (version || readFileSync(lock, "utf8") !== String(process.ppid)) fail("unexpected CI request")
+    const repository = {full_name:"EggProject/easter-review-desk"}
+    const run = {id:24, run_attempt:scenario === "actions-retry" && seen("jobs") ? 2 : 1,
+      run_number:3, path:".github/workflows/ci.yml", event:"pull_request", head_sha:head, head_branch:"feature",
+      repository, head_repository:repository, status:"completed", conclusion:"success",
+      pull_requests:[{number:17,head:{ref:"feature",sha:head},base:{ref:"main"}}]}
+    const changes = {
+      "actions-head":{head_sha:merged}, "actions-branch":{head_branch:"another"}, "actions-pr":{pull_requests:[{...run.pull_requests[0],number:18}]},
+      "actions-repo":{repository:{full_name:"other/repo"}}, "actions-fork":{head_repository:{full_name:"other/repo"}},
+      "actions-event":{event:"workflow_dispatch"}, "actions-path":{path:".github/workflows/not-ci.yml"},
+      "actions-failed":{conclusion:"failure"}, "actions-skipped":{conclusion:"skipped"}, "actions-pending":{status:"in_progress"},
+      "actions-empty":{pull_requests:[]}, "actions-target":{pull_requests:[{...run.pull_requests[0],base:{ref:"other"}}]},
+    }
+    const workflow_runs = scenario === "actions-missing" ? [] : [{...run,...changes[scenario]}]
+    if (scenario === "actions-failed" || scenario === "actions-pending") workflow_runs.unshift({...run,id:23,run_number:2})
+    if (scenario === "actions") workflow_runs.push({...run,id:23,run_number:2,conclusion:"failure"})
+    out({total_count:workflow_runs.length, workflow_runs})
+  } else if (is("api", "repos/EggProject/easter-review-desk/actions/runs/24/jobs?filter=latest&per_page=100")) {
+    mark("jobs")
+    const install = !noInstall && scenario !== "actions-no-install"
+    const groups = install && scenario !== "actions-no-browser" ? fixture.groups : 0
+    const step = (name, skip) => ({name, status:"completed", conclusion:skip ? "skipped" : "success"})
+    const job = (name, steps) => ({
+      name, run_id:scenario === "actions-job-run" ? 23 : 24, head_sha:scenario === "actions-job-head" ? merged : head,
+      status:"completed", conclusion:scenario === "actions-skip-" + name ? "skipped" : "success", steps,
+    })
+    const gates = [
+      step("Check pull request commits", scenario === "actions-skip-step-gates"),
+      step("Execute the planned tasks and verify the reports", !install || scenario === "actions-skip-execution"),
+    ]
+    const planMarker = "Verified plan (" + (scenario === "actions-inconsistent" ? false : install) + ", " +
+      (scenario === "actions-overflow" ? fixture.maxHostedBrowserGroups + 1 : groups) + ")"
+    const checks = install && scenario !== "actions-no-verify" ? 2 : 0
+    if (install) gates.push(step("Verification groups (" + checks + ")", scenario === "actions-skip-groups"))
+    if (scenario !== "actions-missing-marker") gates.push(step(planMarker, scenario === "actions-skip-marker"))
+    if (scenario === "actions-duplicate-marker") gates.push(step(planMarker))
+    const jobs = [
+      job("plan", [step("Plan the affected work", scenario === "actions-skip-step-plan")]),
+      job("gates", gates),
+    ].filter(job => scenario !== "actions-missing-" + job.name)
+    for (let id = 1; id <= checks; id++) {
+      const number = scenario === "actions-duplicate-verify" ? 1 : id
+      jobs.push(job("verify (" + number + ")", [step("Verify selected tasks and files", id === checks && scenario === "actions-skip-verify")]))
+    }
+    if (scenario === "actions-missing-verify") jobs.pop()
+    for (let id = 1; id <= groups; id++) {
+      jobs.push(job("browser (" + (scenario === "actions-offset-browser" ? id + 1 : id) + ")", [
+        step("Run selected suites in pinned headed Chrome", id === groups && scenario === "actions-skip-browser-run"),
+        step("Verify the Playwright report against the selected suites", id === groups && scenario === "actions-skip-browser-report"),
+      ]))
+    }
+    if (scenario === "actions-missing-browser") jobs.pop()
+    if (scenario === "actions-extra-browser") jobs.push(job("browser (" + (groups + 1) + ")", jobs.at(-1).steps))
+    for (const [name, selected, limit] of [["verify", checks, fixture.maxHostedVerificationGroups], ["browser", groups, fixture.maxHostedBrowserGroups]]) {
+      for (let id = selected + 1; id <= limit; id++) {
+        jobs.push({...job(name + " (" + id + ")", []), conclusion:scenario === "actions-run-unselected" ? "success" : "skipped"})
+      }
+    }
+    if (scenario !== "actions-missing-complete") jobs.push(job("CI complete", [
+      step("Require every planned job", scenario === "actions-skip-matrix"),
+    ]))
+    out({total_count:jobs.length,jobs})
   } else if (is("api", "graphql")) {
     if (args.some(arg => arg.includes("refs/heads/release-please--branches--main"))) {
       if (!is("api","graphql","--hostname","github.com","-f") || !args[5].includes("viewer { login }") ||
@@ -231,7 +297,9 @@ if (command === "gh") {
     if (!automatic && !direct) { out([]); process.exit(0) }
     if (!second && automatic) mark("discovered")
     const drift = seen("title-read")
-    const item = {author:{login:scenario === "auto-author" ? "other" : "owner"}, number: automatic ? 18 : 17, headRefOid: drift && scenario === "auto-head" ? main : automatic ? "1".repeat(40) : head,
+    const author = direct ? {is_bot:scenario !== "version-human",login:scenario === "version-author" ? "app/other" : "app/eggproject-release"}
+      : {login:scenario === "auto-author" ? "other" : "owner"}
+    const item = {author, number: automatic ? 18 : 17, headRefOid: drift && scenario === "auto-head" ? main : automatic ? "1".repeat(40) : head,
       baseRefOid: drift && scenario === "auto-target" ? head : automatic && !second ? "e".repeat(40) : main,
       headRefName: scenario === "auto-branch" ? "other" : "release-please--branches--main",
       baseRefName:"main", isCrossRepository: scenario === "auto-fork", isDraft: scenario === "auto-draft",
@@ -254,7 +322,7 @@ if (command === "gh") {
       headRefName: version ? "release-please--branches--main" : scenario === "title-branch-changed" ? "replacement" : "feature",
       mergeable: scenario === "title-conflict" ? "CONFLICTING" : "MERGEABLE",
       headRefOid: scenario === "title-head-changed" ? merged : head,
-      baseRefOid: scenario === "main-during-poll" ? main : ["title-target-changed", "title-conflict", "target-changed"].includes(scenario) ? merged : target })
+      baseRefOid: scenario === "main-during-poll" ? main : ["title-target-changed", "title-conflict", "target-changed", "bootstrap-title"].includes(scenario) ? merged : target })
   } else if (is("pr", "view")) {
     if (scenario === "api-error") fail("request failed " + credentials.GH_TOKEN)
     if (scenario === "invalid-json") { out(credentials.GH_TOKEN); process.exit(0) }
@@ -301,8 +369,8 @@ if (command === "gh") {
   }
   if (action === "log") out(terminal ? title : "fix: ordinary")
   if (action === "diff" && ref === "--name-only") {
-    if (argv.includes("_github/scripts")) {
-      if (scenario === "auto-policy") out("_github/scripts/commits/version-pr.ts")
+    if (argv.includes(".github/scripts")) {
+      if (scenario === "auto-policy") out(".github/scripts/commits/version-pr.ts")
     } else if (scenario === "auto-stale") out("package.json")
     process.exit(0)
   }
@@ -325,7 +393,7 @@ if (command === "gh") {
   if (action === "rev-parse" && argv.length === 4) out([head, main, "9".repeat(40)].join("\\n") + "\\n")
   else if (action === "rev-parse" && ref === "HEAD" && ["main-before-fetch", "main-during-poll"].includes(scenario)) out(target + "\\n")
   else if (action === "rev-parse") out((ref === "FETCH_HEAD" ? main : ref === "HEAD" && second && !recovery && !fresh ? (scenario === "auto-controller" ? head : "c".repeat(40)) : recovery && terminal ? merged : recovery && !second ? merged : ref === "refs/heads/candidate" ||
-    (ref === "HEAD" && (args[0] !== "-c" || ["bootstrap", "expired", "wrong-approval"].includes(scenario))) ? head : main) + "\\n")
+    (ref === "HEAD" && (args[0] !== "-c" || scenario.startsWith("bootstrap") || ["expired", "wrong-approval"].includes(scenario))) ? head : main) + "\\n")
   if (action === "merge-base") out(comparison + "\\n")
   if (action === "status" && argv.includes("--branch")) out(scenario === "dirty-copy" && seen("cloned") ? "## HEAD (no branch)\\n?? stray\\n" : "## HEAD (no branch)\\n")
   if (action === "ls-tree" && argv.includes(".github/workflows/release.yml")) {
@@ -335,7 +403,7 @@ if (command === "gh") {
         JSON.stringify(argv) !== JSON.stringify(["ls-tree", "-z", revision, "--", ...releasePaths])) fail("invalid release tree query")
     const releaseLayout = scenario === "release-landed-both" && revision === merged ? "both"
       : scenario === "release-both" ? "both" : scenario === "release-neither" ? "neither"
-      : scenario === "release-hosted" || (scenario === "release-drift" && revision === merged) ? ".github" : "_github"
+      : scenario === "release-hosted" || scenario.startsWith("actions") || scenario === "version" || (scenario === "release-drift" && revision === merged) ? ".github" : "_github"
     out(releasePaths.filter((path) => releaseLayout === "both" || path.startsWith(releaseLayout + "/"))
       .map((path) => "100644 blob " + head + "\\t" + path + "\\0").join(""))
   } else if (action === "ls-tree" || action === "show") {
@@ -356,9 +424,9 @@ if (command === "gh") {
       if (!path || argv.length !== 2) fail("unexpected workflow blob query")
       if (scenario === "workflow-read-error") fail("cannot read workflow blob")
       const contents = scenario === "workflow-crossed"
-        ? workflow.replaceAll("_github/scripts/", ".github/scripts/") : workflow
-      out(scenario === "workflow-command" ? contents.replace("bunx turbo run build", "bunx turbo run lint")
-        : scenario === "workflow-condition" ? contents.replace("steps.select.outputs.tasks != ''", "steps.select.outputs.tasks == ''")
+        ? workflow.replaceAll(".github/scripts/", "_github/scripts/") : workflow
+      out(scenario === "workflow-command" ? contents.replace("check/hosted.ts", "check/other.ts")
+        : scenario === "workflow-condition" ? contents.replace("needs.plan.outputs.install == 'true'", "needs.plan.outputs.install == 'false'")
         : scenario === "workflow-browser" ? contents.replace("retain-on-failure", "off")
         : scenario === "workflow-byte"
           ? contents.slice(0, -1) + " " : contents)
@@ -377,7 +445,8 @@ if (command === "gh") {
       process.exit(0)
     }
     const afterMerge = second ? terminal : readFileSync(calls, "utf8").includes("state,mergeCommit")
-    out((second && scenario === "auto-main" && seen("title-read") || recovery && !second || afterMerge || (complete && scenario === "main-changed") ? merged : main) + "\\trefs/heads/main\\n")
+    const bootstrapDrift = scenario === "bootstrap-main" && seen("jobs")
+    out((second && scenario === "auto-main" && seen("title-read") || recovery && !second || afterMerge || bootstrapDrift || (complete && scenario === "main-changed") ? merged : main) + "\\trefs/heads/main\\n")
   }
   if (action === "init") mkdirSync(destination ?? ref)
   if (action === "bundle") writeFileSync(destination, "")
@@ -623,22 +692,22 @@ interface PullRequestView {
   readonly headRefName?: string
 }
 
-export function localCiFixture(root: string, scenario = "", layout: CandidateLayout = "_github",
+export function localCiFixture(root: string, scenario = "", layout: CandidateLayout = ".github",
   views: readonly PullRequestView[] = []) {
   const policy = scenario === "nested-state"
     ? { ...ci.controller, state: "private", lock: "locks/owner", guard: "storage/guard.sqlite" }
     : ci.controller
   const head = "a".repeat(40)
-  const target = scenario.startsWith("version") ? "c".repeat(40) : "b".repeat(40)
-  const main = scenario === "bootstrap" || scenario === "wrong-approval"
+  const main = scenario.startsWith("bootstrap") || scenario === "wrong-approval"
     ? policy.bootstrap : "c".repeat(40)
+  const target = scenario.startsWith("version") || scenario.startsWith("bootstrap") || scenario === "wrong-approval" ? main : "b".repeat(40)
   const comparison = scenario.startsWith("version") ? main : "d".repeat(40)
   const merged = "e".repeat(40)
   const state = join(root, policy.state)
   const lock = join(state, policy.lock)
   const calls = join(root, "calls")
   const { tools, docker } = commands(root, launcher)
-  const workflow = readFileSync(new URL("../../../../_github/workflows/ci.yml", import.meta.url), "utf8")
+  const workflow = readFileSync(new URL("../../../../.github/workflows/ci.yml", import.meta.url), "utf8")
   const credentials = {
     GH_TOKEN: "fake-merge-token",
     GH_ENTERPRISE_TOKEN: "fake-enterprise-token",
@@ -661,7 +730,7 @@ export function localCiFixture(root: string, scenario = "", layout: CandidateLay
   mkdirSync(ownerGh)
   mkdirSync(join(ownerDocker, "run"), { recursive: true })
   writeFileSync(join(ownerDocker, "run/docker.sock"), "")
-  if (["bootstrap", "expired", "wrong-approval"].includes(scenario)) {
+  if (scenario.startsWith("bootstrap") || ["expired", "wrong-approval"].includes(scenario)) {
     const approval = join(state, policy.approval)
     mkdirSync(dirname(approval), { recursive: true, mode: 0o700 })
     writeFileSync(approval, `17 ${scenario === "wrong-approval" ? merged : head}`)
@@ -677,7 +746,7 @@ export function localCiFixture(root: string, scenario = "", layout: CandidateLay
   }
   const affected = scenario === "nested-state" ? "planner-files" : ci.checks.affected
   const groups = scenario === "nested-state" ? 2 : ci.planner.maxBrowserGroups
-  const data = { affected, groups, root, tools, state, lock, calls, head, target, main, comparison, merged, workflow, scenario, layout, credentials, ownerGh,
+  const data = { affected, groups, maxHostedBrowserGroups: ci.planner.maxHostedBrowserGroups, maxHostedVerificationGroups: ci.planner.maxHostedVerificationGroups, root, tools, state, lock, calls, head, target, main, comparison, merged, workflow, scenario, layout, credentials, ownerGh,
     trustedRoot, cli, authCall, views }
   writeFileSync(calls, "")
   writeFileSync(join(root, "fixture.json"), JSON.stringify(data))
@@ -686,7 +755,7 @@ export function localCiFixture(root: string, scenario = "", layout: CandidateLay
   }
   let controller = scripts
   if (["omitted", "release-missing-cli", "lock-interruption", "nested-state"].includes(scenario)) {
-    controller = join(root, "controller/_github/scripts/commits")
+    controller = join(root, "controller/.github/scripts/commits")
     mkdirSync(controller, { recursive: true })
     symlinkSync(resolve(scripts, "../../../node_modules"), join(root, "controller/node_modules"))
     const tools = "packages/test-kit/node_modules"
@@ -714,7 +783,7 @@ export function localCiFixture(root: string, scenario = "", layout: CandidateLay
         writeFileSync(join(controller, "../affected", file), readFileSync(join(scripts, "../affected", file)))
       }
     } else symlinkSync(resolve(scripts, "../affected"), join(controller, "../affected"))
-    for (const file of readdirSync(scripts).filter((name) => name.startsWith("local-ci") || name === "merge-pr.ts" || name === "version-pr.ts")) {
+    for (const file of readdirSync(scripts).filter((name) => name.startsWith("local-ci") || name === "hosted-ci.ts" || name === "merge-pr.ts" || name === "version-pr.ts")) {
       const source = readFileSync(join(scripts, file), "utf8")
       writeFileSync(join(controller, file), file === "local-ci-workflow.ts" && scenario === "omitted"
         ? source.replace('const turboGates = ["test", "typecheck", "lint"]', 'const turboGates = ["test", "lint"]') : source)

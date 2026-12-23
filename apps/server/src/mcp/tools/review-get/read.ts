@@ -7,6 +7,7 @@ import type { ReviewGetInput } from "@easter-review-desk/contract/mcp/review-get
 import { mcpParseOptions } from "@easter-review-desk/contract/mcp/tools"
 import { Schema, Struct } from "effect"
 import { withMarkPictures } from "../../media/download/mark-pictures.ts"
+import { mcpDecision } from "../decision-labels.ts"
 import { decisionMark } from "./markers.ts"
 import type { ReadServer } from "./server.ts"
 
@@ -54,7 +55,7 @@ export async function readReviewGet(read: ReadServer, sessionId: string | undefi
         return path
       }))
     }
-    const { id: decisionId, outcome, optionId, note } = decision
+    const { id: decisionId, outcome, optionId, note } = mcpDecision(decision)
     const batch = snapshot.frames !== undefined ? { frames: snapshot.frames.map(({ id, page, verdict, note }) =>
       ({ id, page, verdict, ...(note === undefined ? {} : { note }) })) } : {}
     return decodeResult({ content, structuredContent: {

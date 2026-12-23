@@ -1,5 +1,5 @@
 import { fileURLToPath } from "node:url"
-import { browserPlan } from "../../_github/scripts/affected/browser-plan.ts"
+import { browserPlan } from "../../.github/scripts/affected/browser-plan.ts"
 import graph from "../../turbo.json" with { type: "json" }
 import { createHash } from "node:crypto"
 import { isDeepStrictEqual } from "node:util"

@@ -1,7 +1,8 @@
+import { useTranslation } from "@easter-review-desk/i18n/runtime"
+import { reportMarkError } from "@/components/review/marks/mark-error"
 import { config } from "@/config"
 import { useCallback, useLayoutEffect, useRef, useState, type RefObject } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { toast } from "@/components/ui/toast"
 import {
   MarkActionsProvider,
   useMarkActions,
@@ -96,6 +97,7 @@ function ImageDraft({
   marks: ImageMarks
   viewerRef: RefObject<HTMLDivElement | null>
 }) {
+  const { t } = useTranslation("web")
   const focusNote = useCallback(
     (node: HTMLTextAreaElement | null) => node?.focus({ preventScroll: true }),
     []
@@ -118,7 +120,7 @@ function ImageDraft({
       className="sticky top-0 z-10"
     >
       <CardHeader>
-        <CardTitle>{`${draftSide.label} · ${String(width)} px`}</CardTitle>
+        <CardTitle>{t("editors.image.draft", { label: draftSide.label, width })}</CardTitle>
       </CardHeader>
       <CardContent>
         <PictureMarkForm
@@ -155,6 +157,7 @@ function ImageList({
   sides: Side[]
   marks: ImageMarks
 }) {
+  const { t } = useTranslation("web")
   const outerActions = useMarkActions()
   const actions: MarkActions = {
     updateMark: (reviewId, markerId, change) => {
@@ -166,11 +169,7 @@ function ImageList({
           marks.remove(markerId)
         })
         .catch((error: unknown) => {
-          toast.add({
-            title: "A jelölés törlése nem sikerült",
-            description: error instanceof Error ? error.message : String(error),
-            type: "error",
-          })
+          reportMarkError("deleteFailed", error)
         })
     },
   }
@@ -185,7 +184,7 @@ function ImageList({
         rows={rows}
         selectedId={marks.selectedId}
         onSelect={marks.select}
-        emptyText="Ezen a szélességen nincs jelölés"
+        emptyText={t("review.imageEmpty")}
         editReviewId={review.status === "waiting-user" ? review.id : undefined}
       />
     </MarkActionsProvider>

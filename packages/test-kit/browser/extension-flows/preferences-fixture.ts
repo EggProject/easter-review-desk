@@ -31,6 +31,7 @@ export const test = base.extend<{
     const options = await loaded.context.newPage()
     await options.goto(`chrome-extension://${loaded.extensionId}/options.html`)
     await expect(options.getByLabel("API-kulcs")).toBeVisible()
+    await expect(options.locator("html")).toHaveAttribute("lang", "hu")
     await use(options)
   },
 })

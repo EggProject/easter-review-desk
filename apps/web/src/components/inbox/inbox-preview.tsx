@@ -1,3 +1,4 @@
+import { useTranslation } from "@easter-review-desk/i18n/runtime"
 import { config } from "@/config"
 import { ScrollArea as ScrollAreaPrimitive } from "@base-ui/react/scroll-area"
 import { Button } from "@/components/ui/button"
@@ -18,13 +19,14 @@ export function InboxPreview({
   review: Review
   onOpen: () => void
 }) {
+  const { t } = useTranslation("web")
   const { state } = useDesk()
   const shots = reviewThumbs(review, config.thumbnails.preview)
   const newest = review.comments.at(-1)
   return (
     <ScrollArea
       render={<section />}
-      aria-label="Előnézet"
+      aria-label={t("navigation.list.preview")}
       className="h-full min-w-0"
     >
       <ScrollAreaPrimitive.Content
@@ -42,14 +44,14 @@ export function InboxPreview({
               <img
                 key={shot.id}
                 src={shot.src}
-                alt={`${String(shot.width)} px széles képernyőkép`}
+                alt={t("navigation.screenshot", { width: shot.width })}
                 className="aspect-video w-full rounded-md object-cover"
               />
             ))}
           </div>
         )}
         {review.options.length > 0 && (
-          <ItemGroup role="group" aria-label="Lehetőségek">
+          <ItemGroup role="group" aria-label={t("navigation.list.options")}>
             {review.options.map((option) => (
               <Item key={option.id} variant="outline">
                 <ItemContent>
@@ -57,7 +59,7 @@ export function InboxPreview({
                   <p>{option.description}</p>
                 </ItemContent>
                 {option.recommended && (
-                  <Badge variant="secondary">Javasolt</Badge>
+                  <Badge variant="secondary">{t("navigation.list.recommended")}</Badge>
                 )}
               </Item>
             ))}
@@ -65,9 +67,9 @@ export function InboxPreview({
         )}
         {newest && (
           <div className="flex flex-col gap-1">
-            <h3>Legutóbbi megjegyzés</h3>
+            <h3>{t("navigation.list.latestNote")}</h3>
             <p className="whitespace-pre-wrap">{newest.text}</p>
-            <p>{waitingLabel(newest.at, state.now)}</p>
+            <p>{waitingLabel(newest.at, state.now, t)}</p>
           </div>
         )}
         <OpenReviewButton onOpen={onOpen} />
@@ -77,12 +79,13 @@ export function InboxPreview({
 }
 
 function OpenReviewButton({ onOpen }: { onOpen: () => void }) {
+  const { t } = useTranslation("web")
   return (
     <Button className="self-start" onClick={onOpen}>
-      Megnyitás{" "}
+      {t("navigation.open")}{" "}
       <Kbd data-icon="inline-end" className="translate-x-0.5">
         <span aria-hidden="true">⏎</span>
-        <span className="sr-only">Enter</span>
+        <span className="sr-only">{t("key.enter")}</span>
       </Kbd>
     </Button>
   )

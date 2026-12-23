@@ -871,7 +871,7 @@ test("closes on Ezt választom with the shared draft on b, the badge and radio s
   await expect(page.getByRole("radio", { name: /Nyilak a cím sorában/ })).toBeChecked()
 })
 
-test("shows a red toast with the server message, keeps the draft open and retries the save", async ({
+test("shows a red toast with the translated reason, keeps the draft open and retries the save", async ({
   page,
 }) => {
   await openGrid(page, { server: true })
@@ -882,13 +882,18 @@ test("shows a red toast with the server message, keeps the draft open and retrie
   await drawHalfMark(page)
   const drawn = await draftRect(page)
 
-  await page.getByRole("button", { name: "Mentés", exact: true }).click()
+  const [refusal] = await Promise.all([
+    page.waitForResponse("**" + reviewsRoutes.saveMark.replace(":reviewId", "*")),
+    page.getByRole("button", { name: "Mentés", exact: true }).click(),
+  ])
+  expect(refusal.status()).toBe(409)
+  expect(await refusal.json()).toStrictEqual({ _tag: "Refused", reason })
   const toast = page
     .locator("[data-slot='toast']")
     .filter({ hasText: "A jelölés mentése nem sikerült" })
   await expect(toast).toBeVisible()
   await expect(toast.locator("[data-slot='toast-description']")).toHaveText(
-    `A jelölést a szerver elutasította: ${reason} (409)`
+    "A tétel jelenlegi állapotában ez a művelet nem végezhető el."
   )
   await expect(toast.locator("[data-slot='toast-icon'] svg")).toHaveClass(
     /text-destructive/
@@ -943,6 +948,7 @@ test("locks the note field, the shape and colour pickers and Mentés while the s
   await withHeldResponse(page, markersUrl, "POST", async (received) => {
     const [response] = await Promise.all([received, save.click()])
     expect(response.status()).toBe(409)
+    expect(await response.json()).toStrictEqual({ _tag: "Refused", reason: "status" })
 
     await expect(noteField(page)).toBeDisabled()
     await expect(save).toBeDisabled()
@@ -954,11 +960,9 @@ test("locks the note field, the shape and colour pickers and Mentés while the s
     expectSameBounds(await draftRelativeBounds(page), submittedBounds)
   })
 
-  await expect(
-    page
-      .locator("[data-slot='toast']")
-      .filter({ hasText: "A jelölést a szerver elutasította: status (409)" })
-  ).toBeVisible()
+  const toast = page.locator('[data-slot="toast"][data-type="error"]')
+  await expect(toast).toBeVisible()
+  await expect(toast.locator('[data-slot="toast-description"]')).toHaveText("A tétel jelenlegi állapotában ez a művelet nem végezhető el.")
   await expect(noteField(page)).toBeEnabled()
   await expect(noteField(page)).toHaveValue("A kártyák széle levágva.")
   await expect(save).toBeEnabled()
@@ -1359,7 +1363,7 @@ test("retains a saved variant mark through a pre-save refresh until a refresh ca
   await expect(row).toHaveCount(0)
 })
 
-test("names a refused delete as a failed delete, shows the server message and keeps the mark", async ({
+test("names a refused delete as a failed delete, shows the translated reason and keeps the mark", async ({
   page,
 }) => {
   await openGrid(page, { server: true })
@@ -1377,11 +1381,16 @@ test("names a refused delete as a failed delete, shows the server message and ke
   const reason = "author"
   await refuseNextDelete(page, reason, 1)
 
+  const marker = reviewsRoutes.marker.replace(":reviewId", "*").replace(":markerId", encodeURIComponent(own.id))
+  const refused = page.waitForResponse("**" + marker)
   await row
     .getByRole("button", {
       name: `${String(own.n)}. jelölés törlése`,
     })
     .click()
+  const refusal = await refused
+  expect(refusal.status()).toBe(409)
+  expect(await refusal.json()).toStrictEqual({ _tag: "Refused", reason })
   const toast = page
     .locator("[data-slot='toast']")
     .filter({ hasText: "A jelölés törlése nem sikerült" })
@@ -1390,7 +1399,7 @@ test("names a refused delete as a failed delete, shows the server message and ke
     "A jelölés törlése nem sikerült"
   )
   await expect(toast.locator("[data-slot='toast-description']")).toHaveText(
-    `A jelölés törlését a szerver elutasította: ${reason} (409)`
+    "Ezt a jelölést nem módosíthatod."
   )
   await expect(toast.locator("[data-slot='toast-icon'] svg")).toHaveClass(
     /text-destructive/

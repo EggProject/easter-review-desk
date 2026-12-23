@@ -1,3 +1,5 @@
+import type { Language } from "@easter-review-desk/contract/domain/language"
+import { catalogues } from "../../app-routes/decision-language.ts"
 import { expect, type Page } from "@playwright/test"
 import { firstDecision, firstRound, historyKey, secondRound, secondUploadAt } from "../../../fixtures/extension-flows/history.ts"
 import { seedDesk } from "../../../fixtures/extension-flows/uploads.ts"
@@ -36,17 +38,19 @@ export async function htmlArchive(url: string): Promise<Archive> {
   return { id: decision.id, note: firstDecision.note, question: first.meta.question }
 }
 
-export async function openArchive(page: Page, deskUrl: string, seed: Archive) {
+export async function openArchive(page: Page, deskUrl: string, seed: Archive, language: Language = "hu") {
+  const labels = catalogues[language].navigation.decision
   await page.goto(deskUrl + "/?screen=decisions")
-  await page.getByRole("button", { name: seed.id + " részletei", exact: true }).click()
-  const sheet = page.getByRole("dialog", { name: "Döntés részletei" })
-  await sheet.getByRole("button", { name: "Tétel megnyitása", exact: true }).click()
+  await page.getByRole("button", { name: labels.details.replace("{{id}}", seed.id), exact: true }).click()
+  const sheet = page.getByRole("dialog", { name: labels.title })
+  await sheet.getByRole("button", { name: labels.openItem, exact: true }).click()
   await expect(page.getByText(seed.question, { exact: true })).toBeVisible()
   await expect(page.getByText(seed.note, { exact: true })).toBeVisible()
 }
 
-export async function stackImages(page: Page) {
-  await page.getByRole("group", { name: "Nézet", exact: true }).getByRole("button", { name: "Egymás alatt" }).click()
+export async function stackImages(page: Page, language: Language = "hu") {
+  const labels = catalogues[language].editors.image
+  await page.getByRole("group", { name: labels.view, exact: true }).getByRole("button", { name: labels.stack }).click()
   const images = page.getByTestId("image-shot")
   await expect(images).toHaveCount(2)
   await settle(page)
@@ -55,9 +59,10 @@ export async function stackImages(page: Page) {
   await expect(images.last()).toBeInViewport()
 }
 
-export async function stackFrames(page: Page) {
-  await expect(page.getByText("A jelöléshez bővítmény kell", { exact: true })).toBeVisible()
-  await page.locator('[aria-label="A két oldal elrendezése"] [data-slot="toggle-group-item"]').filter({ hasText: "Egymás alatt" }).click()
+export async function stackFrames(page: Page, language: Language = "hu") {
+  const labels = catalogues[language]
+  await expect(page.getByText(labels.editors.html.extensionNeeded, { exact: true })).toBeVisible()
+  await page.locator(`[aria-label="${labels.review.layout}"] [data-slot="toggle-group-item"]`).filter({ hasText: labels.review.stack }).click()
   const panes = page.getByTestId("html-panes")
   await expect(panes).toHaveAttribute("data-layout", "stack")
   await settledFrames(page, "fit", 2)

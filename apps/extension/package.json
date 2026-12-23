@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@easter-review-desk/contract": "workspace:*",
+    "@easter-review-desk/i18n": "workspace:*",
     "@easter-review-desk/mark-engine": "workspace:*",
     "@easter-review-desk/theme": "workspace:*",
     "@easter-review-desk/web": "workspace:*",

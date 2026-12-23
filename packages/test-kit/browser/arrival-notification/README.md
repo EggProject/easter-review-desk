@@ -13,6 +13,6 @@ Its `probeBase` also sets the live-state bundle path.
 In the private checkout it writes `unchanged-view.png`,
 `counter-only.png` and `notification-open.png` into `docs/evidence/issue-43/`.
 Standalone runs retain only new and changed files under the printed evidence path.
-Follow [cleanup and recovery](../../../../_github/merge.md#cleanup-and-recovery).
+Follow [cleanup and recovery](../../../../.github/merge.md#cleanup-and-recovery).
 
 The owner checks the operating system notification on the live app.

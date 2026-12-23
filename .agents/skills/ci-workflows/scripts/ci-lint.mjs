@@ -73,8 +73,10 @@ function lint(file, workflow) {
       if (typeof name !== 'string' || name === '') { report(id, 'upload-name', 'upload has no name'); continue; }
       if (name.includes('run_attempt')) report(id, 'upload-name', `upload ${name}: the name contains run_attempt`);
       if (job.strategy?.matrix && !name.includes('matrix.')) report(id, 'upload-name', `upload ${name}: a matrix job's name carries its matrix values`);
-      if (uploadNames.has(name)) report(id, 'upload-name', `upload ${name}: job ${uploadNames.get(name)} uploads under the same name`);
-      else uploadNames.set(name, id);
+      // Shared step lists expand github.job to the ID of each calling job.
+      const resolved = name.replaceAll('${{ github.job }}', id);
+      if (uploadNames.has(resolved)) report(id, 'upload-name', `upload ${name}: job ${uploadNames.get(resolved)} uploads under the same name`);
+      else uploadNames.set(resolved, id);
     }
   }
   return findings;

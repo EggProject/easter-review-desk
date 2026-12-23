@@ -39,16 +39,19 @@ type Drag = {
 }
 
 /** The steps of the scene exactly as a person takes them: enlarge, start drawing, drag, type the note. */
-export async function act(page: Page, scene: VariantScene): Promise<Drag | undefined> {
+export async function act(
+  page: Page, scene: VariantScene,
+  labels = { zoom: "{{label}} nagyítása", draw: "Jelölés rajzolása" },
+): Promise<Drag | undefined> {
   if (!scene.enlarge) return undefined
-  await page.getByRole("button", { name: `${scene.enlarge} nagyítása` }).click()
+  await page.getByRole("button", { name: labels.zoom.replace("{{label}}", scene.enlarge) }).click()
   const dialog = page.getByRole("dialog", { name: scene.enlarge })
   await expect(dialog).toBeVisible()
   // The dialog zooms in, so the measured boxes and the drag points wait for the finite animations to end.
   await settleEnlargement(page)
   await expect(dialog).toBeVisible()
   if (scene.draw === undefined) return undefined
-  await dialog.getByRole("button", { name: "Jelölés rajzolása" }).click()
+  await dialog.getByRole("button", { name: labels.draw }).click()
   const box = await dialog.locator("img").boundingBox()
   if (!box) throw new Error("Missing variant picture")
   const [from, to] = [scene.draw.from, scene.draw.to].map(([x, y]) => [box.x + x * box.width, box.y + y * box.height] as const)

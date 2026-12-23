@@ -25,10 +25,6 @@ import { tasksRoutes } from "../../../../src/http/tasks/handlers.ts"
 import type { ImageService } from "../../../../src/media/images/service.ts"
 import type { IntakeFolder } from "../../../../src/reviews/intake/save.ts"
 import type { MediaFinalizer } from "../../../../src/storage/media.ts"
-import { migrate } from "../../../../src/storage/migrator.ts"
-import { submissionsMigration } from "../../../../src/submissions/migrations/submissions.ts"
-import { taskUpdatedAtMigration } from "../../../../src/tasks/migrations/task-updated-at.ts"
-import { tasksMigration } from "../../../../src/tasks/migrations/tasks.ts"
 import { openBatchStore } from "../../../reviews/batch/store.ts"
 
 const api = HttpApi.make("review-desk").add(QueriesGroup, ReviewsGroup, MediaGroup)
@@ -46,7 +42,6 @@ const reviews = HttpApiBuilder.group(api, "reviews", (group) => group
   .handle("finishBatch", finishBatchHandler))
 
 const serve = Effect.fnUntraced(function* (folder: string, ids: readonly string[]) {
-  yield* migrate([tasksMigration, submissionsMigration, taskUpdatedAtMigration])
   const sql = yield* SqlClient.SqlClient
   for (const id of ids) yield* sql`INSERT INTO review_identity (id) VALUES (${id})`
 

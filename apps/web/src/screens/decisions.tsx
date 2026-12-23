@@ -1,7 +1,11 @@
+import { errorText } from "@/lib/feedback"
+import { useTranslation } from "@easter-review-desk/i18n/runtime"
+import { decisionLabels } from "@/lib/decision-labels"
 import { useEffect, useRef, useState } from "react"
 import { DecisionSheet } from "@/components/decisions/decision-sheet"
 import { DecisionsTable } from "@/components/decisions/decisions-table"
 import {
+  allDecisions,
   DecisionsToolbar,
   type DecisionsFilter,
 } from "@/components/decisions/decisions-toolbar"
@@ -14,7 +18,7 @@ type Detail = Awaited<ReturnType<typeof readDecisionDetail>>
 
 function reportError(error: unknown, signal: AbortSignal) {
   if (!signal.aborted) {
-    toast.add({ type: "error", title: error instanceof Error ? error.message : String(error) })
+    toast.add({ type: "error", title: errorText(error) })
   }
 }
 
@@ -24,7 +28,9 @@ export function DecisionsScreen({
   onOpenReview: (reviewId: string, decisionId: string) => void
 }) {
   const { state } = useDesk()
-  const [filter, setFilter] = useState<DecisionsFilter>({ query: "", issue: "all", outcome: "all" })
+  const { i18n, t } = useTranslation("web")
+  const { language } = i18n
+  const [filter, setFilter] = useState<DecisionsFilter>({ query: "", issue: allDecisions, outcome: allDecisions })
   const [busy, setBusy] = useState(true)
   const [results, setResults] = useState<readonly string[]>()
   const [selection, setSelection] = useState<{
@@ -40,8 +46,9 @@ export function DecisionsScreen({
     setBusy(true)
     void searchDecisions({
       text: query,
-      ...(issue === "all" ? {} : { issue }),
-      ...(outcome === "all" ? {} : { outcome }),
+      labels: decisionLabels(i18n, language),
+      ...(issue === allDecisions ? {} : { issue }),
+      ...(outcome === allDecisions ? {} : { outcome }),
     }, controller.signal).then((matches) => {
       if (controller.signal.aborted) return
       const term = normalizeText(query)
@@ -56,7 +63,7 @@ export function DecisionsScreen({
       if (!controller.signal.aborted) setBusy(false)
     })
     return () => { controller.abort() }
-  }, [filter, state.decisions])
+  }, [filter, state.decisions, i18n, language])
 
   useEffect(() => () => pendingDetail.current?.abort(), [])
 
@@ -78,7 +85,7 @@ export function DecisionsScreen({
   for (const { key, title } of state.issues) issues.set(key, title ? `${key} · ${title}` : key)
 
   return (
-    <section aria-label="Döntések" className="flex min-w-0 flex-col gap-4 p-4">
+    <section aria-label={t("navigation.decisions")} className="flex min-w-0 flex-col gap-4 p-4">
       <DecisionsToolbar
         filter={filter}
         issues={Array.from(issues, ([value, label]) => ({ value, label }))}

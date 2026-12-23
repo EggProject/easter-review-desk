@@ -10,6 +10,8 @@ description: >-
 
 ## Mikor használd
 
+A Review Desk CI a GitHub Actionsben fut. A mérést a kész PR pontos fejéhez tartozó futásokból készítsd. Helyben csak szükséges, célzott hibavizsgálatot végezz.
+
 - Egy CI-változás (checkout, cache, új lépés) nyereségét kell megmérni, futások run id-jával.
 - Egy job vagy lépés lassulását kell számokkal igazolni.
 - Egy issue elfogadási pontja „N futáson mért” időt kér.
@@ -31,15 +33,15 @@ flowchart TD
 
 1. **A mérendő nevek:** a jobok és a lépések neve a jobs API-ból jön, nem a workflow fájlból. Egy `uses:` lépés neve `Run <action>@<ref>` alakú, ha a lépésnek nincs `name:` mezője.
 2. **Az alap:** zöld futások ugyanabból az időszakból, a változás nélkül, például a legutóbbi merge után a fő ágon vagy más PR-eken. Egy régebbi időszakból vett alapérték elavulhat, mert a runner, a hálózat vagy a repó mérete közben változik.
-3. **A mért futások:** a változás fején. Ha kevés a zöld futás, a teljes futást újrafuttatod (`gh run rerun <id>`), és a következőt csak az előző vége után indítod. Az újrafuttatás ugyanazt a merge commitot méri, ezt a jelentésben megírod.
+3. **A mért futások:** a változás fején. Ha kevés a zöld futás, a teljes futást újrafuttatod (`gh run rerun <id>`), és a következőt csak az előző vége után indítod. A jelentésben rögzítsd a checkout tényleges commitját és a futás kísérletszámát.
 4. **A futás azonosítása:** egy PR-fejre több workflow fut. A CI futását a workflow útvonala adja: `gh api repos/<owner/név>/actions/runs/<id> -q .path`. A `gh run list` első sora egy másik workflow futása is lehet.
 5. **A mérés:** [scripts/ci-step-times](scripts/ci-step-times). Egy futás `<id>` vagy `<id>:<kísérlet>`, a kísérlet alapból 1. Például:
 
    ```bash
    scripts/ci-step-times --repo <owner/név> \
      --run 111 --run 222:1 --run 222:2 --baseline 333 --baseline 444 \
-     --job '^(Main checks|Fast tests)' \
-     --step 'checkout=^Run actions/checkout' --step 'plan=^Validate CI plan$'
+     --job '^(plan|gates)$' \
+     --step 'checkout=^Run actions/checkout' --step 'plan=^Plan the affected work$'
    ```
 
    A kimenet JSON: a `runs` és a `baseline` soronként egy jobot ad másodpercekkel, a `summary` jobonként és címkénként a mediánt, a minimumot, a maximumot és a darabszámot, csak a sikeres jobokból. A `--help` minden kapcsolót leír.

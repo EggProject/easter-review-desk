@@ -1,5 +1,6 @@
 import { EventsGroup } from "@easter-review-desk/contract/http/events/group"
 import type { ArrivalResult } from "@easter-review-desk/contract/http/tasks/results"
+import { ResponseError } from "@/lib/response-error"
 import { Effect } from "effect"
 import { FetchHttpClient, HttpClientError } from "effect/http"
 import { HttpApi, HttpApiClient } from "effect/http-api"
@@ -13,11 +14,9 @@ const client = Effect.suspend(() => HttpApiClient.make(api, {
 export function reportArrival(outcome: typeof ArrivalResult.Type): Promise<void> {
   return Effect.runPromise(client.pipe(
     Effect.flatMap(({ events }) => events.reportArrival({ payload: outcome })),
-    Effect.catch(Effect.fnUntraced(function* (error) {
-      if (!HttpClientError.isHttpClientError(error) || !error.response) return yield* Effect.fail(error)
-      const message = yield* error.response.text
-      return yield* Effect.fail(message.trim() ? new Error(message) : error)
-    })),
+    Effect.mapError(error => HttpClientError.isHttpClientError(error) && error.response
+      ? new ResponseError({ _tag: "RequestFailed", status: error.response.status })
+      : error),
     Effect.asVoid,
   ))
 }

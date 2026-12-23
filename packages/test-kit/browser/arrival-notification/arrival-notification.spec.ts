@@ -139,7 +139,7 @@ test("reports a never asked permission with its own reason and shows no system n
 })
 
 for (const body of ["Arrival confirmation could not be stored.", ""]) {
-  test(`shows the red error toast with the ${body ? "server message" : "status fallback"} when the arrival report fails`, async ({
+  test(`shows the HTTP status in a red error toast for an arrival report failure with ${body ? "a server message" : "an empty body"}`, async ({
     page,
     context,
   }) => {
@@ -157,7 +157,7 @@ for (const body of ["Arrival confirmation could not be stored.", ""]) {
       const errorToast = page.locator('[data-slot="toast"][data-type="error"]')
       await expect(errorToast).toBeVisible()
       await expect(errorToast.locator('[data-slot="toast-title"]')).toHaveText(
-        body || `Decode: undeclared status code (500 POST ${desk}/api/events/arrival)`
+        "A kérés sikertelen (HTTP 500)."
       )
       await expect(errorToast.locator('[data-slot="toast-icon"] svg.text-destructive')).toBeVisible()
       const sent = await report
@@ -390,7 +390,7 @@ test("opens the arrived item from the toast and guards a half-written note with 
     const screen = page.getByTestId("fixture-screen")
     await expect(screen).toHaveAttribute("data-screen", "review")
     await expect(screen).toHaveAttribute("data-review-id", firstId)
-    await firstToast.getByRole("button", { name: "Close toast" }).click()
+    await firstToast.getByRole("button", { name: "Értesítés bezárása", exact: true }).click()
     await expect(firstToast).toHaveCount(0)
     const note = page.locator("#draft-note")
     await note.fill("Félkész megjegyzés")

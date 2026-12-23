@@ -75,7 +75,8 @@ test("Döntések lists the eight sample decisions", async ({ page, deskUrl, seed
   await page.clock.setFixedTime(new Date(queue.clock))
   await page.goto(deskUrl)
   await openDecisions(page)
-  expect(await readHeadings(page)).toEqual(golden.headings)
+  expect(golden.headings[4]).toBe("Session")
+  expect(await readHeadings(page)).toEqual(golden.headings.with(4, "Munkamenet"))
   const actual = await readRows(page)
   expect(actual.map(({ session }) => session)).toEqual(golden.sessions)
   const product = []

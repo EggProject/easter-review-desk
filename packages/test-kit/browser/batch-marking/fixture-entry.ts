@@ -1,4 +1,5 @@
 export const main = `import { createRoot } from "react-dom/client"
+import { createTranslations } from "@easter-review-desk/i18n/runtime"
 import { Schema } from "effect"
 import { Batch } from "@easter-review-desk/contract/domain/review"
 import { AppProviders } from "@/components/app-providers"
@@ -31,6 +32,7 @@ async function mount() {
     kind: "batch",
     createdAt: "2026-01-01T00:00:00.000Z",
   })
+  await createTranslations()
   createRoot(root).render(
     <ThemeProvider>
       <DeskProvider initialState={{

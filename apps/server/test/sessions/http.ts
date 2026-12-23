@@ -11,17 +11,13 @@ import { HttpApi } from "effect/http-api"
 import { SqlClient } from "effect/sql"
 import { deskRoutes } from "../../src/http/desk-routes.ts"
 import { sessionHandlers } from "../../src/http/sessions/handlers.ts"
-import { sessionsMigration } from "../../src/sessions/migrations/sessions.ts"
-import { migrate } from "../../src/storage/migrator.ts"
-import { taskUpdatedAtMigration } from "../../src/tasks/migrations/task-updated-at.ts"
 import { openSubmissionHttp } from "../submissions/http.ts"
 import { openSubmissionStore } from "../submissions/store.ts"
 import { openReviewHttp } from "./reviews.ts"
 
 const api = HttpApi.make("review-desk").add(SessionsGroup)
 
-export const openSessionStore = <A, E, R>(folder: string, use: Effect.Effect<A, E, R>) =>
-  openSubmissionStore(folder, migrate([taskUpdatedAtMigration, sessionsMigration]).pipe(Effect.andThen(use)))
+export const openSessionStore = openSubmissionStore
 
 export const openSessionHttp = Effect.fnUntraced(function* (
   folder: string,

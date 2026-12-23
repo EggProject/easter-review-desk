@@ -2,6 +2,7 @@ import { eventsRoutes } from "@easter-review-desk/contract/http/events/group"
 import { config } from "@/config/settings.ts"
 import { expect, it, vi } from "@effect/vitest"
 import { saveServerAddress } from "@/config/server-address.ts"
+import type { DeskFailure } from "@/live/submit/failure.ts"
 import { watchDeskChoices } from "@/live/submit/snapshot.ts"
 import { fakeStorage } from "../../support/fake-storage.ts"
 
@@ -120,7 +121,7 @@ it("reports an absent or unreadable Desk address without sending a request", asy
     await watchDeskChoices(storage, { onChoices, onError }, signal, noFetch)
   }
   expect(onError.mock.calls).toEqual([
-    ["Még nincs beállítva a Desk szerver címe"], ["Nem sikerült beolvasni a beállításokat."],
+    [{ _tag: "MissingDeskAddress" }], [{ _tag: "UnreadableSettings" }],
   ])
   expect(onChoices).not.toHaveBeenCalled()
   expect(noFetch).not.toHaveBeenCalled()
@@ -147,15 +148,15 @@ it("reports failed connections, unreadable bodies and ended streams before deliv
     })))
     .mockResolvedValueOnce(new Response(streamOf([frame])))
     .mockResolvedValueOnce(new Response(streamOf([frame], { open: true })))
-  const events: string[] = []
+  const events: ("snapshot" | DeskFailure)[] = []
   vi.useFakeTimers()
   const watching = watchDeskChoices(storage, {
     onChoices() {
       events.push("snapshot")
       if (events.length === 8) controller.abort()
     },
-    onError(message) {
-      events.push(message)
+    onError(failure) {
+      events.push(failure)
     },
   }, controller.signal, fetchImpl)
   try {
@@ -174,14 +175,14 @@ it("reports failed connections, unreadable bodies and ended streams before deliv
     controller.abort()
     vi.useRealTimers()
   }
-  expect(events).toEqual([
-    "A Desk eseményfolyama nem érhető el.",
-    "A Desk kiszolgáló nem válaszolt (HTTP 503).",
-    "Expected a valid JSON string",
-    "A Desk eseményfolyam snapshot nélkül zárult.",
-    "A Desk eseményfolyama megszakadt.",
+  expect(events).toStrictEqual([
+    { _tag: "StreamUnavailable" },
+    { _tag: "StreamFailed", status: 503 },
+    { _tag: "InvalidResponse" },
+    { _tag: "MissingSnapshot" },
+    { _tag: "StreamInterrupted" },
     "snapshot",
-    "A Desk eseményfolyama megszakadt.",
+    { _tag: "StreamInterrupted" },
     "snapshot",
   ])
   expect(fetchImpl).toHaveBeenCalledTimes(7)
@@ -197,7 +198,7 @@ it("stops a pending reconnect when the panel closes", async () => {
   const onChoices = vi.fn()
   const fetchImpl = vi.fn<typeof fetch>().mockRejectedValue(new TypeError("fetch failed"))
   await watchDeskChoices(storage, { onChoices, onError }, controller.signal, fetchImpl)
-  expect(onError).toHaveBeenCalledExactlyOnceWith("A Desk eseményfolyama nem érhető el.")
+  expect(onError).toHaveBeenCalledExactlyOnceWith({ _tag: "StreamUnavailable" })
   expect(fetchImpl).toHaveBeenCalledTimes(1)
   expect(onChoices).not.toHaveBeenCalled()
 })
@@ -212,5 +213,5 @@ it("reports revoked credentials without reconnecting", async () => {
   await watchDeskChoices(storage, { onChoices: vi.fn(), onError }, new AbortController().signal, fetchImpl)
   expect(fetchImpl).toHaveBeenCalledTimes(1)
   expect(fetchImpl.mock.calls[0]?.[1]).toMatchObject({ credentials: "omit", headers: { "x-api-key": "revoked" } })
-  expect(onError).toHaveBeenCalledWith(expect.stringContaining("401"))
+  expect(onError).toHaveBeenCalledExactlyOnceWith({ _tag: "Unauthorized" })
 })

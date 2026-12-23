@@ -4,24 +4,20 @@ import { Effect } from "effect"
 import { SqlClient } from "effect/sql"
 import { decide } from "../../../src/reviews/lifecycle/decide.ts"
 import type { RoundFacts } from "../../../src/reviews/lifecycle/item.ts"
-import { lifecycleMigration } from "../../../src/reviews/lifecycle/migrations/lifecycle.ts"
 import { openRound } from "../../../src/reviews/lifecycle/open-round.ts"
+import { migrations } from "../../../src/runtime/migrations.ts"
 import { migrate } from "../../../src/storage/migrator.ts"
-import { reviewMigration } from "../../../src/storage/migrations/review.ts"
 import { testStore } from "../../storage/test-store.ts"
 
-export const prepare = migrate([
-  { id: 1, name: "review", run: reviewMigration },
-  { id: 2, name: "lifecycle", run: lifecycleMigration },
-])
+export const prepare = migrate(migrations)
 
 export const withStore = <A, E, R>(folder: string, program: Effect.Effect<A, E, R>) =>
   program.pipe(Effect.provide(testStore(folder)), Effect.provide(BunFileSystem.layer))
 
-export const inFixtureStore = <A, E, R>(program: Effect.Effect<A, E, R>) =>
+export const inFixtureStore = <A, E, R>(program: Effect.Effect<A, E, R>, list = migrations) =>
   Effect.scoped(Effect.gen(function* () {
     const folder = yield* tempFolder
-    return yield* withStore(folder, prepare.pipe(Effect.andThen(program)))
+    return yield* withStore(folder, migrate(list).pipe(Effect.andThen(program)))
   }))
 
 export const sampleFacts: RoundFacts = {

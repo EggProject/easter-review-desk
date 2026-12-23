@@ -2,21 +2,21 @@ import { join } from "node:path"
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { vi } from "vitest"
-import { planner as policy } from "../../../../_github/scripts/config.ts"
-import { browserPlan } from "../../../../_github/scripts/affected/browser-plan.ts"
-import { changedFiles } from "../../../../_github/scripts/affected/git-range.mts"
-import { affectedTasks, taskGraph } from "../../../../_github/scripts/affected/turbo-tasks.ts"
+import { planner as policy } from "../../../../.github/scripts/config.ts"
+import { browserPlan } from "../../../../.github/scripts/affected/browser-plan.ts"
+import { changedFiles } from "../../../../.github/scripts/affected/git-range.mts"
+import { affectedTasks, taskGraph } from "../../../../.github/scripts/affected/turbo-tasks.ts"
 import { affected, graph } from "./mock-tasks.ts"
 import { run, select, turboBin, withFixtureEffect, workspaceRoot } from "../affected/fixture.ts"
 import { browserSuites } from "./suites.ts"
 
-const planner = join(workspaceRoot, "_github/scripts/affected/browser-plan.ts")
+const planner = join(workspaceRoot, ".github/scripts/affected/browser-plan.ts")
 const suiteRoot = "packages/test-kit/browser"
 const media = "packages/test-kit/fixtures/prototype/media"
 const all = browserSuites()
 
-vi.mock(import("../../../../_github/scripts/affected/turbo-tasks.ts"))
-vi.mock(import("../../../../_github/scripts/affected/git-range.mts"), async (original) => ({
+vi.mock(import("../../../../.github/scripts/affected/turbo-tasks.ts"))
+vi.mock(import("../../../../.github/scripts/affected/git-range.mts"), async (original) => ({
   ...await original(),
   validateRange: vi.fn(),
 }))
@@ -32,15 +32,15 @@ function plan(paths: readonly string[]) {
 
 const cases = [
   { path: "docs/prototype/src/components/review/batch/batch-detail.tsx", expected: ["app-shell"] },
-  { path: `${suiteRoot}/app-routes/bundle.ts`, expected: ["app-routes", "extension-flows", "review-flows", "review-send", "server-mark-reload", "text-diff", "theme-screens"] },
+  { path: `${suiteRoot}/app-routes/bundle.ts`, expected: ["app-routes", "extension-flows", "i18n-screens", "review-flows", "review-send", "server-mark-reload", "text-diff", "theme-screens"] },
   { path: `${suiteRoot}/inbox/bundle.ts`, expected: [
-    "app-routes", "extension-flows", "inbox", "review-flows", "review-send", "server-mark-reload", "session-announcement", "text-diff", "theme-screens",
+    "app-routes", "extension-flows", "i18n-screens", "inbox", "review-flows", "review-send", "server-mark-reload", "session-announcement", "text-diff", "theme-screens",
   ] },
   ...["chrome-driver", "extension-capture"].flatMap((suite) => [
     { path: `${suiteRoot}/${suite}/config.ts`, expected: [suite] },
     { path: `packages/test-kit/config/${suite}.json`, expected: [suite] },
   ]),
-  ...["auth-flows", "extension-flows", "review-flows", "theme-screens"].map((suite) => ({
+  ...["auth-flows", "extension-flows", "i18n-screens", "review-flows", "theme-screens"].map((suite) => ({
     path: `${suiteRoot}/${suite}/local.spec.ts`, expected: [suite],
   })),
   { path: "docs/evidence/issue-83/shell-navigation/result/varakozok.png", expected: [] },
@@ -51,8 +51,8 @@ const cases = [
   { path: "docs/evidence/issue-81/ci-browser-smoke.png", expected: ["ci-browser-smoke"] },
   { path: "packages/test-kit/ci/browser/select.test.ts", expected: [] },
   { path: "apps/server/src/mcp/index.ts", expected: [] },
-  { path: "apps/server/src/mcp/registration/register.ts", expected: ["assembled-mcp", "auth-flows", "docker-deploy", "extension-flows", "live-page-submit", "server-restart", "theme-screens"] },
-  { path: "apps/server/src/mcp/tasks/receiver.ts", expected: ["assembled-mcp", "auth-flows", "docker-deploy", "extension-flows", "live-page-submit", "server-restart", "theme-screens"] },
+  { path: "apps/server/src/mcp/registration/register.ts", expected: ["assembled-mcp", "auth-flows", "docker-deploy", "extension-flows", "i18n-screens", "live-page-submit", "server-restart", "theme-screens"] },
+  { path: "apps/server/src/mcp/tasks/receiver.ts", expected: ["assembled-mcp", "auth-flows", "docker-deploy", "extension-flows", "i18n-screens", "live-page-submit", "server-restart", "theme-screens"] },
   { path: "packages/test-kit/fixtures/assembled-mcp/pair.json", expected: ["assembled-mcp"] },
   { path: "packages/test-kit/goldens/assembled-mcp/decision.json", expected: ["assembled-mcp"] },
   { path: "docs/evidence/issue-78/assembled-mcp/assembled-mcp-decision.png", expected: [] },
@@ -70,16 +70,16 @@ const cases = [
   { path: "docs/prototype/src/components/ui/checkbox.tsx", expected: ["app-shell"] },
   { path: "apps/web/src/components/ui/checkbox.tsx", expected: ["app-shell"] },
   { path: "apps/web/src/screens/review-image.tsx", expected: [
-    "app-routes", "app-shell", "assembled-mcp", "auth-flows", "docker-deploy", "extension-flows", "image-pair", "inbox", "live-page-marks", "live-page-submit",
+    "app-routes", "app-shell", "assembled-mcp", "auth-flows", "docker-deploy", "extension-flows", "i18n-screens", "image-pair", "inbox", "live-page-marks", "live-page-submit",
     "review-changes", "review-flows", "review-send", "server-mark-reload", "server-restart", "session-announcement",
     "text-diff", "theme-screens",
   ] },
   { path: "packages/test-kit/src/browser/extension-loader.ts", expected: [
     "auth-flows", "chrome-driver", "ci-browser-smoke", "docker-deploy", "extension-capture", "extension-flows", "html-anchor", "html-capture-errors",
-    "html-mark-capture", "live-page-marks", "live-page-submit", "theme-screens",
+    "html-mark-capture", "i18n-screens", "live-page-marks", "live-page-submit", "theme-screens",
   ] },
   { path: "packages/test-kit/fixtures/prototype/snapshot.json", expected: [
-    "app-shell", "batch-editor", "batch-results", "extension-flows", "html-variants", "html-viewer", "image-pair",
+    "app-shell", "batch-editor", "batch-results", "extension-flows", "html-variants", "html-viewer", "i18n-screens", "image-pair",
     "image-variants", "review-flows", "review-frame", "server-restart", "text-diff", "theme-screens", "video-marks",
   ] },
   { path: "packages/contract/src/domain/mark.ts", expected: [
@@ -87,7 +87,7 @@ const cases = [
     "batch-results", "batch-storage", "command-palette", "decision-history",
     "decision-panel", "docker-deploy", "extension-capture", "extension-flows", "frame-messages", "html-anchor",
     "html-capture-errors", "html-mark-capture", "html-serving", "html-variants", "html-viewer",
-    "image-marks", "image-pair", "image-variants", "inbox", "intake-observation",
+    "i18n-screens", "image-marks", "image-pair", "image-variants", "inbox", "intake-observation",
     "lifecycle-observation", "live-page-marks", "live-page-submit", "live-state", "mark-storage",
     "query-observation", "review-changes", "review-flows", "review-frame", "review-send", "server-mark-reload",
     "server-restart", "session-announcement", "sse-reconnect", "submission-storage", "submission-tools", "submissions",
@@ -99,38 +99,38 @@ const cases = [
     "app-routes", "app-shell", "arrival-notification", "assembled-mcp", "auth-flows", "batch-editor", "batch-marking",
     "batch-results", "command-palette", "decision-history", "decision-panel", "docker-deploy",
     ...(path.startsWith("packages/theme/") ? ["extension-capture"] : []), "extension-flows", "frame-messages",
-    "html-capture-errors", "html-mark-capture", "html-variants", "html-viewer", "image-marks", "image-pair",
+    "html-capture-errors", "html-mark-capture", "html-variants", "html-viewer", "i18n-screens", "image-marks", "image-pair",
     "image-variants", "inbox", "live-page-marks", "live-page-submit", "live-state",
     "review-changes", "review-flows", "review-frame", "review-send", "server-mark-reload", "server-restart", "session-announcement",
     "submission-storage", "submission-tools", "submissions", "text-diff", "theme-screens", "video-marks",
   ] })),
   { path: "apps/extension/src/entrypoints/background.ts", expected: [
     "auth-flows", "docker-deploy", "extension-capture", "extension-flows", "html-capture-errors", "html-mark-capture",
-    "live-page-marks", "live-page-submit", "theme-screens",
+    "i18n-screens", "live-page-marks", "live-page-submit", "theme-screens",
   ] },
-  { path: "apps/server/src/mcp/session/register.ts", expected: ["assembled-mcp", "auth-flows", "docker-deploy", "extension-flows", "live-page-submit", "review-send", "server-restart", "theme-screens"] },
+  { path: "apps/server/src/mcp/session/register.ts", expected: ["assembled-mcp", "auth-flows", "docker-deploy", "extension-flows", "i18n-screens", "live-page-submit", "review-send", "server-restart", "theme-screens"] },
   { path: "apps/server/test/reviews/batch/store.ts", expected: [
     "app-routes", "arrival-notification", "arrival-report", "batch-marking", "batch-results",
     "batch-storage", "decision-history", "extension-flows", "html-capture-errors", "html-mark-capture", "html-variants",
-    "live-state", "query-observation", "review-changes", "review-flows", "review-send", "server-mark-reload",
+    "i18n-screens", "live-state", "query-observation", "review-changes", "review-flows", "review-send", "server-mark-reload",
     "sse-reconnect", "text-diff", "theme-screens",
   ] },
   { path: "apps/server/test/reviews/intake/assets.ts", expected: [
     "app-routes", "assembled-mcp", "auth-flows", "batch-marking", "decision-history", "decision-panel", "docker-deploy", "extension-flows", "frame-messages",
-    "html-serving", "html-variants", "html-viewer", "review-changes",
+    "html-serving", "html-variants", "html-viewer", "i18n-screens", "review-changes",
     "review-flows", "review-send", "server-mark-reload", "server-restart", "text-diff", "theme-screens",
   ] },
   { path: "apps/web/src/components/app-header.tsx", expected: [
     "app-routes", "app-shell", "arrival-notification", "assembled-mcp", "auth-flows", "batch-editor", "batch-marking", "batch-results",
     "command-palette", "decision-history", "decision-panel", "docker-deploy", "extension-flows", "frame-messages",
-    "html-variants", "html-viewer", "inbox", "live-page-marks", "live-page-submit",
+    "html-variants", "html-viewer", "i18n-screens", "inbox", "live-page-marks", "live-page-submit",
     "review-changes", "review-flows", "review-frame", "review-send", "server-mark-reload", "server-restart", "session-announcement",
     "submission-tools", "submissions", "text-diff", "theme-screens",
   ] },
   ...["app-sidebar", "nav-main"].map((name) => ({ path: `apps/web/src/components/${name}.tsx`, expected: [
     "app-routes", "app-shell", "arrival-notification", "assembled-mcp", "auth-flows", "batch-editor", "batch-results",
     "command-palette", "decision-history", "decision-panel", "docker-deploy", "extension-flows", "frame-messages",
-    "html-variants", "html-viewer", "inbox", "live-page-marks", "live-page-submit",
+    "html-variants", "html-viewer", "i18n-screens", "inbox", "live-page-marks", "live-page-submit",
     "review-changes", "review-flows", "review-frame", "review-send", "server-mark-reload", "server-restart", "session-announcement",
     "submission-tools", "submissions", "text-diff", "theme-screens",
   ] })),
@@ -146,51 +146,51 @@ const cases = [
   { path: "apps/web/src/components/theme-provider.tsx", expected: [
     "app-routes", "app-shell", "arrival-notification", "assembled-mcp", "auth-flows", "batch-editor", "batch-marking", "batch-results",
     "command-palette", "decision-history", "decision-panel", "docker-deploy", "extension-flows", "frame-messages",
-    "html-capture-errors", "html-mark-capture", "html-variants", "html-viewer", "image-marks", "image-pair",
+    "html-capture-errors", "html-mark-capture", "html-variants", "html-viewer", "i18n-screens", "image-marks", "image-pair",
     "image-variants", "inbox", "live-page-marks", "live-page-submit", "review-changes",
     "review-flows", "review-frame", "review-send", "server-mark-reload", "server-restart", "session-announcement", "submission-tools",
     "submissions", "text-diff", "theme-screens", "video-marks",
   ] },
   { path: "apps/web/src/components/app-providers.tsx", expected: [
     "app-routes", "app-shell", "assembled-mcp", "auth-flows", "batch-marking", "batch-results", "command-palette",
-    "decision-history", "decision-panel", "docker-deploy", "extension-flows", "html-capture-errors", "html-mark-capture", "html-variants", "inbox",
+    "decision-history", "decision-panel", "docker-deploy", "extension-flows", "html-capture-errors", "html-mark-capture", "html-variants", "i18n-screens", "inbox",
     "live-page-marks", "live-page-submit", "review-changes", "review-flows", "review-send",
     "server-mark-reload", "server-restart", "session-announcement", "submission-tools", "submissions", "text-diff", "theme-screens",
   ] },
   { path: "apps/web/src/screens/review-html.tsx", expected: [
     "app-routes", "app-shell", "assembled-mcp", "auth-flows", "docker-deploy", "extension-flows", "frame-messages",
-    "html-capture-errors", "html-mark-capture", "html-variants", "html-viewer", "image-variants", "inbox",
+    "html-capture-errors", "html-mark-capture", "html-variants", "html-viewer", "i18n-screens", "image-variants", "inbox",
     "live-page-marks", "live-page-submit", "review-flows", "review-send", "server-mark-reload",
     "server-restart", "session-announcement", "text-diff", "theme-screens",
   ] },
   { path: "apps/server/test/queries/seed.ts", expected: ["decision-history", "query-observation"] },
   { path: "apps/server/test/storage/fixtures.ts", expected: ["media-http"] },
   { path: "apps/server/test/app-routes/serve.ts", expected: [
-    "app-routes", "extension-flows", "review-flows", "review-send", "server-mark-reload", "text-diff", "theme-screens",
+    "app-routes", "extension-flows", "i18n-screens", "review-flows", "review-send", "server-mark-reload", "text-diff", "theme-screens",
   ] },
   { path: "apps/server/test/submissions/cart.ts", expected: [
-    "auth-flows", "extension-flows", "live-page-submit", "session-announcement", "submission-storage", "submission-tools", "submissions", "theme-screens",
+    "auth-flows", "extension-flows", "i18n-screens", "live-page-submit", "session-announcement", "submission-storage", "submission-tools", "submissions", "theme-screens",
   ] },
   ...[15, 16].map((number) => ({
-    path: `${media}/picture-${String(number)}.svg`, expected: ["app-shell", "extension-flows", "image-pair", "review-flows", "server-restart", "theme-screens"],
+    path: `${media}/picture-${String(number)}.svg`, expected: ["app-shell", "extension-flows", "i18n-screens", "image-pair", "review-flows", "server-restart", "theme-screens"],
   })),
   ...[24, 25, 26].map((number) => ({
-    path: `${media}/picture-${String(number)}.svg`, expected: ["app-shell", "batch-marking", "batch-results", "extension-flows", "review-flows", "server-restart", "theme-screens"],
+    path: `${media}/picture-${String(number)}.svg`, expected: ["app-shell", "batch-marking", "batch-results", "extension-flows", "i18n-screens", "review-flows", "server-restart", "theme-screens"],
   })),
-  { path: `${media}/picture-27.svg`, expected: ["app-shell", "batch-results", "extension-flows", "review-flows", "server-restart", "theme-screens"] },
-  { path: `${media}/picture-28.svg`, expected: ["batch-editor", "batch-results", "extension-flows", "review-flows", "server-restart", "theme-screens"] },
-  { path: `${media}/recording.mp4`, expected: ["app-routes", "extension-flows", "review-flows", "server-mark-reload", "server-restart", "theme-screens", "video-marks"] },
+  { path: `${media}/picture-27.svg`, expected: ["app-shell", "batch-results", "extension-flows", "i18n-screens", "review-flows", "server-restart", "theme-screens"] },
+  { path: `${media}/picture-28.svg`, expected: ["batch-editor", "batch-results", "extension-flows", "i18n-screens", "review-flows", "server-restart", "theme-screens"] },
+  { path: `${media}/recording.mp4`, expected: ["app-routes", "extension-flows", "i18n-screens", "review-flows", "server-mark-reload", "server-restart", "theme-screens", "video-marks"] },
   { path: `${media}/picture-55.png`, expected: [
-    "auth-flows", "extension-flows", "live-page-submit", "session-announcement", "submission-storage", "submission-tools", "submissions", "theme-screens",
+    "auth-flows", "extension-flows", "i18n-screens", "live-page-submit", "session-announcement", "submission-storage", "submission-tools", "submissions", "theme-screens",
   ] },
   { path: "apps/server/test/runtime/prebuild.ts", expected: ["assembled-mcp", "server-restart", "session-announcement"] },
-  { path: "apps/server/src/runtime/request-trust.ts", expected: ["assembled-mcp", "auth-flows", "docker-deploy", "extension-flows", "live-page-submit", "server-restart", "theme-screens"] },
+  { path: "apps/server/src/runtime/request-trust.ts", expected: ["assembled-mcp", "auth-flows", "docker-deploy", "extension-flows", "i18n-screens", "live-page-submit", "server-restart", "theme-screens"] },
   { path: "apps/server/test/events/arrival.test.ts", expected: [] },
   { path: "apps/web/src/lib/mark-view.test.ts", expected: [] },
   { path: "apps/extension/test/live/submit/desk-url.test.ts", expected: [] },
   { path: "packages/test-kit/playwright.config.ts", expected: all },
   { path: "scripts/browser/index.ts", expected: all },
-  { path: "_github/workflows/ci.yml", expected: all },
+  { path: ".github/workflows/ci.yml", expected: all },
 ]
 
 function suites(plan: ReturnType<typeof browserPlan>): string[] {
@@ -226,7 +226,7 @@ it.effect("selects the browser suites affected by the review query changes", () 
       "app-routes", "app-shell", "arrival-notification", "arrival-report", "assembled-mcp", "auth-flows", "batch-editor",
       "batch-marking", "batch-results", "batch-storage", "command-palette",
       "decision-history", "decision-panel", "docker-deploy", "extension-flows", "frame-messages", "html-capture-errors",
-      "html-mark-capture", "html-serving", "html-variants", "html-viewer", "image-marks", "image-pair",
+      "html-mark-capture", "html-serving", "html-variants", "html-viewer", "i18n-screens", "image-marks", "image-pair",
       "image-variants", "inbox", "intake-observation", "lifecycle-observation", "live-page-marks", "live-page-submit",
       "live-state", "mark-storage", "query-observation", "review-changes",
       "review-flows", "review-frame", "review-send", "server-mark-reload", "server-restart", "session-announcement", "sse-reconnect",

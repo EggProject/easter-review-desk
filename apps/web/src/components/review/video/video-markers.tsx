@@ -1,3 +1,4 @@
+import { useTranslation } from "@easter-review-desk/i18n/runtime"
 import { useId } from "react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -25,6 +26,7 @@ export function VideoMarkerTrack({
   duration,
   onSeek,
 }: MarkerProps & { duration: number }) {
+  const { t } = useTranslation("web")
   const hasDuration = Number.isFinite(duration) && duration > 0
   const markersByTime = new Map<number, TimedMarker[]>()
   if (hasDuration) {
@@ -36,7 +38,7 @@ export function VideoMarkerTrack({
   }
 
   return (
-    <div role="group" aria-label="Idővonal" className="relative grid min-h-6">
+    <div role="group" aria-label={t("video.timeline")} className="relative grid min-h-6">
       <Separator className="absolute top-3" />
       {hasDuration &&
         Array.from(markersByTime, ([time, group]) => (
@@ -51,7 +53,7 @@ export function VideoMarkerTrack({
                 size="xs"
                 variant={marker.id === activeId ? "default" : "outline"}
                 aria-current={marker.id === activeId ? "true" : undefined}
-                aria-label={`${String(marker.n)}. jelölés, ${formatTime(time)}`}
+                aria-label={t("video.marker", { n: marker.n, time: formatTime(time, t) })}
                 onClick={() => {
                   onSeek(time)
                 }}
@@ -74,15 +76,16 @@ export function VideoMarkerList({
   /** The review whose marks the person may rewrite here. Left out where they cannot. */
   editReviewId?: string
 }) {
+  const { t } = useTranslation("web")
   const headingId = useId()
   const { editingId, setEditingId } = useMarkEditing()
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-2">
-      <h2 id={headingId}>Jelölések</h2>
+      <h2 id={headingId}>{t("video.marks")}</h2>
       {markers.length === 0 ? (
         <Empty>
           <EmptyHeader>
-            <EmptyTitle>Még nincsenek jelölések</EmptyTitle>
+            <EmptyTitle>{t("video.noMarks")}</EmptyTitle>
           </EmptyHeader>
         </Empty>
       ) : (
@@ -133,9 +136,9 @@ export function VideoMarkerList({
                   )}
                   <span className="flex min-w-0 flex-1 flex-col gap-1 text-left">
                     <span className="flex flex-wrap gap-2">
-                      <span>{marker.author === "agent" ? "Agent" : "Te"}</span>
-                      <span>{formatTime(marker.time)}</span>
-                      {hasFrame(marker) && <span>kerettel</span>}
+                      <span>{marker.author === "agent" ? t("author.agent") : t("author.user")}</span>
+                      <span>{formatTime(marker.time, t)}</span>
+                      {hasFrame(marker) && <span>{t("video.withFrame")}</span>}
                     </span>
                     <span className="wrap-break-word whitespace-pre-wrap">
                       {marker.note}

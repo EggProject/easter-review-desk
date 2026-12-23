@@ -5,6 +5,7 @@ import { mcpParseOptions } from "@easter-review-desk/contract/mcp/tools"
 import { Schema } from "effect"
 import type { ServerRequest } from "../config/server.ts"
 import { withMarkPictures } from "../media/download/mark-pictures.ts"
+import { mcpDecision } from "../tools/decision-labels.ts"
 import { decisionMark } from "../tools/review-get/markers.ts"
 import { serverReader } from "../tools/review-get/server.ts"
 import { taskJson } from "./http.ts"
@@ -30,7 +31,7 @@ export async function decisionAnswer(id: string, request: ServerRequest) {
         return path
       }))
     }
-    const { outcome, optionId, note } = decision
+    const { outcome, optionId, note } = mcpDecision(decision)
     const frames = round.frames?.map(({ id: frameId, page, verdict, note: frameNote }) =>
       ({ id: frameId, page, verdict, ...(frameNote === undefined ? {} : { note: frameNote }) }))
     return decodeAnswer({ content, structuredContent: {

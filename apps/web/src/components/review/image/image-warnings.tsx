@@ -1,3 +1,5 @@
+import { Fragment } from "react"
+import { Trans, useTranslation } from "@easter-review-desk/i18n/runtime"
 import { TriangleAlertIcon } from "lucide-react"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { shotAt } from "@/lib/image-view"
@@ -11,6 +13,7 @@ export function ImageWarnings({
   sides: Side[]
   width: number
 }) {
+  const { t } = useTranslation("web")
   return (
     <div data-testid="image-warnings" className="flex flex-col gap-2">
       {sides.map((side) => {
@@ -21,10 +24,9 @@ export function ImageWarnings({
             {widthMismatch(shot) && (
               <Alert variant="warning" data-testid="image-width-warning">
                 <TriangleAlertIcon aria-hidden="true" />
-                <AlertTitle>Szélesség eltér</AlertTitle>
+                <AlertTitle>{t("editors.image.widthMismatch")}</AlertTitle>
                 <AlertDescription>
-                  {side.label}: Jelölt szélesség: {shot.width}, mért szélesség:{" "}
-                  {shot.measuredWidth}
+                  <Trans ns="web" i18nKey="editors.image.measured" values={{ label: side.label, width: shot.width, measured: shot.measuredWidth }} components={{ part: <Fragment /> }} />
                 </AlertDescription>
               </Alert>
             )}

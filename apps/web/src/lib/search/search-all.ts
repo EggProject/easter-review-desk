@@ -1,10 +1,14 @@
 import type { Decision } from "@easter-review-desk/contract/domain/decision"
+import type { TFunction } from "@easter-review-desk/i18n/runtime"
+import { decisionLabel, decisionNoteParts } from "@/lib/decision-labels"
 import { filterReviews, normalizeText } from "@/lib/review-logic"
 import type { DeskState, Review } from "@/lib/types"
 
 /** The decision log searches its identifier, item title, chosen option and note. */
-function matchesDecision(decision: Decision, term: string): boolean {
-  const { id, reviewTitle, optionLabel, note } = decision
+function matchesDecision(decision: Decision, term: string, t: TFunction<"web">): boolean {
+  const { id, reviewTitle, batch } = decision
+  const optionLabel = decisionLabel(decision, t)
+  const note = batch ? batch.notes.map(line => decisionNoteParts(line, t).join("")).join("\n") : decision.note
   return [id, reviewTitle, optionLabel, note].some((value) =>
     normalizeText(value).includes(term)
   )
@@ -13,14 +17,15 @@ function matchesDecision(decision: Decision, term: string): boolean {
 /** One query over the items and the decisions. Accents and letter case do not count. */
 export function searchAll(
   state: Pick<DeskState, "reviews" | "decisions">,
-  query: string
+  query: string,
+  t: TFunction<"web">
 ): { reviews: Review[]; decisions: Decision[] } {
   const term = normalizeText(query)
   if (!term) return { reviews: [], decisions: [] }
   return {
     reviews: filterReviews(state.reviews, { query }),
     decisions: state.decisions.filter((decision) =>
-      matchesDecision(decision, term)
+      matchesDecision(decision, term, t)
     ),
   }
 }

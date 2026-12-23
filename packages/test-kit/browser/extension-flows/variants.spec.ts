@@ -11,7 +11,7 @@ import { revealedMark, variantsSample } from "../../fixtures/extension-flows/var
 import { variantPill, revealedViews, variantCards, variantWindows } from "../../goldens/extension-flows/prototype.ts"
 import { footerButton, scene, typeLabels, widthItems } from "../../goldens/extension-flows/scenes.ts"
 import { dialogWidths, variantsScene } from "../../goldens/extension-flows/variants.ts"
-import { deskTest } from "../review-flows/shared/service.ts"
+import { deskTest, seededTest } from "../review-flows/shared/service.ts"
 import { checkFooter } from "./checking.ts"
 import { newTabProblems } from "./frames.ts"
 
@@ -23,6 +23,12 @@ test.use({
 })
 
 const { key, filename, session } = variantsScene
+const mockupLabel = "HTML-terv"
+const expectedCards = variantCards.map(card => ({
+  ...card,
+  text: card.text.replace(`\n${typeLabels.mockup}\n`, `\n${mockupLabel}\n`),
+  badges: card.badges.map(label => label === typeLabels.mockup ? mockupLabel : label),
+}))
 const badge = (page: Page, text: string) => page.locator('[data-slot="badge"]').filter({ hasText: new RegExp(`^${text}$`) })
 const cards = (page: Page) => page.locator('[data-slot="card"]')
 const dialog = (page: Page) => page.locator('[data-slot="dialog-content"]')
@@ -140,7 +146,7 @@ test(`${filename}: ${key} reveals the first mark at DPR 2`, async ({ page, deskU
     expect(card?.text, label).toContain(label)
     expect(card?.text, label).toContain(description)
     expect(card?.badges.includes("Javasolt"), `${label} recommended`).toBe(recommended)
-    expect(card?.badges.filter((text) => text === typeLabels.mockup), `${label} type label`).toHaveLength(1)
+    expect(card?.badges.filter((text) => text === mockupLabel), `${label} type label`).toHaveLength(1)
     expect(card?.frameTitle).toBe(label)
     expect(card?.document.layout).toContain(variantsScene.layouts[index])
     expect(card?.controls).toEqual([`${label}: Ezt választom`, `${label} nagyítása`])
@@ -149,7 +155,7 @@ test(`${filename}: ${key} reveals the first mark at DPR 2`, async ({ page, deskU
   expect(sample.options.filter(({ recommended }) => recommended)).toHaveLength(1)
   expect(result.flatMap(({ badges }) => badges).filter((text) => text === "Javasolt")).toHaveLength(1)
   await checkLabels(badge(page, session), sessionLabels, filename)
-  expect(result).toEqual(variantCards)
+  expect(result).toEqual(expectedCards)
 })
 
 type VariantsSample = Awaited<ReturnType<typeof variantsSample>>["review"]
@@ -233,30 +239,41 @@ async function inspectVariant(page: Page, sample: VariantsSample, index: number)
   return { label, pressed, widths, tab, layout: document.layout }
 }
 
-test(`${filename}: labels, enlargement, shared width, fit and new tab`, async ({ page, deskUrl }) => {
-  const { review } = await variantsSample(key)
-  const order = review.options.map(({ label }) => label)
-  const expectedBadges = order.map(() => typeLabels.mockup)
+const dialogTest = seededTest(seedDesk, scene.clock)
 
-  await page.clock.setFixedTime(new Date(scene.clock))
-  await openProduct(page, deskUrl)
-  const types = badge(page, "HTML (?:prototípus|mockup)")
-  await expect(types).toHaveText(expectedBadges, { useInnerText: true })
-  expect(await types.allInnerTexts()).toEqual(expectedBadges)
-  const result = []
-  for (const [index, label] of order.entries()) {
-    result.push(await test.step(`product: ${label}`, () => inspectVariant(page, review, index)))
+dialogTest.describe(`${filename}: labels, enlargement, shared width, fit and new tab`, () => {
+  dialogTest.beforeEach(async ({ page, deskUrl, seed }) => {
+    await page.clock.setFixedTime(new Date(scene.clock))
+    await openReview(page, deskUrl, seed.ids)
+  })
+
+  for (const [index, expected] of variantWindows.entries()) {
+    dialogTest(expected.label, async ({ page }) => {
+      const { review } = await variantsSample(key)
+      const order = review.options.map(({ label }) => label)
+      expect(order).toEqual(variantWindows.map(({ label }) => label))
+      expect(variantsScene.layouts).toHaveLength(order.length)
+      const expectedBadges = order.map(() => mockupLabel)
+      const types = badge(page, `(?:${typeLabels.prototype}|${mockupLabel})`)
+      await expect(types).toHaveText(expectedBadges, { useInnerText: true })
+      expect(await types.allInnerTexts()).toEqual(expectedBadges)
+
+      const result = await inspectVariant(page, review, index)
+      console.log(filename, JSON.stringify({ result }))
+      expect(result).toEqual(expected)
+      expect(result.layout).toContain(variantsScene.layouts[index])
+      const selected = result.pressed.filter(([, state]) => state === "true").map(([name]) => name)
+      expect(selected).toEqual([order[index]])
+    })
   }
-  console.log(filename, JSON.stringify({ result }))
-  expect(result).toEqual(variantWindows)
-  expect(result.map(({ layout }) => layout)).toEqual(variantsScene.layouts.map((layout) => expect.stringContaining(layout)))
-  const selected = result.map(({ pressed }) => pressed.filter(([, state]) => state === "true").map(([name]) => name))
-  expect(selected).toEqual(order.map((label) => [label]))
 
-  const { panel, frame } = await enlarge(page, 0, order[0] ?? "")
-  await selectWidth(panel, frame, "768 px")
-  await frame.evaluate((element) => { element.style.width = "400px" })
-  expect(await rendered(frame.contentFrame().locator("html"), async () => documentProblems(await readDocument(frame), 768), sameValue(["document 400, expected 768"]))).toEqual(["document 400, expected 768"])
+  dialogTest("rejects a 400 px frame at 768 px", async ({ page }) => {
+    const { panel, frame } = await enlarge(page, 0, variantWindows[0].label)
+    await selectWidth(panel, frame, "768 px")
+    await frame.evaluate((element) => { element.style.width = "400px" })
+    const problems = ["document 400, expected 768"]
+    expect(await rendered(frame.contentFrame().locator("html"), async () => documentProblems(await readDocument(frame), 768), sameValue(problems))).toEqual(problems)
+  })
 })
 
 // P5: the session pill's box, its ancestors' boxes and the computed styles that decide its painted edge.
@@ -280,7 +297,7 @@ async function productCapture(browser: Browser, deskUrl: string, hover: boolean)
     await pinTheme(page)
     await page.clock.setFixedTime(new Date(scene.clock))
     await openProduct(page, deskUrl)
-    expect(await readCards(page)).toEqual(variantCards)
+    expect(await readCards(page)).toEqual(expectedCards)
     const mark = revealedMark((await variantsSample(key)).review)
     await checkFooter(page, footerButton)
     expect(await rendered(page, async () => (await readViews(page, mark.selector))[0]?.anchorInView, sameValue(true))).toBe(true)

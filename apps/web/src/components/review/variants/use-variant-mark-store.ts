@@ -1,6 +1,6 @@
 import type { MarkActions } from "@/components/review/marks/mark-actions"
 import { useRefreshedMarkers } from "@/components/review/image/use-refreshed-markers"
-import { toast } from "@/components/ui/toast"
+import { reportMarkError } from "@/components/review/marks/mark-error"
 import {
   deleteReviewMark,
   editReviewMark,
@@ -8,18 +8,6 @@ import {
 } from "@/components/review/image/review-mark-api"
 import type { OptionMarkDraft } from "./variant-marks"
 import type { VariantsReview } from "./variants-review"
-
-const SAVE_FAILED_TITLE = "A jelölés mentése nem sikerült"
-const DELETE_FAILED_TITLE = "A jelölés törlése nem sikerült"
-
-function reportFailure(title: string, error: unknown) {
-  const message = error instanceof Error ? error.message : String(error)
-  toast.add({
-    title,
-    description: message,
-    type: "error",
-  })
-}
 
 export function useVariantMarkStore(review: VariantsReview) {
   const { markers, startSave, acknowledge, replace, remove } = useRefreshedMarkers(review.markers)
@@ -36,7 +24,7 @@ export function useVariantMarkStore(review: VariantsReview) {
       acknowledge(saved, startedAt)
       return true
     } catch (error) {
-      reportFailure(SAVE_FAILED_TITLE, error)
+      reportMarkError("markFailed", error)
       return false
     }
   }
@@ -46,7 +34,7 @@ export function useVariantMarkStore(review: VariantsReview) {
       void editReviewMark(reviewId, markerId, change)
         .then(replace)
         .catch((error: unknown) => {
-          reportFailure(SAVE_FAILED_TITLE, error)
+          reportMarkError("markFailed", error)
         })
     },
     deleteMark(reviewId, markerId) {
@@ -55,7 +43,7 @@ export function useVariantMarkStore(review: VariantsReview) {
           remove(markerId)
         })
         .catch((error: unknown) => {
-          reportFailure(DELETE_FAILED_TITLE, error)
+          reportMarkError("deleteFailed", error)
         })
     },
   }

@@ -5,12 +5,9 @@ import { Effect, Schema } from "effect"
 import * as Sse from "effect/encoding/Sse"
 import type { ServerAddressStorage } from "../../config/server-address.ts"
 import { deskEndpoint } from "./desk-url.ts"
-
-class Unauthorized extends Error {}
+import type { DeskFailure } from "./failure.ts"
 
 const decodeEvent = Schema.decodeUnknownSync(Schema.fromJsonString(LiveEvent))
-const unavailableStream = "A Desk eseményfolyama nem érhető el."
-const interruptedStream = "A Desk eseményfolyama megszakadt."
 
 export interface DeskChoices {
   readonly sessions: readonly string[]
@@ -19,7 +16,7 @@ export interface DeskChoices {
 
 export interface DeskCallbacks {
   onChoices?: (choices: DeskChoices) => void
-  onError?: (message: string) => void
+  onError?: (failure: DeskFailure) => void
   onPreferences?: () => void
   onKeySlot?: (slot: string) => void
 }
@@ -31,23 +28,26 @@ export async function watchDeskChoices(
   fetchImpl: typeof fetch = fetch,
 ): Promise<void> {
   const endpoint = await deskEndpoint(storage, eventsRoutes.stream, callbacks.onKeySlot)
-  if ("message" in endpoint) {
-    if (!signal.aborted) callbacks.onError?.(endpoint.message)
+  if ("failure" in endpoint) {
+    if (!signal.aborted) callbacks.onError?.(endpoint.failure)
     return
   }
 
   if (!callbacks.onChoices && !endpoint.headers["x-api-key"]) return
 
   for (;;) {
+    let failure: DeskFailure | undefined
     try {
       signal.throwIfAborted()
-      await readChoiceStream(endpoint.headers, endpoint.url, callbacks, signal, fetchImpl)
-    } catch (error) {
-      if (signal.aborted) return
-      callbacks.onError?.(error instanceof Error ? error.message : String(error))
-      if (error instanceof Unauthorized) return
-      await Effect.runPromiseExit(Effect.sleep(config.reconnectMs), { signal })
+      failure = await readChoiceStream(endpoint.headers, endpoint.url, callbacks, signal, fetchImpl)
+    } catch {
+      failure = { _tag: "InvalidResponse" }
     }
+    if (signal.aborted) return
+    if (!failure) continue
+    callbacks.onError?.(failure)
+    if (failure._tag === "Unauthorized") return
+    await Effect.runPromiseExit(Effect.sleep(config.reconnectMs), { signal })
   }
 }
 
@@ -57,19 +57,18 @@ async function readChoiceStream(
   { onChoices, onPreferences }: DeskCallbacks,
   signal: AbortSignal,
   fetchImpl: typeof fetch,
-): Promise<void> {
+): Promise<DeskFailure | undefined> {
   const response = await fetchImpl(endpoint, {
     redirect: "error",
     credentials: "omit",
     headers: { ...headers, accept: "text/event-stream" },
     signal,
-  }).catch(() => {
-    throw new Error(unavailableStream)
-  })
+  }).catch(() => undefined)
+  if (!response) return { _tag: "StreamUnavailable" }
   if (!response.ok || response.body === null) {
-    await response.body?.cancel()
-    if (response.status === 401) throw new Unauthorized("Hiányzó vagy érvénytelen API-kulcs (HTTP 401).")
-    throw new Error(`A Desk kiszolgáló nem válaszolt (HTTP ${String(response.status)}).`)
+    await response.body?.cancel().catch(() => undefined)
+    if (response.status === 401) return { _tag: "Unauthorized" }
+    return { _tag: "StreamFailed", status: response.status }
   }
   const reader = response.body.getReader()
   const decoder = new TextDecoder()
@@ -94,10 +93,11 @@ async function readChoiceStream(
   try {
     // Only a snapshot has the complete targets after a review or assignment changes.
     while (!state.changed && !signal.aborted) {
-      const { done, value } = await reader.read().catch(() => { throw new Error(interruptedStream) })
-      if (done) throw new Error(state.hasSnapshot ? interruptedStream : "A Desk eseményfolyam snapshot nélkül zárult.")
-      const error = parser.feed(decoder.decode(value, { stream: true }))
-      if (error !== undefined) throw error
+      const chunk = await reader.read().catch(() => undefined)
+      if (!chunk) return { _tag: "StreamInterrupted" }
+      if (chunk.done) return { _tag: state.hasSnapshot ? "StreamInterrupted" : "MissingSnapshot" }
+      const error = parser.feed(decoder.decode(chunk.value, { stream: true }))
+      if (error !== undefined) return { _tag: "InvalidResponse" }
     }
   } finally {
     await reader.cancel().catch(() => undefined)

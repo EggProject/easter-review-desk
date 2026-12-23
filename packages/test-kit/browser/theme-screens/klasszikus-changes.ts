@@ -35,11 +35,17 @@ const schema = Schema.Struct({
   feedback: Schema.NonEmptyArray(Schema.Struct(image)),
   branding: Schema.Array(Schema.Struct(image)),
   preferences: Schema.NonEmptyArray(Schema.Struct(image)),
+  language: Schema.Struct({
+    screens: Schema.NonEmptyArray(Schema.Struct({ ...image, pixels: positive, box })),
+    selectors: Schema.NonEmptyArray(Schema.Struct({ screen: file, after: digest })),
+  }),
 })
 
 export const changes = Schema.decodeUnknownSync(schema, { onExcessProperty: "error" })(input)
 export const original = (screen: string) => `klasszikus-before/${screen}`
 export const beforePreferences = (screen: string) => original(`preferences/${screen}`)
+const languageScreens = new Set(changes.language.screens.map(({ screen }) => screen))
+export const beforeLanguage = (screen: string) => languageScreens.has(screen) ? original(`language/${screen}`) : screen
 const revised = new Set(changes.feedback.map(({ screen }) => screen))
 const extensionFiles = new Set(changes.mode.screens.map(({ screen }) => basename(screen)))
 
@@ -48,7 +54,7 @@ const beforeBranding = new Map(changes.branding.map(({ screen }) => [screen, ori
 // Resolve the first replacement after each review, keeping the earlier extension pictures from issue 534.
 export function afterFeedback(screen: string) {
   if (revised.has(screen) && extensionFiles.has(basename(screen))) return original(`issue-534/${screen}`)
-  return beforeBranding.get(screen) ?? screen
+  return beforeBranding.get(screen) ?? beforeLanguage(screen)
 }
 
 export function beforeFeedback(screen: string) {
@@ -75,7 +81,8 @@ export function archivedPictures(current: readonly { path: string, size: { width
   for (const { path, size } of current) {
     if (revised.has(path)) archived.push({ path: beforeFeedback(path), size })
     const accepted = afterFeedback(path)
-    if (accepted !== path) archived.push({ path: accepted, size })
+    if (accepted !== beforeLanguage(path)) archived.push({ path: accepted, size })
+    if (languageScreens.has(path)) archived.push({ path: beforeLanguage(path), size })
     if (changes.preferences.some(item => item.screen === path)) archived.push({ path: beforePreferences(path), size })
     if (changedScreens.has(path)) archived.push({ path: original(path), size })
     if (modeScreens.has(path) && alertScreens.has(path)) archived.push({ path: afterMode(path), size })

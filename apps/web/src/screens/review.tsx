@@ -1,7 +1,8 @@
+import { useTranslation } from "@easter-review-desk/i18n/runtime"
+import { reportMarkError } from "@/components/review/marks/mark-error"
 import { useLeaveGuard } from "@/components/review/leave-guard"
 import { MarkActionsProvider, type MarkActions } from "@/components/review/marks/mark-actions"
 import { deleteReviewMark, editReviewMark } from "@/components/review/image/review-mark-api"
-import { toast } from "@/components/ui/toast"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyContent, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import { useDesk } from "@/lib/desk-context"
@@ -17,24 +18,16 @@ import { ReviewTextScreen } from "./review-text"
 import { ReviewVariantsScreen } from "./review-variants"
 import { ReviewVideoScreen } from "./review-video"
 
-function reportMarkError(title: string, error: unknown) {
-  toast.add({
-    type: "error",
-    title,
-    description: error instanceof Error ? error.message : String(error),
-  })
-}
-
 function ImageReview({ review }: { review: ImageReview }) {
   const actions: MarkActions = {
     updateMark(reviewId, markerId, change) {
       void editReviewMark(reviewId, markerId, change).catch((error: unknown) => {
-        reportMarkError("A jelölés mentése nem sikerült", error)
+        reportMarkError("markFailed", error)
       })
     },
     deleteMark(reviewId, markerId) {
       void deleteReviewMark(reviewId, markerId).catch((error: unknown) => {
-        reportMarkError("A jelölés törlése nem sikerült", error)
+        reportMarkError("deleteFailed", error)
       })
     },
   }
@@ -52,6 +45,7 @@ export function ReviewScreen({
   reviewId: string
   decisionId?: string
 }) {
+  const { t } = useTranslation("web")
   const { state } = useDesk()
   const { openScreen } = useLeaveGuard()
   const current = state.reviews.find((item) => item.id === reviewId)
@@ -61,11 +55,11 @@ export function ReviewScreen({
     return (
       <Empty>
         <EmptyHeader>
-          <EmptyTitle>Ez a tétel nem található</EmptyTitle>
+          <EmptyTitle>{t("review.missing")}</EmptyTitle>
         </EmptyHeader>
         <EmptyContent>
           <Button onClick={() => { openScreen({ name: "inbox" }) }}>
-            Vissza a listához
+            {t("review.backToList")}
           </Button>
         </EmptyContent>
       </Empty>

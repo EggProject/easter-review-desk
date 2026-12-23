@@ -5,8 +5,8 @@ import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import ts from "typescript"
 import { vi } from "vitest"
-import { browserPlan } from "../../../../_github/scripts/affected/browser-plan.ts"
-import { affectedTasks, taskGraph } from "../../../../_github/scripts/affected/turbo-tasks.ts"
+import { browserPlan } from "../../../../.github/scripts/affected/browser-plan.ts"
+import { affectedTasks, taskGraph } from "../../../../.github/scripts/affected/turbo-tasks.ts"
 import { affected, graph } from "./mock-tasks.ts"
 import { launch, playwrightArgs, prepareBrowserImage } from "../../../../scripts/browser/index.ts"
 import { themeConfig } from "@easter-review-desk/theme/config"
@@ -15,8 +15,8 @@ import { browserSuites } from "./suites.ts"
 
 const spawn = vi.hoisted(() => vi.fn<(command: string, args: string[]) => { status: number, stdout: string }>())
 vi.mock("node:child_process", () => ({ spawnSync: spawn }))
-vi.mock(import("../../../../_github/scripts/affected/git-range.mts"))
-vi.mock(import("../../../../_github/scripts/affected/turbo-tasks.ts"))
+vi.mock(import("../../../../.github/scripts/affected/git-range.mts"))
+vi.mock(import("../../../../.github/scripts/affected/turbo-tasks.ts"))
 
 const config = new URL("../../../../turbo.json", import.meta.url)
 const manifest = new URL("../../package.json", import.meta.url)
@@ -38,7 +38,7 @@ const suiteConfigs = new Set([
   "chrome-driver", "ci-browser-smoke", "command-palette", "decision-history",
   "decision-panel", "docker-deploy", "extension-capture", "extension-flows", "frame-messages", "html-anchor",
   "html-capture-errors", "html-mark-capture", "html-serving", "html-variants",
-  "html-viewer", "image-crops", "image-marks", "image-pair",
+  "html-viewer", "i18n-screens", "image-crops", "image-marks", "image-pair",
   "image-variants", "inbox", "intake-observation", "lifecycle-observation",
   "live-page-marks", "live-page-submit", "live-state", "mark-storage",
   "media-http", "product-docs", "query-observation", "review-changes", "review-flows",
@@ -79,7 +79,7 @@ function sharedInputs(suite: string): string[] {
     ...configurationInputs(suite),
     "scripts/browser/**",
     "$TURBO_ROOT$/scripts/browser/**",
-    "$TURBO_ROOT$/_github/workflows/ci.yml",
+    "$TURBO_ROOT$/.github/workflows/ci.yml",
   ]
 }
 
@@ -442,7 +442,7 @@ it.effect("reads the generated theme list as the registry and every registered t
 const pinnedSuites = [
   "app-routes", "app-shell", "arrival-notification", "assembled-mcp", "auth-flows", "batch-editor", "batch-marking",
   "batch-results", "command-palette", "decision-history", "decision-panel", "docker-deploy", "extension-flows", "frame-messages",
-  "html-capture-errors", "html-mark-capture", "html-variants", "html-viewer", "image-marks", "image-pair",
+  "html-capture-errors", "html-mark-capture", "html-variants", "html-viewer", "i18n-screens", "image-marks", "image-pair",
   "image-variants", "inbox", "live-page-marks", "live-page-submit", "live-state",
   "review-changes", "review-flows", "review-frame", "review-send", "server-mark-reload", "server-restart", "session-announcement",
   "submission-storage", "submission-tools", "submissions", "text-diff", "theme-screens", "video-marks",

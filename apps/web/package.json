@@ -19,6 +19,7 @@
     "@base-ui/utils": "0.5.0",
     "@better-auth/api-key": "1.7.31",
     "@easter-review-desk/contract": "workspace:*",
+    "@easter-review-desk/i18n": "workspace:*",
     "@easter-review-desk/mark-engine": "workspace:*",
     "@easter-review-desk/theme": "workspace:*",
     "@fontsource-variable/geist": "5.3.1",

@@ -1,0 +1,28 @@
+{
+  "brand": "Review Desk",
+  "language": {
+    "en": "English",
+    "hu": "Magyar"
+  },
+  "server": {
+    "invalidResponse": "A szerver válasza hibás.",
+    "refused": {
+      "author": "Ezt a jelölést nem módosíthatod.",
+      "kind": "Ehhez a tételhez ez a művelet nem használható.",
+      "note": "Írj megjegyzést a folytatáshoz.",
+      "number": "Ez a jelölésszám már foglalt. Frissítsd a jelöléseket.",
+      "option": "Válassz az elérhető lehetőségek közül.",
+      "reason": "Add meg a visszavonás okát.",
+      "round": "Már újabb kör van folyamatban. Nyisd meg az aktuális kört.",
+      "status": "A tétel jelenlegi állapotában ez a művelet nem végezhető el.",
+      "unreviewed": "A lezáráshoz nézd át az összes képet."
+    },
+    "requestFailed": "A kérés sikertelen (HTTP {{status}}).",
+    "reviewNotFound": "A keresett tétel nem található.",
+    "submission": {
+      "screenshot": "A jelölés képe hiányzik vagy hibás.",
+      "target": "Válassz munkamenetet vagy issue-t."
+    },
+    "unavailable": "A művelet sikertelen. Próbáld újra."
+  }
+}

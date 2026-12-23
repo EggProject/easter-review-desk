@@ -1,3 +1,5 @@
+import type { Language } from "@easter-review-desk/contract/domain/language"
+import { catalogues } from "../app-routes/decision-language.ts"
 import { seedDesk } from "../../fixtures/extension-flows/uploads.ts"
 import { queue } from "../../fixtures/review-flows/shell-navigation/queue.ts"
 import { prebuiltExtension } from "../../../../scripts/browser/extension.ts"
@@ -15,11 +17,13 @@ import { seededTest, useDeskCopy } from "../review-flows/shared/service.ts"
 
 const product = fileURLToPath(new URL("../../../../apps/extension/", import.meta.url))
 
+type ConfigureBridge = (context: BrowserContext, extensionId: string, origin: string) => Promise<void>
+
 export interface BridgeChrome {
   readonly context: BrowserContext
   readonly extensionId: string
   // The extension serves only the Desk address saved on its options page.
-  open(origin: string, url: string): Promise<Page>
+  open(origin: string, url: string, configure?: ConfigureBridge): Promise<Page>
 }
 
 interface Appearance {
@@ -48,8 +52,8 @@ async function launch(extension: string, args: readonly string[], pair?: Appeara
     } else await pinChrome({ context, extensionId: id })
     return {
       context, extensionId: id,
-      async open(origin, url) {
-        await configureDesk(context, id, origin)
+      async open(origin, url, configure = configureDesk) {
+        await configure(context, id, origin)
         const page = await context.newPage()
         await pair?.preparePage?.(page)
         await page.clock.setFixedTime(new Date(scene.clock))
@@ -86,9 +90,10 @@ export function bridgeTest(pair?: Appearance, args: readonly string[] = []) {
   })
 }
 
-export const drawButton = (page: Page) => page.getByRole("button", { name: "Jelölés rajzolása", exact: true })
+export const drawButton = (page: Page, language: Language = "hu") =>
+  page.getByRole("button", { name: catalogues[language].editors.mark.draw, exact: true })
 
 // The bridge answers within its 1500 ms hello window, and only a ready bridge enables drawing.
-export async function bridgeReady(page: Page) {
-  await expect(drawButton(page)).toBeEnabled()
+export async function bridgeReady(page: Page, language: Language = "hu") {
+  await expect(drawButton(page, language)).toBeEnabled()
 }

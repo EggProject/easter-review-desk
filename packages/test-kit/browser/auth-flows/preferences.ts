@@ -36,7 +36,7 @@ export function cached(page: Page) {
   }), { storageKey: themeConfig.storageKey, modeStorageKey: themeConfig.modeStorageKey })
 }
 
-export async function setCache(page: Page, values: Preferences) {
+export async function setCache(page: Page, values: Pick<Preferences, "theme" | "mode">) {
   await page.evaluate(({ storageKey, modeStorageKey, theme, mode }) => {
     if (theme !== null) localStorage.setItem(storageKey, theme)
     if (mode !== null) localStorage.setItem(modeStorageKey, mode)

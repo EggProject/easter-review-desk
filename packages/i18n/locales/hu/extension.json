@@ -1,0 +1,74 @@
+{
+  "error": {
+    "addressRequired": "Add meg a Desk szerver címét.",
+    "connectionChanged": "Megváltozott a Desk kapcsolata. Ellenőrizd a címzettet, majd küldd be újra.",
+    "invalidDeskAddress": "Adj meg érvényes HTTP- vagy HTTPS-címet.",
+    "missingDeskAddress": "Még nincs beállítva a Desk szerver címe",
+    "missingSnapshot": "A Desk eseményfolyam snapshot nélkül zárult.",
+    "saveFailed": "Nem sikerült menteni a beállításokat.",
+    "serverUnavailable": "A szerver nem érhető el.",
+    "streamFailed": "A Desk kiszolgáló nem válaszolt (HTTP {{status}}).",
+    "streamInterrupted": "A Desk eseményfolyama megszakadt.",
+    "streamUnavailable": "A Desk eseményfolyama nem érhető el.",
+    "submissionFailed": "A beküldés nem mentődött (HTTP {{status}}).",
+    "unauthorized": "Hiányzó vagy érvénytelen API-kulcs (HTTP 401).",
+    "unreadableResponse": "A szerver válasza nem olvasható.",
+    "unreadableSettings": "Nem sikerült beolvasni a beállításokat."
+  },
+  "mark": {
+    "blue": "Kék",
+    "color": "Az {{position, number(useGrouping: false)}}. jelölés színe",
+    "green": "Zöld",
+    "heading": "{{position, number(useGrouping: false)}}. jelölés",
+    "image": "Az {{position, number(useGrouping: false)}}. jelölés képe",
+    "note": "Megjegyzés",
+    "purple": "Lila",
+    "red": "Piros",
+    "remove": "Az {{position, number(useGrouping: false)}}. jelölés törlése",
+    "yellow": "Sárga"
+  },
+  "options": {
+    "address": "A Desk szerver címe",
+    "description": "Add meg a szerver címét és a Fiók ablakban létrehozott API-kulcsot a jelölések beküldéséhez.",
+    "example": "https://desk.example.com",
+    "heading": "Kapcsolat a Review Deskkel",
+    "key": "API-kulcs",
+    "keyHint": "A bővítmény csak a megadott szerverhez használja ezt a kulcsot.",
+    "save": "Mentés",
+    "saved": "Elmentve",
+    "saving": "Mentés…"
+  },
+  "panel": {
+    "assignment": "Mihez tartozik?",
+    "assignmentHint": "Nem kötelező. Üresen hagyva a „Nem hozzárendelt” csoportba kerül.",
+    "captureFailed": "Nem sikerült képet készíteni. Jelöld meg újra a területet.",
+    "draw": "Jelölés rajzolása",
+    "empty": "Még nincs jelölés",
+    "enabled": "Rajzolás bekapcsolva",
+    "instructions": "Kattints egy elemre az oldalon, vagy húzz keretet egy terület köré. A rajzolást az <key>Esc</key> billentyűvel állíthatod le.",
+    "issue": "Feladat",
+    "none": "Nincs megadva",
+    "reload": "Oldal újratöltése",
+    "reloadFailed": "Nem sikerült újratölteni az oldalt.",
+    "reloadHint": "Töltsd újra az oldalt a jelöléshez",
+    "restricted": "Ezen az oldalon a Chrome nem engedi a jelölést.",
+    "session": "Munkamenet",
+    "start": "<intro>Kapcsold be a rajzolást. </intro>Kattints egy elemre az oldalon, vagy húzz keretet egy terület köré. A rajzolást az <key>Esc</key> billentyűvel állíthatod le."
+  },
+  "submit": {
+    "addMark": "A beküldéshez adj hozzá legalább egy jelölést.",
+    "addServer": "A beküldéshez add meg a Desk szerver címét.",
+    "capturing": "A jelölés képe készül…",
+    "open": "Megnyitás a Deskben",
+    "pending": "A beküldés folyamatban van.",
+    "send": "Beküldés",
+    "sending": "Beküldés…",
+    "sent": "Beküldve",
+    "settings": "Beállítások megnyitása",
+    "settingsFailed": "Nem sikerült megnyitni a beállításokat."
+  },
+  "title": {
+    "options": "Beállítások • Review Desk",
+    "sidePanel": "Jelölések • Review Desk"
+  }
+}

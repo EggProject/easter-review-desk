@@ -41,7 +41,11 @@ it.effect("refuses verdict changes, saving and deleting batch marks, and repeat 
     const close = `${reviewId}/frames/finish`
     const decision = yield* decodeDecision(yield* send(request, "POST", close))
     expect(decision.outcome).toBe("accepted-with-changes")
-    expect(decision.optionLabel).toBe("0 rendben, 1 változtatás kell")
+    expect(decision.optionLabel).toBe("")
+    expect(decision.note).toBe("")
+    expect(decision.batch).toStrictEqual({
+      ok: 0, change: 1, notes: [{ page: "Admin page 1", width: 1280, mark: own.n, text: own.note }],
+    })
     const before = yield* snapshot(folder)
     expect(before.results).toStrictEqual([
       { review_id: reviewId, round: 1, frame_id: "frame-01", verdict: "change", note: null },
@@ -65,5 +69,6 @@ it.effect("closes a one-frame all-ok batch as accepted with an empty decision no
     const { reviewId } = yield* upload(request, yield* batchUpload(folder, 1), "all-ok batch")
     yield* patchFrame(request, reviewId, "frame-01", { verdict: "ok" })
     const decision = yield* decodeDecision(yield* send(request, "POST", `${reviewId}/frames/finish`))
-    expect(decision).toMatchObject({ outcome: "accepted", optionLabel: "1 rendben, 0 változtatás kell", note: "" })
+    expect(decision).toMatchObject({ outcome: "accepted", optionLabel: "", note: "" })
+    expect(decision.batch).toStrictEqual({ ok: 1, change: 0, notes: [] })
   })))

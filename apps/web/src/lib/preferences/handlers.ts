@@ -1,9 +1,13 @@
+import type { Language } from "@easter-review-desk/contract/domain/language"
 import { preferencesPath, type Preferences } from "@easter-review-desk/contract/http/preferences/preferences"
+import { storageKey } from "@easter-review-desk/i18n/config"
 import { themeConfig } from "@easter-review-desk/theme/config"
 import { readThemeCache } from "@easter-review-desk/theme/runtime/selection"
 import { createThemePreference, type ThemeChange } from "@easter-review-desk/theme/runtime/theme-preference"
+import { Struct } from "effect"
 import { config } from "@/config"
 import { readPreferences, savePreferences } from "@/lib/preferences"
+import { languagePreference, readLanguageCache } from "./language"
 import { advancePreferenceRevision, readPreferenceRevision } from "./revision"
 
 interface PreferenceHandler {
@@ -30,11 +34,12 @@ export function preferenceHandlers(...handlers: PreferenceHandler[]) {
   }
 }
 
-const storageKeys = { theme: themeConfig.storageKey, mode: themeConfig.modeStorageKey }
+const storageKeys = { theme: themeConfig.storageKey, mode: themeConfig.modeStorageKey, language: storageKey }
 const theme = createThemePreference(config.theme, "web")
 
 function snapshot() {
-  return { revision: readPreferenceRevision(), values: readThemeCache(storageKeys.theme, storageKeys.mode) }
+  const cached = readThemeCache(storageKeys.theme, storageKeys.mode)
+  return { revision: readPreferenceRevision(), values: { ...cached, language: readLanguageCache() } }
 }
 
 // Storage events show edits immediately, including edits that may still fail.
@@ -43,8 +48,9 @@ let confirmed: ReturnType<typeof snapshot> | undefined
 function refreshConfirmed(saved?: keyof typeof storageKeys) {
   const next = snapshot()
   if (confirmed?.revision && next.revision && confirmed.revision.account === next.revision.account) {
-    if (saved !== "theme" && confirmed.revision.theme === next.revision.theme) next.values.theme = confirmed.values.theme
-    if (saved !== "mode" && confirmed.revision.mode === next.revision.mode) next.values.mode = confirmed.values.mode
+    for (const field of Struct.keys(storageKeys)) {
+      if (saved !== field && confirmed.revision[field] === next.revision[field]) next.values[field] = confirmed.values[field]
+    }
   }
   confirmed = next
   return next.values
@@ -63,9 +69,10 @@ export const themePreference = {
   followStorage: (event: StorageEvent) => {
     if (event.storageArea === localStorage && event.key === themeConfig.preferenceRevisionKey) refreshConfirmed()
     theme.followStorage(event)
+    languagePreference.followStorage(event)
   },
 }
-export const webPreferences = preferenceHandlers(themePreference)
+export const webPreferences = preferenceHandlers(languagePreference, themePreference)
 
 // During a request, another tab can replace the account or edit an individual
 // field. In the latter case the server still owns the other fields.
@@ -110,6 +117,7 @@ export function watchPreferenceChanges() {
         ...preferences,
         theme: fieldChanged("theme", current) ? null : preferences.theme,
         mode: fieldChanged("mode", current) ? null : preferences.mode,
+        language: fieldChanged("language", current) ? null : preferences.language,
       }
     },
     dispose() {
@@ -119,12 +127,17 @@ export function watchPreferenceChanges() {
   }
 }
 
-export async function saveThemeChange(patch: ThemeChange) {
+export type PreferenceChange = ThemeChange | { language: Language }
+
+export async function savePreferenceChange(patch: PreferenceChange) {
   const changes = watchPreferenceChanges()
   try {
-    const complete = themePreference.change(patch, refreshConfirmed())
+    const rollback = refreshConfirmed()
+    const complete = "language" in patch
+      ? languagePreference.change(patch.language, rollback.language)
+      : themePreference.change(patch, rollback)
     const saved = await savePreferences(patch)
-    const field = "theme" in patch ? "theme" : "mode"
+    const field: keyof typeof storageKeys = "language" in patch ? "language" : "theme" in patch ? "theme" : "mode"
     if (!complete(saved, () => changes.canRollback(field))) return false
     if (!changes.confirm(field)) return true
     // Another tab may already have applied an older GET or made a newer edit.
@@ -133,7 +146,8 @@ export async function saveThemeChange(patch: ThemeChange) {
     if (cached !== null && cached !== saved?.[field]) {
       const latest = changes.current(await readPreferences())
       if (latest && latest[field] !== null) {
-        theme.apply({ ...latest, [field === "theme" ? "mode" : "theme"]: null })
+        if (field === "language") languagePreference.apply(latest)
+        else theme.apply({ theme: null, mode: null, language: null, [field]: latest[field] })
         refreshConfirmed(field)
       }
     }

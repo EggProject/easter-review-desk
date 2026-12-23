@@ -152,7 +152,7 @@ test("lists ordinary and batch decisions across a restart and opens each exact s
   }
 })
 
-test("reports the server message in an error toast and preserves typed search", async ({ deskUrl, page, request }) => {
+test("reports the HTTP status in a translated error toast and preserves typed search", async ({ deskUrl, page, request }) => {
   await seed(request, deskUrl, "history")
   await page.goto(`${deskUrl}/?screen=decisions`)
   await expect(ids(page)).toHaveText(descending)
@@ -161,8 +161,9 @@ test("reports the server message in an error toast and preserves typed search", 
     json: { message: "A döntések most nem érhetők el." },
   }))
   await search(page).fill("Betűköz")
-  const error = page.locator('[data-slot="toast"]').filter({ hasText: "A döntések most nem érhetők el." })
+  const error = page.locator('[data-slot="toast"][data-type="error"]')
   await expect(error).toBeVisible()
+  await expect(error.locator('[data-slot="toast-title"]')).toHaveText("A kérés sikertelen (HTTP 503).")
   await expect(error.locator(".text-destructive")).toBeVisible()
   await expect(page.getByRole("region", { name: "Döntések" }).locator("[aria-busy]"))
     .toHaveAttribute("aria-busy", "false")

@@ -1,3 +1,4 @@
+import { errorText } from "@/lib/feedback"
 import { useEffect, useState } from "react"
 import { readDecisionDetail } from "@/components/decisions/decision-reads"
 import { toast } from "@/components/ui/toast"
@@ -28,7 +29,7 @@ export function useArchivedReview(
         if (controller.signal.aborted) return
         toast.add({
           type: "error",
-          title: error instanceof Error ? error.message : String(error),
+          title: errorText(error),
         })
         setLoaded({ decisionId, review: undefined })
       })

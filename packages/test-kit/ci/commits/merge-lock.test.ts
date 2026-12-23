@@ -92,9 +92,8 @@ it.effect("leaves a live owner's lock intact", () => withProcessFixture(root => 
 it.effect("uses nested state, a renamed planner check and two browser groups on first acquisition", () =>
   withProcessFixture(root => {
     const fixture = localCiFixture(root, "nested-state")
-    const result = fixture.merge()
+    const result = fixture.diagnostic()
     expect(result.status, result.stderr).toBe(0)
-    expectSquash(fixture)
     expect(fixture.calls()).toContain('"planner-files"')
     const groups = fixture.calls().split("\n").filter(line => line.startsWith('["bun","run","browser"'))
     expect(groups).toHaveLength(3)

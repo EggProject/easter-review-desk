@@ -2,7 +2,7 @@ import { ESLint } from "eslint"
 import { execFileSync } from "node:child_process"
 import { relative, resolve } from "node:path"
 import ts from "typescript"
-import { testDirectories } from "../../_github/scripts/config.ts"
+import { testDirectories } from "../../.github/scripts/config.ts"
 
 const root = resolve(import.meta.dir, "../..")
 
@@ -30,6 +30,17 @@ export function guardCalls(files: readonly string[]) {
   const guards = new Map<ts.Symbol, { guard: string; factory: boolean }>()
   function bindingOf(target: ts.Expression) {
     const ref = checker.getSymbolAtLocation(ts.isPropertyAccessExpression(target) ? target.name : target)
+    // A destructured shorthand property binds a new local name to the original guard.
+    const binding = ref?.valueDeclaration
+    if (binding && ts.isBindingElement(binding) && ts.isObjectBindingPattern(binding.parent)) {
+      const property = binding.propertyName ?? binding.name
+      if (ts.isIdentifier(property)) {
+        const declaration = checker.getTypeAtLocation(binding.parent).getProperty(property.text)?.valueDeclaration
+        if (declaration && ts.isShorthandPropertyAssignment(declaration)) {
+          return checker.getShorthandAssignmentValueSymbol(declaration)
+        }
+      }
+    }
     return ref && ref.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(ref) : ref
   }
   function record(map: Map<ts.Symbol, Set<string>>, symbol: ts.Symbol | undefined, path: string) {
@@ -75,7 +86,7 @@ if (import.meta.main) {
   const eslint = new ESLint({ cwd: root })
   const paths = process.argv.slice(2)
   const files = paths.length ? paths : execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard",
-    "--", "apps", "packages", "scripts", "_github/scripts"], { cwd: root, encoding: "utf8" }).split("\0")
+    "--", "apps", "packages", "scripts", ".github/scripts"], { cwd: root, encoding: "utf8" }).split("\0")
   const included: string[] = []
   for (const path of files) {
     if (/\.[cm]?tsx?$/u.test(path) && !path.startsWith("scripts/quality/fixtures/") && !await eslint.isPathIgnored(path)) {

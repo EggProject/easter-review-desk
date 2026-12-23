@@ -1,3 +1,4 @@
+import { useTranslation } from "@easter-review-desk/i18n/runtime"
 import { CircleAlert, CircleCheck, Save } from "lucide-react"
 import { useActionState, useEffect, useRef, useState } from "react"
 import { ReviewDeskLogo } from "@easter-review-desk/web/review-desk-logo"
@@ -10,6 +11,7 @@ import { Spinner } from "@easter-review-desk/web/ui/spinner"
 import { readDeskSettings, saveDeskSettings, type ServerAddressStorage } from "../../config/server-address.ts"
 
 export function Options({ storage }: { storage: ServerAddressStorage }) {
+  const { t } = useTranslation("extension")
   const addressField = useRef<HTMLInputElement>(null)
   const [settings, setSettings] = useState<Awaited<ReturnType<typeof readDeskSettings>>>()
   useEffect(() => {
@@ -34,17 +36,17 @@ export function Options({ storage }: { storage: ServerAddressStorage }) {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <h1>Kapcsolat a Review Deskkel</h1>
+            <h1>{t("options.heading")}</h1>
             <ReviewDeskLogo variant="mark" className="size-5 shrink-0" />
           </CardTitle>
           <CardDescription>
-            Add meg a szerver címét és a Fiók ablakban létrehozott API-kulcsot a jelölések beküldéséhez.
+            {t("options.description")}
           </CardDescription>
         </CardHeader>
         <CardContent>
           <FieldGroup>
             <Field data-invalid={Boolean(feedback?.addressError)}>
-              <FieldLabel className="whitespace-nowrap" htmlFor="desk-server-url">A Desk szerver címe</FieldLabel>
+              <FieldLabel className="whitespace-nowrap" htmlFor="desk-server-url">{t("options.address")}</FieldLabel>
               <Input
                 ref={addressField}
                 id="desk-server-url"
@@ -56,15 +58,17 @@ export function Options({ storage }: { storage: ServerAddressStorage }) {
                 autoComplete="off"
                 aria-invalid={Boolean(feedback?.addressError)}
                 aria-describedby={feedback?.addressError ? "desk-address-error" : undefined}
-                placeholder="https://desk.example.com"
+                placeholder={t("options.example")}
                 className="h-10"
                 value={address}
                 onChange={(event) => { setSettings({ address: event.currentTarget.value, apiKey: "" }) }}
               />
-              <FieldError id="desk-address-error">{feedback?.addressError}</FieldError>
+              <FieldError id="desk-address-error">{feedback?.addressError && (
+                feedback.addressError === "InvalidDeskAddress" ? t("error.invalidDeskAddress") : t("error.addressRequired")
+              )}</FieldError>
             </Field>
             <Field>
-              <FieldLabel htmlFor="desk-key">API-kulcs</FieldLabel>
+              <FieldLabel htmlFor="desk-key">{t("options.key")}</FieldLabel>
               <Input
                 id="desk-key"
                 name="desk-key"
@@ -77,13 +81,15 @@ export function Options({ storage }: { storage: ServerAddressStorage }) {
                 onChange={(event) => { setSettings({ address, apiKey: event.currentTarget.value }) }}
               />
               <FieldDescription id="desk-key-hint">
-                A bővítmény csak a megadott szerverhez használja ezt a kulcsot.
+                {t("options.keyHint")}
               </FieldDescription>
             </Field>
             {storageError && (
               <Alert variant="destructive">
                 <CircleAlert aria-hidden="true" strokeWidth={1.75} />
-                <AlertDescription>{storageError}</AlertDescription>
+                <AlertDescription>
+                  {storageError === "UnreadableSettings" ? t("error.unreadableSettings") : t("error.saveFailed")}
+                </AlertDescription>
               </Alert>
             )}
           </FieldGroup>
@@ -93,7 +99,7 @@ export function Options({ storage }: { storage: ServerAddressStorage }) {
             {feedback?.saved && (
               <>
                 <CircleCheck aria-hidden="true" strokeWidth={1.75} className="size-4 shrink-0" />
-                Elmentve
+                {t("options.saved")}
               </>
             )}
           </output>
@@ -101,7 +107,7 @@ export function Options({ storage }: { storage: ServerAddressStorage }) {
             {pending
               ? <Spinner aria-hidden="true" data-icon="inline-start" />
               : <Save aria-hidden="true" strokeWidth={1.75} data-icon="inline-start" />}
-            {pending ? "Mentés…" : "Mentés"}
+            {pending ? t("options.saving") : t("options.save")}
           </Button>
         </CardFooter>
       </Card>

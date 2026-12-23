@@ -1,0 +1,116 @@
+import { execFileSync } from "node:child_process"
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import { hostedBrowserMatrix } from "../affected/hosted-browser.ts"
+import { browserPlan } from "../affected/browser-plan.ts"
+import { prepareTests } from "../affected/vitest-plan.ts"
+import { readBrowserMatrix, readPlan, readSelection, readSummary, taskKind, verifyTests } from "../commits/local-ci-plan.ts"
+import { checks, ci, planner } from "../config.ts"
+
+type Run = (command: string, args: string[], configs: string) => void
+
+export function runGates(root: string, selection: ReturnType<typeof readSelection>, run: Run) {
+  const { tasks, files } = selection
+  const configs = mkdtempSync(join(tmpdir(), "review-desk-gates-"))
+  const runs = join(root, ".turbo/runs")
+  function summaries() {
+    return existsSync(runs) ? readdirSync(runs).filter(name => name.endsWith(".json")) : []
+  }
+  function turbo(ids: string[]) {
+    if (!ids.length) return
+    const before = new Set(summaries())
+    run(ci.bunx, ["turbo", "run", ...ids, planner.onlyFlag, "--cache=local:w", "--summarize"], configs)
+    const created = summaries().filter(name => !before.has(name))
+    const [summary] = created
+    if (!summary || created.length !== 1) throw new Error("Expected one new Turbo summary")
+    const result = readSummary(readFileSync(join(runs, summary), "utf8"), ids)
+    console.log("Verified Turbo tasks", JSON.stringify(result.tasks.map(task => task.taskId)))
+  }
+  function prepare(owner: string) {
+    const expected = files.filter(item => item.owner === owner).map(item => item.file)
+    const output = prepareTests(root, configs, expected)
+    return () => {
+      const report: unknown = JSON.parse(readFileSync(output, "utf8"))
+      console.log("Verified Vitest files", owner, JSON.stringify(verifyTests(report, root, expected)))
+    }
+  }
+
+  try {
+    turbo(tasks.filter(id => taskKind(id) === "build"))
+    const tests = tasks.filter(id => taskKind(id) === "test").map(prepare)
+    turbo(tasks.filter(id => taskKind(id) !== "build"))
+    for (const verify of tests) verify()
+    // The test-kit package and the planner share a config name, but never a file list.
+    if (selection.checks.length) {
+      const verify = selection.checks.includes(checks.affected) ? prepare(checks.affected) : undefined
+      run(ci.root.bun, ["run", ci.controller.scripts + "/check/run.ts", ...selection.checks], configs)
+      verify?.()
+      console.log("Verified root checks", JSON.stringify(selection.checks))
+    }
+  } finally {
+    rmSync(configs, { recursive: true, force: true })
+  }
+}
+
+export function verifyInstalledPlan(initial: string, matrix: string, expected: ReturnType<typeof browserPlan>) {
+  const plan = readPlan(initial)
+  if (!plan.install) throw new Error("Expected an installation plan")
+  readBrowserMatrix(matrix)
+  if (matrix !== JSON.stringify(expected)) throw new Error("Browser groups differ from the plan")
+  return plan
+}
+
+type Selection = ReturnType<typeof readSelection>
+
+export function partition(selection: Selection) {
+  const { tasks, checks: rootChecks, files } = selection
+  const build: Selection = { tasks: tasks.filter(id => taskKind(id) === "build"), checks: [], files: [] }
+  const groups = new Map<string, Selection>()
+  for (const task of tasks) {
+    const kind = taskKind(task)
+    if (kind === "build") continue
+    const key = kind === "test" ? task : kind
+    const previous = groups.get(key)
+    groups.set(key, { tasks: [...(previous?.tasks ?? []), task], checks: [], files: files.filter(file => file.owner === task) })
+  }
+  if (rootChecks.length) {
+    groups.set("root", { tasks: [], checks: rootChecks, files: files.filter(file => file.owner === checks.affected) })
+  }
+  return { build, groups: [...groups.values()] }
+}
+
+if (import.meta.main) {
+  const { TURBO_SCM_BASE: base, TURBO_SCM_HEAD: head, AFFECTED_PLAN: initial, BROWSER_MATRIX: matrix, GITHUB_OUTPUT: results } = process.env
+  if (!base || !head || !initial || !results) throw new Error("Missing GitHub Actions plan")
+  const root = realpathSync(process.cwd())
+  const path = join(root, ".turbo", "selection.txt")
+  const run: Run = (command, args, configs) => {
+    execFileSync(command, args, { stdio: "inherit", env: { ...process.env, REVIEW_DESK_TEST_CONFIGS: configs } })
+  }
+  const [operation, index] = process.argv.slice(2)
+  if (operation === "build" && matrix) {
+    const plan = verifyInstalledPlan(initial, matrix, browserPlan(root, base, head))
+    const output = execFileSync(ci.root.bun, ["run", ci.controller.scripts + "/affected/select.ts", planner.selectionFlag, base, head],
+      { encoding: "utf8", maxBuffer: planner.maxBufferBytes, stdio: ["ignore", "pipe", "inherit"] })
+    const selection = readSelection(output, plan.checks, base, head)
+    const { build, groups } = partition(selection)
+    console.log("Affected selection", JSON.stringify({ base, head, tasks: selection.tasks, checks: selection.checks, files: selection.files.map(item => item.file) }))
+    runGates(root, build, run)
+    const browser = hostedBrowserMatrix(readBrowserMatrix(matrix).flatMap(group => group.suites))
+    console.log("Hosted browser matrix", JSON.stringify(browser))
+    appendFileSync(results, "browser=" + JSON.stringify(browser) + "\nbrowserCount=" + String(browser.include.length) + "\n")
+    mkdirSync(join(root, ".turbo"), { recursive: true })
+    writeFileSync(path, output, { flag: "wx" })
+    const ids = groups.map((group, position) => {
+      console.log("Verification group", position + 1, JSON.stringify([...group.tasks, ...group.checks]))
+      return position + 1
+    })
+    appendFileSync(results, "groups=" + JSON.stringify(ids) + "\ncount=" + String(ids.length) + "\n")
+  } else if (operation === "verify" && index && /^[1-9]\d*$/u.test(index)) {
+    const data = readSelection(readFileSync(path, "utf8"), readPlan(initial).checks, base, head)
+    const group = partition(data).groups[Number(index) - 1]
+    if (!group) throw new Error("Invalid verification group")
+    runGates(root, group, run)
+  } else throw new Error("Expected build or verify with a group number")
+}

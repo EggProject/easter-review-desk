@@ -1,3 +1,4 @@
+import { useTranslation } from "@easter-review-desk/i18n/runtime"
 import { config } from "@/config"
 import { useState, type ReactNode } from "react"
 import { useLeaveGuard } from "@/components/review/leave-guard"
@@ -15,12 +16,13 @@ import { useDesk } from "@/lib/desk-context"
 import { inboxGroups } from "@/lib/review-logic"
 
 export function InboxScreen() {
+  const { t } = useTranslation("web")
   const { state } = useDesk()
   const { openScreen } = useLeaveGuard()
   const { filter } = useInboxFilter()
   const wide = useWideLayout()
   const [selectedId, setSelectedId] = useState<string>()
-  const groups = inboxGroups(state, filter)
+  const groups = inboxGroups(state, filter, t)
   const ordered = groups.flatMap((group) => group.reviews)
   const selected =
     ordered.find((review) => review.id === selectedId) ?? ordered[0]
@@ -99,6 +101,7 @@ function InboxSplit({
   list: ReactNode
   preview: ReactNode
 }) {
+  const { t } = useTranslation("web")
   return (
     <div className="h-[calc(100dvh-3.5rem)] min-w-0">
       <ResizablePanelGroup orientation="horizontal">
@@ -107,7 +110,7 @@ function InboxSplit({
         </ResizablePanel>
         <ResizableHandle
           withHandle
-          aria-label="A lista és az előnézet méretezése"
+          aria-label={t("inbox.resize")}
         />
         <ResizablePanel defaultSize={`${String(100 - config.inbox.firstPct)}%`} minSize={`${String(config.inbox.minPct)}%`}>
           {preview}

@@ -1,3 +1,5 @@
+import { errorText } from "@/lib/feedback"
+import { useTranslation } from "@easter-review-desk/i18n/runtime"
 import { useCallback, useEffect, useRef } from "react"
 import { useOptionalLeaveGuard } from "@/components/review/leave-guard"
 import { toast } from "@/components/ui/toast"
@@ -6,6 +8,16 @@ import { observeWaitingArrivals } from "@/lib/notifications/new-arrivals"
 import { reportArrival } from "@/lib/notifications/report-arrival"
 import { notifyArrival } from "@/lib/notifications/system-notification"
 import type { Screen } from "@/lib/types"
+
+function ArrivalTitle() {
+  const { t } = useTranslation("web")
+  return t("navigation.notifications.arrived")
+}
+
+function OpenAction() {
+  const { t } = useTranslation("web")
+  return t("navigation.open")
+}
 
 export function ArrivalNotifier() {
   const { state, openScreen: deskOpenScreen } = useDesk()
@@ -30,14 +42,14 @@ export function ArrivalNotifier() {
       reportArrival(outcome).catch((error: unknown) => {
         toast.add({
           type: "error",
-          title: error instanceof Error && error.message ? error.message : String(error),
+          title: errorText(error),
         })
       })
       toast.add({
-        title: "Új tétel érkezett",
+        title: <ArrivalTitle />,
         description: review.title,
         actionProps: {
-          children: "Megnyitás",
+          children: <OpenAction />,
           onClick: () => {
             openReview(review.id)
           },

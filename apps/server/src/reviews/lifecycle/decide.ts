@@ -1,4 +1,4 @@
-import type { Decision } from "@easter-review-desk/contract/domain/decision"
+import { noOptionLabel, type Decision } from "@easter-review-desk/contract/domain/decision"
 import type { Outcome } from "@easter-review-desk/contract/domain/review"
 import type { DecisionRequest } from "@easter-review-desk/contract/http/reviews/requests"
 import { DateTime, Effect } from "effect"
@@ -8,7 +8,7 @@ import { LifecycleRefusal } from "./errors.ts"
 import { readItem } from "./item.ts"
 
 export const decisionOptionLabel = (outcome: Outcome, optionId: string | null | undefined, label: string): string =>
-  outcome === "rejected" && optionId == null && label === "" ? "Egyik sem" : label
+  outcome === "rejected" && optionId == null && label === "" ? noOptionLabel : label
 
 export const decide = Effect.fnUntraced(function* (reviewId: string, { outcome, optionId, note }: DecisionRequest) {
   const sql = yield* SqlClient.SqlClient

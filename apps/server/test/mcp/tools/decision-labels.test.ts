@@ -1,0 +1,58 @@
+import type { Decision } from "@easter-review-desk/contract/domain/decision"
+import { noOptionLabel } from "@easter-review-desk/contract/domain/decision"
+import { tempFolder } from "@easter-review-desk/test-kit/effect/temp-folder"
+import { expect, it } from "@effect/vitest"
+import { Effect } from "effect"
+import { globSync, readFileSync, writeFileSync } from "node:fs"
+import { join } from "node:path"
+import { fileURLToPath } from "node:url"
+import { mcpDecision } from "../../../src/mcp/tools/decision-labels.ts"
+
+const rejection: Decision = {
+  id: "D-1", reviewId: "r", reviewTitle: "Page", sessionId: "s", issueKey: "issue",
+  outcome: "rejected", note: "Keep me", optionLabel: noOptionLabel, at: "2026-01-03T12:00:00Z",
+}
+
+it("restores only the historic MCP labels and preserves arbitrary text", () => {
+  expect(mcpDecision(rejection)).toStrictEqual({ ...rejection, optionLabel: "Egyik sem" })
+  for (const decision of [{ ...rejection, optionLabel: "" }, { ...rejection, optionId: "agent" }]) {
+    expect(mcpDecision(decision)).toStrictEqual(decision)
+  }
+  const decision: Decision = {
+    ...rejection, outcome: "accepted-with-changes", optionLabel: "", note: "",
+    batch: { ok: 24, change: 2, notes: [
+      { page: "A, B", width: 390, text: "One\ntwo" },
+      { page: "X", width: 1280, mark: 2, text: "Keep {{n}}" },
+    ] },
+  }
+  expect(mcpDecision(decision)).toStrictEqual({
+    ...decision, optionLabel: "24 rendben, 2 változtatás kell",
+    note: "A, B, 390: One\ntwo\nX, 1280, 2. jelölés: Keep {{n}}",
+  })
+})
+
+const root = fileURLToPath(new URL("../../../src/", import.meta.url))
+const exceptions = new Set([
+  "reviews/lifecycle/migrations/no-option-label.ts",
+  "reviews/batch/migrations/batch-summary.ts",
+  "mcp/tools/decision-labels.ts",
+])
+
+function embeddedLabels(folder: string) {
+  return globSync("**/*.ts", { cwd: folder }).filter(file => {
+    if (exceptions.has(file)) return false
+    return /Egyik sem|rendben|változtatás kell|\. jelölés:/u.test(readFileSync(join(folder, file), "utf8"))
+  })
+}
+
+it.effect("allows historic wording only in the two migrations and the MCP adapter", () =>
+  Effect.scoped(Effect.gen(function* () {
+    expect(embeddedLabels(root)).toStrictEqual([])
+    const folder = yield* tempFolder
+    const source = readFileSync(join(root, "queries/search-decisions.ts"), "utf8")
+    const file = join(folder, "search-decisions.ts")
+    writeFileSync(file, source)
+    expect(embeddedLabels(folder)).toStrictEqual([])
+    writeFileSync(file, source + '\nexport const message = "rendben"\n')
+    expect(embeddedLabels(folder)).toStrictEqual(["search-decisions.ts"])
+  })))

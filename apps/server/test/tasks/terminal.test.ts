@@ -1,6 +1,7 @@
+import { noOptionLabel } from "@easter-review-desk/contract/domain/decision"
 import { tempFolder } from "@easter-review-desk/test-kit/effect/temp-folder"
 import { expect, it } from "@effect/vitest"
-import { Effect } from "effect"
+import { Effect, Schema } from "effect"
 import { textItem } from "../reviews/marks/samples.ts"
 import { actedAt, answeredAt, expectWorking, later, reviewPath, sentAt, taskClient } from "./client.ts"
 import { SqlClient } from "effect/sql"
@@ -20,7 +21,7 @@ it.effect.each(["accepted", "accepted-with-changes", "rejected"])(
       const note = "Ezt választottam."
       const decision = {
         id: "D-0001", reviewId: id, reviewTitle: textItem.title, issueKey: textItem.issueKey,
-        sessionId: textItem.sessionId, outcome, optionLabel: outcome === "rejected" ? "Egyik sem" : "", note, at: answeredAt,
+        sessionId: textItem.sessionId, outcome, optionLabel: outcome === "rejected" ? noOptionLabel : "", note, at: answeredAt,
       }
       expect(yield* client.decide(id, answeredAt, note, outcome), outcome).toStrictEqual(decision)
       const result = { status: "decided", comments: [], decision }
@@ -31,8 +32,18 @@ it.effect.each(["accepted", "accepted-with-changes", "rejected"])(
       expect(yield* client.read(task.taskId, actedAt), `${outcome} after refused cancel`).toStrictEqual(terminal)
       return terminal
     }))
-    const ids = yield* openBatchStore(folder, Effect.flatMap(SqlClient.SqlClient, (sql) => sql`SELECT task_id FROM follow_task`))
-    expect(ids).toStrictEqual([{ task_id: closed.taskId }])
+    yield* openBatchStore(folder, Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient
+      expect(yield* sql`SELECT option_label FROM review_decision`).toStrictEqual([
+        { option_label: closed.result.decision.optionLabel },
+      ])
+      const tasks = Schema.decodeUnknownSync(Schema.Array(Schema.Struct({
+        task_id: Schema.String, result: Schema.fromJsonString(Schema.Unknown),
+      })))
+      expect(tasks(yield* sql`SELECT task_id, result FROM follow_task`)).toStrictEqual([
+        { task_id: closed.taskId, result: closed.result },
+      ])
+    }))
     const client = taskClient(yield* startTaskProcess(folder))
     expect(yield* client.read(closed.taskId, later), `${outcome} after restart`).toStrictEqual(closed)
   })),

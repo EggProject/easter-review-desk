@@ -22,14 +22,14 @@ it("returns no origin when the saved address is absent or not an http address", 
   const empty = fakeStorage()
   expect(await deskOrigin(empty)).toBeUndefined()
   expect(await deskEndpoint(empty, `${submissionsRoutes.submit}/`)).toEqual({
-    message: "Még nincs beállítva a Desk szerver címe",
+    failure: { _tag: "MissingDeskAddress" },
   })
   for (const address of ["", "/relative/path", "data:text/html,desk", "file:///desk"]) {
     const storage = fakeStorage()
     await saveServerAddress(storage, address)
     expect(await deskOrigin(storage), address).toBeUndefined()
     expect(await deskEndpoint(storage, eventsRoutes.stream)).toEqual({
-      message: address ? "Adj meg érvényes HTTP- vagy HTTPS-címet." : "Még nincs beállítva a Desk szerver címe",
+      failure: { _tag: address ? "InvalidDeskAddress" : "MissingDeskAddress" },
     })
   }
 })
@@ -38,6 +38,6 @@ it("returns no origin when storage cannot be read", async () => {
   const storage = { get: () => Promise.reject(new Error("Cannot read setting")) }
   expect(await deskOrigin(storage)).toBeUndefined()
   expect(await deskEndpoint(storage, eventsRoutes.stream)).toEqual({
-    message: "Nem sikerült beolvasni a beállításokat.",
+    failure: { _tag: "UnreadableSettings" },
   })
 })

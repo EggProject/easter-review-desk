@@ -1,5 +1,6 @@
 export const main = `import { useEffect, useMemo, useRef, useState } from "react"
 import { createRoot } from "react-dom/client"
+import { createTranslations } from "@easter-review-desk/i18n/runtime"
 import { Schema } from "effect"
 import { Decision } from "@easter-review-desk/contract/domain/decision"
 import { Batch, Review } from "@easter-review-desk/contract/domain/review"
@@ -249,6 +250,7 @@ async function mount() {
     }),
   })
   if (!registered.ok) throw new Error("Could not register the desk state")
+  await createTranslations()
   createRoot(root).render(
     <ThemeProvider>
       <DeskProvider

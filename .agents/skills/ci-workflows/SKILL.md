@@ -15,17 +15,20 @@ description: "Rules for GitHub Actions CI. Use before writing or changing a file
 
 ### CI setup
 
-- **Set up CI so that a draft runs no job.** GitHub itself refuses to merge a **draft** pull request, and draft status is the one gate it enforces on a private repository on GitHub Free (the `pull-requests` skill, "Branches and pull requests"), so it is the gate CI keys on, in the CI workflow:
+- GitHub Actions runs CI for every ready PR in this public repository. Keep local checks strictly limited to necessary, focused diagnostics. Only hosted results count for merge. Keep draft jobs off runners.
 
   ```yaml
   on:
     pull_request:
       types: [opened, synchronize, reopened, ready_for_review]
-      paths-ignore: [<files no job reads>]
     workflow_dispatch:
+      inputs:
+        base:
+          required: true
+          type: string
 
   concurrency:
-    group: ${{ github.event.pull_request.draft && format('ci-draft-{0}', github.run_id) || format('ci-{0}', github.event.pull_request.number || github.run_id) }}
+    group: ${{ github.event.pull_request.draft && format('ci-draft-{0}', github.run_id) || (github.event_name == 'workflow_dispatch' && format('ci-manual-{0}', github.run_id)) || format('ci-{0}', github.event.pull_request.number) }}
     cancel-in-progress: true
 
   jobs:
@@ -33,19 +36,22 @@ description: "Rules for GitHub Actions CI. Use before writing or changing a file
       if: github.event_name != 'pull_request' || !github.event.pull_request.draft
   ```
 
-  1. **Draft → no runner.** Every job carries the `if:`. A skipped job starts no runner, so a draft costs no CI minutes however often it is pushed. A job with `needs` is skipped with its needs, but it carries the `if:` too.
+  1. **Draft → no runner.** Every job carries the `if:`. A skipped job starts no runner, so a draft costs no CI minutes however often it is pushed. Keep the draft condition even on the aggregate job that uses `always()` with `needs`.
   2. **`ready_for_review` starts the run.** `pull_request` does not fire on it by default, so it is listed in `types`. After that every push to the ready pull request runs CI, so the final head is always verified.
   3. **A newer push cancels the older run** of the same pull request (`ci-<number>` group, `cancel-in-progress: true`).
-  4. **No `push` trigger; `workflow_dispatch` starts a run by hand** on a chosen branch or tag, in a group `ci-<run_id>` of its own, so it cancels nothing. The dispatch works only once the workflow file is on the default branch. The `on:` block lists no `push` event (the `pull-requests` skill, "Branches and pull requests"), which is why a pull request's run is the only run its change gets, and a merge needs green CI on a head that does not conflict with the current base branch (the `pull-requests` skill, "Merge").
+  4. The PR workflow has no `push` trigger. A manual `workflow_dispatch` requires the workflow on the default branch and a base SHA from main history. Give it a separate `ci-manual-<run_id>` group.
   5. **A draft's skipped run gets a group of its own** (`ci-draft-<run_id>`). A push and "Ready for review" can race: the push's run may still see `draft: true`, and in a shared group it would cancel the ready run, leaving the head unverified. With its own group a draft run can cancel nothing.
-  6. **`paths-ignore` skips changes no job reads.** List only files that no job, test, coverage script or workflow step reads. A file leaves the list as soon as anything in CI reads it.
+  6. Use `plan` to select work on the exact PR head, even for documentation. Use `gates` to validate the plan and prepare the shared build. A manual run cannot authorize a merge.
+  7. Require all 31 check names directly on `main`. These include `plan`, `gates`, `CI complete`, `verify (1)` through `verify (12)` and `browser (1)` through `browser (16)`. Match the job counts to `planner.maxHostedVerificationGroups` and `planner.maxHostedBrowserGroups`. Use a job-level `if` to skip each unassigned number before runner allocation. Evaluate `CI complete` even after dependency failures. Both `CI complete` and `merge-pr.ts` must verify every numbered result against the affected plan. Require `success` for selected jobs and `skipped` for all others. Reject missing or mismatched results.
 
   Sources:
+  - [Required check names](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/troubleshooting-rules#troubleshooting-required-status-checks)
+  - [Required status checks and skipped jobs](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks)
   - `https://docs.github.com/en/actions/writing-workflows/choosing-when-your-workflow-runs/events-that-trigger-workflows#pull_request` (activity types, `ready_for_review`, paths filters)
   - `https://docs.github.com/en/actions/writing-workflows/choosing-what-your-workflow-does/control-the-concurrency-of-workflows-and-jobs` (groups, `cancel-in-progress`)
   - `https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/changing-the-stage-of-a-pull-request` (draft pull requests cannot be merged)
   - `https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_dispatch` (a manual run on a chosen branch or tag; the workflow file on the default branch)
-- **CI jobs run only on a free Linux runner, never on macOS**: every job in `.github/workflows/`, the release workflow's included, runs on a Linux runner, with no macOS leg and no step or `if:` written only for macOS. Every workflow job sets `timeout-minutes`. Behaviour only macOS shows is tested in a Linux container instead (the owner, in English: "there can be no macOS anywhere!"; "everywhere only Linux, which is free"). This binds CI only: the code stays portable and runs on a developer's Mac.
+- **CI jobs run only on a free Linux runner, never on macOS**: every job in `.github/workflows/`, the release workflow's included, runs on a Linux runner, with no macOS leg and no step or `if:` written only for macOS. Every workflow job sets `timeout-minutes`. Behaviour only macOS shows is tested in a Linux container instead. This binds CI only: the code stays portable and runs on a developer's Mac.
 - **Every `actions/upload-artifact` step sets `overwrite: true`, under a name no other job of the same run uses, never one containing `github.run_attempt`.** Without `overwrite` "the action will fail if an artifact for the given name already exists" (`https://github.com/actions/upload-artifact`); with it "an artifact with a matching name will be deleted before a new one is uploaded". `overwrite` covers one job only: it "simply is a helper to delete the artifact before creating a new one" and "was not for parallel jobs" (`https://github.com/actions/upload-artifact/issues/506`), so parallel jobs uploading under one name race. Each job therefore uploads under a name of its own, a matrix job's carrying its matrix values, and `actions/upload-artifact/merge` joins them. `run_attempt` stays out because "Re-run failed jobs" reruns only the failed jobs: the passing jobs' artifacts keep their first attempt's names, so no single attempt's name would find every artifact.
 
 ### Coverage gates
@@ -57,7 +63,7 @@ description: "Rules for GitHub Actions CI. Use before writing or changing a file
 - **Egy közös concurrency-csoport egy draftnak és a kész PR-nak:** a draft push futása még `draft: true`-t lát, és a közös csoportban törölné a `ready_for_review` futását, így a fej ellenőrizetlen maradna. Ezért a draft futás saját `ci-draft-<run_id>` csoportot kap.
 - **`github.run_attempt` az artifact nevében:** a "Re-run failed jobs" csak a bukott jobokat futtatja újra, a sikeres jobok artifactjai az első kísérlet nevén maradnak, ezért egyetlen kísérlet neve sem találná meg mindet.
 - **`overwrite: true` párhuzamos jobokon:** csak egy jobon belül véd, a közös néven feltöltő párhuzamos jobok versenyeznek. Minden job saját néven tölt fel.
-- **Kiolvasott fájl a `paths-ignore` listán:** a fájl a listáról lekerül, amint bármi a CI-ban olvassa.
+- Ha útvonalszűrő miatt elmarad a kötelező workflow, az ellenőrzés függőben marad. Az érintettséget a `plan` dönti el.
 - **Szemmel ellenőrzött workflow:** egy hiányzó `timeout-minutes` vagy draft-`if:` szemmel könnyen kimarad, és csak akkor derül ki, amikor egy job órákig fut, vagy egy draft is CI-percet visz. Ezért a gépileg eldönthető pontokat a `ci-lint` ellenőrzi, nem az olvasás.
 
 ## Ellenőrzés

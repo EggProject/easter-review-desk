@@ -52,7 +52,8 @@ The package contains the following contract sources and evidence.
 
 ## Commands
 
-Run the package commands below from `packages/contract`.
+GitHub Actions runs [CI](../../AGENTS.md#installation-and-ci). Only run a local check when needed to diagnose a specific problem.
+The package commands below use `packages/contract` as the working directory.
 
 - The whole test suite: `bun run test`.
 - Single test scripts:
@@ -70,7 +71,7 @@ Run the package commands below from `packages/contract`.
 The single test scripts run from the package folder, `packages/contract`.
 `bun run browser <feature>` runs from the repository root and starts a suite of
 `packages/test-kit/browser/<feature>/` in a real Chrome browser.
-Follow [cleanup and recovery](../../_github/merge.md#cleanup-and-recovery) for browser
+Follow [cleanup and recovery](../../.github/merge.md#cleanup-and-recovery) for browser
 images, build caches, evidence copies and temporary worktrees.
 
 ## Contract configuration
@@ -99,9 +100,8 @@ The frame limit is `frameNameBytes * frameEscapeUnits + frameOverheadBytes`.
 The result must be a safe integer. The browser counts UTF-16 code units before parsing
 and the server applies the same number as a byte limit. Run `bun run openapi:generate`
 and `bun run test:openapi` after changing panes, output settings or versions.
-Run `bun run test` for the whole contract, including configuration checks.
-Independent wire goldens pin the shipped defaults. Run `bun run build` from the repository
-root to rebuild all consumers.
+The contract tests include configuration checks. Independent wire goldens pin the shipped defaults.
+Check the affected consumer builds in GitHub Actions.
 
 HTML bounds cover MCP send, top-level upload states, review panes and any decision
 panes present. Option bundles are independent. The full range preserves the original
@@ -119,8 +119,9 @@ coordinates outside the closed unit interval. Views can clamp with the same boun
    A full response includes every key, with `null` for an unset choice. A patch contains only changed keys
    and requires at least one value. Use `isPreferences` and `isPreferencesPatch` to reject extra fields.
 2. Keep the cache key in the owning package's configuration. Theme and mode use
-   [theme/config.json](../theme/config.json). Use [resolvePreference](src/http/preferences/resolve.ts)
-   to choose the first valid value from the server, cache and default.
+   [theme/config.json](../theme/config.json). The [language schema](src/domain/language.ts) defines the accepted codes.
+   [i18n/config.json](../i18n/config.json) sets the language cache key and default.
+   Use [resolvePreference](src/http/preferences/resolve.ts) to choose the first valid value from the server, cache and default.
 3. Register the value handler and its cache clearing function with [webPreferences](../../apps/web/src/lib/preferences/handlers.ts)
    and [followPreferences](../../apps/extension/src/preferences/follow.ts). Clear each cache on identity changes.
    Each handler receives the full response. The shared event carries only `{ "kind": "preferences" }`.

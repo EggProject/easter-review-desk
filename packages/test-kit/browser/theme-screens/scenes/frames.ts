@@ -1,3 +1,5 @@
+import type { Language } from "@easter-review-desk/contract/domain/language"
+import { catalogues } from "../../app-routes/decision-language.ts"
 import { readFile } from "node:fs/promises"
 import { expect, type Locator, type Page } from "@playwright/test"
 import type { Mode } from "@easter-review-desk/theme/config"
@@ -50,14 +52,14 @@ export async function seedFrames(url: string) {
   return { ids, decisionId: decision.id }
 }
 
-export async function openFrame(page: Page, url: string, ids: ReadonlyMap<string, string>, index: number) {
+export async function openFrame(page: Page, url: string, ids: ReadonlyMap<string, string>, index: number, language: Language = "hu") {
   const variant = variants[index]
   const id = variant && ids.get(variant.name)
   if (!id) throw new Error("Missing HTML review")
   await page.goto(`${url}/?review=${encodeURIComponent(id)}`)
-  await expect(position(page)).toHaveText(`${String(index + 1)} / ${String(variants.length)}`)
+  await expect(position(page, language)).toHaveText(`${String(index + 1)} / ${String(variants.length)}`)
   // The missing-extension notice changes the vertical position of the frame.
-  await expect(page.getByText("A jelöléshez bővítmény kell", { exact: true })).toBeVisible()
+  await expect(page.getByText(catalogues[language].editors.html.extensionNeeded, { exact: true })).toBeVisible()
   const width = flows.mobile.width
   await page.getByRole("button", { name: `${String(width)} px`, exact: true }).click()
   await page.mouse.move(0, 0)
@@ -137,10 +139,10 @@ export async function switchFrame(
 
 // A missing initial review falls back to the inbox. An incomplete archived round
 // reaches the product's missing-review and missing-entry views.
-export async function openIncompleteRound(page: Page, url: string, decisionId: string, missing: "review" | "entry") {
+export async function openIncompleteRound(page: Page, url: string, decisionId: string, missing: "review" | "entry", language: Language = "hu") {
   await page.goto(url + "/?screen=decisions")
   await page.getByRole("row").filter({ hasText: decisionId }).click()
-  const open = page.getByRole("button", { name: "Tétel megnyitása" })
+  const open = page.getByRole("button", { name: catalogues[language].navigation.decision.openItem })
   await expect(open).toBeVisible()
   const detail = await readDecisionDetail(url, decisionId)
   const panes = missing === "entry" ? detail.round.panes?.map((pane) => ({
@@ -149,7 +151,7 @@ export async function openIncompleteRound(page: Page, url: string, decisionId: s
   await page.route(url + "/api/decisions/" + decisionId, (route) =>
     route.fulfill({ json: { ...detail, round: { ...detail.round, panes } } }))
   await open.click()
-  const title = missing === "entry" ? "A HTML csomag belépési oldala nem érhető el" : "Ez a tétel nem található"
+  const title = missing === "entry" ? catalogues[language].editors.html.entryMissing : catalogues[language].review.missing
   await expect(page.getByText(title, { exact: true })).toBeVisible()
   await expect(page.locator("iframe")).toHaveCount(0)
 }

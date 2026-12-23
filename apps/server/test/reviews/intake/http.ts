@@ -15,8 +15,6 @@ import { withdrawHandler } from "../../../src/http/lifecycle/withdraw.ts"
 import { reviewSnapshotHandler } from "../../../src/http/queries/review.ts"
 import { ImageService } from "../../../src/media/images/service.ts"
 import { IntakeFolder } from "../../../src/reviews/intake/save.ts"
-import { marksMigration } from "../../../src/reviews/marks/migrations/marks.ts"
-import { migrate, type StoreMigrator } from "../../../src/storage/migrator.ts"
 import { MediaFinalizer } from "../../../src/storage/media.ts"
 import { readState } from "./state.ts"
 
@@ -39,13 +37,11 @@ const state = HttpRouter.add("GET", "/fixture/state/:reviewId", Effect.gen(funct
   return yield* HttpServerResponse.json(yield* readState(reviewId))
 }).pipe(Effect.catchTag("MissingReview", () => Effect.succeed(HttpServerResponse.empty({ status: 404 })))))
 
-const routes = Layer.mergeAll(state, deskRoutes(api).pipe(Layer.provideMerge(handlers))).pipe(
-  Layer.provide(Layer.effectDiscard(migrate([{ id: 4, name: "marks", run: marksMigration }]))),
-)
+const routes = Layer.mergeAll(state, deskRoutes(api).pipe(Layer.provideMerge(handlers)))
 
 export const webIntake = Effect.gen(function* () {
   const services = yield* Effect.context<
-    FileSystem.FileSystem | SqlClient.SqlClient | StoreMigrator | IntakeFolder | ImageService | MediaFinalizer
+    FileSystem.FileSystem | SqlClient.SqlClient | IntakeFolder | ImageService | MediaFinalizer
   >()
   const requestContext = Context.make(Clock.Clock, yield* Clock.Clock)
   const application = routes.pipe(

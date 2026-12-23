@@ -1,18 +1,19 @@
-import { checks, ci, planner, telemetry } from "../../../../_github/scripts/config.ts"
+import { checks, ci, planner, telemetry } from "../../../../.github/scripts/config.ts"
 import { readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { afterEach, vi } from "vitest"
-import * as importedConfig from "../../../../_github/scripts/affected/turbo-inputs.ts"
-import { readSelection } from "../../../../_github/scripts/commits/local-ci-plan.ts"
-import { isRootCheckId, type RootCheckId, rootChecks } from "../../../../_github/scripts/affected/root-checks.ts"
-import { main } from "../../../../_github/scripts/affected/select.ts"
-import { affectedTasks, selectedTasks } from "../../../../_github/scripts/affected/turbo-tasks.ts"
+import * as importedConfig from "../../../../.github/scripts/affected/turbo-inputs.ts"
+import { readSelection } from "../../../../.github/scripts/commits/local-ci-plan.ts"
+import { isRootCheckId, type RootCheckId, rootChecks } from "../../../../.github/scripts/affected/root-checks.ts"
+import { main } from "../../../../.github/scripts/affected/select.ts"
+import { affectedTasks, selectedTasks } from "../../../../.github/scripts/affected/turbo-tasks.ts"
 import { affected } from "../browser/mock-tasks.ts"
 import { workspaceRoot } from "./workspace.ts"
 
 const contract = "@easter-review-desk/contract"
+const internationalization = "@easter-review-desk/i18n"
 const markEngine = "@easter-review-desk/mark-engine"
 const testKit = "@easter-review-desk/test-kit"
 const web = "@easter-review-desk/web"
@@ -21,7 +22,7 @@ const extension = "@easter-review-desk/extension"
 const deploy = "@easter-review-desk/deploy"
 const theme = "@easter-review-desk/theme"
 
-const packages = [contract, markEngine, testKit, web, server, extension, deploy, theme]
+const packages = [contract, internationalization, markEngine, testKit, web, server, extension, deploy, theme]
 
 function tasks(...entries: readonly string[]): string[] {
   return entries.toSorted((left, right) => left.localeCompare(right))
@@ -36,6 +37,10 @@ const contractTasks = tasks(
   `${extension}#lint`,
   `${extension}#test`,
   `${extension}#typecheck`,
+  `${internationalization}#build`,
+  `${internationalization}#lint`,
+  `${internationalization}#test`,
+  `${internationalization}#typecheck`,
   `${markEngine}#build`,
   `${markEngine}#lint`,
   `${markEngine}#test`,
@@ -58,6 +63,7 @@ const testKitTasks = tasks(
   `${contract}#build`,
   `${contract}#lint`,
   `${contract}#typecheck`,
+  `${internationalization}#build`,
   `${markEngine}#build`,
   `${markEngine}#lint`,
   `${markEngine}#typecheck`,
@@ -76,6 +82,7 @@ const testKitTasks = tasks(
 
 const sampleInputTasks = tasks(
   `${contract}#build`,
+  `${internationalization}#build`,
   `${markEngine}#build`,
   `${server}#test`,
   `${testKit}#build`,
@@ -93,14 +100,14 @@ const kit = `${testKit}#test`
 const build = `${contract}#build`
 const base = "a".repeat(40)
 const head = "b".repeat(40)
-vi.mock(import("../../../../_github/scripts/config.ts"), async original => {
+vi.mock(import("../../../../.github/scripts/config.ts"), async original => {
   const settings = await original()
   return { ...settings, planner: {
     ...settings.planner, noTestInputs: [...settings.planner.noTestInputs, "docs/plan/page.md", "docs/evidence/issue-1/shot.png"],
   } }
 })
 // These cases isolate the outer Turbo graph and bootstrap decisions.
-vi.mock("../../../../_github/scripts/affected/test-plan.ts", () => ({
+vi.mock("../../../../.github/scripts/affected/test-plan.ts", () => ({
   testPlan: (root: string, range: { base: string, head: string }, paths: string[]) => ({
     tasks: selectedTasks(root, range.base, range.head),
     files: rootChecks(paths).includes(checks.affected)
@@ -183,7 +190,7 @@ const cases = [
   { path: "release-please-config.json", ids: tasks(build, kit) },
   { path: "docs/plan/page.md", ids: [], install: false },
   { path: "tsconfig.base.json", ids: toolchainTasks, checks: [checks.quality] },
-  { path: "_github/workflows/ci.yml", ids: [], checks: [checks.affected] },
+  { path: ".github/workflows/ci.yml", ids: [], checks: [checks.affected] },
   { path: "docs/evidence/issue-1/shot.png", ids: [], install: false },
   { path: `${ci.root.scripts}/browser/index.ts`, ids: [], checks: [checks.typecheck, checks.lint] },
   { path: `${ci.root.scripts}/${ci.root.qualityDir}/run.ts`, ids: [], checks: [checks.typecheck, checks.lint, checks.quality] },
@@ -201,7 +208,7 @@ it.effect.each(cases)("plans the complete SHA range for $path", ({ path, second,
 
 it.effect.each(["local-ci-workflow", "local-ci-plan", "local-ci-status", "local-ci-execution", "local-ci"])(
   "selects test-kit for the controller input %s", (file) => Effect.promise(async () => {
-    const paths = [`_github/scripts/commits/${file}.ts`]
+    const paths = [`.github/scripts/commits/${file}.ts`]
     const selected = affected([kit], paths, true)
     setup({ paths, after: selected.map(({ taskId }) => node(taskId, [build])).concat(node(build)) })
     expect((await select()).output).toEqual([`task ${build}`, `task ${kit}`, `check ${checks.lint}`, `check ${checks.affected}`])
@@ -209,6 +216,7 @@ it.effect.each(["local-ci-workflow", "local-ci-plan", "local-ci-status", "local-
 
 const lint = node(`${web}#lint`)
 const source = node(build)
+const catalogue = node(`${internationalization}#build`, [build])
 const consumer = node(`${web}#build`, [build])
 const end = node(`${server}#test`, [consumer.taskId])
 const graph = [source, consumer, end, lint]
@@ -223,6 +231,8 @@ const edits = [
   { label: "one definition", before: graph, after: [...graph.slice(0, 3), { ...lint, command: "new" }], ids: [lint.taskId] },
   { label: "transitive consumers", before: graph, after: [changed, consumer, end, lint], ids: chain },
   { label: "removed edge", before: graph, after: [changed, node(consumer.taskId), end, lint], ids: chain },
+  { label: "new catalogue dependency", before: graph,
+    after: [source, catalogue, node(consumer.taskId, [build, catalogue.taskId]), end, lint], ids: [...chain, catalogue.taskId] },
   { label: "add with prerequisites", before: [source, lint], after: graph, ids: chain },
   { label: "delete", before: graph, after: [node(consumer.taskId), end, lint], ids: [consumer.taskId, end.taskId] },
   { label: "rename", before: graph, after: [source, consumer, end, rename], ids: [rename.taskId] },
@@ -296,7 +306,7 @@ it.effect.each(["custom-turbo", "", undefined])("resolves the Turbo override %# 
       ["run", "build", planner.affectedFlag, planner.onlyFlag, "--dry=json"], expect.anything())
   }))
 
-// Frozen protocol fixture from 0f3ce1c1, _github/scripts/commits/local-ci-plan.ts.
+// Frozen protocol fixture from the local-ci-plan.ts reader at 0f3ce1c1.
 const taskId = /^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*#[a-zA-Z0-9_][a-zA-Z0-9_:-]*$/u
 interface Plan {
   readonly install: boolean
@@ -334,7 +344,7 @@ function readTasks(output: string, checks: readonly RootCheckId[]): readonly str
 
 it.effect("serves ordered legacy checks and supplies file ownership only on request", () =>
   Effect.promise(async () => {
-    setup({ paths: ["_github/workflows/ci.yml", ci.root.prototype + "/src/index.ts"], after: [] })
+    setup({ paths: [".github/workflows/ci.yml", ci.root.prototype + "/src/index.ts"], after: [] })
     const plan = readPlan((await select(true)).output.join("\n"))
     expect(plan.checks).toEqual([checks.affected, checks.prototype])
     const legacy = (await select()).output.join("\n")

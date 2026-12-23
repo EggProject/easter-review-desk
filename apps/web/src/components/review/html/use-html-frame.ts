@@ -7,6 +7,8 @@ import {
   type FrameMessage,
   type FrameProbe,
 } from "@easter-review-desk/contract/frame/messages"
+import { errorText, toastTitle } from "@/lib/feedback"
+import { responseError } from "@/lib/response-error"
 import { toast } from "@/components/ui/toast"
 import { deskMarks, marksOnPage } from "@/lib/html-marks"
 import { frameReady, frameToken, fromFrame, parseFrameMessage } from "@/lib/html-marks-messages"
@@ -33,13 +35,6 @@ export interface HtmlFrameMarks {
   onStatus(status: HtmlFrameStatus | undefined): void
   onDraft(draft: FrameDraft | undefined, page: string): boolean
   onCancel(): void
-}
-
-async function failureReason(response: Response) {
-  const body = (await response.text()).trim()
-  if (body !== "") return body
-  const status = response.statusText.trim()
-  return status === "" ? `HTTP ${String(response.status)}` : status
 }
 
 function matchesPage(binding: FrameBinding, settings: HtmlFrameMarks) {
@@ -120,7 +115,7 @@ export function useHtmlFrame(src: string | undefined, settings: HtmlFrameMarks |
     load.current = () => {
       reset()
       challenge = Array.from(crypto.getRandomValues(new Uint8Array(16)),
-        (byte) => byte.toString(16).padStart(2, "0")).join("")
+        (byte) => byte.toString(16).padStart(2, String(0))).join("")
       const probe = { desk: "frame-probe", challenge } satisfies FrameProbe
       iframe.current?.contentWindow?.postMessage(probe, "*")
     }
@@ -139,7 +134,7 @@ export function useHtmlFrame(src: string | undefined, settings: HtmlFrameMarks |
         })
         if (pending !== candidate) return
         if (response.status === 400) return
-        if (response.status !== 204) throw new Error(await failureReason(response))
+        if (response.status !== 204) throw await responseError(response)
         active = { ...binding, replySignal }
         challenge = undefined
         const viewport = buffered?.token === binding.token ? buffered.status : undefined
@@ -150,8 +145,8 @@ export function useHtmlFrame(src: string | undefined, settings: HtmlFrameMarks |
         // Navigation aborts and superseded requests stay silent; the current failure reaches the user.
         if (pending === candidate) {
           toast.add({
-            title: "A HTML keret ellenőrzése nem sikerült",
-            description: error instanceof Error ? error.message : String(error),
+            title: toastTitle("frameFailed"),
+            description: errorText(error),
             type: "error",
           })
         }

@@ -5,6 +5,7 @@ import type { ServerRequest } from "../../config/server.ts"
 import { FileInfo } from "../../media/transfers.ts"
 import { requireSession, sessionError } from "../../session/register.ts"
 import { sendUpload } from "../../media/upload/send.ts"
+import { mcpDecision } from "../decision-labels.ts"
 import { serverReader } from "../review-get/server.ts"
 import { deliverReview } from "./delivery.ts"
 import { uploadMetadata } from "./metadata.ts"
@@ -42,7 +43,7 @@ export function registerReviewSend(server: McpServer, address: string | undefine
         content: [],
         structuredContent: {
           id: saved.reviewId, url: url.href, round: saved.round, delivery,
-          warnings: [...saved.warnings, ...warnings], previousDecisions: saved.earlierDecisions,
+          warnings: [...saved.warnings, ...warnings], previousDecisions: saved.earlierDecisions.map(mcpDecision),
         },
       })
       return { content: [...content], structuredContent }

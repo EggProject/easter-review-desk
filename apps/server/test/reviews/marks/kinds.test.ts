@@ -5,6 +5,8 @@ import type { MarkerResponse } from "@easter-review-desk/contract/http/reviews/r
 import { expect, it } from "@effect/vitest"
 import { Effect, FileSystem, Schema, Struct } from "effect"
 import { SqlClient } from "effect/sql"
+import { migrations } from "../../../src/runtime/migrations.ts"
+import { migrate } from "../../../src/storage/migrator.ts"
 import { TestClock } from "effect/testing"
 import sharp from "sharp"
 import { member, picture, zipFile } from "../intake/assets.ts"
@@ -144,7 +146,7 @@ it.effect("reads both HTML authors in round 1 with the exact selector, width, re
 it.effect("runs the prerequisite and mark migrations in order on an empty disk store and records the exact mark row", () =>
   Effect.gen(function* () {
     const folder = yield* tempFolder
-    const saved = yield* openMarkStore(folder, saveFirstMark(folder))
+    const saved = yield* openMarkStore(folder, saveFirstMark(folder), migrations.slice(0, 4))
     expect(yield* openMarkStore(folder, readFixtureState(saved.id))).toStrictEqual(saved)
   }))
 
@@ -156,6 +158,7 @@ const saveFirstMark = (folder: string) => Effect.gen(function* () {
   expect(yield* sql`SELECT name FROM effect_sql_migrations ORDER BY migration_id`).toStrictEqual([
     { name: "review" }, { name: "lifecycle" }, { name: "intake" }, { name: "marks" },
   ])
+  yield* migrate(migrations)
   expect(yield* sql`SELECT id FROM review_identity`).toStrictEqual([])
   expect(yield* sql`SELECT id FROM review_mark`).toStrictEqual([])
   const request = yield* webMarks(folder)

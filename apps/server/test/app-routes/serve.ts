@@ -27,9 +27,6 @@ import { ImageService } from "../../src/media/images/service.ts"
 import { IntakeFolder } from "../../src/reviews/intake/save.ts"
 import { loadStatic } from "../../src/runtime/static.ts"
 import { MediaFinalizer } from "../../src/storage/media.ts"
-import { migrate } from "../../src/storage/migrator.ts"
-import { submissionsMigration } from "../../src/submissions/migrations/submissions.ts"
-import { tasksMigration } from "../../src/tasks/migrations/tasks.ts"
 import { inBatchStore, openBatchStore } from "../reviews/batch/store.ts"
 
 const bundleFolder = process.argv[2]
@@ -48,7 +45,6 @@ process.on("SIGINT", terminate)
 try {
   const serve = (dataFolder: string) => Effect.gen(function* () {
     const staticResponse = yield* loadStatic(webFolder)
-    yield* migrate([tasksMigration, submissionsMigration])
     const services = yield* Effect.context<
       FileSystem.FileSystem | SqlClient.SqlClient | IntakeFolder | ImageService | MediaFinalizer
     >()

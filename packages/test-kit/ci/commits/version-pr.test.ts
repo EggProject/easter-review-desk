@@ -2,6 +2,9 @@ import { expect, it } from "@effect/vitest"
 import { localCiFixture, withProcessFixture } from "./process-fixture.ts"
 
 it.effect.each([
+  ["version-human", "release-please identity"], ["version-author", "release-please identity"],
+  ["version-commit-author", "release-please identity"], ["version-branch", "release-please identity"],
+  ["version-unsigned", "release-please identity"],
   ["version-committer", "release-please identity"], ["version-setext", "matching changelog"],
   ["version-lock", "three regular"], ["version-workspace", "three regular"],
   ["version-edit", "version change"], ["version-mismatch", "version change"],

@@ -13,7 +13,7 @@ test("first sign-in follows the system and exposes every choice by name", async 
   await page.goto(desk.url)
   await signIn(page, user)
   await interactive(page)
-  expect(await saved(page)).toEqual({ theme: null, mode: null })
+  expect(await saved(page)).toEqual({ theme: null, mode: null, language: null })
   await waitForTheme(page, "eggproject", "light")
   await capture(page, "web-system-light")
   await page.emulateMedia({ colorScheme: "dark" })
@@ -47,7 +47,7 @@ test("both tabs follow each saved choice without navigation", async ({ signedIn:
       await waitForTheme(target, expected.theme, "dark")
       expect(await cached(target)).toEqual(expected)
     }
-    expect(await saved(page)).toEqual(expected)
+    expect(await saved(page)).toEqual({ ...expected, language: null })
     expect(navigations).toEqual([])
   }, () => other.close())
 })
@@ -57,7 +57,7 @@ for (const failure of ["500", "abort"] as const) {
     await chooseTheme(page, "Klasszikus")
     await chooseMode(page, "Sötét")
     const previous = { theme: "klasszikus", mode: "dark" }
-    expect(await saved(page)).toEqual(previous)
+    expect(await saved(page)).toEqual({ ...previous, language: null })
     const held = Promise.withResolvers<Route>()
     await page.route(new URL(preferencesPath, page.url()).href, route => {
       if (route.request().method() !== "PATCH") return route.continue()
@@ -81,7 +81,7 @@ for (const failure of ["500", "abort"] as const) {
     await expect(themeControl(page)).toBeEnabled()
     await waitForTheme(page, "klasszikus", "dark")
     expect(await cached(page)).toEqual(previous)
-    expect(await saved(page)).toEqual(previous)
+    expect(await saved(page)).toEqual({ ...previous, language: null })
   })
 }
 
@@ -107,7 +107,7 @@ test("a failed mode save keeps another tab's newer theme", async ({ signedIn: pa
       await waitForTheme(tab, "eggproject", "dark")
       expect(await cached(tab)).toEqual({ theme: "eggproject", mode: "dark" })
     }
-    expect(await saved(page)).toEqual({ theme: "eggproject", mode: "dark" })
+    expect(await saved(page)).toEqual({ theme: "eggproject", mode: "dark", language: null })
   }, () => other.close())
 })
 
@@ -118,7 +118,7 @@ for (const order of ["oldest", "newest"]) {
       await other.goto(desk.url)
       await interactive(other)
       const empty = { theme: null, mode: null }
-      expect(await saved(page)).toEqual(empty)
+      expect(await saved(page)).toEqual({ ...empty, language: null })
       expect(await cached(page)).toEqual(empty)
       const pending = []
       for (const [tab, next, label, mode] of [
@@ -138,7 +138,7 @@ for (const order of ["oldest", "newest"]) {
         await route.fulfill({ status: 503 })
         await expect(tab.getByText("A téma mentése nem sikerült.", { exact: true })).toBeVisible()
       }
-      expect(await saved(page)).toEqual(empty)
+      expect(await saved(page)).toEqual({ ...empty, language: null })
       for (const tab of [page, other]) {
         expect(await cached(tab)).toEqual(empty)
         await expect(modeControl(tab).getByRole("button", { pressed: true })).toHaveText("Rendszer")
@@ -156,7 +156,7 @@ test("a null response keeps the local theme and mode", async ({ signedIn: page }
   const choice = { theme: "klasszikus", mode: "dark" } as const
   await setCache(page, choice)
   const [response] = await Promise.all([preferenceResponse(page, "GET"), page.reload()])
-  expect(await response.json()).toEqual({ theme: null, mode: null })
+  expect(await response.json()).toEqual({ theme: null, mode: null, language: null })
   await interactive(page)
   await waitForTheme(page, choice.theme, choice.mode)
   expect(await cached(page)).toEqual(choice)
@@ -180,7 +180,7 @@ test("on sign-out both keys clear and each account recovers its own choice", asy
   await signOut(page)
   await signIn(page, second)
   await waitForTheme(page, "eggproject", "light")
-  expect(await saved(page)).toEqual({ theme: null, mode: "light" })
+  expect(await saved(page)).toEqual({ theme: null, mode: "light", language: null })
 })
 
 test("after server-side sign-out the next account inherits no choices", async ({ desk, signedIn: page }) => {

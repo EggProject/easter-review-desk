@@ -41,25 +41,25 @@ interface GroupState {
 }
 
 // CSS locators: an open modal dialog hides the screen and the sidebar from the accessibility tree.
-const screen = (page: Page) => page.locator('section[aria-label="Beküldések"]')
+const screen = (page: Page, title = "Beküldések") => page.locator(`section[aria-label="${title}"]`)
 export const counter = (page: Page) => page.locator('[data-slot="sidebar-menu-item"]')
   .filter({ has: page.getByText("Beküldések", { exact: true }) }).locator('[data-slot="sidebar-menu-badge"]')
 // The assignment dialog itself: a toast is a dialog as well.
 export const dialog = (page: Page) => page.locator('[data-slot="dialog-content"]')
 export const pictures = (page: Page) => screen(page).locator("figure img")
 
-export async function openSubmissions(page: Page) {
-  await page.getByRole("button", { name: "Beküldések", exact: true }).click()
-  await expect(screen(page)).toBeVisible()
-  await pictures(page).evaluateAll((images) => Promise.all(images.map(async (image) => {
+export async function openSubmissions(page: Page, title = "Beküldések") {
+  await page.getByRole("button", { name: title, exact: true }).click()
+  await expect(screen(page, title)).toBeVisible()
+  await screen(page, title).locator("figure img").evaluateAll((images) => Promise.all(images.map(async (image) => {
     if (!(image instanceof HTMLImageElement)) throw new Error("Expected a submission picture")
     await image.decode()
   })))
 }
 
 // The footer button of the first card in the first group, as the plan's step names it.
-export async function openAssignment(page: Page) {
-  await screen(page).locator('[data-slot="card"]').first().locator('[data-slot="card-footer"] button').click()
+export async function openAssignment(page: Page, title = "Beküldések") {
+  await screen(page, title).locator('[data-slot="card"]').first().locator('[data-slot="card-footer"] button').click()
   await expect(dialog(page)).toBeVisible()
   await expect(page.locator("[data-starting-style]")).toHaveCount(0)
 }

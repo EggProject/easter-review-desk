@@ -5,6 +5,7 @@ import { queue } from "../../fixtures/review-flows/shell-navigation/queue.ts"
 import { themeControl } from "../../src/browser/preferences.ts"
 import { decisions, search } from "../../goldens/review-flows/shell-navigation/shell.ts"
 import { seededTest } from "../review-flows/shared/service.ts"
+import { languageControl } from "../auth-flows/language.ts"
 import { ready } from "../review-flows/shell-navigation/scene.ts"
 import { checkScreen, screenPairs, prepare, screenLaunch, settings } from "./config.ts"
 import { leaveDraft, refuseDecision } from "./scenes/shell.ts"
@@ -20,6 +21,17 @@ for (const pair of screenPairs) {
       await page.clock.setFixedTime(new Date(queue.clock))
       await page.goto(deskUrl)
       await ready(page)
+    })
+
+    test("the language selector shows the active language and both endonyms", async ({ page }) => {
+      const control = languageControl(page, "hu")
+      await expect(control).toHaveText("Magyar")
+      await expect(control).toHaveAttribute("aria-expanded", "false")
+      await checkScreen(page, pair, "nyelvvalaszto-zarva")
+      await control.click()
+      await expect(page.getByRole("option")).toHaveText(["Magyar", "English"])
+      await expect(page.getByRole("option", { selected: true })).toHaveText("Magyar")
+      await checkScreen(page, pair, "nyelvvalaszto-nyitva")
     })
 
     test("the open theme selector includes the active theme", async ({ page }) => {

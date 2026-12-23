@@ -1,3 +1,5 @@
+import { PixelWidth } from "../pixel-width"
+import { useTranslation } from "@easter-review-desk/i18n/runtime"
 import { reviewsRoutes } from "@easter-review-desk/contract/http/reviews/group"
 import { config } from "@/config"
 import { useCallback, useRef, useState } from "react"
@@ -10,18 +12,19 @@ import { useReportDraft } from "@/components/review/leave-guard"
 import { MarkActionsProvider } from "@/components/review/marks/mark-actions"
 import { PictureMarkForm } from "@/components/review/marks/picture-mark-form"
 import type { MarkerRect, MarkPen } from "@/components/review/marks/picture-mark-overlay"
-import { refusalError, type RefusalSubject } from "@/components/review/refusal-error"
+import { errorText, toastTitle } from "@/lib/feedback"
+import { responseError } from "@/lib/response-error"
 import { Button } from "@/components/ui/button"
 import { Kbd } from "@/components/ui/kbd"
 import { toast } from "@/components/ui/toast"
 import { useScreenKeys } from "@/hooks/use-screen-keys"
-import { type BatchReview } from "@/lib/batch-view"
+import { markersOfFrame, type BatchReview } from "@/lib/batch-view"
 import { upsert } from "@/lib/desk-reducer"
 import { defaultMarkColor } from "@/lib/mark-colors"
 import { Verdict } from "./batch-parts"
 import { FrameComment } from "./frame-comment"
 import { FramePicture } from "./frame-picture"
-import { OkQuestion, okQuestion } from "./ok-question"
+import { OkQuestion } from "./ok-question"
 import type { BatchEditorDraft } from "./use-batch-frames"
 
 const startPen: MarkPen = { color: defaultMarkColor, shape: "rect" }
@@ -31,7 +34,6 @@ const decodeMarker = Schema.decodeUnknownSync(Marker)
 export async function write(
   path: string,
   method: "POST" | "PATCH" | "DELETE",
-  subject: RefusalSubject,
   payload?: object
 ): Promise<unknown> {
   const response = await fetch(path, {
@@ -40,7 +42,7 @@ export async function write(
     body: payload === undefined ? undefined : JSON.stringify(payload),
   })
   if (response.ok) return response.json()
-  throw await refusalError(subject, response)
+  throw await responseError(response)
 }
 
 type FrameEditorAccess = { focus: () => void; advance: () => void }
@@ -88,8 +90,8 @@ export function useBatchDetail(source: BatchReview) {
       await action()
     } catch (error) {
       toast.add({
-        title: "Nem sikerült menteni",
-        description: error instanceof Error ? error.message : String(error),
+        title: toastTitle("saveFailed"),
+        description: errorText(error),
         type: "error",
       })
     } finally {
@@ -108,13 +110,13 @@ export function useBatchDetail(source: BatchReview) {
         .replace(":reviewId", reviewId).replace(":markerId", encodeURIComponent(id))
       const framePath = reviewsRoutes.setFrameResult
         .replace(":reviewId", reviewId).replace(":frameId", encodeURIComponent(frame.id))
-      const writeResult = async (result: BatchResultRequest, subject: RefusalSubject) =>
-        decodeFrame(await write(framePath, "PATCH", subject, result))
+      const writeResult = async (result: BatchResultRequest) =>
+        decodeFrame(await write(framePath, "PATCH", result))
       return (
         <MarkActionsProvider actions={{
           updateMark: (_reviewId, id, change) => {
             void send(frame, async () => {
-              const saved = decodeMarker(await write(markerPath(id), "PATCH", "mark", change))
+              const saved = decodeMarker(await write(markerPath(id), "PATCH", change))
               update((current) => ({
                 ...current,
                 markers: current.markers.map((marker) => marker.id === saved.id ? saved : marker),
@@ -126,7 +128,7 @@ export function useBatchDetail(source: BatchReview) {
           deleteMark: (_reviewId, id) => {
             if (locked) return
             void send(frame, async () => {
-              const deleted = decodeMarker(await write(markerPath(id), "DELETE", "mark-delete"))
+              const deleted = decodeMarker(await write(markerPath(id), "DELETE"))
               update((current) => {
                 const markers = current.markers.filter((marker) => marker.id !== deleted.id)
                 if (frame.note || markers.some((marker) => marker.frameId === frame.id && marker.author === "user"))
@@ -171,7 +173,7 @@ export function useBatchDetail(source: BatchReview) {
               const text = note?.text
               if (!text?.trim()) return
               void send(frame, async () => {
-                replaceFrame(await writeResult({ verdict: "change", note: text }, "comment"))
+                replaceFrame(await writeResult({ verdict: "change", note: text }))
                 setNote(undefined)
               })
             }}
@@ -181,7 +183,7 @@ export function useBatchDetail(source: BatchReview) {
                 ...mark.rect, ...mark.pen, kind: "batch", author: "user", frameId: frame.id, note: mark.note,
               }
               void send(frame, async () => {
-                const saved = decodeMarker(await write(reviewsRoutes.saveMark.replace(":reviewId", reviewId), "POST", "mark", request))
+                const saved = decodeMarker(await write(reviewsRoutes.saveMark.replace(":reviewId", reviewId), "POST", request))
                 update((current) => ({
                   ...current,
                   markers: upsert(current.markers, saved),
@@ -193,7 +195,7 @@ export function useBatchDetail(source: BatchReview) {
             }}
             onOk={(after) => {
               void send(frame, async () => {
-                replaceFrame(await writeResult({ verdict: "ok" }, "decision"), true)
+                replaceFrame(await writeResult({ verdict: "ok" }), true)
                 after()
               })
             }}
@@ -229,6 +231,7 @@ function FrameDetail({
   review, frame, waiting, locked, pending, mark, setMark, editingId, setEditingId,
   note, onText, onCancelMark, onCancelNote, onSaveNote, onSaveMark, onOk, access,
 }: Detail) {
+  const { t } = useTranslation("web")
   const noteRef = useRef<HTMLTextAreaElement>(null)
   const attachNote = useCallback((node: HTMLTextAreaElement | null) => {
     noteRef.current = node
@@ -236,7 +239,7 @@ function FrameDetail({
   }, [])
   const [settledPicture, setSettledPicture] = useState<string>()
   const loading = settledPicture !== frame.shot.src
-  const [ask, setAsk] = useState({ open: false, text: "" })
+  const [ask, setAsk] = useState({ open: false, comment: false, marks: 0 })
   const afterQuestion = useRef<() => void>(undefined)
   const closeAsk = () => {
     setAsk((current) => ({ ...current, open: false }))
@@ -244,8 +247,8 @@ function FrameDetail({
 
   function accept() {
     if (!waiting || locked || loading) return
-    const text = okQuestion(review, frame)
-    if (text) setAsk({ open: true, text })
+    const marks = markersOfFrame(review, frame.id).filter(marker => marker.author === "user").length
+    if (frame.note || marks) setAsk({ open: true, comment: Boolean(frame.note), marks })
     else onOk(access.advance)
   }
 
@@ -259,7 +262,7 @@ function FrameDetail({
   return (
     <div data-frame-id={frame.id} className="flex min-w-0 flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
-        <h2>{frame.page} · {frame.shot.width} px</h2>
+        <h2>{frame.page} · <PixelWidth width={frame.shot.width} /></h2>
         <Verdict frame={frame} />
       </div>
       <fieldset disabled={pending} className="contents">
@@ -285,7 +288,7 @@ function FrameDetail({
             <>
               <Button className="cursor-pointer" disabled={loading || locked} onClick={accept}>
                 <Check aria-hidden="true" data-icon="inline-start" />
-                Rendben <Kbd data-icon="inline-end" className="translate-x-0.5">{config.keys.accept.toUpperCase()}</Kbd>
+                {t("editors.batch.ok")} <Kbd data-icon="inline-end" className="translate-x-0.5">{config.keys.accept.toUpperCase()}</Kbd>
               </Button>
               <Button
                 variant="outline"
@@ -294,13 +297,13 @@ function FrameDetail({
                 onClick={edit}
               >
                 <Pencil aria-hidden="true" data-icon="inline-start" />
-                Változtatni <Kbd data-icon="inline-end" className="translate-x-0.5">{config.keys.edit.toUpperCase()}</Kbd>
+                {t("editors.batch.change")} <Kbd data-icon="inline-end" className="translate-x-0.5">{config.keys.edit.toUpperCase()}</Kbd>
               </Button>
             </>
           }
           form={waiting && mark && (
             <PictureMarkForm
-              hint={mark.rect ? undefined : "Húzz keretet a képre."}
+              hint={mark.rect ? undefined : t("editors.batch.draw")}
               noteRef={attachNote}
               note={mark.note}
               setNote={(text) => {
@@ -332,8 +335,7 @@ function FrameDetail({
         onCancel={onCancelNote}
       />
       <OkQuestion
-        open={ask.open}
-        question={ask.text}
+        {...ask}
         pending={pending}
         focusAfter={() => {
           const advance = afterQuestion.current

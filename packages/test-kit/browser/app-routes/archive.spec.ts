@@ -1,6 +1,7 @@
 import { matches, rendered } from "../../src/browser/rendered.ts"
 import { deskConditions } from "../../src/config.ts"
 import { config as defaults } from "../../src/config.ts"
+import { noOptionLabel } from "@easter-review-desk/contract/domain/decision"
 import { queriesRoutes } from "@easter-review-desk/contract/http/queries/group"
 import { evidenceUrl, suite } from "./config.ts"
 import { fileURLToPath } from "node:url"
@@ -16,6 +17,7 @@ import {
   type SavedDecision,
 } from "./api.ts"
 import { archiveHtmlItem, archivePairItem, type FixtureItem } from "./fixtures.ts"
+import { expectSearchLabels } from "./decision-language.ts"
 import { deskTest } from "./harness.ts"
 import {
   capture,
@@ -288,7 +290,7 @@ test("shows and finds Egyik sem immediately after rejecting without an option", 
   const note = "Új tervet kérek."
   const decision = await saveDecisionThroughPanel(page, { note, button: "Egyik sem jó" })
   softly(decision, "POST response").toStrictEqual({
-    id: decision.id, reviewId, outcome: "rejected", optionLabel: noOption, note,
+    id: decision.id, reviewId, outcome: "rejected", optionLabel: noOptionLabel, note,
   })
 
   await page.keyboard.press("Control+k")
@@ -314,6 +316,7 @@ test("shows and finds Egyik sem immediately after rejecting without an option", 
   await field.fill(noOption)
   const response = await searched
   expect(response.status()).toBe(200)
+  expectSearchLabels(response, "hu")
   const { decisions } = decodeResults(await response.json())
   softly(decisions.map(({ id, optionLabel }) => ({ id, optionLabel })), "decision search response").toEqual([
     { id: decision.id, optionLabel: noOption },
@@ -327,7 +330,7 @@ test("shows and finds Egyik sem immediately after rejecting without an option", 
   const detail = await readDecisionDetail(deskUrl, decision.id)
   softly(detail.decision, "archived detail").toStrictEqual({
     id: decision.id, reviewId, reviewTitle: pair.meta.title, issueKey: pair.meta.issueKey,
-    sessionId: pair.meta.sessionId, outcome: "rejected", optionLabel: noOption, note, at: "2026-12-11T20:31:00.000Z",
+    sessionId: pair.meta.sessionId, outcome: "rejected", optionLabel: noOptionLabel, note, at: "2026-12-11T20:31:00.000Z",
   })
   const sheet = await openDecisionSheet(page, decision.id)
   await softly(sheet.getByText(noOption, { exact: true }), "decision sheet").toBeVisible()

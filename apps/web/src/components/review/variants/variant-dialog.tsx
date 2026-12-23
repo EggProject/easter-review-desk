@@ -1,3 +1,4 @@
+import { useTranslation } from "@easter-review-desk/i18n/runtime"
 import { useRef, type ComponentProps, type RefObject } from "react"
 import { VariantHtml, type VariantHtmlEntries } from "@/components/review/html/variant-html"
 import { useLeaveGuard } from "@/components/review/leave-guard"
@@ -35,9 +36,10 @@ function OptionSwitch({
   cancelRef: RefObject<VariantMarkControls | null>
   disabled: boolean
 }) {
+  const { t } = useTranslation("web")
   return (
     <ToggleGroup
-      aria-label="Változatok"
+      aria-label={t("editors.variants.title")}
       disabled={disabled}
       value={[selectedId]}
       onValueChange={(value) => {
@@ -71,6 +73,7 @@ type VariantDialogProps = {
 type OpenChange = NonNullable<ComponentProps<typeof Dialog>["onOpenChange"]>
 
 export function VariantDialog(props: VariantDialogProps) {
+  const { t } = useTranslation("web")
   const { review, option, htmlOrigin, entries, onSelect, onChange, onClose, saveMark } = props
   const cancelRef = useRef<VariantMarkControls | null>(null)
   const { state, asking, leave } = useLeaveGuard()
@@ -112,7 +115,7 @@ export function VariantDialog(props: VariantDialogProps) {
             <DialogHeader>
               <DialogTitle>{option.label}</DialogTitle>
               <DialogDescription>
-                Válassz változatot az összehasonlításhoz.
+                {t("editors.variants.hint")}
               </DialogDescription>
             </DialogHeader>
             <OptionSwitch
@@ -155,13 +158,14 @@ function VariantActions({
   onClose: () => void
   onSelect: () => void
 }) {
+  const { t } = useTranslation("web")
   return (
     <DialogFooter>
       <Button variant="outline" onClick={onClose}>
-        Bezárás
+        {t("editors.close")}
       </Button>
       <Button disabled={!canSelect} onClick={onSelect}>
-        Ezt választom
+        {t("editors.variants.choose")}
       </Button>
     </DialogFooter>
   )

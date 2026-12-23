@@ -1,3 +1,4 @@
+import { useTranslation } from "@easter-review-desk/i18n/runtime"
 import { cn } from "cn"
 import type { MarkColor, MarkPicture } from "@easter-review-desk/contract/domain/mark"
 import { markColorClasses } from "@/lib/mark-colors"
@@ -7,10 +8,11 @@ export function HtmlMarkPicture({ picture, color, onLoad }: {
   color: MarkColor
   onLoad?: () => void
 }) {
+  const { t } = useTranslation("web")
   return (
     <div className="relative min-h-max min-w-0 overflow-hidden">
       <img src={picture.src} width={picture.width} height={picture.height}
-        className="block h-auto w-full" alt="A megjelölt HTML-oldal" onLoad={onLoad} />
+        className="block h-auto w-full" alt={t("editors.html.markedPage")} onLoad={onLoad} />
       {picture.w > 0 && picture.h > 0 && (
         <div aria-hidden="true"
           className={cn("pointer-events-none absolute border-2", markColorClasses[color].border)}

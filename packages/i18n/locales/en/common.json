@@ -1,0 +1,28 @@
+{
+  "brand": "Review Desk",
+  "language": {
+    "en": "English",
+    "hu": "Magyar"
+  },
+  "server": {
+    "invalidResponse": "The server returned an invalid response.",
+    "refused": {
+      "author": "You can’t edit this mark.",
+      "kind": "This action is unavailable for this item.",
+      "note": "Add a comment to continue.",
+      "number": "This mark number is already in use. Refresh the marks.",
+      "option": "Choose one of the available options.",
+      "reason": "Enter a reason for withdrawing the item.",
+      "round": "A newer round is available. Open the current round.",
+      "status": "This action is unavailable in the item’s current state.",
+      "unreviewed": "Review every image before finishing."
+    },
+    "requestFailed": "The request failed (HTTP {{status}}).",
+    "reviewNotFound": "The requested item could not be found.",
+    "submission": {
+      "screenshot": "The image for this mark is missing or invalid.",
+      "target": "Select a session or an issue."
+    },
+    "unavailable": "The action failed. Try again."
+  }
+}

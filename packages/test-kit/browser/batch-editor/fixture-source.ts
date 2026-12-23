@@ -45,6 +45,7 @@ export default defineConfig(({ command }) => ({
 function mainTsx(): string {
   return `import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
+import { createTranslations } from "@easter-review-desk/i18n/runtime"
 import { ThemeProvider } from "@/components/theme-provider"
 import "./fixture.css"
 import { FixtureRoot } from "./fixture-app"
@@ -52,6 +53,7 @@ import { FixtureRoot } from "./fixture-app"
 const rootElement = document.getElementById("root")
 if (!rootElement) throw new Error("Missing #root element")
 
+await createTranslations()
 createRoot(rootElement).render(
   <StrictMode>
     <ThemeProvider>

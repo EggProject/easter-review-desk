@@ -94,12 +94,13 @@ keyboard and pointer to that single controller until it exits.
 
 ## Commands
 
-Run the package commands below from `packages/test-kit`.
+GitHub Actions runs [CI](../../AGENTS.md#installation-and-ci). Only run a local check when needed to diagnose a specific problem.
+The package commands below use `packages/test-kit` as the working directory.
 
 - The whole test suite: `bun run test`.
 - Single test scripts:
   - `bun run test:harness`
-  - `bun run test:ci-affected` runs all planner tests locally. The directory comes from `planner.discovery.affected` in `_github/scripts/config.json`. The full local test-kit run includes that directory. In CI the controller passes `REVIEW_DESK_TEST_CONFIGS` to Turbo and the root check. Each run uses a controller-generated Vitest config outside the checkout with the package settings and its own file list. The package task excludes planner tests in CI.
+  - `bun run test:ci-affected` selects the planner tests. The directory comes from `planner.discovery.affected` in `.github/scripts/config.json`. The hosted runner passes `REVIEW_DESK_TEST_CONFIGS` to Turbo and the root check. Each run uses a generated Vitest config outside the checkout with the package settings and its own file list. The package task excludes planner tests in CI.
   - `bun run test:commits`
   - `bun run test:ci-browser`
   - `bun run test:release`
@@ -131,14 +132,23 @@ A golden changes only through an explicit update run from the repository root, f
   followed by the exit code. Review the change with `git diff` before committing it.
 - Without the flag `playwright.updateSnapshots` is `none`: a missing golden fails and nothing is
   written. A negative check uses `not.toHaveScreenshot`, which never writes.
-- Goldens depend on the platform of the browser image, so record them on the platform of the local
-  CI controller, linux/arm64.
+- Goldens depend on the platform of the browser image, so record them on the platform of the hosted
+  browser job, linux/arm64.
 
-When selected, the single post-review merge gate runs `bun run browser ci-browser-smoke`.
+GitHub Actions distributes suites from up to four logical browser groups by
+test count. Large suites split at file boundaries. Headed smoke stays together.
+`planner.hostedBrowserTestsPerGroup` sets the target test count. The required
+job names range from `verify (1)` through `verify (12)` and `browser (1)` through
+`browser (16)`, matching `planner.maxHostedVerificationGroups` and
+`planner.maxHostedBrowserGroups`. A job-level `if` skips each unassigned number
+before a runner starts. Both `CI complete` and `merge-pr.ts` compare the results
+with the plan. Selected jobs must report `success` and all others `skipped`.
+Check that each selected file appears exactly once across
+the Playwright reports. When selected, the browser matrix runs `ci-browser-smoke` including the headed capture.
 Retain its complete passing output with the headed MV3 result and input revisions in the PR.
 The launcher removes its isolated Buildx builder and cache after each build.
-The standalone owner removes the image after Playwright exits. In CI, the controller
-waits for all groups and headed smoke before releasing its image. Supplied images
+The standalone owner removes the image after Playwright exits. Each hosted browser job
+releases its image when its group ends. Supplied images
 belong to the caller. Standalone runs print a `Browser evidence` path only for new
 or changed evidence. The separate `Browser artifacts` path holds Playwright traces
 and screenshot differences. By default standalone runs retain traces on failure.
@@ -146,7 +156,7 @@ An explicit `--trace` mode, including `--trace=off`, takes precedence. The launc
 replaces `--output <dir>` and `--output=<dir>` with one fresh directory in the
 private checkout. Use the printed `Browser artifacts` path on the host.
 Keep the required files and remove those private copies following
-[cleanup and recovery](../../_github/merge.md#cleanup-and-recovery).
+[cleanup and recovery](../../.github/merge.md#cleanup-and-recovery).
 
 ### Theme of the browser suites
 
@@ -197,8 +207,8 @@ Positive integers below are limited to 2,147,483,647.
   followed by those tokens). Use letters, digits, underscores, hyphens and internal dots
   for directory names. Keep the suite directory aligned with the root browser command.
   Optional `workers` is a positive integer. When omitted, standalone runs use
-  Playwright’s default. Local CI passes `--workers` from `controller.browserWorkers`
-  in `_github/scripts/config.json`. CI permits one attempt.
+  Playwright’s default. GitHub Actions sets `--workers` from the runner’s available
+  parallelism and verifies the reported worker count. CI permits one attempt.
   `reporter` defaults to `list` and also accepts `line` or `dot`. CLI overrides still apply.
   `updateSnapshots` must be `none`, so only an explicit update run writes a golden.
 - `pinnedTheme` (`klasszikus`) is the theme that the look-pinning suites select. It is a lowercase
@@ -727,6 +737,22 @@ to the configured loopback address using Chrome's host resolver.
 
 Vitest runs merge scenarios in isolated files alongside the other tests.
 
+### Language checks
+
+Run `bun run browser i18n-screens --update-snapshots=none` for Hungarian,
+English and a live switch from Hungarian to English. The suite uses the
+prebuilt Desk and extension. Keep the two Chrome UI languages independent
+of the user's saved language. Set the account preference before navigation
+and install the observer before the first document script. Use the other
+Desk tab's selector when a dialog covers the controls.
+
+Keep fixed review content under its source path in `config/i18n-screens.json`.
+Pass generated fixture identifiers from the setup to the screen check.
+Never derive allowed text from the rendered interface. Check a translated
+date or number at its DOM location as well as running the text classifier.
+For each covered state, retain the text counts and English PNG. Compare
+related screens in Review Desk and record the decisions in the issue.
+
 ### Theme screenshots
 
 The `auth-flows` and `extension-flows` preference tests use the production
@@ -738,8 +764,7 @@ The isolated app-routes and prototype servers each keep their own preference
 values. When a scenario reuses the same user for successive emulated system
 schemes, restore system mode after testing an explicit mode.
 
-Run `bun run browser theme-screens --update-snapshots=none --workers=2` on
-the arm64 controller. Chrome runs in the pinned linux-arm64 Playwright image.
+GitHub Actions compares theme screenshots on arm64 with snapshot updates disabled. Chrome runs in the pinned linux-arm64 Playwright image.
 The suite uses the themes in `config/theme-screens.json` in light and dark
 mode. Each test selects the theme before navigation and emulates the mode.
 Review fixtures copy a closed store for each test. The browser's own scale
@@ -750,11 +775,10 @@ independent of previously drawn pixels.
 - Run `bun run browser theme-screens --update-snapshots=all --workers=2`
   only to record a new approved baseline. Review the changed files under
   `goldens/theme-screens/<theme>-<mode>/`. A new baseline requires two
-  consecutive passing comparisons with snapshot updates disabled. Run one
-  focused comparison before review. Count the full `theme-screens` result
-  from [the single merge gate](../../_github/merge.md) as the second when
-  it covers the same inputs. For other changes, run only the affected
-  checks before review and leave the full CI run to `merge-pr.ts`.
+  consecutive passing comparisons with snapshot updates disabled. Count the
+  GitHub Actions `theme-screens` results when all jobs together cover the
+  same inputs. If another comparison is needed, repeat the relevant hosted
+  jobs. Keep both results with the evidence.
 - The inventory lists every expected filename and device size. The tagged
   completeness test compares the directory listing and PNG headers on read
   runs. The shared screenshot settings allow zero differing pixels.

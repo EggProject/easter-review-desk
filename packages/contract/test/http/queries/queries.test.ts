@@ -5,12 +5,12 @@ import { ReviewDeskApi } from "../../../src/http/api.ts"
 import { DecisionFilters, DecisionResults, SessionReviews } from "../../../src/http/queries/shapes.ts"
 import { ReviewNotFoundResponse } from "../../../src/http/reviews/responses.ts"
 
-it("declares both query routes and the five optional search parameters", () => {
+it("declares both query routes and the six optional search parameters", () => {
   const { paths } = OpenApi.fromApi(ReviewDeskApi)
   expect(paths["/api/decisions"]?.get?.parameters.map(({ in: location, name, required }) =>
     [location, name, required])).toStrictEqual([
     ["query", "text", false], ["query", "issue", false], ["query", "outcome", false],
-    ["query", "from", false], ["query", "to", false],
+    ["query", "labels", false], ["query", "from", false], ["query", "to", false],
   ])
   expect(paths["/api/sessions/{sessionId}/reviews"]?.get?.parameters).toStrictEqual([{
     in: "path", name: "sessionId", required: true, schema: { type: "string", minLength: 1 },
@@ -20,6 +20,7 @@ it("declares both query routes and the five optional search parameters", () => {
 it("checks filter values, the MCP row shapes and the declared review-not-found body", () => {
   const filters = Schema.decodeUnknownSync(DecisionFilters)
   expect(filters({})).toStrictEqual({})
+  expect(() => filters({ labels: "{}" })).toThrow()
   expect(() => filters({ from: "2026-02-31T12:00:00Z" })).toThrow()
   expect(() => filters({ outcome: "approved" })).toThrow()
   const decision = { id: "D-0001", outcome: "accepted", optionLabel: "B", note: "Mehet.",
