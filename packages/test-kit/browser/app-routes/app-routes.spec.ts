@@ -350,18 +350,22 @@ async function decodeAll(images: Locator): Promise<number[][]> {
   })))
 }
 
-async function expectGrowthToReachTheScrollbar(
-  images: Locator,
-  viewport: Locator,
-  initial: ScrollState,
-  count: number
-): Promise<ScrollState> {
+async function expectDecoded(images: Locator, count: number): Promise<void> {
   const sizes = await decodeAll(images)
   expect(sizes).toHaveLength(count)
   for (const [width, height] of sizes) {
     expect(width, "decoded image width").toBeGreaterThan(0)
     expect(height, "decoded image height").toBeGreaterThan(0)
   }
+}
+
+async function expectGrowthToReachTheScrollbar(
+  images: Locator,
+  viewport: Locator,
+  initial: ScrollState,
+  count: number
+): Promise<ScrollState> {
+  await expectDecoded(images, count)
   expect(await rendered(viewport, async () => scrollProblems(await readScroll(viewport), initial), matches([])), "scrollbar after the images decoded")
     .toEqual([])
   return readScroll(viewport)
@@ -390,12 +394,17 @@ async function expectDelayedPairScrollbar(
     expect(held.urls.size, "held image requests").toBe(2)
     const viewport = viewportOf(page.getByTestId("image-views"))
     await settle(viewport)
+    expect(await rendered(viewport, async () => thumbProblems(await readScroll(viewport)), matches([])), "scrollbar before the images")
+      .toEqual([])
     const initial = await readScroll(viewport)
     expect(initial.clientHeight, "viewer height before the images").toBeGreaterThan(0)
-    expect(initial.scrollHeight, "viewer content before the images").toBeLessThanOrEqual(initial.clientHeight)
+    expect(initial.scrollHeight, "viewer content before the images").toBeGreaterThan(initial.clientHeight)
     expect(initial.scrollTop).toBe(0)
     held.release()
-    const settled = await expectGrowthToReachTheScrollbar(images, viewport, initial, 2)
+    await expectDecoded(images, 2)
+    await settle(viewport)
+    const settled = await readScroll(viewport)
+    expect(settled, "scroll area after the images decoded").toEqual(initial)
     if (evidence !== undefined) await writeEvidence(page, evidence)
     return settled.scrollHeight
   } finally {
@@ -403,7 +412,7 @@ async function expectDelayedPairScrollbar(
   }
 }
 
-test("updates the image pair scrollbar after delayed images decode without interaction", async ({ deskUrl, page }) => {
+test("shows the final image pair scrollbar before delayed images decode and keeps it", async ({ deskUrl, page }) => {
   const height = await expectDelayedPairScrollbar(
     { deskUrl, page },
     (views) => views.locator("xpath=ancestor::*[@data-slot='scroll-area-viewport'][1]"),
@@ -414,7 +423,7 @@ test("updates the image pair scrollbar after delayed images decode without inter
 })
 
 for (const imageHeight of [1800, 2100]) {
-  test(`updates the shell scrollbar on a narrow screen after delayed images decode without interaction (${String(imageHeight)} px)`, async ({ deskUrl, page }) => {
+  test(`shows the final shell scrollbar on a narrow screen before delayed images decode and keeps it (${String(imageHeight)} px)`, async ({ deskUrl, page }) => {
     await page.setViewportSize({ width: suite.mobileWidth, height: suite.mobileHeight })
     const height = await expectDelayedPairScrollbar(
       { deskUrl, page },
