@@ -187,6 +187,7 @@ const goodPlanning = {
   issueTypes: { nodes: [{ name: 'Task', isEnabled: true }, { name: 'Bug', isEnabled: true }, { name: 'Feature', isEnabled: true }] },
   issueFields: { nodes: [{ name: 'Priority' }, { name: 'Effort' }, { name: 'Start date' }] },
 };
+const scopesFile = text => ({ content: Buffer.from(text).toString('base64'), encoding: 'base64' });
 const installed = ({ labels = goodLabels, node = projectNode(), projects = [listedProject()], statuses = allStatuses, milestones = goodMilestones, planning = goodPlanning, viewed = listedProject() } = {}) => [
   ['label list', labels],
   ['repos/o/r/milestones', milestones],
@@ -198,6 +199,7 @@ const installed = ({ labels = goodLabels, node = projectNode(), projects = [list
   ['users/o --jq .id', '42\n'],
   ['api repos/o/r/planning-statuses', planningStatuses(statuses)],
   ['contents/.github/workflows', []],
+  ['contents/.agents/config/git-semantic.json', scopesFile('{"scopes":["web","server"]}')],
 ];
 const freshNode = projectNode({ repos: [], options: [option('a', 'Todo', 'GREEN'), option('b', 'In Progress', 'YELLOW'), option('c', 'Done', 'PURPLE')], views: [defaultView], workflows: [] });
 const fresh = [
@@ -209,7 +211,7 @@ const fresh = [
   ['projectsV2/7/fields', statusFields],
 ];
 const DESCRIPTION = 'Az eval lefut egy üres prompt fájlon is.';
-const install = ['install', '--repo', 'o/r', '--project-owner', 'o', '--area', 'evals,prompts', '--milestone-description', DESCRIPTION];
+const install = ['install', '--repo', 'o/r', '--project-owner', 'o', '--area', 'evals,prompts', '--scope', 'web,server', '--milestone-description', DESCRIPTION];
 const verifyArgs = ['verify', '--repo', 'o/r', '--project-owner', 'o', '--project', '3'];
 const SUBCOMMANDS = ['install', 'add-existing', 'verify', 'ready', 'draft', 'needs-human', 'answered', 'queue', 'free', 'list', 'start', 'problems', 'graph-json', 'graph-html', 'settings', 'pid', 'pid-delete', 'waiting'];
 
@@ -295,7 +297,7 @@ test('install --apply on an empty repo runs the expected writes in order and del
 });
 
 test('a new milestone needs --milestone-description: without it the install exits 2 and writes nothing', () => {
-  const noDescription = ['install', '--repo', 'o/r', '--project-owner', 'o', '--area', 'evals,prompts'];
+  const noDescription = ['install', '--repo', 'o/r', '--project-owner', 'o', '--area', 'evals,prompts', '--scope', 'web,server'];
   for (const args of [noDescription, [...noDescription, '--milestone-description', '  ']]) {
     const { code, stderr, records } = run([...args, '--apply'], fresh);
     assert.equal(code, 2, stderr);
@@ -306,6 +308,48 @@ test('a new milestone needs --milestone-description: without it the install exit
   assert.equal(existing.code, 0, existing.stderr);
   assert.deepEqual(writes(existing.records), []);
   assert.match(existing.stdout, /^ok: v0\.1 milestone megvan$/m);
+});
+
+test('install writes the scopes a commit message may carry, keeps them without --scope and reports every change', () => {
+  const project = gitProject();
+  const path = join(project, '.agents/config/git-semantic.json');
+  const args = ['install', '--repo', 'o/r', '--project-owner', 'o', '--area', 'evals,prompts'];
+  const installScopes = (...extra) => run([...args, ...extra], installed(), { cwd: project });
+  try {
+    const missing = installScopes('--apply');
+    assert.equal(missing.code, 2);
+    assert.match(missing.stderr, /^hiba: a \.agents\/config\/git-semantic\.json még nincs meg, ezért kötelező a --scope/);
+    const dry = installScopes('--scope', 'web, server');
+    assert.match(dry.stdout, /^terv: \.agents\/config\/git-semantic\.json írása \(új: web, server\)$/m);
+    assert.equal(existsSync(path), false);
+    const written = installScopes('--scope', 'web,server', '--apply');
+    assert.equal(written.code, 0, written.stderr);
+    assert.match(written.stdout, /^fut: \.agents\/config\/git-semantic\.json írása/m);
+    assert.equal(readFileSync(path, 'utf8'), '{\n  "scopes": [\n    "web",\n    "server"\n  ]\n}\n');
+    assert.match(installScopes('--apply').stdout, /^ok: a zárójelbe írható nevek: web, server \(/m);
+    assert.match(installScopes('--scope', 'web,deps').stdout, /írása \(új: deps; kikerül: server\)$/m);
+    writeFileSync(path, '{"scopes":[]}');
+    const broken = installScopes('--apply');
+    assert.equal(broken.code, 1);
+    assert.match(broken.stderr, /^hiba: a \.agents\/config\/git-semantic\.json hibás: a scopes egy nem üres lista$/m);
+  } finally {
+    rmSync(project, { recursive: true, force: true });
+  }
+});
+
+test('verify fails on a missing or broken scope list', () => {
+  const others = installed().filter(([match]) => !match.includes('git-semantic'));
+  const cases = [
+    [['contents/.agents/config/git-semantic.json', '', { code: 1, stderr: 'gh: Not Found (HTTP 404)' }], /nincs ilyen fájl az alapértelmezett branchen/],
+    [['contents/.agents/config/git-semantic.json', scopesFile('{"scopes":["web","web"]}')], /kétszer szerepel: web/],
+    [['contents/.agents/config/git-semantic.json', scopesFile('nem json')], /nem olvasható JSON/],
+  ];
+  for (const [rule, problem] of cases) {
+    const { code, stdout } = run(verifyArgs, [rule, ...others]);
+    assert.equal(code, 1);
+    const line = stdout.split('\n').find(l => l.startsWith('hiba: a zárójelbe írható nevek'));
+    assert.match(line, problem);
+  }
 });
 
 test('install --apply on a finished setup creates nothing again', () => {
@@ -351,7 +395,7 @@ test('a user-owned project creates its views on the user id path', () => {
 });
 
 test('the project owner is compared without letter case', () => {
-  const { code, stderr } = run(['install', '--repo', 'o/r', '--project-owner', 'O', '--area', 'evals,prompts'], installed());
+  const { code, stderr } = run(['install', '--repo', 'o/r', '--project-owner', 'O', '--area', 'evals,prompts', '--scope', 'web,server'], installed());
   assert.equal(code, 0, stderr);
 });
 
@@ -433,7 +477,7 @@ test('verify passes on a finished setup and lists the manual checks', () => {
   const { code, stdout, records } = run(verifyArgs, installed());
   assert.equal(code, 0, stdout);
   assert.doesNotMatch(stdout, /^hiba:/m);
-  assert.equal(stdout.match(/^ok:/gm).length, 19);
+  assert.equal(stdout.match(/^ok:/gm).length, 20);
   assert.match(stdout, /^ok: CI: az alapértelmezett branchen nincs workflow-fájl a \.github\/workflows alatt$/m);
   assert.match(stdout, /^ok: CI: draft PR-re egy job sem indul/m);
   assert.match(stdout, /^ok: a milestone-ok leírása nem üres$/m);
@@ -1059,7 +1103,7 @@ test('install --add-existing on a new project: the dry run prints one plan line,
 });
 
 test('install takes more than four areas and a milestone name that is not a version', () => {
-  const args = ['install', '--repo', 'o/r', '--project-owner', 'o', '--area', 'api,web,cli,docs,evals,prompts', '--milestone', 'Bejelentkezés', '--milestone-description', 'A user be tud lépni.'];
+  const args = ['install', '--repo', 'o/r', '--project-owner', 'o', '--area', 'api,web,cli,docs,evals,prompts', '--scope', 'web', '--milestone', 'Bejelentkezés', '--milestone-description', 'A user be tud lépni.'];
   const { code, stdout, stderr, records } = run(args, fresh);
   assert.equal(code, 0, stderr);
   assert.deepEqual(writes(records), []);
@@ -1086,6 +1130,11 @@ test('usage errors exit 2 and call no gh', () => {
     ['install', '--repo', 'o/r', '--project-owner', 'o', '--area', 'evals,prompts', '--milestone', '  '],
     ['install', '--repo', 'r', '--project-owner', 'o', '--area', 'evals,prompts'],
     ['install', '--repo', 'o/r', '--project-owner', 'o', '--area', 'evals,prompts', '--unknown'],
+    ['install', '--repo', 'o/r', '--project-owner', 'o', '--area', 'evals,prompts'],
+    ['install', '--repo', 'o/r', '--project-owner', 'o', '--area', 'evals,prompts', '--scope', 'web,web'],
+    ['install', '--repo', 'o/r', '--project-owner', 'o', '--area', 'evals,prompts', '--scope', 'web/api'],
+    ['install', '--repo', 'o/r', '--project-owner', 'o', '--area', 'evals,prompts', '--scope', 'Web'],
+    ['install', '--repo', 'o/r', '--project-owner', 'o', '--area', 'evals,prompts', '--scope', 'web,'],
     ['verify', '--repo', 'o/r', '--project-owner', 'o', '--project', 'x'],
     ['ready', '--repo', 'o/r'],
     ['ready', '--repo', 'o/r', 'abc'],

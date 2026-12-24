@@ -7,6 +7,7 @@
 - [Mikor vehet fel issue-t az ágens](#mikor-vehet-fel-issue-t-az-ágens)
 - [Ki mit állít](#ki-mit-állít)
 - [Típus](#típus)
+- [Commit típus, issue típus és label](#commit-típus-issue-típus-és-label)
 - [Labelek: ki teszi fel, ki veszi le](#labelek-ki-teszi-fel-ki-veszi-le)
 - [Ha az ágens elakad](#ha-az-ágens-elakad)
 - [Lezárás más okkal: Not planned, Duplicate](#lezárás-más-okkal-not-planned-duplicate)
@@ -67,6 +68,18 @@ Ember csak az első lépéseket (Draftként megírás, Backlogra állítás, a m
 - Az alap három elég: Bug (valami hibás), Feature (új képesség), Task (minden más munka).
 - A típus helyettesíti a `bug` és az `enhancement` labelt.
 - Nagy munkát sub-issue-kra bontasz, ehhez nem kell külön típus.
+
+## Commit típus, issue típus és label
+
+Három külön dolog, három külön kérdésre felel, és egyik sem helyettesíti a másikat:
+
+| Mi | Hol áll | Mire való | Értékek |
+|---|---|---|---|
+| Commit típus | a commit és a PR címének eleje | ebből készül a verzió és a kiadási jegyzet | `feat`, `fix`, `perf`, `revert`, `refactor`, `build`, `docs`, `test`, `ci`, `style`, `chore` ([commits.md](commits.md)) |
+| Issue típus | az issue `type` mezője | milyen munka | Bug, Feature, Task |
+| Label | az issue-n | elakadt-e, és melyik részt érinti | `needs-human`, `area/<név>` |
+
+Labelből nem készül verzió, és a commit típusa nem kerül labelként az issue-ra. Az `area/<név>` és a commit zárójelében álló név lehet ugyanaz a szó, de a két lista külön él: az egyiket a labelek, a másikat a `.agents/config/git-semantic.json` adja.
 
 ## Labelek: ki teszi fel, ki veszi le
 

@@ -31,6 +31,7 @@ ok: Agent-ready nézet (table, szűrő: status:Backlog,Todo no:assignee)
 hiba: Rád vár nézet (table, szűrő: label:needs-human): nincs ilyen nevű nézet
 hiba: Táblázat nézet (table, szűrő nélkül, csoportok: Milestone, mezők: Title, Status, Labels, Linked pull requests, Milestone): nincs ilyen nevű nézet
 hiba: nincs más nézet az öt mellett (Board, Agent-ready, Rád vár, Táblázat, Milestone-kanban): más nézet is van: View 1
+ok: a zárójelbe írható nevek (.agents/config/git-semantic.json)
 hiba: CI: draft PR-re egy job sem indul (.github/workflows): ci.yml: a pull_request types listájából hiányzik a ready_for_review; ci.yml: a test jobnak nincs draftot kihagyó if: feltétele
 ok: az "Auto-add to project" workflow be van kapcsolva
 kézi ellenőrzés kell: Státusz-szinkron: ...
@@ -61,6 +62,7 @@ kézi ellenőrzés kell: Státusz-szinkron: ...
 | Táblázat nézet | van `Táblázat` nevű nézet, az elrendezése `TABLE_LAYOUT`, nincs szűrője, a csoportosító mezője pontosan a `Milestone`, és látszik a Title, Status, Labels, Linked pull requests és Milestone mező |
 | Milestone-kanban nézet | van `Milestone-kanban` nevű nézet, az elrendezése `BOARD_LAYOUT`, nincs szűrője, az oszlopmezője pontosan a `Status`, a csoportosító (sáv) mezője pontosan a `Milestone`, és látszik a Title, Assignees, Status, Linked pull requests és Sub-issues progress mező |
 | Csak az öt nézet | a Projectben nincs más nézet az öt mellett (Board, Agent-ready, Rád vár, Táblázat, Milestone-kanban) |
+| Zárójelbe írható nevek | az alapértelmezett branchen megvan a `.agents/config/git-semantic.json`, és a `scopes` listája nem üres, minden neve érvényes, és egyik sem szerepel kétszer |
 | CI draftra | az alapértelmezett branch `.github/workflows` alatti minden `pull_request` vagy `pull_request_target` eseményre induló workflow-jában a `types` listában ott a `ready_for_review`, minden jobnak draftot kihagyó `if:` feltétele van, és a `cancel-in-progress: true` concurrency-csoport külön választja a draft futást ([ci.md](ci.md)); ha nincs workflow-fájl, ezt külön `ok:` sor mondja |
 | Auto-add | van `Auto-add to project` nevű workflow, és be van kapcsolva (`enabled`) |
 
@@ -111,6 +113,12 @@ A mögöttük álló parancsok:
    gh api repos/OWNER/REPO/contents/.github/workflows/ci.yml --jq '{content, encoding}'
    ```
 
+8. A zárójelbe írható nevek fájlja az alapértelmezett branchen, ugyanilyen kimenettel (404, ha nincs meg).
+
+   ```bash
+   gh api repos/OWNER/REPO/contents/.agents/config/git-semantic.json --jq '{content, encoding}'
+   ```
+
 ## Javítás
 
 - A labelek, a milestone, a Status opciók, a repó-link és a hiányzó nézetek hibáját az `install --apply` rendbe teszi.
@@ -124,6 +132,7 @@ A mögöttük álló parancsok:
   ```
 
 - **Fölösleges nézet** (az ötön kívül): az install csak az általa létrehozott Projectből töröl nézetet. Meglévő Projectben a webes felületen törlöd: a nézetre váltasz, **View**, **Delete view**.
+- **Zárójelbe írható nevek:** a fájlt az `install --scope` írja meg helyben, vagy kézzel javítod, és PR-rel kerül az alapértelmezett branchre ([install.md](install.md#a-zárójelbe-írható-nevek)).
 - **CI draftra:** a verify nem írja át a workflow-fájlt. Az ágens a hibát közérthetően jelzi a usernek (melyik fájl, melyik job, mi történik miatta), és felajánlja a javítást a [ci.md](ci.md#a-beállítás) beállítása szerint; a fájlt csak a user beleegyezésével írja át.
 - **Kikapcsolt Auto-add:** a bekapcsolás a webes felületen megy: [install.md](install.md#kézi-lépések-a-webes-felületen).
 - **Fölösleges `area/` label** (4-nél több): az install nem töröl area-labelt, mert nem tudja, melyik kell. Ember választja ki, melyik marad (vagy ágens a user kérésére), a többit kézzel törlöd; a törlés minden issue-ról leveszi, a lezártakról is:

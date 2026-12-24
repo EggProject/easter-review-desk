@@ -3,7 +3,7 @@
 export const commitlintRecording = new Map<string, number>([
   ["fix(ci): preserve the user's resolution (#427)\n\nPull request #17", 0],
   ["missing type\n\nPull request #17", 3],
-  ["feat(review): add review", 0],
+  ["feat(web): add review", 0],
   ["fix: retain the decision", 0],
   ["feat!: change the review format\n\nBREAKING CHANGE: clients must send a review ID", 0],
   ["docs: explain review intake\n\nDescribe how to submit a review.\nInclude the supported media types.", 0],

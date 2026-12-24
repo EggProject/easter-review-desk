@@ -1,0 +1,23 @@
+{
+  "scopes": [
+    "web",
+    "server",
+    "mcp",
+    "extension",
+    "deploy",
+    "contract",
+    "mark-engine",
+    "test-kit",
+    "theme",
+    "i18n",
+    "ci",
+    "commits",
+    "browser",
+    "release",
+    "agents",
+    "artifact",
+    "prototype",
+    "deps",
+    "deps-dev"
+  ]
+}

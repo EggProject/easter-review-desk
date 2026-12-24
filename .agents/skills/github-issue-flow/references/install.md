@@ -4,6 +4,7 @@
 
 - [A beállítások](#a-beállítások)
 - [Előfeltétel: gh és token](#előfeltétel-gh-és-token)
+- [A zárójelbe írható nevek](#a-zárójelbe-írható-nevek)
 - [Telepítés a szkripttel](#telepítés-a-szkripttel)
 - [A szkript lépései nyers parancsokkal](#a-szkript-lépései-nyers-parancsokkal)
 - [Szervezeti és felhasználói Project](#szervezeti-és-felhasználói-project)
@@ -61,12 +62,34 @@ gh auth refresh -s project
 
 A Project tulajdonosa és a repó tulajdonosa egyezzen (kis- és nagybetűtől függetlenül), mert a `gh project link` más tulajdonosnál hibát ad, és a státusz-szinkron is csak azonos tulajdonosnál működik: a szkript különböző tulajdonosnál 2-es kóddal kilép.
 
+## A zárójelbe írható nevek
+
+A commit- és PR-cím típusa után zárójelben a repó érintett része állhat, például `feat(web): ...`. Hogy mi írható oda, azt a projekt `.agents/config/git-semantic.json` fájlja mondja meg, és a commitlint is ezt olvassa ([commits.md](commits.md#a-zárójelbe-írható-nevek)). A listát a telepítéskor kell meghatározni:
+
+1. Az ágens összegyűjti a jelölteket: a repó csomagjait, és a korábbi commitok zárójeleit.
+
+   ```bash
+   git log --format=%s | sed -nE 's/^[a-z]+\(([^)]*)\)!?:.*/\1/p' | sort | uniq -c | sort -rn
+   ```
+
+2. A usernek javaslatot tesz egy rövid listára. A `deps` akkor kell, ha a függőségeket gép frissíti.
+3. A jóváhagyott lista a `--scope` értéke. Egy név kisbetűből, számból, pontból, kötőjelből és aláhúzásból áll; a `/`, a `\` és a vessző elválasztó, ezért nem lehet benne.
+
+| A fájl | `--scope` | Mi történik |
+|---|---|---|
+| nincs meg | nincs megadva | semmit nem ír, 2-vel kilép |
+| nincs meg | meg van adva | létrejön a listával |
+| megvan | nincs megadva | `ok:` sor, a fájl nem változik |
+| megvan | meg van adva | a megadott lista lép a helyére, és a sor kiírja, mi az új, és mi kerül ki |
+
+A fájl helyben készül, a futtatás mappájának projektjében: PR-rel kerül az alapértelmezett branchre, és a `verify` ott keresi. Hibás meglévő fájlnál a szkript semmit nem ír, és 1-gyel kilép.
+
 ## Telepítés a szkripttel
 
 Próbafutás (alapértelmezés, semmit nem ír, csak olvas):
 
 ```bash
-node scripts/github-issue-flow.mjs install --repo OWNER/REPO --project-owner OWNER --area evals,prompts --milestone-description 'Az eval lefut.'
+node scripts/github-issue-flow.mjs install --repo OWNER/REPO --project-owner OWNER --area evals,prompts --scope evals,prompts,deps --milestone-description 'Az eval lefut.'
 ```
 
 Kimenet egy repón, ahol csak a `bug` label van meg (két issue-n), és még nincs milestone és Project:
@@ -76,6 +99,7 @@ Próbafutás: semmit nem ír, csak kiírja a parancsokat. Futtatás: --apply.
 terv: gh label create needs-human --repo o/r --color c8371e --description 'Az ágens elakadt, emberre vár'
 terv: gh label create area/evals --repo o/r --color 5b6b7a
 terv: gh label create area/prompts --repo o/r --color 5b6b7a
+terv: .agents/config/git-semantic.json írása (új: evals, prompts, deps)
 régi label: bug, 2 issue-n van rajta (nyitott és lezárt); a törlés mindegyikről leveszi:
   #2 OPEN Az issue címe
   #8 CLOSED Egy lezárt issue
@@ -108,7 +132,7 @@ terv: gh api -X POST orgs/o/projectsV2/3/views --input - <<< '{"name":"Milestone
 - A szkript előbb minden olvasást és ellenőrzést lefuttat (labelek, a régi labelek issue-i, milestone-ok, Projectek, a Project Status mezője, nézetei és mezői), és csak utána ír. Ha egy ellenőrzés elbukik, semmit nem ír. Kivétel az új Project: a Status mezőjét és a nézeteit csak a létrehozás után lehet kiolvasni.
 - Futtatás: ugyanaz a parancs `--apply` kapcsolóval; a sorok `fut:` előtaggal jelennek meg. Újrafuttatható: ami megvan, azt nem hozza létre újra. A nézetet név szerint keresi (pontos írásmóddal), és meglévő nézetet nem módosít.
 - Régi labelek: minden régi labelhez kiírja az issue-kat, amelyeken rajta van (`#szám ÁLLAPOT cím`, nyitottak és lezártak), és csak utána töröl, a labelt a repóban talált írásmóddal, csak `--apply` mellett.
-- Kilépési kód: 0 rendben; 1 a gh hibát adott (a gh hibaüzenete a stderr-en), egy ellenőrzés elbukott (a Status mezőben más vagy kétszer szereplő opció van, a cím egy lezárt projecté, két nyitott project ugyanazzal a címmel), vagy váratlan hiba történt (`hiba: váratlan hiba:` a stderr-en); 2 használati hiba (például kétszer szereplő `--area` név, vagy új milestone `--milestone-description` nélkül).
+- Kilépési kód: 0 rendben; 1 a gh hibát adott (a gh hibaüzenete a stderr-en), egy ellenőrzés elbukott (a Status mezőben más vagy kétszer szereplő opció van, a cím egy lezárt projecté, két nyitott project ugyanazzal a címmel), vagy váratlan hiba történt (`hiba: váratlan hiba:` a stderr-en); 2 használati hiba (például kétszer szereplő `--area` vagy `--scope` név, hiányzó `--scope`, ha a `.agents/config/git-semantic.json` még nincs meg, vagy új milestone `--milestone-description` nélkül).
 
 **Meglévő issue-k: `--add-existing`.** Az install előtt (a próbafutás előtt is) az ágens megkérdezi a usert, hogy a repó minden nyitott issue-ja (a Draftok is, a lezártak nem) bekerüljön-e a Projectbe. Ha igen, a parancs `--add-existing` kapcsolót is kap, és az install a nézetek után, a kézi lépések előtt ugyanazt végzi, mint az `add-existing` parancs ([manage.md](manage.md#meglévő-issue-k-a-projectbe-add-existing)): kiolvassa a Project elemeit és a nyitott issue-kat, a már bent lévőre `ok:` sort ír, a többit `gh project item-add` hívással beteszi, és a végén kiírja a darabszámokat. Meglévő Projectnél az olvasás a többi olvasással együtt, az első írás előtt fut. Új Projectnél a próbafutás egyetlen sort ír, mert a Project száma csak a létrehozás után ismert:
 

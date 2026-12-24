@@ -2,12 +2,12 @@
 name: github-issue-flow
 description: >-
   GitHub issue-k útja egy repóban, ahol ágensek dolgoznak, a Draft státusszal mint kapuval: issue és milestone
-  írása, felvétele, függőségek, indítás, elakadás (needs-human), PR, független review, merge és lezárás
+  írása, felvétele, függőségek, indítás, elakadás (needs-human), PR, commit- és PR-cím, független review, merge és lezárás
   bizonyítékkal, a labelek, a Project, a nézetek és a draft PR-t kihagyó CI ellenőrzése.
   Paraméterrel is indul: /github-issue-flow <parancs> [kapcsolók]. Akkor töltődik be, ha issue-t vagy
   milestone-t kell létrehozni, írni, listázni, felvenni, indítani vagy lezárni, vagy a repó issue-beállítását
   telepíteni vagy ellenőrizni („csinálj egy milestone-t”, „írd meg Draftként”, „mit vehet fel az ágens?”,
-  „mi indítható?”, „rajzold ki a függőségi gráfot”, „végrehajtási gráf”, „kezdj el dolgozni a #N-en”, „mi vár rám?”, „válaszoltam a kérdésre”, „zárd le, ami kész”, „zárd le duplikátumként”,
+  „mi indítható?”, „rajzold ki a függőségi gráfot”, „kezdj el dolgozni a #N-en”, „mi vár rám?”, „zárd le, ami kész”, „milyen commit típus kell?”, „mi legyen a PR címe?”,
   „állítsd be a labeleket és a Projectet”). Egyetlen issue vagy milestone kezeléséhez is betöltődik, mert a
   repó szabályai (Draft státusz, a milestone kötelező leírása, labelek) ebben állnak, a GitHub
   dokumentációjában nem.
@@ -26,11 +26,12 @@ description: >-
 - A user egy issue-ra más szabályt kér (például ő mergel), és ezt meg kell jegyezni.
 - Egy issue PR-rel, független reviewval és merge-dzsel lezárul, a kritériumai bizonyítékkal, Not planned vagy Duplicate okkal zárul, vagy egy milestone véget ér.
 - Új milestone kell, bármilyen névvel (verzió vagy cél): [references/manage.md](references/manage.md#új-milestone).
+- PR-címet vagy commitüzenetet kell írni, típust kell választani, vagy meg kell határozni, mi állhat a típus utáni zárójelben: [references/commits.md](references/commits.md).
 - Egy repóban most kell felállítani vagy ellenőrizni a labeleket, az első milestone-t, a Projectet és a nézeteit, a CI draft PR-re vonatkozó beállítását, vagy a meglévő nyitott issue-kat a Projectbe kell tenni.
 
 ## Indítás paraméterekkel
 
-Indítás: `/github-issue-flow <parancs> [kapcsolók]`, például `/github-issue-flow install --repo OWNER/REPO --project-owner OWNER --area api,web --milestone-description 'Egy mondat.'`. A bemenet: $ARGUMENTS
+Indítás: `/github-issue-flow <parancs> [kapcsolók]`, például `/github-issue-flow install --repo OWNER/REPO --project-owner OWNER --area api,web --scope api,web,deps --milestone-description 'Egy mondat.'`. A bemenet: $ARGUMENTS
 
 Az ágens ezt a szöveget változatlanul a `node scripts/github-issue-flow.mjs` után írja, és a projekt mappájából futtatja (lásd Eljárás). A kapcsolókat a szkript olvassa. Ha a bemenet üres, a helyőrző szó szerint maradt, vagy a bemenet nem a szkript egy parancsával kezdődik (például „tedd be a meglévő issue-kat”), az ágens a user üzenetéből és a bemenetből állítja össze a parancsot és a kapcsolókat, vagy rákérdez. Az író parancsok `--apply` szabálya itt is áll (lásd Eljárás). Az install előtti kérdés is áll (lásd Beállítás és ellenőrzés): ha a bemenet `install`, és nincs benne `--add-existing`, az ágens a futtatás előtt megkérdezi a usert, és ha kéri, a kapcsolót a bemenethez teszi.
 
@@ -135,12 +136,14 @@ node scripts/github-issue-flow.mjs graph-html --json /a/kiírt/útvonal/graph.js
 
    Ha szabad, azonnal nyitja a draft PR-t, és ha még nincs mit commitolni, egy üres committal: az issue csak a draft PR-rel lép In progressre, és kerül ki a `queue` köréből, addig egy másik session is felveheti. A PR leírásában `Closes #N` áll, és a `--base` a repóból kiolvasott alapértelmezett branch: `--base` nélkül a `gh pr create` a branch `gh-merge-base` beállítását használja, ha van, és az más branch is lehet. Más branchre menő PR-nél a GitHub a `Closes #N`-t figyelmen kívül hagyja: nincs kapcsolat, státuszváltás és lezárás.
 
+   A PR címe és minden commit `típus(zárójel): leírás` alakú, mert a címből készül a verzió. A típust a hatás dönti el: `feat` új képesség, `fix` a kiadott termék javítása, `perf` gyorsítás, `revert` visszavonás, és ezek adnak kiadást; a `refactor`, `build`, `docs`, `test`, `ci`, `style` és `chore` nem. A zárójelbe csak a projekt `.agents/config/git-semantic.json` listájában szereplő név kerülhet. A pontos elvárás, a választás menete, a helyi hookok és a források: [references/commits.md](references/commits.md).
+
    ```bash
    gh repo view OWNER/REPO --json defaultBranchRef --jq .defaultBranchRef.name
    git switch -c BRANCH_NÉV
-   git commit --allow-empty -m 'A munka indítása: #N'
+   git commit --allow-empty -m 'chore: start work on #N'
    git push -u origin HEAD
-   gh pr create --repo OWNER/REPO --draft --base ALAP_BRANCH --title 'A PR címe' --body-file pr.md
+   gh pr create --repo OWNER/REPO --draft --base ALAP_BRANCH --title 'feat(web): add a dark theme' --body-file pr.md
    node scripts/github-issue-flow.mjs start --repo OWNER/REPO N --branch BRANCH_NÉV --apply
    ```
 
@@ -192,8 +195,10 @@ A részletek: [references/manage.md](references/manage.md#lezárás-not-planned-
 Egy repóban egyszer kell telepíteni a labeleket, az első milestone-t, a Projectet a hat Status opcióval és az öt nézetet, utána a kézi webes lépéseket. Az Auto-add workflow a már meglévő issue-kat nem veszi fel, ezért a Board addig üres, amíg issue nem jön létre vagy nem változik. A beállítások, a pontos parancsok és a kézi lépések: [references/install.md](references/install.md).
 
 ```bash
-node scripts/github-issue-flow.mjs install --repo OWNER/REPO --project-owner OWNER --area evals,prompts --milestone-description 'Egy mondat arról, mit tud majd a kiadás.'
+node scripts/github-issue-flow.mjs install --repo OWNER/REPO --project-owner OWNER --area evals,prompts --scope evals,prompts,deps --milestone-description 'Egy mondat arról, mit tud majd a kiadás.'
 ```
+
+**A zárójelbe írható nevek.** Az install előtt az ágens megnézi, van-e a projektben `.agents/config/git-semantic.json`. Ha nincs, javaslatot tesz a repó csomagjaiból és a korábbi commitok zárójeleiből, a user jóváhagyja, és a lista a `--scope` értéke lesz. Ha már van, a `--scope` elhagyható, és a fájl nem változik ([references/install.md](references/install.md#a-zárójelbe-írható-nevek)).
 
 Az install előtt az ágens megkérdezi a usert, hogy a repó minden nyitott issue-ja (a Draftok is, a lezártak nem) bekerüljön-e a Projectbe. Ha igen, a parancs `--add-existing` kapcsolót is kap, és az install a nézetek után, a kézi lépések előtt beteszi őket. Nézd át a `terv:` sorokat (köztük az issue-k hozzáadását), aztán ugyanazt futtatod `--apply` kapcsolóval. Később, vagy egy már meglévő Projectnél ugyanezt az `add-existing` parancs végzi, és ami már a Projectben van, azt kihagyja ([references/manage.md](references/manage.md#meglévő-issue-k-a-projectbe-add-existing)):
 

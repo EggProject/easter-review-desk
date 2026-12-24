@@ -117,6 +117,10 @@
 | `gh issue list`: `--limit` alapból 30, a `--json` mezői közt `url` és `projectItems`, lapozási kapcsoló nincs, ezért az `add-existing` a nyitott issue-kat a `list` lapozott REST-hívásával olvassa | https://cli.github.com/manual/gh_issue_list | „Maximum number of issues to fetch” (default 30) |
 | A REST issue-válasz `html_url` mezője az issue webcíme (`https://github.com/OWNER/REPO/issues/N`) | https://docs.github.com/en/rest/issues/issues#list-repository-issues , https://docs.github.com/en/enterprise-server@3.19/rest/issues/comments | a séma: `html_url`: „required, string, format: uri”, és a docs példáiban `"html_url": "https://github.com/octocat/Hello-World/issues/1347"` |
 
+A commit- és PR-cím szabályainak forrásai: [commits.md](commits.md#források).
+
+A típus, a mezők és a labelek szerepe: a GitHub szerint az issue típusa osztályozza a munkát (https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/managing-issue-types-in-an-organization), a label pedig könnyű címke, a prioritás és a méret mezőbe való (https://sekin.in/whats-new-with-github-issues-in-2026/, 2026-09-14).
+
 ## A terven túli kiegészítések
 
 A terv ezekről hallgat; a skill kiegészíti őket, és megtartja:

@@ -6,9 +6,10 @@
 // A queue és a free a függőségeket (blocked by, nyitott sub-issue) is nézi, a problems a hibás függőségi állapotokat jelzi,
 // a start a munka indítása után visszaolvassa az In progress státuszt (a szülőét is). Az issue-nkénti beállítás az issue
 // egy megjelölt kommentjében él (settings), és egy helyi pid fájlban is, amelyet csak ez a szkript ír, olvas és töröl.
+// Az install a commitüzenet zárójelébe írható neveket is a projekt .agents/config/git-semantic.json fájljába írja.
 // A graph-json a nyitott issue-kat és a blokkolóikat egy ideiglenes JSON fájlba tölti le, a graph-html ebből a JSON-ból
 // (vagy egy tervből írt ugyanilyenből) készíti el a végrehajtási gráf HTML oldalát.
-// Minden író gh-hívás csak --apply mellett fut, nélküle a script kiírja a parancsot.
+// Minden írás csak --apply mellett fut, nélküle a script kiírja a parancsot vagy a változást.
 // Kilépési kód: 0 rendben, 1 egy ellenőrzés elbukott, a gh hibát adott vagy váratlan hiba történt, 2 használati hiba.
 import { spawnSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
@@ -22,6 +23,8 @@ const CORE_LABELS = [{ name: 'needs-human', color: 'c8371e', description: 'Az á
 const AREA_COLOR = '5b6b7a';
 // No upper limit: a large repository may need many areas.
 const AREA_MIN = 2;
+// The names a commit message may carry in the parentheses after its type. commitlint reads the same file.
+const SCOPES_FILE = '.agents/config/git-semantic.json';
 const LEGACY_LABELS = ['bug', 'enhancement', 'duplicate', 'invalid', 'wontfix', 'question'];
 // The most items one list call asks for; a list that comes back this long may be cut off, and the script says so.
 const LIMIT = { labels: 1000, projects: 1000, issues: 100, legacyIssues: 1000, repositories: 100, views: 50, workflows: 50, planning: 50, linkedPulls: 20, projectItems: 50000, deps: 50 };
@@ -77,9 +80,9 @@ const DELETE_VIEW_MUTATION = `mutation($view: ID!) { deleteProjectV2View(input: 
 
 const COMMANDS = {
   install: {
-    summary: 'install --repo OWNER/REPO --project-owner OWNER --area a,b[,...] [--project-title T] [--milestone v0.1] [--milestone-description MONDAT] [--add-existing] [--apply]',
-    detail: 'Létrehozza vagy frissíti a needs-human és az area/ labeleket, törli a régi labeleket (bug, enhancement, duplicate, invalid, wontfix, question), létrehozza az első milestone-t, a Projectet, a repó-linket, a Status opciókat (Draft, Backlog, Todo, In progress, In review, Done) és az öt nézetet (Board, Agent-ready, Rád vár, Táblázat, Milestone-kanban). Előbb mindent kiolvas és ellenőriz, és csak utána ír. Újrafuttatható. --apply nélkül csak kiírja a parancsokat. A régi labelek törlése előtt labelenként kiírja az issue-kat (nyitott és lezárt), amelyeken rajta van, próbafutásban is. --milestone-description: egy mondat arról, mit tud majd a kiadás, új milestone-hoz kötelező (nélküle 2-vel lép ki), meglévőhöz nem nyúl. Ha a Status mezőben a hat néven kívül más opció is van, semmit nem ír, és 1-gyel lép ki. Az általa létrehozott új Projectből a nézetek létrehozása után törli a GitHub által adott alapnézetet, meglévő Projectből nézetet nem töröl. --add-existing: a nézetek után, a kézi lépések előtt a repó minden nyitott issue-ját a Projectbe teszi, ahogy az add-existing parancs, új Projectnél pedig a próbafutás ezt egy terv: sorral jelzi. A végén kiírja a kézi webes lépéseket. A --project-title alapértéke a repó neve.',
-    options: { repo: 'string', 'project-owner': 'string', area: 'string', 'project-title': 'string', milestone: 'string', 'milestone-description': 'string', 'add-existing': 'boolean', apply: 'boolean' },
+    summary: 'install --repo OWNER/REPO --project-owner OWNER --area a,b[,...] [--scope a,b[,...]] [--project-title T] [--milestone v0.1] [--milestone-description MONDAT] [--add-existing] [--apply]',
+    detail: 'Létrehozza vagy frissíti a needs-human és az area/ labeleket, törli a régi labeleket (bug, enhancement, duplicate, invalid, wontfix, question), létrehozza az első milestone-t, a Projectet, a repó-linket, a Status opciókat (Draft, Backlog, Todo, In progress, In review, Done) és az öt nézetet (Board, Agent-ready, Rád vár, Táblázat, Milestone-kanban). A --scope a commit- és PR-cím zárójelébe írható nevek teljes listája, a projekt .agents/config/git-semantic.json fájljába kerül: kötelező, ha a fájl még nincs meg (nélküle 2-vel lép ki); meglévő fájlnál elhagyható, és akkor a fájl nem változik. Előbb mindent kiolvas és ellenőriz, és csak utána ír. Újrafuttatható. --apply nélkül csak kiírja a parancsokat. A régi labelek törlése előtt labelenként kiírja az issue-kat (nyitott és lezárt), amelyeken rajta van, próbafutásban is. --milestone-description: egy mondat arról, mit tud majd a kiadás, új milestone-hoz kötelező (nélküle 2-vel lép ki), meglévőhöz nem nyúl. Ha a Status mezőben a hat néven kívül más opció is van, semmit nem ír, és 1-gyel lép ki. Az általa létrehozott új Projectből a nézetek létrehozása után törli a GitHub által adott alapnézetet, meglévő Projectből nézetet nem töröl. --add-existing: a nézetek után, a kézi lépések előtt a repó minden nyitott issue-ját a Projectbe teszi, ahogy az add-existing parancs, új Projectnél pedig a próbafutás ezt egy terv: sorral jelzi. A végén kiírja a kézi webes lépéseket. A --project-title alapértéke a repó neve.',
+    options: { repo: 'string', 'project-owner': 'string', area: 'string', scope: 'string', 'project-title': 'string', milestone: 'string', 'milestone-description': 'string', 'add-existing': 'boolean', apply: 'boolean' },
     required: ['repo', 'project-owner', 'area'],
     positionals: 0,
   },
@@ -92,7 +95,7 @@ const COMMANDS = {
   },
   verify: {
     summary: 'verify --repo OWNER/REPO --project-owner OWNER --project N',
-    detail: 'Csak olvas. Ellenőrzésenként egy sor: ok / hiba / kézi ellenőrzés kell. Hibának jelzi a milestone üres leírását, az öt nézeten kívüli nézetet, a kikapcsolt Auto-add workflow-t, és a .github/workflows alatt azt a PR-re induló workflow-t, amelynek egy jobja draft PR-re is fut, vagy amelynek a types listájából hiányzik a ready_for_review. 0-val lép ki, ha minden gépi ellenőrzés rendben van.',
+    detail: 'Csak olvas. Ellenőrzésenként egy sor: ok / hiba / kézi ellenőrzés kell. Hibának jelzi a hiányzó vagy hibás .agents/config/git-semantic.json fájlt az alapértelmezett branchen, a milestone üres leírását, az öt nézeten kívüli nézetet, a kikapcsolt Auto-add workflow-t, és a .github/workflows alatt azt a PR-re induló workflow-t, amelynek egy jobja draft PR-re is fut, vagy amelynek a types listájából hiányzik a ready_for_review. 0-val lép ki, ha minden gépi ellenőrzés rendben van.',
     options: { repo: 'string', 'project-owner': 'string', project: 'string' },
     required: ['repo', 'project-owner', 'project'],
     positionals: 0,
@@ -277,6 +280,41 @@ function parseAreas(value) {
   return areas;
 }
 
+function scopesProblem(scopes) {
+  if (!Array.isArray(scopes) || !scopes.length) return 'a scopes egy nem üres lista';
+  // commitlint splits the scope at / \ and , so none of them can be part of a name.
+  const wrong = scopes.find(scope => typeof scope !== 'string' || !/^[a-z0-9][a-z0-9._-]*$/.test(scope));
+  if (wrong !== undefined) return `érvénytelen név a zárójelbe: ${wrong} (kisbetű, szám, pont, kötőjel és aláhúzás lehet benne)`;
+  const twice = scopes.find((scope, i) => scopes.indexOf(scope) !== i);
+  return twice === undefined ? null : `kétszer szerepel: ${twice}`;
+}
+
+function readScopes(text) {
+  let settings;
+  try {
+    settings = JSON.parse(text);
+  } catch (error) {
+    throw new CheckError(`a ${SCOPES_FILE} nem olvasható JSON: ${error.message}`);
+  }
+  const problem = scopesProblem(settings?.scopes);
+  if (problem) throw new CheckError(`a ${SCOPES_FILE} hibás: ${problem}`);
+  return settings.scopes;
+}
+
+function planScopes(value) {
+  const wanted = value?.split(',').map(scope => scope.trim());
+  const problem = wanted && scopesProblem(wanted);
+  if (problem) throw new UsageError(`a --scope hibás: ${problem}`);
+  const path = join(projectRoot(`a ${SCOPES_FILE} a projekt gyökerébe kerül`), SCOPES_FILE);
+  const current = existsSync(path) ? readScopes(readFileSync(path, 'utf8')) : null;
+  if (!wanted && !current) throw new UsageError(`a ${SCOPES_FILE} még nincs meg, ezért kötelező a --scope: a commit- és PR-cím zárójelébe írható nevek vesszővel, például web,server,deps`);
+  const added = (wanted ?? current).filter(scope => !current?.includes(scope));
+  const removed = (current ?? []).filter(scope => wanted && !wanted.includes(scope));
+  if (!added.length && !removed.length) return { print: `ok: a zárójelbe írható nevek: ${current.join(', ')} (${SCOPES_FILE})` };
+  const change = [added.length && `új: ${added.join(', ')}`, removed.length && `kikerül: ${removed.join(', ')}`].filter(Boolean).join('; ');
+  return { file: path, text: `${JSON.stringify({ scopes: wanted }, null, 2)}\n`, line: `${SCOPES_FILE} írása (${change})` };
+}
+
 function planLabel(wanted, existing, repo) {
   const current = existing.find(l => sameName(l.name, wanted.name));
   const desc = wanted.description === undefined ? [] : ['--description', wanted.description];
@@ -420,9 +458,16 @@ function planAddExisting(repo, owner, number) {
   return steps;
 }
 
-function runSteps(steps, write, repo) {
+function runSteps(steps, write, repo, apply) {
   for (const step of steps) {
     if (step.print !== undefined) print(step.print);
+    else if (step.file) {
+      print(`${apply ? 'fut' : 'terv'}: ${step.line}`);
+      if (apply) {
+        mkdirSync(dirname(step.file), { recursive: true });
+        writeFileSync(step.file, step.text);
+      }
+    }
     else if (step.write) write(step.write, step.input);
     else {
       const created = write(step.create);
@@ -447,6 +492,7 @@ function install(o) {
     throw new UsageError(`a --project-owner (${o['project-owner']}) és a repó tulajdonosa (${owner}) egyezzen: a gh project link és a státusz-szinkron is ezt kéri`);
   }
   const areas = parseAreas(o.area);
+  const scopes = planScopes(o.scope);
   const milestone = milestoneName(o.milestone ?? DEFAULT_MILESTONE);
   const title = o['project-title'] ?? name;
 
@@ -459,6 +505,7 @@ function install(o) {
     if (args) steps.push({ write: args });
     else ok(`${wanted.name} label megvan`);
   }
+  steps.push(scopes);
   const legacy = labels.filter(e => LEGACY_LABELS.some(l => sameName(e.name, l))).map(e => e.name);
   if (!legacy.length) ok('régi label nincs');
   for (const label of legacy) {
@@ -480,7 +527,7 @@ function install(o) {
     if (o['add-existing']) steps.push(...planAddExisting(o.repo, project.owner.login, project.number));
   } else steps.push({ create: ['project', 'create', '--owner', owner, '--title', title, '--format', 'json'], owner, addExisting: Boolean(o['add-existing']) });
 
-  runSteps(steps, writer(o.apply), o.repo);
+  runSteps(steps, writer(o.apply), o.repo, o.apply);
   print('');
   print('Kézi lépések a webes felületen (a script ezeket nem végzi el):');
   MANUAL_STEPS.forEach((step, i) => print(`${i + 1}. ${step}`));
@@ -606,6 +653,12 @@ function verify(o) {
   check(`nincs más nézet az öt mellett (${VIEWS.map(v => v.name).join(', ')})`, () => {
     const extra = projectData().views.nodes.filter(isExtraView).map(v => v.name);
     return extra.length ? `más nézet is van: ${extra.join(', ')}` : null;
+  });
+  check(`a zárójelbe írható nevek (${SCOPES_FILE})`, () => {
+    const text = repositoryFile(o.repo, SCOPES_FILE);
+    if (text === null) return 'nincs ilyen fájl az alapértelmezett branchen, vagy nem olvasható';
+    readScopes(text);
+    return null;
   });
   check('CI: draft PR-re egy job sem indul (.github/workflows)', () => {
     const found = ciProblems(o.repo);
@@ -992,13 +1045,13 @@ function settings(o, [number]) {
 const PID_DIR = '.github-issue-flow';
 const SKILL_DIR = realpathSync(join(dirname(fileURLToPath(import.meta.url)), '..'));
 
-function projectRoot() {
+function projectRoot(why = `a pid fájlok a projekt ${PID_DIR} mappájába kerülnek`) {
   const cwd = realpathSync(process.cwd());
   if (cwd === SKILL_DIR || cwd.startsWith(SKILL_DIR + sep)) {
-    throw new UsageError(`a pid fájlok a projekt ${PID_DIR} mappájába kerülnek, de a parancs a skill mappájából fut: a projekt mappájából futtasd (node <skill-mappa>/scripts/github-issue-flow.mjs ...)`);
+    throw new UsageError(`${why}, de a parancs a skill mappájából fut: a projekt mappájából futtasd (node <skill-mappa>/scripts/github-issue-flow.mjs ...)`);
   }
   const out = spawnSync('git', ['rev-parse', '--show-toplevel'], { cwd, encoding: 'utf8' });
-  if (out.status !== 0) throw new UsageError(`a pid fájlok a projekt ${PID_DIR} mappájába kerülnek, de a ${cwd} nincs git repóban: a projekt mappájából futtasd`);
+  if (out.status !== 0) throw new UsageError(`${why}, de a ${cwd} nincs git repóban: a projekt mappájából futtasd`);
   return out.stdout.trim();
 }
 
@@ -1140,6 +1193,17 @@ function analyzeWorkflow(text) {
   return { events, missingReady, jobsWithoutGuard: jobs.filter(j => !guarded(j)).map(j => j.key), concurrencyRisk, unreadable: !jobs.length };
 }
 
+// The text of a file on the default branch, null when it is missing or over 1 MB (then the content comes back empty with encoding none).
+function repositoryFile(repo, path) {
+  try {
+    const got = ghJson(['api', `repos/${repo}/contents/${path}`, '--jq', '{content, encoding}']);
+    return got.encoding === 'base64' ? Buffer.from((got.content ?? '').replace(/\s/g, ''), 'base64').toString('utf8') : null;
+  } catch (error) {
+    if (isNotFound(error)) return null;
+    throw error;
+  }
+}
+
 function workflowFiles(repo) {
   let listing;
   try {
@@ -1150,11 +1214,7 @@ function workflowFiles(repo) {
   }
   return (Array.isArray(listing) ? listing : [])
     .filter(f => f.type === 'file' && /\.ya?ml$/.test(f.name))
-    // A file over 1 MB comes back with an empty content and encoding none: that one is checked by hand.
-    .map(f => {
-      const got = ghJson(['api', `repos/${repo}/contents/${f.path}`, '--jq', '{content, encoding}']);
-      return { name: f.name, text: got.encoding === 'base64' ? Buffer.from((got.content ?? '').replace(/\s/g, ''), 'base64').toString('utf8') : null };
-    });
+    .map(f => ({ name: f.name, text: repositoryFile(repo, f.path) }));
 }
 
 function ciProblems(repo) {
