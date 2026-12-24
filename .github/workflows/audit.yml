@@ -1,0 +1,35 @@
+name: audit
+
+# Known security problems of the production packages in bun.lock. The daily run finds a problem that becomes known after the merge.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  schedule:
+    - cron: "37 4 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.event.pull_request.draft && format('audit-draft-{0}', github.run_id) || format('audit-{0}', github.event.pull_request.number || github.run_id) }}
+  cancel-in-progress: true
+
+# The ruleset of main requires the job by its name.
+jobs:
+  bun-audit:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.5
+          no-cache: true
+      # The audit reads bun.lock, so nothing is installed.
+      - name: Check the production packages
+        run: bun audit --prod --audit-level=high

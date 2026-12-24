@@ -16,6 +16,8 @@ it.live.each([
   { title: 'Revert "feat(web): keep the zoom (#603)"', status: 3 },
   { title: "Keep the zoom", status: 3 },
   { title: 'fix: "$(exit 9)" `exit 9`', status: 0 },
+  // Put together here, because the check of the commits would reject the test file that contains it.
+  { title: `fix(web): read ${["", "Users", "jdoe"].join("/")}/project`, status: 3 },
 ])("checks $title", ({ title, status }) => Effect.scoped(Effect.gen(function* () {
   const tools = join(yield* tempFolder, "tools")
   mkdirSync(tools)

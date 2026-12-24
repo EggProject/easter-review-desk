@@ -31,8 +31,10 @@ The [PR workflow](.github/workflows/ci.yml) starts no runner for drafts. Marking
 a PR ready or updating its head triggers verification. Keep the workflow enabled
 even for documentation changes. The planner selects work by input.
 
-The `main` ruleset requires all 32 GitHub Actions checks by name, even when
-the plan selects no tests. The [title workflow](.github/workflows/pull-request-title.yml)
+The `main` ruleset requires all 36 GitHub Actions checks by name, even when
+the plan selects no tests: the 31 of that workflow, `pull request title`, `codeql-actions`,
+`codeql-javascript-typescript`, `codeql-python` and `bun-audit`. It also blocks a merge that adds a high
+or critical CodeQL security alert or a CodeQL error. The [title workflow](.github/workflows/pull-request-title.yml)
 reports `pull request title` again after every rename without a new CI run.
 
 - `plan` compares the exact PR head to the common ancestor of that head and the fetched `origin/main`.
