@@ -62,6 +62,8 @@ export async function review(page: Page, url: string, id: string, reviewId: stri
   await page.setViewportSize(viewport)
   await page.goto(url)
   await expect(page.locator('section[aria-label="Várakozók"]')).toContainText(meta.title)
+  // Until its end the splash covers the Desk and keeps the keys from it.
+  await page.locator("#splash").waitFor({ state: "detached" })
   await shot(page, "inbox")
   await page.keyboard.press("Enter")
   const iframe = page.locator("iframe").first()

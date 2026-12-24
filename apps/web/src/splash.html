@@ -35,7 +35,7 @@
 @keyframes y{from{transform:scale(0.6,2.914)}to{transform:none}}
 @keyframes e{from{opacity:0;transform:scaleY(.67)}to{opacity:1;transform:none}}
 @keyframes z{from{opacity:1;transform:none}to{opacity:0;transform:scaleY(.343)}}
-@keyframes v{0%,50%{transform:none;filter:none}60%{transform:none;filter:grayscale(1)}70%{transform:scaleY(.12);filter:grayscale(1)}80%{transform:none;filter:grayscale(1)}90%,to{transform:none;filter:none}}
+@keyframes v{0%,12%{transform:none;filter:none}22%{transform:none;filter:grayscale(1)}32%{transform:scaleY(.12);filter:grayscale(1)}42%{transform:none;filter:grayscale(1)}52%,to{transform:none;filter:none}}
 @media (prefers-reduced-motion:reduce){:host *,:host ::before{animation:none!important}}
 @media (prefers-reduced-motion:no-preference){
   :host([data-closing]){animation:fade var(--ep-dur-base) var(--o) forwards}
@@ -50,27 +50,5 @@
 <div class="ln"><svg class="p" viewBox="0 0 538 128" aria-hidden="true"><rect x="369.20" y="33.25" width="7" height="61.50" rx="3.5" fill="var(--brand-gold)"/></svg></div>
 </div>
 </template>
-<script>
-  {
-    const splash = document.currentScript.parentElement
-    const root = document.getElementById("root")
-    root.inert = true
-    // Inert controls cannot take focus, but shortcuts also listen on window.
-    // Stop delivery to the app without cancelling the browser's default commands.
-    const blockShortcuts = event => event.stopImmediatePropagation()
-    window.addEventListener("keydown", blockShortcuts, true)
-    splash.addEventListener("app-ready", async () => {
-      const opening = splash.shadowRoot.getAnimations()
-        .filter(animation => animation.effect.getTiming().iterations !== Infinity)
-      // Changing to reduced motion cancels the running animations.
-      await Promise.allSettled(opening.map(animation => animation.finished))
-      splash.toggleAttribute("data-closing", true)
-      await Promise.allSettled(splash.getAnimations().map(animation => animation.finished))
-      splash.remove()
-      window.removeEventListener("keydown", blockShortcuts, true)
-      root.inert = false
-      document.dispatchEvent(new Event("splash-removed"))
-    }, { once: true })
-  }
-</script>
+<script>/* script */</script>
 </div>

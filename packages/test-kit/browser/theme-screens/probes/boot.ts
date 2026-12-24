@@ -1,7 +1,7 @@
 import { themeConfig, type Mode } from "@easter-review-desk/theme/config"
 import { expect, type Locator, type Page, type Route } from "@playwright/test"
 import { Schema } from "effect"
-import { mkdir, readFile, writeFile } from "node:fs/promises"
+import { mkdir, readdir, readFile, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { entryModule } from "../../../src/browser/entry-module.ts"
@@ -21,6 +21,15 @@ const builds = {
   system: new URL("../../../../../apps/web/dist/", import.meta.url),
   light: new URL("../../../../../dist/browser/web-boot-light/", import.meta.url),
   dark: new URL("../../../../../dist/browser/web-boot-dark/", import.meta.url),
+}
+
+// The page and the names of the scripts that the build wrote beside it.
+export async function readBuild(initial: keyof typeof builds) {
+  const assets = new URL("assets/", builds[initial]), scripts = (await readdir(assets)).filter(name => name.endsWith(".js"))
+  return {
+    index: await readFile(new URL("index.html", builds[initial]), "utf8"),
+    scripts: await Promise.all(scripts.map(async name => ({ name, text: await readFile(new URL(name, assets), "utf8") }))),
+  }
 }
 
 export async function beforeMain<T>(page: Page, initial: keyof typeof builds, inspect: (main: string) => Promise<T>) {

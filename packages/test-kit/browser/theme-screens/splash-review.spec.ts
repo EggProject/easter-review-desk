@@ -4,13 +4,13 @@ import { batchUpload, readBatch, seedBatch } from "../../fixtures/review-flows/b
 import { withRelease } from "../../src/browser/rendered.ts"
 import { parts } from "../review-flows/batch/scenes.ts"
 import { seededTest } from "../review-flows/shared/service.ts"
-import { requirePlatform, screenLaunch } from "./config.ts"
-import { beforeSnapshot } from "./probes/splash.ts"
+import { requirePlatform, screenLaunch, settings } from "./config.ts"
+import { beforeSnapshot, holdFrames, playMoments } from "./probes/splash.ts"
 
 const test = seededTest(async url => seedBatch(url, await batchUpload()), batch.clock, raw)
 test.describe.configure({ mode: "parallel" })
 test.beforeAll(() => { requirePlatform() })
-test.use({ launchOptions: screenLaunch })
+test.use({ launchOptions: screenLaunch, deviceScaleFactor: settings.splash.deskScale })
 
 for (const reducedMotion of ["no-preference", "reduce"] as const) {
   test(`a direct batch link focuses the title only after splash removal (${reducedMotion})`, async ({ page, deskUrl, seed }) => {
@@ -27,10 +27,12 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
         await expect(detail.locator("button").filter({ hasText: /Rendben\s*A/ })).toBeEnabled()
         await expect(title).not.toBeFocused()
         await page.keyboard.press("a")
-        await probe.evaluate(state => { state.resume() })
+        const frames = await page.evaluateHandle(holdFrames)
+        await probe.evaluate(state => { state.holdLine(0) })
+        await playMoments(probe, frames, [0, Infinity])
       }
       expect(await probe.evaluate(state => state.removed)).toEqual(animated
-        ? ["ready", "opened", "fading", "faded", "removed"] : ["ready", "removed"])
+        ? ["ready", "opened", "crumpling", "removed"] : ["ready", "removed"])
       await expect(title).toBeFocused()
       await expect(heading).toHaveText(batch.firstHeading)
       const review = await readBatch(deskUrl, seed.reviewId)
