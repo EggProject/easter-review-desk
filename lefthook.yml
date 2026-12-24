@@ -1,0 +1,26 @@
+# Installing the workspace registers these hooks. CI skips the registration and stays the gate.
+# https://lefthook.dev/configuration/
+commit-msg:
+  skip:
+    - merge
+  jobs:
+    - name: commit message
+      run: packages/test-kit/node_modules/.bin/commitlint --config commitlint.config.mjs --strict --edit {1}
+      env:
+        NODE_PATH: packages/test-kit/node_modules
+
+pre-commit:
+  skip:
+    - merge
+  jobs:
+    - name: lint
+      glob: "*.{ts,tsx,mts,cts}"
+      exclude:
+        - "docs/**"
+        - "scripts/quality/fixtures/**"
+      run: node_modules/.bin/eslint --no-warn-ignored {staged_files}
+
+pre-push:
+  jobs:
+    - name: typecheck
+      run: bun run typecheck

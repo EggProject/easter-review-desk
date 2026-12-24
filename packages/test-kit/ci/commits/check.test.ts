@@ -92,7 +92,7 @@ process.exitCode = status
 it.effect("accepts squash messages", () => withProcessFixture((root) => {
   const { commit, base } = repository(root)
   commit("fix(ci): preserve the user's resolution (#427)\n\nPull request #17")
-  const head = commit("feat(review): add review")
+  const head = commit("feat(web): add review")
   const result = check(root, base, head)
   expect(result.status, result.stderr).toBe(0)
   expect(result.stdout).toContain(`commitlint checked 2 commits in ${base}..${head}`)
@@ -101,7 +101,7 @@ it.effect("accepts squash messages", () => withProcessFixture((root) => {
 it.effect("accepts feat, fix, breaking and multiline commits and skips merge commits", () =>
   withProcessFixture((root) => {
     const { git, commit, base } = repository(root)
-    commit("feat(review): add review")
+    commit("feat(web): add review")
     const fix = commit("fix: retain the decision")
     commit("feat!: change the review format\n\nBREAKING CHANGE: clients must send a review ID")
     const head = commit("docs: explain review intake\n\nDescribe how to submit a review.\nInclude the supported media types.")
