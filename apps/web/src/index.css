@@ -4,3 +4,5 @@
 @import "@fontsource-variable/geist";
 @import "@easter-review-desk/theme/base.css";
 @import "@easter-review-desk/theme/themes.css";
+/* The splash runs before this stylesheet loads and has no utility class. */
+@source not "./splash";

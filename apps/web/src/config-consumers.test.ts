@@ -17,9 +17,13 @@ import { frameUncoverShift, rectFromDrag } from "./lib/image-view"
 import { markButtonPlace } from "./lib/text-view-passage"
 import { noteEscapeCancels } from "./components/review/marks/note-escape"
 import { parseFrameMessage } from "./lib/html-marks-messages"
+import { buildFlight } from "./splash/flight/flight"
 
-vi.mock("../config.json", async (original) => ({ default: {
-    ...(await original<{ default: typeof import("../config.json") }>()).default,
+vi.mock("../config.json", async (original) => {
+  const { default: settings } = await original<{ default: typeof import("../config.json") }>()
+  return { default: {
+    ...settings,
+    splash: { ...settings.splash, bounceCount: 1 },
     clock: { framePosition: 0.4, previous: ".", next: ",", fractionDigits: 2, secondDigits: 1 },
     messages: { minWidthPx: 320, maxWidthPx: 640, maxIds: 1 },
     htmlWidth: 320,
@@ -32,7 +36,8 @@ vi.mock("../config.json", async (original) => ({ default: {
     marks: { minDrag: 0.25, textMarginPx: 0, imageGapPx: 0, color: "purple" },
     time: { msPerMinute: 1000, showMinutesFrom: 2, minutesPerHour: 5, minutesPerDay: 20 },
     keys: { accept: "y", edit: "n", palette: "p", cancel: "F2", notifications: "F8" },
-  } }))
+  } }
+})
 
 it("applies an alternate JSON module to the actual consumers", async () => {
   const t = (await testTranslations("hu")).getFixedT(null, "web")
@@ -114,4 +119,10 @@ it("formats the configured precision across a minute boundary", async () => {
   await translations.changeLanguage("en")
   expect(formatTime(59.999, t)).toBe("0:59.99")
   expect(formatTime(60.05, t)).toBe("1:0.05")
+})
+
+it("lets the ball bounce as often as configured", () => {
+  const { segments } = buildFlight({ halfWidth: 0.6, halfHeight: 0.4 }, { center: [0, 0, 0.2], radius: 0.17 })
+  // The glass and one bounce on the floor.
+  expect(segments.filter(({ contact }) => contact)).toHaveLength(2)
 })
