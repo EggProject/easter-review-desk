@@ -30,6 +30,16 @@ const splashSources: Plugin = {
   },
 }
 
+// The minifier shortens these property names of the splash, which it cannot tell from names of the browser by itself.
+// A name that the splash also reads from the browser or gives to a shader never belongs here.
+const splashNames = `
+  acceleration amount area bend breakAlong center closeFist contact copyLine corner corners creased creases dent dented depth distances draw
+  drive edgeAcross facets fingers flight grade halfHeight halfWidth halves handle heads hinges impact into isLost keepLengths leave lift
+  locations markTorn members normals out plates point polygon positions pressKnuckles pull pullStrings radius radiusZ refreshPrint rest
+  restPlaces ridge ridged ridges seconds segment shade shades shadows shake spin spinAfter squaredRadius squash stage strain takeOver tiles
+  toughness triangles turned velocity wall weights yieldTo zoom
+`.trim().split(/\s+/)
+
 // One classic script, so the page needs no request for it and a worker can run the same text.
 async function buildSplashScript() {
   const policy = createWarningPolicy()
@@ -38,7 +48,15 @@ async function buildSplashScript() {
     logLevel: config.build.logLevel,
     customLogger: policy.logger(createLogger(config.build.logLevel)),
     plugins: [splashSources],
-    build: { write: false, rolldownOptions: { input: splashEntry, output: { format: "iife" }, onLog: policy.onLog } },
+    build: {
+      write: false,
+      rolldownOptions: {
+        input: splashEntry,
+        // The settings arrive with quoted names, which have to change together with the others.
+        output: { format: "iife", minify: { mangleProps: { include: new RegExp(`^(?:${splashNames.join("|")})$`), quoted: true } } },
+        onLog: policy.onLog,
+      },
+    },
   })
   const [script, ...others] = [result].flat().flatMap(bundle => "output" in bundle ? bundle.output : [])
   if (script?.type !== "chunk" || others.length) throw new Error("Expected one splash script")

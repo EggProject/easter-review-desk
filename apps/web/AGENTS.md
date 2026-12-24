@@ -163,8 +163,10 @@ Follow the root type assertion ban and unit test every exported type guard as sp
   sets `data-theme` and `data-mode` before the application starts. The video player keeps its own dark mode.
 - The splash plugin in `build-options.ts` builds `src/splash/main.ts` with Vite into one classic script
   inside `#splash`, for a page with the splash marker, in production and on the development server. It writes the
-  settings and the shaders in as constants. A module of the splash never imports `src/config.ts` except through
-  `src/splash/settings.ts`, which the build replaces, and `src/index.css` keeps the folder out of Tailwind.
+  settings and the shaders in as constants. The minifier shortens the property names in `splashNames`: a name of the
+  splash alone may stand there, never one that the splash reads from the browser or gives to a shader. A module
+  of the splash never imports `src/config.ts` except through `src/splash/settings.ts`, which the build replaces, and
+  `src/index.css` keeps the folder out of Tailwind.
 - A worker runs the text of the same script and simulates the paper while the opening plays. The crumple starts
   after `app-ready`, the end of the opening and the preparation of the paper, also in the middle of the gold
   line's move. Without a worker or WebGL2, or after an error, the splash fades. With reduced motion it only disappears.
