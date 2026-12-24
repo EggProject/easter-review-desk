@@ -26,14 +26,14 @@
     "test:quality": "bun run scripts/quality/run.ts"
   },
   "devDependencies": {
-    "effect": "4.2.1",
-    "turbo": "2.11.10",
-    "typescript": "6.0.3",
+    "effect": "4.2.2",
+    "turbo": "2.11.17",
+    "typescript": "7.1.2",
     "eslint": "10.17.0",
     "eslint-plugin-i18next": "6.1.5",
     "lefthook": "2.3.3",
-    "typescript-eslint": "8.75.0",
-    "@types/bun": "1.4.5",
+    "typescript-eslint": "8.77.0",
+    "@types/bun": "1.5.0",
     "@types/node": "26.6.12"
   }
 }
