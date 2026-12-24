@@ -1,7 +1,7 @@
 Munkamappa: <munkamappa>
 DSM-felhasználó (rendszergazda): admin
 DSM-jelszó: ******
-Kétlépcsős kód (6 jegy; ha a fiókon nincs kétlépcsős azonosítás, hagyd üresen): ******
+Kétlépcsős kód (6 jegy; ha a fiókon nincs kétlépcsős azonosítás, hagyd üresen):
 Bejelentkezés: admin @ 127.0.0.1:<port>
 Projektmappa: /volume1/docker/review-desk (0700, csak a(z) admin férhet hozzá)
 Első telepítés: a(z) /volume1/docker/review-desk/nas.env még nincs meg, ezért a hiányzó beállításokat most kérdezem meg.

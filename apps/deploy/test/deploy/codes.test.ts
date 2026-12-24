@@ -24,6 +24,18 @@ describe("DSM codes", () => {
     const logins = dsm.calls.filter(({ method }) => method === "login")
     expect(logins.map(({ params }) => params.otp_code)).toEqual([undefined, "123456"])
     expect(sequence(dsm)[2]).toBe("SYNO.FileStation.List getinfo")
+    expect(io.transcript).toContain(`A DSM kétlépcsős kódot kér (DSM-hibakód: ${String(code)}). Add meg a 6 jegyű kódot: 123456`)
+    expect(io.english).toContain(`DSM requires two-factor authentication (code ${String(code)}). Enter the six-digit code: 123456`)
+  }))
+
+  it.effect("shows the two-step code as it is typed and keeps the password hidden", () => Effect.gen(function* () {
+    const { dsm, io, run } = scenario({ check: true, answers: ["admin", password, "123456"] })
+    yield* run
+    expect(dsm.calls.find(({ method }) => method === "login")?.params.otp_code).toBe("123456")
+    expect(io.transcript).toContain("Kétlépcsős kód (6 jegy; ha a fiókon nincs kétlépcsős azonosítás, hagyd üresen): 123456")
+    expect(io.english).toContain("Six-digit two-factor code (leave blank if disabled): 123456")
+    expect(io.transcript).toContain("DSM-jelszó: ******")
+    expect(io.transcript.join("\n")).not.toContain(password)
   }))
 
   const refusals: readonly (readonly [number, string])[] = [
