@@ -49,8 +49,9 @@ on a branch, commit it as `revert: <subject>` and use the same PR title.
    for the repository, PR, branch, head and CI path. It requires successful
    `plan`, `gates` and `CI complete` jobs and every declared verification and browser group.
    Require every name in the main ruleset. The three jobs above, `verify (1)` through
-   `verify (12)`, `browser (1)` through `browser (16)` and `pull request title` are 32
-   separate required checks.
+   `verify (12)`, `browser (1)` through `browser (16)`, `pull request title`, the three
+   `codeql-` jobs of the [CodeQL workflow](workflows/codeql.yml) and `bun-audit` of the
+   [audit workflow](workflows/audit.yml) are 36 separate required checks.
    A job-level condition skips each unassigned number before allocating a runner.
    Only unassigned numbers may be skipped. Keep the
    configured limits and the required checks in sync.
@@ -61,6 +62,25 @@ on a branch, commit it as `revert: <subject>` and use the same PR title.
    main, merge base, controller, Actions URL and resulting commit in the
    issue. The controller stores its report and log under
    `~/.local/state/review-desk/local-ci/<run-id>`. Keep these records.
+
+## A path of a home folder in the history
+
+`gates` rejects a PR when one of its commits adds the path of a home folder, such as
+`/Users/<name>`, to a file, to a file name or to its message. Its script names the commit and the file,
+never the path. A new commit that deletes the path is not enough: rewrite the history of
+the branch and push it with `--force-with-lease`. The old commit can stay reachable on GitHub by its SHA,
+so report it to the owner. commitlint rejects such a path in the title of a PR.
+
+Another step can still print the path into the public log. `plan` runs before `gates` and prints the name
+of a file that it does not know, the checkout prints the first line of the last commit message, and
+commitlint prints a title that it rejects. In these cases, after you rewrite the history or correct the
+title, delete the red run with its log: `gh run delete <run-id>`. Ask the owner for permission first.
+
+## A known problem in a production package
+
+`bun-audit` rejects a high or critical problem of a production package in `bun.lock`. Update the package
+with `bun audit fix` and review the change of the lockfile. Only the owner may allow an exception with
+`--ignore`. The command also fails when the package registry does not answer: then run the job again.
 
 ## Reviewed CI workflow
 
