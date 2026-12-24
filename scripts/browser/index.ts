@@ -10,7 +10,7 @@ import { keepGoldens } from "./keep-goldens.ts"
 import { snapshotRun } from "./update-snapshots.ts"
 
 const browserImage =
-  "mcr.microsoft.com/playwright:v1.66.1-resolute@sha256:07fc423d482c7c7f6d901f2f0ed3b1c8d091210f10d413a4ea03d8d3a24ec8d7"
+  "mcr.microsoft.com/playwright:v1.66.0-resolute@sha256:b12142793c89073ba625e38174cb5b5b3229b67ab03748cba8e304acf352029b"
 
 // Use Playwright's bundled ZIP reader to keep the build independent of package repositories.
 const dockerfile = `FROM ${browserImage}
