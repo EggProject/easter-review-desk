@@ -812,8 +812,13 @@ the sign-in page, the extension options page and the side panel.
   the opening and moves `lineMovesMs` after it, positive integers in that order. `linePositions` are the shares of its loop, from 0
   and below 1, at which the crumple takes it over, and `lineCenter` is the share of the artwork's width at which
   it stands. Its height may differ by `lineTolerancePx` device pixels and its color by `colorTolerance` per
-  channel (0 to 255). `viewport` is the window of the tests that draw many moments, `resized` a smaller one
-  of the same shape in positive integer pixels, and `playedMs` the positive moment of the crumple that they show. These specs need WebGL2 in Chrome and fail without it.
+  channel (0 to 255). `bleedPx` is how far the sheet reaches past every edge of the screen, `viewport` the window of
+  the tests that compare the drawing and `resized` a smaller one of the same shape, which also shows the paper of the
+  real worker, all in positive integer pixels.
+  `deskScale` is the positive integer device scale of the tests that crumple in front of the signed-in Desk.
+  `viewport` must be high enough for the sign-in page, because a scrollbar would move the drawing. One lit picture takes
+  a processor seconds, so only the fast startup plays every frame. The tests of what follows the simulation share one
+  sheet, which the worker of the build makes once for every Playwright worker. These specs need WebGL2 in Chrome and fail without it.
 - `probe.id` names a test-only theme. `probe.file` names its stylesheet under
   `packages/test-kit/fixtures/theme-screens/`. The prebuild uses isolated
   copies of both apps to produce the two initial web modes and the unpacked

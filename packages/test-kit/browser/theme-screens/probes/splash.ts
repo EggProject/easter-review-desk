@@ -1,4 +1,4 @@
-import { expect, type Page, type Route } from "@playwright/test"
+import { expect, type JSHandle, type Page, type Route } from "@playwright/test"
 import { withRelease } from "../../../src/browser/rendered.ts"
 
 // Installed before the parser starts. Inspect the first frame with a body, before Chrome paints it.
@@ -23,12 +23,20 @@ export function recordFirstFrame() {
 // What the crumple leaves in the timeline of the page.
 export const workerStarted = "splash-worker-started", workerStopped = "splash-worker-stopped", paperReady = "splash-paper-ready"
 
-// Installed before the parser starts, because the splash starts its worker while the page is parsed.
-export function markCrumple([started, stopped, ready]: readonly [string, string, string]) {
+// Installed before the parser starts, because the splash starts its worker while the page is parsed. Unless the real
+// worker simulates, the paper is ready when the test hands it over.
+export function markCrumple({ marks: [started, stopped, ready], simulates }: { marks: readonly [string, string, string], simulates: boolean }) {
   window.Worker = class extends Worker {
-    constructor(...options: ConstructorParameters<typeof Worker>) {
-      super(...options)
+    constructor(address: string | URL) {
+      super(simulates ? address : "data:text/javascript,")
       performance.mark(started)
+    }
+    override postMessage(message: unknown) {
+      if (simulates) super.postMessage(message)
+      else addEventListener("splash-paper", event => {
+        const data: unknown = event instanceof CustomEvent ? event.detail : undefined
+        this.dispatchEvent(new MessageEvent("message", { data }))
+      }, { once: true })
     }
     override terminate() {
       super.terminate()
@@ -48,6 +56,28 @@ export function markCrumple([started, stopped, ready]: readonly [string, string,
   })
 }
 
+// What the worker of the build makes of a sheet with this ratio. The script runs as in the page.
+export async function simulatePaper({ index, aspect }: { index: string, aspect: number }) {
+  const script = new DOMParser().parseFromString(index, "text/html").querySelector("#splash > script")?.textContent
+  if (!script) throw new Error("Missing splash script")
+  const address = URL.createObjectURL(new Blob([script], { type: "text/javascript" })), worker = new Worker(address)
+  try {
+    return await new Promise<unknown>((resolve, reject) => {
+      worker.onmessage = ({ data }) => { resolve(data) }
+      worker.onerror = reject
+      worker.postMessage(aspect)
+    })
+  } finally {
+    worker.terminate()
+    URL.revokeObjectURL(address)
+  }
+}
+
+export async function handOverPaper(page: Page, sheet: unknown) {
+  await page.evaluate(sheet => { dispatchEvent(new CustomEvent("splash-paper", { detail: sheet })) }, sheet)
+  await waitForMark(page, paperReady)
+}
+
 export function waitForMark(page: Page, name: string) {
   return page.evaluate(name => new Promise<number>(resolve => {
     new PerformanceObserver((list, observer) => {
@@ -57,6 +87,21 @@ export function waitForMark(page: Page, name: string) {
       resolve(mark.startTime)
     }).observe({ type: "mark", buffered: true })
   }), name)
+}
+
+// Installed before the parser starts. The second print on the paper waits until the window has a new size.
+export function pauseSecondPrint(name: string) {
+  let prints = 0
+  window.Image = class extends Image {
+    override async decode() {
+      if (++prints === 2) {
+        const resized = new Promise(resolve => { addEventListener("resize", resolve, { once: true }) })
+        performance.mark(name)
+        await resized
+      }
+      await super.decode()
+    }
+  }
 }
 
 // The crumple plays from the timestamps of its frames. From its first picture on this keeps the frames back, so a test
@@ -169,4 +214,10 @@ export async function watchSplash({ pause, screen }: Startup) {
       }
     },
   }
+}
+
+// One test plays every frame. The others draw a few moments, because without a graphics card one lit picture takes seconds.
+export async function playMoments(probe: JSHandle<Awaited<ReturnType<typeof watchSplash>>>, frames: JSHandle<ReturnType<typeof holdFrames>>, moments: readonly number[]) {
+  await probe.evaluate(state => state.crumpling)
+  for (const milliseconds of moments) await frames.evaluate((state, milliseconds) => state.show(milliseconds), milliseconds)
 }

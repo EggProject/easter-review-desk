@@ -13,9 +13,10 @@ const splash = Schema.Struct({
   linePositions: Schema.Struct({ resting: position, graying: position, shrinking: position }),
   lineTolerancePx: Schema.Number.check(Schema.isInt32(), Schema.isGreaterThanOrEqualTo(0)),
   colorTolerance: Schema.Number.check(Schema.isInt32(), Schema.isGreaterThanOrEqualTo(0), Schema.isLessThanOrEqualTo(255)),
+  bleedPx: positive,
+  deskScale: positive,
   viewport: screen,
   resized: screen,
-  playedMs: positive,
 }).check(
   Schema.makeFilter(({ lineRestsMs, lineMovesMs }) => lineRestsMs < lineMovesMs || "The first move must fall between the two moments"),
   Schema.makeFilter(({ viewport, resized }) => (viewport.width * resized.height === resized.width * viewport.height && resized.width < viewport.width) ||

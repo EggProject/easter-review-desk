@@ -15,9 +15,10 @@
     "linePositions": { "resting": 0.05, "graying": 0.17, "shrinking": 0.27 },
     "lineTolerancePx": 1,
     "colorTolerance": 2,
+    "bleedPx": 2,
+    "deskScale": 1,
     "viewport": { "width": 720, "height": 450 },
-    "resized": { "width": 480, "height": 300 },
-    "playedMs": 200
+    "resized": { "width": 480, "height": 300 }
   },
   "platform": "linux-arm64",
   "themes": ["klasszikus", "eggproject"],
