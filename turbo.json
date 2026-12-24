@@ -232,7 +232,7 @@
         "$TURBO_ROOT$/packages/mark-engine/config.json",
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/docs/artifact/site/img/bovitmeny-elo-oldal.png",
-        "$TURBO_ROOT$/release-please-config.json",
+        "$TURBO_ROOT$/.releaserc.json",
         "$TURBO_ROOT$/scripts/browser/**",
         "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/apps/web/build-options.ts",

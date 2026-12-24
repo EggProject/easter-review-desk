@@ -79,7 +79,6 @@ const valid = settings({
     readDelaysMs: list(delay),
     mergeRetries: count,
     mergeDelayMs: delay,
-    historyDepth: count,
     browserSlots: positive,
     themeScreenSlots: positive,
     browserWorkers: settings({ host: positive, docker: positive, perJob: positive }),
@@ -87,30 +86,14 @@ const valid = settings({
     workflow: fixed(".github/workflows/ci.yml"),
     legacyWorkflow: fixed("_github/workflows/ci.yml"),
     scripts: fixed(".github/scripts"),
-    releasePaths: fixed([".github/workflows/release.yml", "_github/workflows/release.yml"]),
-    phases: fixed(["github-release", "release-pr"]),
-    manifest: fixed(".release-please-manifest.json"),
-    releaseConfig: fixed("release-please-config.json"),
-    changelog: fixed("CHANGELOG.md"),
-    pendingLabel: matches(/^[\w-]+: [\w-]+$/u),
-    releaseApp: fixed("eggproject-release"),
-    releasePackage: fixed("release-please"),
-    releaseBin: fixed("./build/src/bin/release-please.js"),
     commitlint: fixed("commitlint.config.mjs"),
     selection: fixed(["--reverse", "--no-merges"]),
     inspection: fixed(["--no-renames", "--no-show-signature", "--no-notes", "-s", "--format=%B"]),
     squash: fixed(["--squash", "--match-head-commit"]),
     clean: fixed("--untracked-files=all"),
     frozen: fixed("--frozen-lockfile"),
-    ignoreScripts: fixed("--ignore-scripts"),
     bare: fixed("--bare"),
     noTags: fixed("--no-tags"),
-    hostname: fixed("--hostname"),
-    repoUrl: fixed("--repo-url"),
-    target: fixed("--target-branch"),
-    configFile: fixed("--config-file"),
-    manifestFile: fixed("--manifest-file"),
-    head: fixed("--head"),
   }),
   planner: settings({
     noTestInputs: list(path),
@@ -171,7 +154,7 @@ export function decodeConfig(source: string) {
     throw new Error("Conflicting controller state paths")
   }
   distinct(c.themeScreenFiles)
-  if (c.themeScreenSlots > 4 || c.browserSlots > 4 || c.historyDepth === 0 ||
+  if (c.themeScreenSlots > 4 || c.browserSlots > 4 ||
     !Number.isSafeInteger(c.mergeRetries * c.mergeDelayMs)) throw new Error("Invalid controller limits")
   const { host, docker, perJob } = c.browserWorkers
   if (Math.min(host, docker) < Math.max(c.browserSlots, c.themeScreenSlots, perJob)) {

@@ -43,7 +43,6 @@ it.effect.each([
     expect(result.stderr).toContain(diagnostic)
     expect(calls).not.toMatch(/"(?:bundle|clone|checkout)"|\["(?:bun|node|docker|bunx)"|\["gh","pr","merge"/u)
     expect(calls).not.toContain("state=success")
-    expect(calls).not.toContain(fixture.authCall)
     expect(calls).not.toContain("statuses/")
     expect(fixture.report()).toContain('"verdict": "error"')
     expect(fixture.report()).not.toContain('"workflowSha256"')
@@ -65,7 +64,6 @@ it.effect.each(Object.entries(rejected).map(([scenario, diagnostic]) => ({ scena
   expect(result.stderr).toContain(diagnostic)
   const calls = fixture.calls()
   expect(calls).not.toContain('["gh","pr","merge"')
-  expect(calls).not.toContain(fixture.authCall)
   expect(fixture.workspaces()).toEqual([])
   const state = ["commit-failed", "older", "hosted", "browser-failed", "absent", "skipped"].includes(scenario)
     ? "failure" : "error"
@@ -112,7 +110,6 @@ it.effect.each([
   expect(result.status, result.stdout).toBe(1)
   expect(result.stderr).toContain(diagnostic)
   expect(fixture.calls()).not.toMatch(/statuses\/|"bundle"|"clone"|"docker"|"bun"|"bunx"|"pr","merge"/u)
-  expect(fixture.calls()).not.toContain(fixture.authCall)
   expect(fixture.workspaces()).toEqual([])
   expect(fixture.locked()).toBe(false)
   if (scenario.startsWith("actions-")) expect(fixture.report()).toContain('"verdict": "error"')

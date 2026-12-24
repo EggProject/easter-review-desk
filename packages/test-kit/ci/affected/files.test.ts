@@ -26,8 +26,8 @@ const literals = "packages/theme/test/literals.test.ts"
 const probe = 'import { it, expect } from "vitest"\nit("runs", () => expect(true).toBe(true))\n'
 const tasks = (ids: string) => ids.split(" ").filter(Boolean).map(id => "@easter-review-desk/" + id).sort()
 
-const consumers = ["check", "local-ci-release", "local-ci-status", "local-ci-workflow", "local-ci",
-  "merge-lock", "merge-pr", "merge-release", "merge-validation", "merge-version", "version-pr"]
+const consumers = ["check", "local-ci-status", "local-ci-workflow", "local-ci",
+  "merge-confirmation", "merge-lock", "merge-pr", "merge-validation"]
   .map(name => kit + "/ci/commits/" + name + ".test.ts")
 const cases: [string, string[], string][] = [
   ["six", consumers, "test-kit#lint test-kit#test test-kit#typecheck"],
@@ -322,6 +322,31 @@ it.effect("keeps local edges when a deleted workspace loses its installed depend
   expect(result.status, result.stderr).toBe(0)
   const files = readSelection(result.stdout, [ci.checks.quality], base, head).files
   expect(files.find(item => item.file === server)?.reasons).toContain(input)
+}))
+
+it.effect("keeps local edges when every workspace drops a dependency", () => withFixtureEffect(fixture => {
+  const file = "apps/server/package.json"
+  const original = readFileSync(join(fixture.root, file), "utf8")
+  fixture.write(file, JSON.stringify({ name: "@easter-review-desk/server", devDependencies: { "removed-tool": "1.0.0" } }))
+  fixture.write(source, 'import "removed-tool/feature"')
+  fixture.write(server, 'import "../src/item.ts"\n' + probe)
+  const base = fixture.commit("use the dependency")
+  fixture.write(file, original)
+  fixture.write(source, "export {}")
+  const head = fixture.commit("drop the dependency")
+  const result = select(fixture.root, [ci.planner.selectionFlag, base, head])
+  expect(result.status, result.stderr).toBe(0)
+  expect(readSelection(result.stdout, [], base, head).files.find(item => item.file === server)?.reasons).toContain(source)
+  fixture.write(server, 'import "removed-tool"')
+  const invalid = select(fixture.root, [ci.planner.selectionFlag, head, fixture.commit("undeclared head import")])
+  expect(invalid.status).toBe(2)
+  expect(invalid.stderr).toContain("Unresolved dependency removed-tool")
+  fixture.write(server, 'import "undeclared-tool"')
+  const undeclared = fixture.commit("import without a declaration")
+  fixture.write(server, probe)
+  const repaired = select(fixture.root, [ci.planner.selectionFlag, undeclared, fixture.commit("drop the undeclared import")])
+  expect(repaired.status).toBe(2)
+  expect(repaired.stderr).toContain("Unresolved dependency undeclared-tool")
 }))
 
 it.effect("resolves removed dependencies only at a retained identical pin in the historical graph", () => withFixtureEffect(fixture => {

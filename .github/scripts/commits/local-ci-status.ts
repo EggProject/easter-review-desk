@@ -28,12 +28,6 @@ function readOnly([command, action, ...args]: readonly string[]): boolean {
   if (command === "pr") return action === "view" || action === "list"
   if (command === "release") return action === "view"
   if (command !== "api" || !action) return false
-  if (action === "graphql") {
-    const fields = args[0] === policy.hostname ? args.slice(2) : args
-    return fields[0] === "-f" && /^query=query\b/u.test(fields[1] ?? "") &&
-      !/\bmutation\b/u.test(fields[1] ?? "") &&
-      (fields.length === 2 || (fields.length === 4 && fields[2] === "-f" && fields[3]?.startsWith("tag=") === true))
-  }
   const options = [action, ...args]
   let get = false
   let fields = false
@@ -44,8 +38,8 @@ function readOnly([command, action, ...args]: readonly string[]): boolean {
     else if (arg === "--method" || arg === "-X") {
       if (options[++index] !== "GET") return false
       get = true
-    } else if (arg === policy.hostname || arg === "-f" || arg === "-F" || arg === "--field" || arg === "--raw-field") {
-      if (arg !== policy.hostname) fields = true
+    } else if (arg === "-f" || arg === "-F" || arg === "--field" || arg === "--raw-field") {
+      fields = true
       if (!options[++index] || options[index]?.startsWith("-")) return false
     } else return false
   }
@@ -113,7 +107,6 @@ export interface PullRequest {
 interface ReadOptions {
   readonly read?: () => unknown
   readonly sleep?: (milliseconds: number, signal?: AbortSignal) => Promise<void>
-  readonly versionBranch?: string
   readonly expected?: PullRequest
   readonly signal?: AbortSignal
 }
@@ -134,7 +127,7 @@ export async function readPullRequest(pr: string, {
   read = () => ghJson(["pr", "view", pr, "--repo", repository, "--json",
     "state,mergeable,isDraft,isCrossRepository,baseRefName,baseRefOid,headRefName,headRefOid"], process.env, signal),
   sleep = (milliseconds, signal) => setTimeout(milliseconds, undefined, { signal }),
-  expected, signal, versionBranch,
+  expected, signal,
 }: ReadOptions = {}): Promise<PullRequest & { readonly initialTarget: string }> {
   let pinned = expected
   for (let retries = 0; ; retries++) {
@@ -143,9 +136,6 @@ export async function readPullRequest(pr: string, {
     pinned ??= request
     if (request.head !== pinned.head || request.branch !== pinned.branch) {
       throw new Error("PR head or source branch changed; rerun the check")
-    }
-    if (request.branch === versionBranch && request.target !== pinned.target) {
-      throw new Error("version PR target changed before inspection or squash")
     }
     if (mergeable === "MERGEABLE") return { ...request, initialTarget: pinned.target }
     if (mergeable !== "UNKNOWN") {

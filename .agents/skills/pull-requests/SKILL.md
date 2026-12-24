@@ -56,7 +56,7 @@ On a conflict, merge `origin/<base>` into the branch, resolve the conflict, foll
 
 - **Every change goes through a branch and a pull request**; nothing is committed to the base branch directly. A unit that changes a script in the workspace's own repository, with its tests, goes through a draft pull request there, as in a project repository, and through CI there once that repository has one.
 - **A change to the rules of a project repository reaches its default branch at once and waits for nothing.** The rules are its agent instruction files and its `.agents/`, and the change is a rule, a command, a process step or a fact about a tool or API the repository is built on. It goes in a pull request of its own, typed `docs`, opened and marked ready at once and merged as soon as the checks below allow, never left on a branch beside other work. It waits for no other pull request and no plan step. Every session and every harness reads these files from the default branch, so a rule left on a branch is a rule nobody follows (the owner's decision: a rule change goes back to the default branch immediately and does not wait). Text that describes code a branch adds or changes, such as the layout entry of a new file or a new CI job's description, goes with that code in its pull request, because the rules on the default branch describe the code on the default branch.
-- Open a draft with `gh pr create --draft`. GitHub Actions starts no runner for drafts. Mark it ready with `gh pr ready <n>` to verify its current head. Each subsequent push to the ready PR triggers a new run. Check all 31 names required by `main`, even for documentation. These include `plan`, `gates`, `CI complete`, `verify (1)` through `verify (12)` and `browser (1)` through `browser (16)`. A job-level `if` must skip unassigned numbers before a runner starts. Both `CI complete` and `merge-pr.ts` must match every numbered job to the affected plan, requiring `success` for selected jobs and `skipped` for all others.
+- Open a draft with `gh pr create --draft`. GitHub Actions starts no runner for drafts. Mark it ready with `gh pr ready <n>` to verify its current head. Each subsequent push to the ready PR triggers a new run. Check all 32 names required by `main`, even for documentation. These include `pull request title`, `plan`, `gates`, `CI complete`, `verify (1)` through `verify (12)` and `browser (1)` through `browser (16)`. A job-level `if` must skip unassigned numbers before a runner starts. Both `CI complete` and `merge-pr.ts` must match every numbered job to the affected plan, requiring `success` for selected jobs and `skipped` for all others.
 
 ### Commit and pull request text
 
@@ -74,17 +74,16 @@ On a conflict, merge `origin/<base>` into the branch, resolve the conflict, foll
 flowchart TD
     Ready{"Authorized, reviewed, mergeable and verified on GitHub Actions?"} -->|yes| Merge["Use the repository merge procedure"]
     Ready -->|no| Stop["Resolve the blocker"]
-    Merge --> Verify["Identify every landed commit, including release commits"]
-    Verify --> Update{"Local base current and all commits present?"}
+    Merge --> Verify["Identify the landed commit"]
+    Verify --> Update{"Local base current and the commit present?"}
     Update -->|no| Stop
-    Update -->|yes| Release{"Another authorized release pull request?"}
-    Release -->|yes| Ready
-    Release -->|no| Cleanup["Clean up and report"]
+    Update -->|yes| Release["Check the Release run"]
+    Release --> Cleanup["Clean up and report"]
 ```
 
-1. Confirm merge permission, including permission already granted for the session. Require independent review or the prescribed inspection for generated releases. Check that the exact reviewed head is mergeable ("The conflict check").
-2. Follow [the merge procedure](../../../.github/merge.md) from clean trusted `main`. Use `merge-pr.ts` for every squash. It verifies the existing successful GitHub Actions run for the exact ordinary PR head. Missing, skipped, failed or mismatched runs block the merge. Retain the run URL, tested revisions and squash SHA. Never push directly to the base branch.
-3. **Immediately after every merge, update the user's local base checkout.** Do this before cleanup, reporting completion or starting other work. Include release pull requests. If a later release step fails, still verify every merge that already landed.
+1. Confirm merge permission, including permission already granted for the session. Require independent review. Check that the exact reviewed head is mergeable ("The conflict check").
+2. Follow [the merge procedure](../../../.github/merge.md) from clean trusted `main`. Use `merge-pr.ts` for every squash. It verifies the existing successful GitHub Actions run for the exact PR head. Missing, skipped, failed or mismatched runs block the merge. Retain the run URL, tested revisions and squash SHA. Never push directly to the base branch.
+3. **Immediately after every merge, update the user's local base checkout.** Do this before cleanup, reporting completion or starting other work. If the Release run fails, still verify the merge that already landed.
    - Read `gh pr view <number> --json state,baseRefName,headRefName,headRefOid,mergeCommit` for each pull request. Require `MERGED` and match `mergeCommit.oid` against the merge result. For a squash, use the full identifier of the squash commit. The original work branch head can have different ancestry.
    - Locate the user's checkout of the actual base branch with `git worktree list --porcelain` and confirm its `origin` points to the merged repository. From this skill's directory run [update-local-base.sh](scripts/update-local-base.sh) with that checkout, the base branch and every landed commit on that branch.
 
@@ -92,8 +91,8 @@ flowchart TD
      sh scripts/update-local-base.sh "$base_checkout" "$base_branch" "$landed_commit"
      ```
 
-     Pass the version squash as the landed commit after a release merge. Require exit status zero. The script verifies ancestry, fast-forwards the checked-out branch and compares its tip with the live remote. Preserve all local edits. If blocked, report the failed step, resolve the cause and repeat verification. Never substitute a different checkout, stash, reset or force an update.
-4. Check for an outstanding release pull request. Check the release App and machine inspection, then use the same merge procedure from updated main for an eligible version PR.
+     Require exit status zero. The script verifies ancestry, fast-forwards the checked-out branch and compares its tip with the live remote. Preserve all local edits. If blocked, report the failed step, resolve the cause and repeat verification. Never substitute a different checkout, stash, reset or force an update.
+4. Check the [Release run](../../../.github/merge.md#releases) of the landed commit. It tags and publishes the version without a pull request.
 5. Follow the [clean skill](../clean/SKILL.md) after success, failure and interruption. Verify the [automatic cleanup](../../../.github/merge.md#cleanup-and-recovery) of each build cache, Docker resource and disposable checkout. Retain the required evidence. Clean up only the merged work branch and its worktrees. Verify that neither the local nor remote branch has advanced beyond `headRefOid` before deleting either. Preserve worktrees with local changes. Use `git push origin --delete <work-branch>` for an existing remote work branch, `git worktree remove <path>` for each clean worktree, then `git branch -d <work-branch>` and `git fetch --prune origin`. If Git refuses safe deletion, report what remains. Never force cleanup or delete tags.
 
 ### Tags
@@ -113,5 +112,5 @@ flowchart TD
 
 - A helyi alapbranch egyezik a frissen fetch-elt `origin/<base>`-zel, mielőtt a munkabranchet létrehozod.
 - Merge előtt a `gh pr view <n> --json mergeable --jq .mergeable` értéke `MERGEABLE`, és a kész PR pontos fején sikeres a GitHub Actions ellenőrzése.
-- Minden beolvasztás után a felhasználó helyi alapága egyezik a távoli ággal, és tartalmazza a beolvasztott commitokat a kiadási változtatásokkal együtt. Az ellenőrzés eredményét a „Merge” szakasz szerinti szkript adja.
+- Minden beolvasztás után a felhasználó helyi alapága egyezik a távoli ággal, és tartalmazza a beolvasztott commitokat. Az ellenőrzés eredményét a „Merge” szakasz szerinti szkript adja.
 - Takarítás után a `git branch -a` és a `git worktree list` nem nevezi meg a merge-elt branchet és a worktree-jét.

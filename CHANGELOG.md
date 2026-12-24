@@ -1,5 +1,8 @@
 # Changelog
 
+This file ends at v0.61.1. [GitHub Releases](https://github.com/EggProject/easter-review-desk/releases)
+lists every version, including the ones published after it.
+
 ## [0.61.1](https://github.com/EggProject/easter-review-desk/compare/v0.61.0...v0.61.1) (2026-12-23)
 
 

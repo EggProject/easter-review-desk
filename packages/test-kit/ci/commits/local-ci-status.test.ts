@@ -86,20 +86,6 @@ it.effect.each([
   expect(source.sleeps).toEqual([])
 }))
 
-it.effect("rejects a transient version target change even while mergeability is unknown", () => Effect.promise(async () => {
-  const versionBranch = "release-please--branches--main"
-  const initial = { ...eligible, headRefName: versionBranch }
-  const moved = { ...initial, baseRefOid: "c".repeat(40) }
-  const restored = { ...initial, mergeable: "MERGEABLE" }
-  const polling = scripted([initial, moved, restored])
-  await expect(readPullRequest("17", { ...polling, versionBranch })).rejects.toThrow("version PR target changed")
-  expect(polling.reads()).toBe(2)
-  const recheck = scripted([moved, restored])
-  await expect(readPullRequest("17", { ...recheck, versionBranch, expected: { ...request, branch: versionBranch } }))
-    .rejects.toThrow("version PR target changed")
-  expect(recheck.reads()).toBe(1)
-}))
-
 it.effect("accepts an advancing main during polling and rechecks", () => Effect.promise(async () => {
   const moved = { ...ready, baseRefOid: "c".repeat(40) }
   const expected = { ...request, target: moved.baseRefOid, initialTarget: request.target }
@@ -162,14 +148,13 @@ it.effect.each([
   { args: ["api", "issues", "-f", "state=open", "--method", "GET"], error: "HTTP 503", attempts: 2 },
   { args: ["api", "issues", "-XGET", "--method", "PATCH"], error: "HTTP 503", attempts: 1 },
   { args: ["api", "-X", "GET", "user"], error: "gh: bad gateway (HTTP 502)", attempts: 2 },
-  { args: ["api", "graphql", "-f", "query=query { viewer { login } }"], error: graphql, attempts: 2 },
   { args: ["release", "view"], error: "connection reset by peer", attempts: 2 },
   { args: ["pr", "list"], error: "HTTP 500", attempts: 4 },
   { args: ["pr", "view"], error: graphql + " due to bad input", attempts: 1 },
   { args: ["pr", "view"], error: graphql + ". Please include `AB:12` when reporting this issue.", attempts: 2 },
   { args: ["api", "user"], error: "gh: connection refused (HTTP 403)", attempts: 1 },
   { args: ["pr", "view"], error: "GraphQL: unexpected EOF", attempts: 1 },
-  { args: ["api", "graphql", "-f", "query=query { viewer { login } }"], error: "gh: Something went wrong while executing your query", attempts: 2 },
+  { args: ["pr", "view"], error: "gh: Something went wrong while executing your query", attempts: 2 },
   { args: ["pr", "view"], error: "GraphQL: Forbidden", attempts: 1 },
   { args: ["pr", "merge", "447"], error: graphql, attempts: 1 },
   { args: ["release", "create"], error: "HTTP 503", attempts: 1 },

@@ -81,14 +81,12 @@ it.effect("leaves integration to the selected test-kit test", () => withProcessF
   expect(fixture.report()).toContain('"coveredChecks": []')
 }))
 
-it.effect("runs standalone diagnostics without authenticating for release", () => withProcessFixture((root) => {
+it.effect("runs standalone diagnostics without merging", () => withProcessFixture((root) => {
   const fixture = localCiFixture(root, "no-install", ".github")
   const result = fixture.diagnostic()
   expect(result.status, result.stderr).toBe(0)
   expect(fixture.report()).toContain('"verdict": "success"')
-  expect(fixture.calls()).not.toContain(fixture.authCall)
   expect(fixture.calls()).not.toContain('["gh","pr","merge"')
-  expect(fixture.releaseProcesses()).toEqual([])
 }))
 
 it.effect("executes exactly the planned task IDs one kind at a time and reuses the verified build in every browser job", () =>
@@ -152,7 +150,7 @@ it.effect("reports the verified parallel workflow digest in standalone CI", () =
   expect(report).toMatchObject({
     head: fixture.head,
     workflowPath: ".github/workflows/ci.yml",
-    workflowSha256: "6518589475f8740b28ecd7773a3d1be2792b0e1b4a3c47396141166e124914e6",
+    workflowSha256: "354a6698669ab1b38bd636b537cb76c44371d6f8a10dc9ad33c7bee0761ebc6e",
     verdict: "success",
   })
 }))

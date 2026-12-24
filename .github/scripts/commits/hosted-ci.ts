@@ -1,11 +1,12 @@
+import { basename } from "node:path"
 import { controller, planner, positive } from "../config.ts"
 import { ghJson, record, repository, type PullRequest } from "./local-ci-status.ts"
 
 const runs = `repos/${repository}/actions/runs`
 
 async function latestRun(pr: string, { branch, head }: PullRequest, signal: AbortSignal) {
-  // Repository runs include a workflow introduced by the PR, before it lands on main.
-  const endpoint = `${runs}?event=pull_request&head_sha=${head}&branch=${encodeURIComponent(branch)}`
+  // Only the CI runs: every edit of the PR adds a title run for the same head and would fill the page.
+  const endpoint = `repos/${repository}/actions/workflows/${basename(controller.workflow)}/runs?event=pull_request&head_sha=${head}&branch=${encodeURIComponent(branch)}`
   const response = await ghJson(["api", endpoint], process.env, signal)
   if (!record(response) || !Array.isArray(response.workflow_runs) || response.total_count !== response.workflow_runs.length) {
     throw new Error("Incomplete GitHub Actions run list")

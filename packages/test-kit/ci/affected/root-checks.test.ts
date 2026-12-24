@@ -15,7 +15,7 @@ const workspaces = [
 
 const rootInputs = [
   "docs/prototype/src/assets/samples/**",
-  "release-please-config.json",
+  ".releaserc.json",
   "tsconfig.base.json",
 ]
 
@@ -51,7 +51,7 @@ it.effect("needs dependencies only when some work can be selected", () =>
     expect(needsDependencies(["apps/extension/src/index.ts"], [], workspaces, rootInputs)).toBe(true)
     expect(needsDependencies([planner.lockfile], [], workspaces, rootInputs)).toBe(true)
     expect(needsDependencies([planner.graph], [], workspaces, rootInputs)).toBe(true)
-    expect(needsDependencies(["release-please-config.json"], [], workspaces, rootInputs)).toBe(true)
+    expect(needsDependencies([".releaserc.json"], [], workspaces, rootInputs)).toBe(true)
     expect(needsDependencies([`${ci.root.prototype}/src/assets/samples/skeleton-load.mp4`], [], workspaces, rootInputs)).toBe(
       true,
     )

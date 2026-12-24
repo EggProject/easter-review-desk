@@ -187,7 +187,7 @@ const cases = [
   { path: "packages/contract/src/index.ts", ids: contractTasks },
   { path: "packages/test-kit/src/index.ts", ids: testKitTasks },
   { path: `${ci.root.prototype}/src/assets/samples/skeleton-load.mp4`, ids: sampleInputTasks, checks: [checks.prototype] },
-  { path: "release-please-config.json", ids: tasks(build, kit) },
+  { path: ".releaserc.json", ids: tasks(build, kit) },
   { path: "docs/plan/page.md", ids: [], install: false },
   { path: "tsconfig.base.json", ids: toolchainTasks, checks: [checks.quality] },
   { path: ".github/workflows/ci.yml", ids: [], checks: [checks.affected] },
