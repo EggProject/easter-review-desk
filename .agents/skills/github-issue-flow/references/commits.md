@@ -14,7 +14,7 @@
 ## Az elvárás
 
 ```text
-típus(zárójel)!: rövid leírás
+típus(zárójel)!: rövid leírás (#N)
 ```
 
 1. **A PR címe a legfontosabb.** Squash merge után ez lesz a commit címe az alapértelmezett branchen, és ebből készül a verzió és a kiadási jegyzet. A PR címe az egész változást írja le.
@@ -22,8 +22,10 @@ típus(zárójel)!: rövid leírás
 3. A `típus` a lenti tizenegy egyike, kisbetűvel.
 4. A `(zárójel)` elhagyható. Ha van, csak a projekt listájában szereplő név állhat benne.
 5. A `!` azt jelenti, hogy a felhasználónak vagy az üzemeltetőnek tennie kell valamit a frissítéshez, mert valami nem kompatibilis. A PR címében mindig `!` jelöli, nem csak a `BREAKING CHANGE:` lábléc.
-6. A leírás kisbetűvel kezdődik, nincs a végén pont, és a teljes első sor legfeljebb 100 karakter. A törzs egy üres sor után jön, és a sorai is legfeljebb 100 karakteresek.
-7. A Git saját merge commitja kivétel, azt nem kell átírni. A `Revert "..."` alakú cím viszont hibás: `revert: <az eredeti leírás>` kell helyette.
+6. A leírás kisbetűvel kezdődik, nincs a végén pont, és a teljes első sor legfeljebb 72 karakter. A commitlint csak 100 karakter fölött jelez, a 72-t neked kell betartanod.
+7. A cím végén zárójelben az issue száma áll: `(#N)`. Csak akkor marad el, ha a munkának nincs issue-ja. A lenti példákból a rövidség kedvéért hiányzik.
+8. A commit törzse egy üres sor után jön, `What:`, `Why:` és `How:` részből áll, és a sorai legfeljebb 72 karakteresek. A sablonja az `.agents/templates/git/commit.md`, a PR címéé és leírásáé az `.agents/templates/git/pr.md`. Az üres indító commitra (2. pont) a 7. és a 8. pont nem vonatkozik.
+9. A Git saját merge commitja kivétel, azt nem kell átírni. A `Revert "..."` alakú cím viszont hibás: `revert: <az eredeti leírás>` kell helyette.
 
 ## A típus kiválasztása
 

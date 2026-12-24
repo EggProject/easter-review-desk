@@ -117,6 +117,10 @@ test('an arrow passes a full row through the gap between two boxes when no place
   assert.equal(passes.filter(x => x > Math.min(...row) && x < Math.max(...row)).length >= 4, true, 'the arrows without a place beside the row use the gaps');
 });
 
+test('the arrowheads have a color of their own where the browser does not know context-stroke', () => {
+  assert.match(graphHtml(graph(issue(1), issue(2, [1]))), /#a path\{fill:var\(--line\);fill:context-stroke\}/);
+});
+
 test('a planned issue without a url is a focusable box, not a link', () => {
   const html = graphHtml(graph(issue('urlap'), issue(4, ['urlap'], { url: 'https://github.com/o/r/issues/4' })));
   assert.match(html, /<g tabindex="0" class="n k0" data-n="urlap"><title>Cím urlap<\/title>/);
@@ -128,6 +132,19 @@ test('a planned issue without a url is a focusable box, not a link', () => {
 test('text from the JSON is escaped', () => {
   const html = graphHtml(graph(issue('a"b', [], { title: '<script>x</script>', label: '<b>&', milestone: '<i>' })));
   assert.doesNotMatch(html, /<script>x|<b>|<i>|data-n="a"b"/);
+});
+
+test('the address of an issue, the name of the repository and the title of the graph are escaped', () => {
+  const html = graphHtml({ ...graph(issue(1, [], { url: 'https://example.com/"><u>' })), repo: '</title><s>', title: '</h1><em>' });
+  assert.match(html, /<a href="https:\/\/example\.com\/&#34;&#62;&#60;u&#62;"/);
+  assert.match(html, /<title>&#60;\/title&#62;&#60;s&#62; &#60;\/h1&#62;&#60;em&#62;<\/title>/);
+  assert.match(html, /<h1>&#60;\/h1&#62;&#60;em&#62;<\/h1>/);
+});
+
+test('identifiers and the title are escaped in the attributes of the drawing', () => {
+  const html = graphHtml({ ...graph(issue('a"b'), issue('c"d', ['a"b'])), title: 'x"y' });
+  assert.match(html, / data-b="a&#34;b" data-n="c&#34;d" d="/);
+  assert.match(html, / aria-label="x&#34;y">/);
 });
 
 test('every mistake in the JSON is named in one run', () => {

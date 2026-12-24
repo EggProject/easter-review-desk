@@ -238,6 +238,8 @@ header{padding:20px 24px 4px;max-width:78ch}h1{font-size:22px;margin:0 0 6px}p{m
 .box{overflow:auto;padding:8px 16px 24px}svg{display:block;font:500 12.5px system-ui,sans-serif}
 .lane{fill:none;stroke:var(--line);stroke-opacity:.35}.mil{font-weight:650;font-size:14px}.w{fill:var(--soft);font-size:13px}
 .e{fill:none;stroke:var(--line);stroke-width:1.3;stroke-opacity:.7}.e.i{display:none}
+/* A browser without context-stroke keeps the first fill, otherwise its arrowheads would be black, also on the dark background. */
+#a path{fill:var(--line);fill:context-stroke}
 .n text{fill:var(--ink)}.n rect{stroke-width:1.4}a.n{cursor:pointer}.n:focus-visible{outline:none}.n:focus-visible rect{stroke-width:3.5}
 ${colors.map((_, i) => `.k${i} rect{fill:var(--c${i});stroke:var(--b${i})}.m${i}{fill:var(--b${i})}`).join('')}
 .on .e{opacity:.15}.on .n{opacity:.28}.on .n.h{opacity:1}.on .e.h{display:inline;stroke:var(--hot);opacity:1;stroke-opacity:1;stroke-width:2}`;
@@ -290,7 +292,7 @@ ${style(laneColors(lanes.at(-1).index + 1))}
 <p>Fentről lefelé halad a munka. Az egy körben álló issue-k egyszerre futhatnak, a nyíl arra mutat, ami az előzőre vár. Az oszlopok a milestone-ok.</p>
 <p>Ha egy dobozra állsz, kiemelve látod, mire vár és mi vár rá.${nodes.some(n => n.url) ? ' Kattintásra megnyílik az issue a GitHubon.' : ''} ${counts}. Állapot: ${date}</p></header>
 <div class="box"><svg id="g" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="group" aria-label="${esc(data.title)}">
-<defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="context-stroke"/></marker></defs>
+<defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z"/></marker></defs>
 ${svg}
 </svg></div>
 <script>
