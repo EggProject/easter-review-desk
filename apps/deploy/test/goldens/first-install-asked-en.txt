@@ -15,7 +15,7 @@ NAS_DIR [/volume1/docker/review-desk]:
 Work folder <work>
 DSM administrator username: admin
 DSM password: ******
-Six-digit two-factor code (leave blank if disabled): ******
+Six-digit two-factor code (leave blank if disabled):
 Signing in as admin at 127.0.0.1:<port>
 Project folder /volume1/docker/review-desk (0700, only admin has access)
 First installation. No settings at /volume1/docker/review-desk/nas.env yet. Enter the missing values below.

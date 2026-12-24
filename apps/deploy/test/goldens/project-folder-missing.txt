@@ -1,7 +1,7 @@
 Munkamappa: <munkamappa>
 DSM-felhasználó (rendszergazda): admin
 DSM-jelszó: ******
-Kétlépcsős kód (6 jegy; ha a fiókon nincs kétlépcsős azonosítás, hagyd üresen): ******
+Kétlépcsős kód (6 jegy; ha a fiókon nincs kétlépcsős azonosítás, hagyd üresen):
 Bejelentkezés: admin @ 127.0.0.1:<port>
 A projektmappa még nincs meg a NAS-on: /volume1/docker/review-desk
 

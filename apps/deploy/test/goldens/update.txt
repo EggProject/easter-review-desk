@@ -15,7 +15,7 @@ NAS_DIR [/volume1/docker/review-desk]:
 Munkamappa: <munkamappa>
 DSM-felhasználó (rendszergazda): admin
 DSM-jelszó: ******
-Kétlépcsős kód (6 jegy; ha a fiókon nincs kétlépcsős azonosítás, hagyd üresen): ******
+Kétlépcsős kód (6 jegy; ha a fiókon nincs kétlépcsős azonosítás, hagyd üresen):
 Bejelentkezés: admin @ 127.0.0.1:<port>
 Projektmappa: /volume1/docker/review-desk (0700, csak a(z) admin férhet hozzá)
 Frissítés: a beállításokat a NAS-ról olvastam vissza (/volume1/docker/review-desk/nas.env).

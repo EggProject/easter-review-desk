@@ -36,11 +36,11 @@ export const login = Effect.fn("login")(function* (where: string, previous?: str
   const password = yield* prompt.secret("DSM-jelszó: ")
   if (password === "") return yield* new LoginRefused({ reason: "no-password" })
   // Without a code the DSM may wait for a sign-in approval that this command cannot see, so it asks first.
-  let otp = (yield* prompt.secret("Kétlépcsős kód (6 jegy; ha a fiókon nincs kétlépcsős azonosítás, hagyd üresen): ")).trim()
+  let otp = (yield* prompt.line("Kétlépcsős kód (6 jegy; ha a fiókon nincs kétlépcsős azonosítás, hagyd üresen): ")).trim()
   yield* say(`Bejelentkezés: ${account} @ ${where}`)
   let answer = yield* attempt(account, password, otp)
   if (!answer.success && otpRequired(answer.error?.code) && otp === "") {
-    otp = (yield* prompt.secret(`A DSM kétlépcsős kódot kér (DSM-hibakód: ${String(answer.error?.code)}). Add meg a 6 jegyű kódot: `)).trim()
+    otp = (yield* prompt.line(`A DSM kétlépcsős kódot kér (DSM-hibakód: ${String(answer.error?.code)}). Add meg a 6 jegyű kódot: `)).trim()
     answer = yield* attempt(account, password, otp)
   }
   if (!answer.success) return yield* refusal(answer)
