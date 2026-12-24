@@ -11,16 +11,16 @@
     "lint": "eslint \"**/*.{ts,tsx,mts,cts}\" --no-error-on-unmatched-pattern"
   },
   "dependencies": {
-    "@effect/platform-bun": "4.2.1",
+    "@effect/platform-bun": "4.2.2",
     "@inquirer/prompts": "10.0.2",
     "commander": "15.1.0",
-    "ora": "8.2.0"
+    "ora": "10.0.0"
   },
   "devDependencies": {
     "@easter-review-desk/test-kit": "workspace:*",
-    "@effect/vitest": "4.2.1",
+    "@effect/vitest": "4.2.2",
     "vitest": "5.1.2",
-    "@types/bun": "1.4.5",
+    "@types/bun": "1.5.0",
     "@types/node": "26.6.12"
   }
 }
