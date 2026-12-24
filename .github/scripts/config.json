@@ -57,6 +57,8 @@
       ".agents/skills/github-issue-flow/scripts/test/graph-html.test.mjs",
       ".agents/skills/github-issue-flow/scripts/test/fixtures/sample-graph.json",
       "packages/test-kit/ci/affected/comparison.md",
+      "docs/evidence/issue-49/variant-loading-after.png",
+      "docs/evidence/issue-49/variant-loading-before.png",
       "docs/evidence/issue-533/video-focus/after/dark.png",
       "docs/evidence/issue-533/video-focus/after/light.png",
       "docs/evidence/issue-533/video-focus/before/dark.png",
