@@ -1,0 +1,20 @@
+{
+  "workspace-folder": ".",
+  "worktree-folder": "../easter-review-desk-working",
+  "paths": {
+    "work worktree": "<worktree-folder>/<branch>",
+    "review worktree": "<worktree-folder>/review/<runner>",
+    "Codex run": "<worktree-folder>/review/<run>",
+    "Codex unit worktree": "<worktree-folder>/review/<run>/<unit>",
+    "Codex run reports": "<worktree-folder>/review/<run>/reports"
+  },
+  "placeholders": {
+    "<branch>": "the branch name",
+    "<runner>": "the name of the review runner",
+    "<run>": "the name of the Codex run",
+    "<unit>": "the name of a unit of the run"
+  },
+  "examples": {
+    "work worktree": "../easter-review-desk-working/mermaid-lint-script"
+  }
+}

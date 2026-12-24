@@ -16,6 +16,10 @@
     "cua-driver": {
       "command": "cua-driver",
       "args": ["mcp"]
+    },
+    "review-desk": {
+      "type": "http",
+      "url": "${REVIEW_DESK_URL}/mcp"
     }
   }
 }
