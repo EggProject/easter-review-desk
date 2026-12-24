@@ -302,6 +302,8 @@ function discardQuestion(page: Page): Locator {
 async function drawFrame(page: Page, fromX = 0.1, toX = 0.4): Promise<void> {
   const image = variantPicture(page).locator("img")
   await expect(image).toHaveCount(1)
+  // Drawing mode mounts a new picture, which has no height until it is loaded.
+  await image.evaluate((node: HTMLImageElement) => node.decode())
   const box = await image.boundingBox()
   if (box === null) throw new Error("missing the B variant picture")
   await page.mouse.move(box.x + box.width * fromX, box.y + box.height * 0.3)
