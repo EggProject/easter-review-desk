@@ -36,7 +36,7 @@ describe("Docker progress", () => {
       })))
       expect(Exit.isSuccess(result)).toBe(outcome === "success")
       expect(streams.errors.clearLine).toHaveBeenCalled()
-      expect(output).toHaveBeenCalledWith(expect.stringContaining("docker save images.tar"))
+      expect(output.mock.calls.map(([chunk]) => String(chunk)).join("")).toContain("docker save images.tar")
       expect(output).toHaveBeenLastCalledWith("\u001b[?25h")
     }))
   }
