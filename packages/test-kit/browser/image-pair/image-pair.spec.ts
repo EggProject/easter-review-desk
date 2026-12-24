@@ -1032,33 +1032,37 @@ test("marks in side and stack views, locks the conflicting controls, and draws t
   await expect(toggle).toHaveAttribute("aria-pressed", "false")
 })
 
-test("keeps the place of a side by side picture and takes a mark on it while its file is still loading", async ({
-  page,
-}) => {
-  const release = Promise.withResolvers<undefined>()
-  await page.route(`**${mediaPrefix}*`, async (route) => {
-    await release.promise
-    await route.continue()
-  })
-  await openReview(page, "r-price", standard)
-  await expect(viewGroup(page).getByRole("button", { name: "Egymás mellett", exact: true })).toHaveAttribute("aria-pressed", "true")
-  await clickControl(drawToggle(page))
-  await expect(drawToggle(page)).toHaveAttribute("aria-pressed", "true")
-  const image = sideImage(page, "b")
-  await expect(image).toHaveJSProperty("complete", false)
-  const loading = await boxOf(image)
-  expect(loading.height).toBeGreaterThan(0)
-  await dragOnImage(page, image, { x: 0.3, y: 0.2 }, { x: 0.55, y: 0.35 })
-  await expect(page.locator("[data-mark-draft]")).toBeVisible()
-  await expect(noteField(page)).toBeVisible()
-  await expect(image).toHaveJSProperty("complete", false)
+for (const [name, view] of [
+  ["side by side", "Egymás mellett"],
+  ["stacked", "Egymás alatt"],
+] as const) {
+  test(`keeps the place of a ${name} picture and takes a mark on it while its file is still loading`, async ({ page }) => {
+    const release = Promise.withResolvers<undefined>()
+    await page.route(`**${mediaPrefix}*`, async (route) => {
+      await release.promise
+      await route.continue()
+    })
+    await openReview(page, "r-price", standard)
+    await chooseView(page, view)
+    await expect(viewGroup(page).getByRole("button", { name: view, exact: true })).toHaveAttribute("aria-pressed", "true")
+    await clickControl(drawToggle(page))
+    await expect(drawToggle(page)).toHaveAttribute("aria-pressed", "true")
+    const image = sideImage(page, "b")
+    await expect(image).toHaveJSProperty("complete", false)
+    const loading = await boxOf(image)
+    expect(loading.height).toBeGreaterThan(0)
+    await dragOnImage(page, image, { x: 0.3, y: 0.2 }, { x: 0.55, y: 0.35 })
+    await expect(page.locator("[data-mark-draft]")).toBeVisible()
+    await expect(noteField(page)).toBeVisible()
+    await expect(image).toHaveJSProperty("complete", false)
 
-  release.resolve(undefined)
-  await expect(image).toHaveJSProperty("complete", true)
-  await expect(image).not.toHaveJSProperty("naturalWidth", 0)
-  const loaded = await boxOf(image)
-  expect(loaded.height).toBe(loading.height)
-})
+    release.resolve(undefined)
+    await expect(image).toHaveJSProperty("complete", true)
+    await expect(image).not.toHaveJSProperty("naturalWidth", 0)
+    const loaded = await boxOf(image)
+    expect({ width: loading.width, height: loading.height }, "size while loading").toEqual({ width: loaded.width, height: loaded.height })
+  })
+}
 
 test("saves a mark in the stacked view and shows its frame and exact note in the list", async ({
   page,

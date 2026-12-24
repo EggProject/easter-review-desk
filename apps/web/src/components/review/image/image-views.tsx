@@ -91,6 +91,7 @@ function SideBySide({
         const shot = shotAt(side, width)
         // A fitted column is as wide as its picture at most, so two narrow pictures stand next to each other and not half a screen apart.
         const fitted = !stacked && size === "fit"
+        // A stacked column reserves the width of its picture, or it is only as wide as its label until the file arrives.
         return (
           <div
             key={side.id}
@@ -103,7 +104,7 @@ function SideBySide({
               fitted
                 ? { flex: `0 1 ${String(shot?.width ?? width)}px` }
                 : size === "fit"
-                  ? undefined
+                  ? shot && { minWidth: `min(100%, ${String(Math.min(shot.width, shot.measuredWidth))}px)` }
                   : imageWidth(width, size)
             }
           >
