@@ -514,6 +514,34 @@ test("enlarges B over the current state, the handle reveals both, and Jelölés 
   ).toBeVisible()
 })
 
+test("keeps the place of the enlarged picture and takes a mark on it while its file is still loading", async ({
+  page,
+}) => {
+  const release = Promise.withResolvers<undefined>()
+  await page.route("**/picture-18.svg", async (route) => {
+    await release.promise
+    await route.continue()
+  })
+  await openGrid(page)
+  await openEnlarged(page, "Nyilak a cím sorában")
+  await drawToggle(page).click()
+  await expect(drawToggle(page)).toHaveAttribute("aria-pressed", "true")
+  const image = variantPicture(page).locator("img")
+  await expect(image).toHaveJSProperty("complete", false)
+  const loading = await variantPicture(page).boundingBox()
+  expect(loading?.height).toBeGreaterThan(0)
+  await drawFrame(page)
+  await expect(dialog(page).locator("[data-mark-draft]")).toBeVisible()
+  await expect(noteField(page)).toBeVisible()
+  await expect(image).toHaveJSProperty("complete", false)
+
+  release.resolve(undefined)
+  await expect(image).toHaveJSProperty("complete", true)
+  await expect(image).not.toHaveJSProperty("naturalWidth", 0)
+  const loaded = await variantPicture(page).boundingBox()
+  expect(loaded?.height).toBe(loading?.height)
+})
+
 test("keeps the window open on an outside press without a frame, and locks the switch, Bezárás, Ezt választom and the outside press on a half-done mark", async ({
   page,
 }) => {

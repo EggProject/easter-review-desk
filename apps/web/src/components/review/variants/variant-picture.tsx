@@ -236,7 +236,9 @@ export function VariantPicture({
             <img
               src={option.shot.src}
               alt={option.label}
-              className="block w-full"
+              width={option.shot.measuredWidth}
+              height={option.shot.height}
+              className="block h-auto w-full"
             />
             <PictureMarkOverlay
               marks={marks}
