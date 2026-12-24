@@ -1,0 +1,116 @@
+#!/usr/bin/env node
+// Draws the model routing tree of models.json as a flowchart image, so a person can see the order pick-model follows.
+// Usage: routing-diagram [--models <file>] [--out <dir>]
+// Where the diagram and pick-model could disagree, the diagram mirrors pick-model.
+// Exit: 0 success, 2 on any failure (invalid option, a table pick-model rejects, a file that cannot be read or written, npx or mmdc failing).
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const help = `Usage: routing-diagram [options]
+Writes model-routing.mmd, model-routing.svg and model-routing.png.
+Options:
+  --models <file>   Model table to read (default: .agents/config/models.json)
+  --out <dir>       Directory to write the files to (default: the current directory)
+  --help            Show this help
+Exit codes: 0 success, 2 on any failure.`;
+// The exact version keeps a new release from arriving unnoticed.
+const TOOL = '@mermaid-js/mermaid-cli@12.2.0';
+// The first run downloads the package into the npm cache and a browser into Puppeteer's cache (~/.cache/puppeteer, PUPPETEER_CACHE_DIR changes it), so the limit is generous.
+const TIMEOUT_MS = 10 * 60 * 1000;
+const RANK = ['low', 'medium', 'high', 'xhigh'];
+
+function fail(message) { console.error(`Error: ${message}`); process.exit(2); }
+// A child's output, or the signal that killed it when it printed nothing.
+const output = run => (run.stderr || '').trim() || (run.stdout || '').trim() || (run.signal ? `killed by ${run.signal}` : `exit status ${run.status}`);
+
+// The default table is found from the script's place, as pick-model finds it, so the working directory does not matter.
+const args = process.argv.slice(2), options = { models: fileURLToPath(new URL('../../../config/models.json', import.meta.url)), out: '.' };
+let wantsHelp = false;
+for (let i = 0; i < args.length; i++) {
+  if (args[i] === '--help') { wantsHelp = true; continue; }
+  if (!['--models', '--out'].includes(args[i]) || !args[i + 1] || args[i + 1].startsWith('--')) fail(`invalid option or missing value: ${args[i]}`);
+  options[args[i].slice(2)] = args[++i];
+}
+// Printed only after every option passed the check above, as pick-model does.
+if (wantsHelp) { console.log(help); process.exit(0); }
+
+// pick-model owns the validation of the table, so a table it rejects is never drawn.
+const pickModel = fileURLToPath(new URL('./pick-model', import.meta.url));
+const check = spawnSync(process.execPath, [pickModel, '--models', options.models, '--table'], { encoding: 'utf8' });
+if (check.error) fail(`pick-model could not run: ${check.error.message}`);
+if (check.status !== 0) fail(`pick-model rejected ${options.models}: ${output(check)}`);
+let data;
+try { data = JSON.parse(readFileSync(options.models, 'utf8')); } catch (error) { fail(`cannot read ${options.models}: ${error.message}`); }
+
+// # goes first so the entities written below are not escaped again, and a newline becomes <br/> last so it stays one statement.
+const text = value => String(value).replaceAll('#', '#35;').replaceAll('"', '#quot;').replaceAll('<', '#lt;').replaceAll('>', '#gt;').replace(/\r?\n/g, '<br/>');
+const parse = entry => { const m = /^(.*?)(?:\[([^\]]+)\])?$/.exec(entry); return [m[1], m[2]]; };
+const lines = [
+  // Wider text keeps the long notes from turning each node into a tall column.
+  '%%{init: {"flowchart": {"wrappingWidth": 420}}}%%',
+  'flowchart LR',
+  '  classDef role fill:#dbeafe,stroke:#1d4ed8,color:#0f172a',
+  '  classDef on fill:#dcfce7,stroke:#15803d,color:#0f172a',
+  '  classDef off fill:#f1f5f9,stroke:#94a3b8,color:#64748b,stroke-dasharray:4 3',
+  '  classDef fallback fill:#fef3c7,stroke:#b45309,color:#0f172a',
+  '  start(["A feladat szerepe"]):::role',
+];
+let next = 0;
+const id = () => `n${next++}`;
+
+// One candidate: the effort rows pick-model may use for the role, lowest first, as it starts low.
+// `kind` is 'strong' (a model that is not erős is never picked) or 'promptReview' (an entry without an effort matches no row).
+function candidate(entry, position, role, kind) {
+  const [name, effort] = parse(entry), model = data.models.find(m => m.model === name);
+  // pick-model builds role and strong candidates from table rows only, but calls a prompt review entry as a model.
+  if (!model) {
+    const label = `${position}. ${text(name)}${effort ? `<br/>${text(effort)}` : ''} (Claude)`;
+    return kind === 'promptReview' ? { label, on: true } : { label: `${label}<br/>nincs sora a táblában, a pick-model kihagyja`, on: false };
+  }
+  if (kind === 'promptReview' && !effort) return { label: `${position}. ${text(name)}<br/>effort nélkül · ${text(model.level)} · model${model.available ? '' : '<br/>KIKAPCSOLVA'}`, on: model.available };
+  const notStrong = kind === 'strong' && model.level !== 'erős';
+  const rows = notStrong ? [] : model.efforts
+    .filter(e => (!effort || e.effort === effort) && (!role || e.roles.includes(role) || e.roles.includes('minden')))
+    .sort((a, b) => RANK.indexOf(a.effort) - RANK.indexOf(b.effort));
+  // pick-model --strong --role <role> keeps only the rows that carry the role, so a row without minden shows which roles it has.
+  const efforts = notStrong ? 'nem erős szintű, --strong alatt kimarad' : rows.length ? rows.map(e => `${e.effort}${e.maxParallel === null ? '' : ` max ${e.maxParallel}`}${kind === 'strong' && !e.roles.includes('minden') ? ` (${e.roles.join(', ')})` : ''}`).join(', ') : 'nincs ilyen szerepű sora';
+  const parts = [`${position}. ${text(name)}`, `${text(efforts)} · ${text(model.level)} · ${text(model.call)}`];
+  if (!model.available) parts.push('KIKAPCSOLVA');
+  for (const note of model.notes) parts.push(text(note));
+  return { label: parts.join('<br/>'), on: model.available && rows.length > 0 };
+}
+
+function branch(title, entries, role, fallback, kind) {
+  const head = id();
+  lines.push(`  start --> ${head}["${text(title)}"]:::role`);
+  let previous = head;
+  entries.forEach((entry, i) => {
+    const node = id(), c = candidate(entry, i + 1, role, kind);
+    lines.push(`  ${previous} --> ${node}["${c.label}"]:::${c.on ? 'on' : 'off'}`);
+    previous = node;
+  });
+  if (fallback) lines.push(`  ${previous} -->|minden foglalt vagy kizárt| ${id()}(["${text(fallback)}"]):::fallback`);
+  return head;
+}
+
+for (const [role, order] of Object.entries(data.orders)) {
+  const head = branch(role, order, role, 'sonnet, a sorrend utolsó foglalt effortjával');
+  const swap = data.expensiveReplacement;
+  if (swap.role === role) lines.push(`  ${head} -.->|drágább időszakban| ${id()}["${text(swap.model)} helyett ${text(swap.replacement)}"]:::fallback`);
+}
+branch('erős szint (--strong)', data.strongOrder, null, 'sonnet, ha a sorrend kifogyott', 'strong');
+data.promptReview.forEach((member, i) => branch(`prompt review, ${i + 1}. tag`, member, null, null, 'promptReview'));
+
+const base = join(resolve(options.out), 'model-routing');
+try {
+  mkdirSync(options.out, { recursive: true });
+  writeFileSync(`${base}.mmd`, lines.join('\n') + '\n');
+} catch (error) { fail(`cannot write ${base}.mmd: ${error.message}`); }
+for (const [format, extra] of [['svg', []], ['png', ['--size', '6000']]]) {
+  const run = spawnSync('npx', ['-y', '-p', TOOL, 'mmdc', '-i', `${base}.mmd`, '-o', `${base}.${format}`, ...extra], { encoding: 'utf8', timeout: TIMEOUT_MS });
+  if (run.error) fail(`npx could not run for ${format}: ${run.error.message}`);
+  if (run.status !== 0) fail(`mmdc failed for ${format}: ${output(run)}`);
+}
+console.log(`${base}.mmd\n${base}.svg\n${base}.png`);

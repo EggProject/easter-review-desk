@@ -7,3 +7,4 @@ dist/
 apps/deploy/docker/.local/
 /.claude/settings.json
 /.codex/config.toml
+/.claude/settings.local.json

@@ -1,0 +1,170 @@
+#!/usr/bin/env node
+import { readFileSync } from 'node:fs';
+
+const help = `Usage: pick-model --role <role> [options]
+       pick-model --table
+Options:
+  --units <n>                   Number of units (default 1)
+  --running <model>[<effort>]=<count>  Running agents; repeatable
+  --exclude <model>             Decision-log exclusion; repeatable
+  --unavailable <model>         Uncallable model; repeatable
+  --author <model>              Code author, excluded from review
+  --strong                      Require the strong-level order
+  --now <ISO-8601>              Instant for Budapest time window
+  --models <file>               Model table to read (default: .agents/config/models.json)
+  --table                       Print the model table
+  --json                        Print machine-readable assignments
+  --help                        Show this help`;
+function fail(message) { console.error(`Error: ${message}`); process.exit(2); }
+const CLAUDE = ['fable', 'opus', 'sonnet', 'haiku'], EFFORTS = ['low', 'medium', 'high', 'xhigh'], CALLS = ['subagent_type', 'model', 'agy-delegate', 'codex-delegate'], LEVELS = ['erős', 'közepes', 'gyenge'];
+const args = process.argv.slice(2), options = { units: 1, running: new Map(), excluded: new Set() }, runningArgs = [];
+for (let i = 0; i < args.length; i++) {
+  const arg = args[i];
+  if (['--help', '--table', '--json', '--strong'].includes(arg)) { options[arg.slice(2)] = true; continue; }
+  if (!['--role','--units','--running','--exclude','--unavailable','--author','--now','--models'].includes(arg) || !args[i+1] || args[i+1].startsWith('--')) fail(`invalid option or missing value: ${arg}`);
+  const value = args[++i];
+  if (arg === '--running') runningArgs.push(value);
+  else if (arg === '--exclude' || arg === '--unavailable') options.excluded.add(value);
+  else options[arg.slice(2)] = value;
+}
+if (options.help) { console.log(help); process.exit(0); }
+
+// The table is edited by hand, so every shape and cross-reference is checked before any pick.
+const path = options.models ?? new URL('../../../config/models.json', import.meta.url);
+let data;
+try { data = JSON.parse(readFileSync(path, 'utf8')); } catch (error) { fail(`cannot read the model table ${path}: ${error.message}`); }
+const isStringList = (value, nonEmpty) => Array.isArray(value) && (!nonEmpty || value.length > 0) && value.every(x => typeof x === 'string' && x !== '');
+if (!data || !Array.isArray(data.models) || data.models.length === 0) fail('models: a non-empty list is required');
+if (!data.orders || typeof data.orders !== 'object' || Array.isArray(data.orders)) fail('orders: an object of role orders is required');
+const roles = new Set([...Object.keys(data.orders), 'prompt review', 'minden']);
+const seen = new Set();
+data.models.forEach((m, i) => {
+  const at = `models[${i}]`;
+  if (typeof m?.model !== 'string' || m.model === '' || seen.has(m.model)) fail(`${at}.model: a unique name is required`);
+  seen.add(m.model);
+  if (!CALLS.includes(m.call)) fail(`${at}.call: one of ${CALLS.join(', ')} is required`);
+  if (m.call === 'model' && !CLAUDE.includes(m.model)) fail(`${at}.model: a call "model" row needs one of ${CLAUDE.join(', ')}`);
+  if (!LEVELS.includes(m.level)) fail(`${at}.level: one of ${LEVELS.join(', ')} is required`);
+  if (typeof m.available !== 'boolean') fail(`${at}.available: true or false is required`);
+  if (!isStringList(m.notes, false)) fail(`${at}.notes: a list of texts is required`);
+  if (!Array.isArray(m.efforts) || m.efforts.length === 0) fail(`${at}.efforts: a non-empty list is required`);
+  const efforts = new Set();
+  m.efforts.forEach((e, j) => {
+    const eat = `${at}.efforts[${j}]`;
+    if (!EFFORTS.includes(e?.effort) || efforts.has(e.effort)) fail(`${eat}.effort: a unique one of ${EFFORTS.join(', ')} is required`);
+    efforts.add(e.effort);
+    if (e.maxParallel !== null && !(Number.isSafeInteger(e.maxParallel) && e.maxParallel > 0)) fail(`${eat}.maxParallel: null or a positive integer is required`);
+    if (!isStringList(e.roles, true)) fail(`${eat}.roles: a non-empty list of roles is required`);
+    for (const role of e.roles) if (!roles.has(role)) fail(`${eat}.roles: unknown role "${role}"`);
+  });
+});
+const rows = data.models.flatMap(m => m.efforts.map(e => ({ model: m.model, call: m.call, effort: e.effort, level: m.level, maxParallel: e.maxParallel, roles: e.roles, notes: m.notes, available: m.available })));
+const parse = entry => { const m = /^(.*?)(?:\[([^\]]+)\])?$/.exec(entry); return [m[1], m[2]]; };
+const checkEntry = (entry, at) => {
+  if (typeof entry !== 'string') fail(`${at}: a model[effort] text is required`);
+  const [model, effort] = parse(entry);
+  if (seen.has(model)) { if (effort && !rows.some(r => r.model === model && r.effort === effort)) fail(`${at}: ${model} has no ${effort} effort`); }
+  else if (!CLAUDE.includes(model)) fail(`${at}: unknown model "${model}"`);
+  else if (effort && ![...EFFORTS, 'max'].includes(effort)) fail(`${at}: unknown effort "${effort}"`);
+};
+for (const [role, order] of Object.entries(data.orders)) {
+  if (!Array.isArray(order) || order.length === 0) fail(`orders.${role}: a non-empty list is required`);
+  order.forEach((entry, i) => checkEntry(entry, `orders.${role}[${i}]`));
+}
+if (!Array.isArray(data.strongOrder) || data.strongOrder.length === 0) fail('strongOrder: a non-empty list is required');
+data.strongOrder.forEach((entry, i) => checkEntry(entry, `strongOrder[${i}]`));
+if (!Array.isArray(data.promptReview) || data.promptReview.length === 0) fail('promptReview: a non-empty list of members is required');
+data.promptReview.forEach((member, i) => {
+  if (!Array.isArray(member) || member.length === 0) fail(`promptReview[${i}]: a non-empty candidate list is required`);
+  member.forEach((entry, j) => checkEntry(entry, `promptReview[${i}][${j}]`));
+});
+const replacement = data.expensiveReplacement;
+if (!replacement || !Object.hasOwn(data.orders, replacement.role)) fail('expensiveReplacement.role: a role of orders is required');
+checkEntry(replacement.model, 'expensiveReplacement.model');
+checkEntry(replacement.replacement, 'expensiveReplacement.replacement');
+
+for (const m of data.models) if (!m.available) options.excluded.add(m.model);
+for (const value of runningArgs) {
+  const match = /^([^\[\]=]+)\[([^\[\]=]+)\]=(\d+)$/.exec(value);
+  if (!match) fail(`invalid running entry: ${value}`);
+  const [, model, effort] = match;
+  // A Claude model without a table row has no effort list to check.
+  const claudeWithoutRows = CLAUDE.includes(model) && !rows.some(r => r.model === model);
+  if (!claudeWithoutRows && !rows.some(r => r.model === model && r.effort === effort)) fail(`invalid running entry: ${value}`);
+  const key = `${model}[${effort}]`; options.running.set(key, (options.running.get(key) || 0) + Number(match[3]));
+}
+if (options.table) {
+  console.log('| Modell | Hívás | Elérhető | Effort | Szint | Max. párh. | Szerepek | Figyelem |\n|---|---|---|---|---|---|---|---|');
+  let previous = '';
+  for (const r of rows) { const same = previous === r.model; console.log(`| ${same ? '' : '`'+r.model+'`'} | ${same ? '' : '`'+r.call+'`'} | ${same ? '' : r.available ? 'igen' : 'nem'} | ${r.effort} | ${r.level} | ${r.maxParallel ?? ''} | ${r.roles.join(', ')} | ${r.notes.join('; ')} |`); previous = r.model; }
+  process.exit(0);
+}
+if (!options.role || !(Object.hasOwn(data.orders, options.role) || options.role === 'prompt review')) fail('a valid --role is required');
+if (!/^\d+$/.test(String(options.units)) || !Number.isSafeInteger(Number(options.units)) || Number(options.units) < 1) fail('--units must be a positive integer');
+if (options.now && !/^\d{4}-\d\d-\d\dT\d\d:\d\d(?::\d\d(?:\.\d+)?)?(?:Z|[+-]\d\d:\d\d)$/.test(options.now)) fail('--now must be an ISO-8601 instant with an offset');
+const now = options.now ? new Date(options.now) : new Date();
+if (Number.isNaN(now.valueOf())) fail('invalid --now');
+const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Budapest', hour: '2-digit', hourCycle: 'h23', timeZoneName: 'shortOffset' }).formatToParts(now);
+const hour = Number(parts.find(p => p.type === 'hour').value);
+const summer = parts.find(p => p.type === 'timeZoneName').value === 'GMT+2';
+const expensive = hour >= (summer ? 2 : 1) && hour < (summer ? 16 : 15);
+const hint = (model, effort, call) => call === 'model' ? `model: "${model}", effort: "${effort}"` : call === 'subagent_type' ? `subagent_type: "${model}", effort: "${effort}"; or agent(prompt, {agentType: "${model}", effort: "${effort}"})` : call === 'codex-delegate' ? `--model ${model} --effort ${effort} --timeout <dur>` : `--model ${model}-${effort} --timeout <dur>`;
+const isReview = options.role === 'review' || options.role === 'biztonsági review';
+if (isReview && options.author) options.excluded.add(options.author);
+const results = [];
+if (options.role === 'prompt review') {
+  for (let i = 0; i < Number(options.units); i++) {
+    const pair = [];
+    for (const candidates of data.promptReview) {
+      // A member takes its first candidate that is not excluded, unavailable or full.
+      const picked = candidates.map(entry => { const [model, effort] = parse(entry); return {entry, model, effort, row: rows.find(r => r.model === model && r.effort === effort)}; })
+        .find(c => !options.excluded.has(c.model) && !(c.row && c.row.maxParallel !== null && (options.running.get(c.entry) || 0) >= c.row.maxParallel));
+      if (!picked) { pair.push({model: null, effort: null, call: null, hint: null, rule: 'prompt review member unavailable', notes: [`No candidate is free among ${candidates.join(', ')}.`]}); continue; }
+      const call = picked.row?.call || 'model';
+      pair.push({model: picked.model, effort: picked.effort, call, hint: hint(picked.model, picked.effort, call), rule: 'prompt review pair', notes: [...(picked.row?.notes || [])]});
+      options.running.set(picked.entry, (options.running.get(picked.entry) || 0) + 1);
+    }
+    results.push({unit:i+1, assignments:pair});
+  }
+} else {
+  let order = [...(options.strong ? data.strongOrder : data.orders[options.role])];
+  if (!options.strong && expensive && options.role === data.expensiveReplacement.role) order = [...new Set(order.map(x => x === data.expensiveReplacement.model ? data.expensiveReplacement.replacement : x))];
+  const candidates = order.flatMap(entry => {
+    const [model, effort] = parse(entry);
+    const modelRows = rows.filter(r => r.model === model && (!effort || r.effort === effort) && (r.roles.includes(options.role) || r.roles.includes('minden')) && (!options.strong || r.level === 'erős'));
+    const rank = ['low','medium','high','xhigh']; modelRows.sort ( (a,b) => rank.indexOf(a.effort) - rank.indexOf(b.effort));
+    const row = modelRows[0];
+    return row && !options.excluded.has(model) && !(expensive && options.role !== 'tervezés' && row.notes.includes('drágább időszak')) ? [row] : [];
+  });
+  let cursor = 0, previousIndex;
+  for (let i = 0; i < Number(options.units); i++) {
+    let selected, selectedIndex, lastBusy;
+    const mixed = Number(options.units) > 1 && candidates.length > 1;
+    for (const avoidPrevious of mixed ? [true, false] : [false]) {
+      for (let j = 0; j < candidates.length && !selected; j++) {
+        const index = (cursor + j) % candidates.length, row = candidates[index], key = `${row.model}[${row.effort}]`;
+        if (avoidPrevious && index === previousIndex) continue;
+        if (row.maxParallel !== null && (options.running.get(key) || 0) >= row.maxParallel) { lastBusy = row; continue; }
+        selected = row; selectedIndex = index;
+      }
+    }
+    if (selected) {
+      const key = `${selected.model}[${selected.effort}]`; options.running.set(key, (options.running.get(key) || 0) + 1);
+      cursor = Number(options.units) > 1 && candidates.length > 1 ? (previousIndex ?? (selectedIndex + 1) % candidates.length) : selectedIndex;
+      previousIndex = selectedIndex;
+      results.push({unit:i+1, model:selected.model, effort:selected.effort, call:selected.call, hint:hint(selected.model,selected.effort,selected.call), rule:options.strong ? 'strong-level order' : 'role order', notes:[...selected.notes, ...(Number(options.units)>1 && candidates.length<2 ? ['Fewer than two eligible models; mixed assignment cannot be guaranteed.'] : [])]});
+    } else {
+      // The specification does not define an effort when no candidate is busy.
+      lastBusy = candidates.filter(row => row.maxParallel !== null && (options.running.get(`${row.model}[${row.effort}]`) || 0) >= row.maxParallel).at(-1);
+      const effort = lastBusy?.effort ?? null;
+      const sonnetRow = effort && rows.find(r => r.model === 'sonnet' && r.effort === effort);
+      const sonnetFull = sonnetRow && sonnetRow.maxParallel !== null && (options.running.get(`sonnet[${effort}]`) || 0) >= sonnetRow.maxParallel;
+      const eligible = !options.excluded.has('sonnet') && !sonnetFull && effort !== 'xhigh';
+      if (eligible && effort) options.running.set(`sonnet[${effort}]`, (options.running.get(`sonnet[${effort}]`) || 0) + 1);
+      results.push({unit:i+1, model:eligible ? 'sonnet' : null, effort:eligible ? effort : null, call:eligible ? 'model' : null, hint:eligible && effort ? hint('sonnet',effort,'model') : null, rule:'order exhausted', notes:['nincs szabad hely', ...(eligible ? (effort ? [] : ['No busy model supplies the fallback effort; it is unspecified.']) : ['Sonnet is ineligible; this unit is unassignable.'])]});
+    }
+  }
+}
+for (const result of results) for (const assignment of result.assignments || [result]) assignment.notes.push('The expensive window end is exclusive.');
+if (options.json) console.log(JSON.stringify(results, null, 2));
+else for (const r of results) { const entries = r.assignments || [r]; console.log(`Unit ${r.unit}: ${entries.map(x => `${x.model ?? 'unassignable'}[${x.effort ?? 'unspecified'}] | ${x.call ?? 'unavailable'} | ${x.hint ?? 'unavailable'} | ${x.rule}${x.notes.length ? ' | '+x.notes.join('; ') : ''}`).join(' + ')}`); }

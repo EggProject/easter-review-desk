@@ -1,0 +1,28 @@
+{
+  "models": [
+    { "model": "deepseek-flash-1214", "effort": "high" },
+    { "model": "glm-5.3", "effort": "high" }
+  ],
+  "base": "origin/main",
+  "prepare": [
+    ["mise", "trust", "--quiet"],
+    ["mise", "exec", "--", "bun", "install", "--frozen-lockfile"]
+  ],
+  "allowedTools": [
+    "Read", "Glob", "Grep", "Edit(./**)", "Write(./**)",
+    "WebSearch", "WebFetch", "mcp__exa", "SendMessage", "ListAgents"
+  ],
+  "disallowedTools": ["Edit(./.claude/**)", "Write(./.claude/**)", "Bash(git push *)"],
+  "requiredTools": ["WebSearch", "mcp__exa__web_search_exa"],
+  "mcpServers": {
+    "exa": { "type": "http", "url": "https://mcp.exa.ai/mcp" }
+  },
+  "settings": {
+    "sandbox": {
+      "enabled": true,
+      "autoAllowBashIfSandboxed": true,
+      "allowUnsandboxedCommands": false,
+      "network": { "allowedDomains": ["*"], "allowLocalBinding": true }
+    }
+  }
+}

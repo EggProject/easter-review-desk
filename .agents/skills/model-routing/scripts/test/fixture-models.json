@@ -1,0 +1,374 @@
+{
+  "models": [
+    {
+      "model": "minimax-m3.1-flash",
+      "call": "subagent_type",
+      "level": "közepes",
+      "available": true,
+      "notes": [],
+      "efforts": [
+        {
+          "effort": "medium",
+          "maxParallel": 2,
+          "roles": [
+            "diktált kódolás",
+            "keresés"
+          ]
+        },
+        {
+          "effort": "high",
+          "maxParallel": 2,
+          "roles": [
+            "kódolás",
+            "javítókör",
+            "kutatás",
+            "review",
+            "biztonsági review",
+            "vezénylés"
+          ]
+        },
+        {
+          "effort": "xhigh",
+          "maxParallel": 1,
+          "roles": [
+            "tervezés",
+            "review",
+            "biztonsági review"
+          ]
+        }
+      ]
+    },
+    {
+      "model": "deepseek-v4.1-flash-1017",
+      "call": "subagent_type",
+      "level": "közepes",
+      "available": true,
+      "notes": [
+        "drágább időszak",
+        "szolgáltatói szűrő: az Alibaba elutasíthatja az issue-forge dokumentációt olvasó feladatot"
+      ],
+      "efforts": [
+        {
+          "effort": "low",
+          "maxParallel": 2,
+          "roles": [
+            "diktált kódolás",
+            "keresés"
+          ]
+        },
+        {
+          "effort": "medium",
+          "maxParallel": 2,
+          "roles": [
+            "kódolás",
+            "javítókör",
+            "kutatás"
+          ]
+        },
+        {
+          "effort": "high",
+          "maxParallel": 2,
+          "roles": [
+            "kódolás",
+            "javítókör",
+            "review",
+            "biztonsági review",
+            "tervezés",
+            "vezénylés"
+          ]
+        }
+      ]
+    },
+    {
+      "model": "deepseek-v4.1-flash",
+      "call": "subagent_type",
+      "level": "közepes",
+      "available": true,
+      "notes": [],
+      "efforts": [
+        {
+          "effort": "medium",
+          "maxParallel": 2,
+          "roles": [
+            "keresés",
+            "kutatás"
+          ]
+        },
+        {
+          "effort": "high",
+          "maxParallel": 2,
+          "roles": [
+            "kódolás",
+            "diktált kódolás",
+            "javítókör",
+            "review",
+            "biztonsági review",
+            "tervezés",
+            "vezénylés"
+          ]
+        }
+      ]
+    },
+    {
+      "model": "qwen3.8-flash",
+      "call": "subagent_type",
+      "level": "gyenge",
+      "available": true,
+      "notes": [
+        "high nincs"
+      ],
+      "efforts": [
+        {
+          "effort": "medium",
+          "maxParallel": 2,
+          "roles": [
+            "keresés",
+            "diktált kódolás"
+          ]
+        },
+        {
+          "effort": "xhigh",
+          "maxParallel": 1,
+          "roles": [
+            "keresés",
+            "diktált kódolás"
+          ]
+        }
+      ]
+    },
+    {
+      "model": "gemini-3.8-flash",
+      "call": "agy-delegate",
+      "level": "közepes",
+      "available": true,
+      "notes": [],
+      "efforts": [
+        {
+          "effort": "low",
+          "maxParallel": 2,
+          "roles": [
+            "diktált kódolás"
+          ]
+        },
+        {
+          "effort": "medium",
+          "maxParallel": 2,
+          "roles": [
+            "diktált kódolás"
+          ]
+        }
+      ]
+    },
+    {
+      "model": "gemini-4-argon",
+      "call": "agy-delegate",
+      "level": "erős",
+      "available": true,
+      "notes": [],
+      "efforts": [
+        {
+          "effort": "medium",
+          "maxParallel": 1,
+          "roles": [
+            "minden"
+          ]
+        },
+        {
+          "effort": "high",
+          "maxParallel": 1,
+          "roles": [
+            "minden"
+          ]
+        }
+      ]
+    },
+    {
+      "model": "gpt-6.1-sol",
+      "call": "codex-delegate",
+      "level": "erős",
+      "available": true,
+      "notes": [],
+      "efforts": [
+        {
+          "effort": "medium",
+          "maxParallel": 2,
+          "roles": [
+            "kódolás",
+            "diktált kódolás",
+            "javítókör",
+            "review",
+            "tervezés",
+            "kutatás",
+            "keresés",
+            "vezénylés"
+          ]
+        },
+        {
+          "effort": "high",
+          "maxParallel": 2,
+          "roles": [
+            "kódolás",
+            "javítókör",
+            "review",
+            "biztonsági review",
+            "tervezés",
+            "prompt review"
+          ]
+        },
+        {
+          "effort": "xhigh",
+          "maxParallel": 1,
+          "roles": [
+            "tervezés"
+          ]
+        }
+      ]
+    },
+    {
+      "model": "gpt-6.1-terra",
+      "call": "codex-delegate",
+      "level": "erős",
+      "available": true,
+      "notes": [
+        "sonnet helyett használható"
+      ],
+      "efforts": [
+        {
+          "effort": "medium",
+          "maxParallel": 3,
+          "roles": [
+            "diktált kódolás",
+            "keresés"
+          ]
+        },
+        {
+          "effort": "high",
+          "maxParallel": 3,
+          "roles": [
+            "kódolás",
+            "javítókör",
+            "review",
+            "biztonsági review",
+            "vezénylés",
+            "kutatás"
+          ]
+        },
+        {
+          "effort": "xhigh",
+          "maxParallel": 2,
+          "roles": [
+            "kódolás",
+            "review",
+            "tervezés"
+          ]
+        }
+      ]
+    },
+    {
+      "model": "fable",
+      "call": "model",
+      "level": "erős",
+      "available": true,
+      "notes": [],
+      "efforts": [
+        {
+          "effort": "high",
+          "maxParallel": null,
+          "roles": [
+            "minden"
+          ]
+        }
+      ]
+    }
+  ],
+  "orders": {
+    "kódolás": [
+      "gpt-6.1-terra",
+      "minimax-m3.1-flash",
+      "deepseek-v4.1-flash-1017",
+      "deepseek-v4.1-flash",
+      "gpt-6.1-sol"
+    ],
+    "diktált kódolás": [
+      "gpt-6.1-terra",
+      "minimax-m3.1-flash",
+      "deepseek-v4.1-flash-1017",
+      "deepseek-v4.1-flash",
+      "gemini-3.8-flash",
+      "gpt-6.1-sol",
+      "qwen3.8-flash"
+    ],
+    "javítókör": [
+      "gpt-6.1-terra",
+      "minimax-m3.1-flash",
+      "deepseek-v4.1-flash-1017",
+      "deepseek-v4.1-flash",
+      "gpt-6.1-sol"
+    ],
+    "review": [
+      "deepseek-v4.1-flash-1017",
+      "gpt-6.1-terra",
+      "deepseek-v4.1-flash",
+      "minimax-m3.1-flash",
+      "gpt-6.1-sol"
+    ],
+    "biztonsági review": [
+      "fable",
+      "gemini-4-argon",
+      "gpt-6.1-terra",
+      "deepseek-v4.1-flash-1017",
+      "deepseek-v4.1-flash",
+      "minimax-m3.1-flash",
+      "gpt-6.1-sol"
+    ],
+    "tervezés": [
+      "deepseek-v4.1-flash-1017",
+      "gpt-6.1-terra",
+      "minimax-m3.1-flash",
+      "deepseek-v4.1-flash",
+      "gpt-6.1-sol"
+    ],
+    "kutatás": [
+      "deepseek-v4.1-flash-1017",
+      "gpt-6.1-terra",
+      "deepseek-v4.1-flash",
+      "minimax-m3.1-flash",
+      "gpt-6.1-sol"
+    ],
+    "keresés": [
+      "qwen3.8-flash",
+      "gpt-6.1-terra",
+      "minimax-m3.1-flash",
+      "gpt-6.1-sol",
+      "deepseek-v4.1-flash",
+      "deepseek-v4.1-flash-1017"
+    ],
+    "vezénylés": [
+      "minimax-m3.1-flash",
+      "gpt-6.1-terra",
+      "deepseek-v4.1-flash-1017",
+      "deepseek-v4.1-flash",
+      "gpt-6.1-sol"
+    ]
+  },
+  "expensiveReplacement": {
+    "role": "kódolás",
+    "model": "deepseek-v4.1-flash-1017",
+    "replacement": "deepseek-v4.1-flash"
+  },
+  "strongOrder": [
+    "fable",
+    "gemini-4-argon",
+    "gpt-6.1-sol[high]"
+  ],
+  "promptReview": [
+    [
+      "opus[high]"
+    ],
+    [
+      "gemini-4-argon[high]",
+      "sonnet[high]",
+      "deepseek-v4.1-flash[high]"
+    ]
+  ]
+}
