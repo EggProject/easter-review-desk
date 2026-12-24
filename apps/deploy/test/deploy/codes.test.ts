@@ -28,7 +28,7 @@ describe("DSM codes", () => {
     expect(io.english).toContain(`DSM requires two-factor authentication (code ${String(code)}). Enter the six-digit code: 123456`)
   }))
 
-  it.effect("shows the two-step code as it is typed and keeps the password hidden", () => Effect.gen(function* () {
+  it.effect("asks for the two-step code with the visible prompt and for the password with the hidden one", () => Effect.gen(function* () {
     const { dsm, io, run } = scenario({ check: true, answers: ["admin", password, "123456"] })
     yield* run
     expect(dsm.calls.find(({ method }) => method === "login")?.params.otp_code).toBe("123456")

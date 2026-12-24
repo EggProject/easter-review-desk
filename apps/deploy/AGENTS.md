@@ -144,7 +144,8 @@ Follow the root type assertion ban and unit test every exported type guard as sp
   writes nothing into the checkout.
 - No `as` casts. DSM answers, the image archive and the filled compose model are decoded with Schema.
 - Reject secrets in CLI arguments and settings. Only the initial restic password may appear once
-  in terminal output after successful upload. Keep DSM authentication in memory only.
+  in terminal output after successful upload. The two-factor code is visible while the operator types
+  it, and the DSM password stays hidden. Keep DSM authentication in memory only.
 - Create the empty `TS_AUTHKEY` (Desk) and `TS_AUTHKEY2` (HTML) entries only when the NAS key
   file is absent. Never download or overwrite the keys. Preserve both nodes’ state across updates.
   Stop an update if an existing project has lost its app, restic or PostgreSQL secret.
