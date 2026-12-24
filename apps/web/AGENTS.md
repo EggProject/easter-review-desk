@@ -169,7 +169,8 @@ Follow the root type assertion ban and unit test every exported type guard as sp
   `src/index.css` keeps the folder out of Tailwind.
 - A worker runs the text of the same script and simulates the paper while the opening plays. The crumple starts
   after `app-ready`, the end of the opening and the preparation of the paper, also in the middle of the gold
-  line's move. Without a worker or WebGL2, or after an error, the splash fades. With reduced motion it only disappears.
+  line's move. Without a worker or WebGL2, or after an error, the splash fades. With reduced motion it only disappears,
+  also when that is switched on during the simulation or the crumple.
   `splash-removed` comes after the splash, its canvas and its worker are gone.
 - `src/main.tsx` requests preferences alongside session preparation, except on
   `/login` and `/consent`. It applies them before the first render and splash dismissal.

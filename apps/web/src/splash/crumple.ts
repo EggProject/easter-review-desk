@@ -28,7 +28,7 @@ export function createCrumple(splash: HTMLElement, shadow: ShadowRoot, root: HTM
     try {
       while (!crumpled || abs(innerWidth / innerHeight / crumpled.shape - 1) > 0.01) {
         const { width, height } = readScreen()
-        crumpled = { sheet: await crumpleInWorker(script, (width + 2 * BLEED) / (height + 2 * BLEED)), shape: width / height }
+        crumpled = { sheet: await crumpleInWorker(script, (width + 2 * BLEED) / (height + 2 * BLEED), reduced), shape: width / height }
       }
       const screen = screenNow(), print = await artwork.print(readScreen())
       // A canvas never gets a second context, so every preparation has its own.
@@ -44,7 +44,7 @@ export function createCrumple(splash: HTMLElement, shadow: ShadowRoot, root: HTM
     // Shows the first frame above the splash. False when only the fade is possible.
     async takeOver() {
       await ready
-      if (prepared && prepared.screen !== screenNow()) {
+      while (prepared && prepared.screen !== screenNow()) {
         release()
         await prepare()
       }
@@ -64,7 +64,7 @@ export function createCrumple(splash: HTMLElement, shadow: ShadowRoot, root: HTM
     async play() {
       if (!prepared) return
       const { stage } = prepared, start = await nextFrame()
-      for (let frame = 0; !stage.isLost(); frame++) {
+      for (let frame = 0; !stage.isLost() && !reduced.matches; frame++) {
         const time = await nextFrame() - start
         if (time >= stage.duration()) return
         stage.draw(time)
