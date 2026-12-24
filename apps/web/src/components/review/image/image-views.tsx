@@ -91,7 +91,6 @@ function SideBySide({
         const shot = shotAt(side, width)
         // A fitted column is as wide as its picture at most, so two narrow pictures stand next to each other and not half a screen apart.
         const fitted = !stacked && size === "fit"
-        // A stacked column reserves the width of its picture, or it is only as wide as its label until the file arrives.
         return (
           <div
             key={side.id}
@@ -104,7 +103,7 @@ function SideBySide({
               fitted
                 ? { flex: `0 1 ${String(shot?.width ?? width)}px` }
                 : size === "fit"
-                  ? shot && { minWidth: `min(100%, ${String(Math.min(shot.width, shot.measuredWidth))}px)` }
+                  ? undefined
                   : imageWidth(width, size)
             }
           >
@@ -124,7 +123,7 @@ function SideBySide({
                   alt={side.label}
                   width={shot.measuredWidth}
                   height={shot.height}
-                  className="block h-auto w-full"
+                  className="block h-auto max-w-full min-w-full"
                 />
                 <PictureMarkOverlay
                   marks={marks.visible ? marks.bySide[side.id] : []}
