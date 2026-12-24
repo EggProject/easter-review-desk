@@ -69,7 +69,7 @@ export function createCrumple(splash: HTMLElement, shadow: ShadowRoot, root: HTM
         if (time >= stage.duration()) return
         stage.draw(time)
         // By now the sheet is surely on the screen, so the splash underneath can go.
-        if (frame === 1) splash.style.visibility = "hidden"
+        if (frame === 1) splash.style.display = "none"
       }
     },
   }

@@ -51,7 +51,8 @@ export function createArtwork(splash: HTMLElement, shadow: ShadowRoot) {
       context.fillStyle = colorOf("--brand-background")
       context.fillRect(x - 1, y - 1, width + 2, height + 2)
       const light = 0.2126 * red + 0.7152 * green + 0.0722 * blue
-      context.fillStyle = "#" + [red, green, blue].map(value => round(value + (light - value) * gray).toString(16).padStart(2, "0")).join("")
+      const mixed = [red, green, blue].reduce((color, value) => color * 256 + round(value + (light - value) * gray), 1)
+      context.fillStyle = "#" + mixed.toString(16).slice(1)
       context.beginPath()
       context.roundRect(x, middle - height * share / 2, width, height * share, { x: width / 2, y: width / 2 * share })
       context.fill()
