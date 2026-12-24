@@ -199,7 +199,7 @@ const installed = ({ labels = goodLabels, node = projectNode(), projects = [list
   ['users/o --jq .id', '42\n'],
   ['api repos/o/r/planning-statuses', planningStatuses(statuses)],
   ['contents/.github/workflows', []],
-  ['contents/.agents/config/git-semantic.json', scopesFile('{"scopes":["web","server"]}')],
+  ['contents/.agents/config/commit-scopes.json', scopesFile('{"scopes":["web","server"]}')],
 ];
 const freshNode = projectNode({ repos: [], options: [option('a', 'Todo', 'GREEN'), option('b', 'In Progress', 'YELLOW'), option('c', 'Done', 'PURPLE')], views: [defaultView], workflows: [] });
 const fresh = [
@@ -312,37 +312,37 @@ test('a new milestone needs --milestone-description: without it the install exit
 
 test('install writes the scopes a commit message may carry, keeps them without --scope and reports every change', () => {
   const project = gitProject();
-  const path = join(project, '.agents/config/git-semantic.json');
+  const path = join(project, '.agents/config/commit-scopes.json');
   const args = ['install', '--repo', 'o/r', '--project-owner', 'o', '--area', 'evals,prompts'];
   const installScopes = (...extra) => run([...args, ...extra], installed(), { cwd: project });
   try {
     const missing = installScopes('--apply');
     assert.equal(missing.code, 2);
-    assert.match(missing.stderr, /^hiba: a \.agents\/config\/git-semantic\.json még nincs meg, ezért kötelező a --scope/);
+    assert.match(missing.stderr, /^hiba: a \.agents\/config\/commit-scopes\.json még nincs meg, ezért kötelező a --scope/);
     const dry = installScopes('--scope', 'web, server');
-    assert.match(dry.stdout, /^terv: \.agents\/config\/git-semantic\.json írása \(új: web, server\)$/m);
+    assert.match(dry.stdout, /^terv: \.agents\/config\/commit-scopes\.json írása \(új: web, server\)$/m);
     assert.equal(existsSync(path), false);
     const written = installScopes('--scope', 'web,server', '--apply');
     assert.equal(written.code, 0, written.stderr);
-    assert.match(written.stdout, /^fut: \.agents\/config\/git-semantic\.json írása/m);
+    assert.match(written.stdout, /^fut: \.agents\/config\/commit-scopes\.json írása/m);
     assert.equal(readFileSync(path, 'utf8'), '{\n  "scopes": [\n    "web",\n    "server"\n  ]\n}\n');
     assert.match(installScopes('--apply').stdout, /^ok: a zárójelbe írható nevek: web, server \(/m);
     assert.match(installScopes('--scope', 'web,deps').stdout, /írása \(új: deps; kikerül: server\)$/m);
     writeFileSync(path, '{"scopes":[]}');
     const broken = installScopes('--apply');
     assert.equal(broken.code, 1);
-    assert.match(broken.stderr, /^hiba: a \.agents\/config\/git-semantic\.json hibás: a scopes egy nem üres lista$/m);
+    assert.match(broken.stderr, /^hiba: a \.agents\/config\/commit-scopes\.json hibás: a scopes egy nem üres lista$/m);
   } finally {
     rmSync(project, { recursive: true, force: true });
   }
 });
 
 test('verify fails on a missing or broken scope list', () => {
-  const others = installed().filter(([match]) => !match.includes('git-semantic'));
+  const others = installed().filter(([match]) => !match.includes('commit-scopes'));
   const cases = [
-    [['contents/.agents/config/git-semantic.json', '', { code: 1, stderr: 'gh: Not Found (HTTP 404)' }], /nincs ilyen fájl az alapértelmezett branchen/],
-    [['contents/.agents/config/git-semantic.json', scopesFile('{"scopes":["web","web"]}')], /kétszer szerepel: web/],
-    [['contents/.agents/config/git-semantic.json', scopesFile('nem json')], /nem olvasható JSON/],
+    [['contents/.agents/config/commit-scopes.json', '', { code: 1, stderr: 'gh: Not Found (HTTP 404)' }], /nincs ilyen fájl az alapértelmezett branchen/],
+    [['contents/.agents/config/commit-scopes.json', scopesFile('{"scopes":["web","web"]}')], /kétszer szerepel: web/],
+    [['contents/.agents/config/commit-scopes.json', scopesFile('nem json')], /nem olvasható JSON/],
   ];
   for (const [rule, problem] of cases) {
     const { code, stdout } = run(verifyArgs, [rule, ...others]);

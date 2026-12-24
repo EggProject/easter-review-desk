@@ -16,8 +16,8 @@ pre-commit:
     - name: lint
       glob: "*.{ts,tsx,mts,cts}"
       exclude:
-        - "docs/**/*"
-        - "scripts/quality/fixtures/**/*"
+        - "docs/**"
+        - "scripts/quality/fixtures/**"
       run: node_modules/.bin/eslint --no-warn-ignored {staged_files}
 
 pre-push:

@@ -12,7 +12,7 @@ const environment = { ...process.env, GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBA
 function checkout(folder: string) {
   const root = join(folder, "work")
   mkdirSync(join(root, "packages/test-kit"), { recursive: true })
-  for (const path of ["lefthook.yml", "commitlint.config.mjs", "eslint.config.mjs", ".agents/config/git-semantic.json"]) {
+  for (const path of ["lefthook.yml", "commitlint.config.mjs", "eslint.config.mjs", ".agents/config/commit-scopes.json"]) {
     cpSync(join(workspaceRoot, path), join(root, path))
   }
   for (const path of ["node_modules", "packages/i18n", "packages/test-kit/node_modules"]) {
@@ -60,12 +60,14 @@ it.live("lets Git name its own merge commit", () => inCheckout(({ git }) => {
   expect(git("log", "-1", "--format=%s")).toBe("Merge branch 'topic'")
 }))
 
-it.live("lints the staged files only", () => inCheckout(({ root, attempt, git }) => {
+it.live("lints the staged files only, without the excluded folders", () => inCheckout(({ root, attempt, git }) => {
   const scripts = join(root, ".github/scripts")
-  mkdirSync(scripts, { recursive: true })
+  const fixtures = join(root, "scripts/quality/fixtures")
+  for (const folder of [scripts, fixtures]) mkdirSync(folder, { recursive: true })
   writeFileSync(join(scripts, "cast.ts"), "export const zoom = JSON.parse(\"1\") as number\n")
   writeFileSync(join(scripts, "zoom.ts"), "export const zoom = 1\n")
-  git("add", ".github/scripts/zoom.ts")
+  writeFileSync(join(fixtures, "cast.ts"), "export const zoom = JSON.parse(\"1\") as number\n")
+  git("add", ".github/scripts/zoom.ts", "scripts/quality/fixtures/cast.ts")
   git("commit", "-qm", "fix: keep the zoom")
   git("add", ".github/scripts/cast.ts")
   const result = attempt("commit", "-m", "fix: read the zoom")

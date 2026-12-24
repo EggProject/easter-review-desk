@@ -22,7 +22,7 @@ típus(zárójel)!: rövid leírás
 3. A `típus` a lenti tizenegy egyike, kisbetűvel.
 4. A `(zárójel)` elhagyható. Ha van, csak a projekt listájában szereplő név állhat benne.
 5. A `!` azt jelenti, hogy a felhasználónak vagy az üzemeltetőnek tennie kell valamit a frissítéshez, mert valami nem kompatibilis. A PR címében mindig `!` jelöli, nem csak a `BREAKING CHANGE:` lábléc.
-6. A leírás kisbetűvel kezdődik, nincs a végén pont, és a teljes első sor legfeljebb 100 karakter.
+6. A leírás kisbetűvel kezdődik, nincs a végén pont, és a teljes első sor legfeljebb 100 karakter. A törzs egy üres sor után jön, és a sorai is legfeljebb 100 karakteresek.
 7. A Git saját merge commitja kivétel, azt nem kell átírni. A `Revert "..."` alakú cím viszont hibás: `revert: <az eredeti leírás>` kell helyette.
 
 ## A típus kiválasztása
@@ -77,7 +77,7 @@ A típus nem ugyanaz, mint az issue típusa vagy a label: [rules.md](rules.md#co
 
 ## A zárójelbe írható nevek
 
-A zárójelben a repó érintett része áll. A választékot a projekt `.agents/config/git-semantic.json` fájlja adja, a commitlint is ezt olvassa:
+A zárójelben a repó érintett része áll. A választékot a projekt `.agents/config/commit-scopes.json` fájlja adja, a commitlint is ezt olvassa:
 
 ```json
 {
@@ -115,6 +115,8 @@ A helyi hook gyors visszajelzés, de kihagyható (`--no-verify`), ezért a CI a 
 
 A `pre-push` akkor hasznos, ha olcsóbb, mint egy elbukott CI-futás. Mérd meg hidegen és gyorsítótárral: nagyjából 30 másodperc fölött a típusellenőrzést is a CI-re hagyod. Teszt, build és böngésző nem kerül bele.
 
+A lefthook 2.3.3 kihagyja a `pre-push` parancsait, ha a push csak fájlt töröl, vagy ha nem az éppen kiválasztott branch megy fel ([lefthook #1612](https://github.com/evilmartians/lefthook/issues/1612)). Ilyenkor a típushibát a CI jelzi.
+
 ## Bekötés egy repóban
 
 A csomagok: `@commitlint/cli`, `@commitlint/config-conventional` és `lefthook`, fejlesztői függőségként, rögzített verzióval. A parancsokat a repó saját szkriptjeihez igazítod.
@@ -122,12 +124,12 @@ A csomagok: `@commitlint/cli`, `@commitlint/config-conventional` és `lefthook`,
 1. `commitlint.config.mjs`:
 
    ```js
-   import semantic from "./.agents/config/git-semantic.json" with { type: "json" }
+   import commitScopes from "./.agents/config/commit-scopes.json" with { type: "json" }
 
    export default {
      extends: ["@commitlint/config-conventional"],
      defaultIgnores: false,
-     rules: { "scope-enum": [2, "always", semantic.scopes] },
+     rules: { "scope-enum": [2, "always", commitScopes.scopes] },
    }
    ```
 
@@ -174,14 +176,14 @@ Megnyitva 2026-12-24-én. A cikkeknél a megjelenés napja áll.
 
 | Állítás | Források |
 |---|---|
-| Squash merge után a PR címe számít, ezért azt kell ellenőrizni | [ReleasePad, 2026-10-10](https://www.releasepad.io/blog/commitlint/), [Khimananda Oli, 2026-08-09](https://khimananda.com/blog/conventional-commits-and-semantic-versioning), [GitHub Docs](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/configuring-commit-squashing-for-pull-requests) |
+| Squash merge után a PR címe számít, ezért azt kell ellenőrizni | [ReleasePad, 2026-10-10](https://www.releasepad.io/blog/commitlint/), [Khimananda Oli, 2026-08-10](https://khimananda.com/blog/conventional-commits-and-semantic-versioning), [GitHub Docs](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/configuring-commit-squashing-for-pull-requests) |
 | A tizenegy típus | [commitlint config-conventional](https://github.com/conventional-changelog/commitlint/tree/master/%40commitlint/config-conventional), [InsiteChat, 2026-05-16](https://insitechat.ai/blog/conventional-commits-guide-2026), [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/) |
 | A típust a felhasználó által látott viselkedés dönti el | [ReleasePad, 2026-05-07](https://www.releasepad.io/blog/conventional-commits-developers-guide-to-better-changelogs/) („If behaviour changed for anyone, it’s not a refactor.”), [InternQuest, 2026-04-27](https://internquest.app/guides/conventional-commits-cheat-sheet/) („Did the user-visible behavior change?”) |
-| `feat` minor, `fix` és `perf` patch, a többi nem ad kiadást | [commit-analyzer alapszabályai](https://github.com/semantic-release/commit-analyzer/blob/master/lib/default-release-rules.js), [ReleasePad, 2026-05-07](https://www.releasepad.io/blog/conventional-commits-developers-guide-to-better-changelogs/), [Coding Protocols, 2026-05-31](https://codingprotocols.com/tutorials/semantic-versioning-conventional-commits) |
+| `feat` minor, `fix` és `perf` patch, a többi nem ad kiadást | [commit-analyzer alapszabályai](https://github.com/semantic-release/commit-analyzer/blob/master/lib/default-release-rules.js), [ReleasePad, 2026-05-07](https://www.releasepad.io/blog/conventional-commits-developers-guide-to-better-changelogs/), [Coding Protocols, 2026-06-01](https://codingprotocols.com/tutorials/semantic-versioning-conventional-commits) |
 | A `refactor` patch-ként is beállítható | [commit-analyzer](https://github.com/semantic-release/commit-analyzer), [Jérémie Litzler, 2026-02-09](https://iamjeremie.me/post/2026-02/semantic-release-with-github/) |
-| `!` bármelyik típusnál nem kompatibilis változás | [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/), [ReleasePad, 2026-10-10](https://www.releasepad.io/blog/commitlint/) |
-| Külön típus a termék és a fejlesztés függőségeire | [Renovate](https://docs.renovatebot.com/semantic-commits/) (a termék függőségeire `fix`, a többire `chore`), [Dependabot](https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference) (`prefix` és `prefix-development`). A cikkek a `build(deps)` és a `chore(deps)` közt nem egységesek, és egyik sem ad kiadást |
-| A zárójel egy rögzített lista a repó részeiről | [commitlint `scope-enum`](https://commitlint.js.org/reference/rules.html), [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/), [Dan Onoshko, 2026-07-14](https://dangreen.blog/post/how-to-setup-conventional-commits-in-javascript-project-2026-edition/) |
+| `!` bármelyik típusnál nem kompatibilis változás | [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/), [ReleasePad, 2026-05-07](https://www.releasepad.io/blog/conventional-commits-developers-guide-to-better-changelogs/) |
+| Egy függőség szokásos frissítése `build(deps)` vagy `chore(deps)`, és nem ad kiadást. A termék függőségére a `fix` is szokás | [ReleasePad, 2026-05-07](https://www.releasepad.io/blog/conventional-commits-developers-guide-to-better-changelogs/) (`build(deps)`), [Coding Protocols, 2026-06-01](https://codingprotocols.com/tutorials/semantic-versioning-conventional-commits) (`chore(deps)`), [Renovate](https://docs.renovatebot.com/semantic-commits/) (a termék függőségeire `fix`, a többire `chore`), [Dependabot](https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference) (külön `prefix` és `prefix-development`) |
+| A zárójel a repó egy részét nevezi meg, és a `scope-enum` ellenőrzi | [commitlint `scope-enum`](https://commitlint.js.org/reference/rules.html), [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/), [Dan Onoshko, 2026-07-14](https://dangreen.blog/post/how-to-setup-conventional-commits-in-javascript-project-2026-edition/) |
 | commitlint helyi `commit-msg` hookban, és a CI-ben is | [commitlint](https://commitlint.js.org/guides/local-setup.html), [ReleasePad, 2026-10-10](https://www.releasepad.io/blog/commitlint/), [DevOpsil, 2026-03-20](https://devopsil.com/articles/2026-03-21-semantic-versioning-automated-releases) |
 | lefthook: `commit-msg`, `{staged_files}`, `skip: merge` | [lefthook commitlint példa](https://github.com/evilmartians/lefthook/blob/master/docs/examples/commitlint.md), [lefthook skip](https://github.com/evilmartians/lefthook/blob/master/docs/configuration/skip.md), [recca0120, 2026-03-08](https://recca0120.github.io/en/2026/03/08/lefthook-git-hooks/) |
 | `pre-commit`: egy fájlból eldönthető, gyors ellenőrzés | [Francesco Montelli, 2026-09-10](https://montelli.dev/en/blog/automatizzare/dx/pre-commit-hooks-worth-it/), [SpecStory, 2026-09-28](https://specstory.com/learning/ci-cd/pre-commit-vs-pre-push-vs-ci) |

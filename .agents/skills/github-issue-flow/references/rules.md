@@ -79,7 +79,7 @@ Három külön dolog, három külön kérdésre felel, és egyik sem helyettesí
 | Issue típus | az issue `type` mezője | milyen munka | Bug, Feature, Task |
 | Label | az issue-n | elakadt-e, és melyik részt érinti | `needs-human`, `area/<név>` |
 
-Labelből nem készül verzió, és a commit típusa nem kerül labelként az issue-ra. Az `area/<név>` és a commit zárójelében álló név lehet ugyanaz a szó, de a két lista külön él: az egyiket a labelek, a másikat a `.agents/config/git-semantic.json` adja.
+Labelből nem készül verzió, és a commit típusa nem kerül labelként az issue-ra. Az `area/<név>` és a commit zárójelében álló név lehet ugyanaz a szó, de a két lista külön él: az egyiket a labelek, a másikat a `.agents/config/commit-scopes.json` adja.
 
 ## Labelek: ki teszi fel, ki veszi le
 

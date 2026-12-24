@@ -119,7 +119,7 @@
 
 A commit- és PR-cím szabályainak forrásai: [commits.md](commits.md#források).
 
-A típus, a mezők és a labelek szerepe: a GitHub szerint az issue típusa osztályozza a munkát (https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/managing-issue-types-in-an-organization), a label pedig könnyű címke, a prioritás és a méret mezőbe való (https://sekin.in/whats-new-with-github-issues-in-2026/, 2026-09-14).
+A típus, a mezők és a labelek szerepe: a GitHub szerint az issue típusa osztályozza a munkát (https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/managing-issue-types-in-an-organization), a label pedig könnyű címke, a prioritás és a méret mezőbe való (https://sekin.in/whats-new-with-github-issues-in-2026/, 2026-09-15).
 
 ## A terven túli kiegészítések
 

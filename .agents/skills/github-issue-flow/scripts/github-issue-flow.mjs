@@ -6,7 +6,7 @@
 // A queue és a free a függőségeket (blocked by, nyitott sub-issue) is nézi, a problems a hibás függőségi állapotokat jelzi,
 // a start a munka indítása után visszaolvassa az In progress státuszt (a szülőét is). Az issue-nkénti beállítás az issue
 // egy megjelölt kommentjében él (settings), és egy helyi pid fájlban is, amelyet csak ez a szkript ír, olvas és töröl.
-// Az install a commitüzenet zárójelébe írható neveket is a projekt .agents/config/git-semantic.json fájljába írja.
+// Az install a commitüzenet zárójelébe írható neveket is a projekt .agents/config/commit-scopes.json fájljába írja.
 // A graph-json a nyitott issue-kat és a blokkolóikat egy ideiglenes JSON fájlba tölti le, a graph-html ebből a JSON-ból
 // (vagy egy tervből írt ugyanilyenből) készíti el a végrehajtási gráf HTML oldalát.
 // Minden írás csak --apply mellett fut, nélküle a script kiírja a parancsot vagy a változást.
@@ -24,7 +24,7 @@ const AREA_COLOR = '5b6b7a';
 // No upper limit: a large repository may need many areas.
 const AREA_MIN = 2;
 // The names a commit message may carry in the parentheses after its type. commitlint reads the same file.
-const SCOPES_FILE = '.agents/config/git-semantic.json';
+const SCOPES_FILE = '.agents/config/commit-scopes.json';
 const LEGACY_LABELS = ['bug', 'enhancement', 'duplicate', 'invalid', 'wontfix', 'question'];
 // The most items one list call asks for; a list that comes back this long may be cut off, and the script says so.
 const LIMIT = { labels: 1000, projects: 1000, issues: 100, legacyIssues: 1000, repositories: 100, views: 50, workflows: 50, planning: 50, linkedPulls: 20, projectItems: 50000, deps: 50 };
@@ -81,7 +81,7 @@ const DELETE_VIEW_MUTATION = `mutation($view: ID!) { deleteProjectV2View(input: 
 const COMMANDS = {
   install: {
     summary: 'install --repo OWNER/REPO --project-owner OWNER --area a,b[,...] [--scope a,b[,...]] [--project-title T] [--milestone v0.1] [--milestone-description MONDAT] [--add-existing] [--apply]',
-    detail: 'Létrehozza vagy frissíti a needs-human és az area/ labeleket, törli a régi labeleket (bug, enhancement, duplicate, invalid, wontfix, question), létrehozza az első milestone-t, a Projectet, a repó-linket, a Status opciókat (Draft, Backlog, Todo, In progress, In review, Done) és az öt nézetet (Board, Agent-ready, Rád vár, Táblázat, Milestone-kanban). A --scope a commit- és PR-cím zárójelébe írható nevek teljes listája, a projekt .agents/config/git-semantic.json fájljába kerül: kötelező, ha a fájl még nincs meg (nélküle 2-vel lép ki); meglévő fájlnál elhagyható, és akkor a fájl nem változik. Előbb mindent kiolvas és ellenőriz, és csak utána ír. Újrafuttatható. --apply nélkül csak kiírja a parancsokat. A régi labelek törlése előtt labelenként kiírja az issue-kat (nyitott és lezárt), amelyeken rajta van, próbafutásban is. --milestone-description: egy mondat arról, mit tud majd a kiadás, új milestone-hoz kötelező (nélküle 2-vel lép ki), meglévőhöz nem nyúl. Ha a Status mezőben a hat néven kívül más opció is van, semmit nem ír, és 1-gyel lép ki. Az általa létrehozott új Projectből a nézetek létrehozása után törli a GitHub által adott alapnézetet, meglévő Projectből nézetet nem töröl. --add-existing: a nézetek után, a kézi lépések előtt a repó minden nyitott issue-ját a Projectbe teszi, ahogy az add-existing parancs, új Projectnél pedig a próbafutás ezt egy terv: sorral jelzi. A végén kiírja a kézi webes lépéseket. A --project-title alapértéke a repó neve.',
+    detail: 'Létrehozza vagy frissíti a needs-human és az area/ labeleket, törli a régi labeleket (bug, enhancement, duplicate, invalid, wontfix, question), létrehozza az első milestone-t, a Projectet, a repó-linket, a Status opciókat (Draft, Backlog, Todo, In progress, In review, Done) és az öt nézetet (Board, Agent-ready, Rád vár, Táblázat, Milestone-kanban). A --scope a commit- és PR-cím zárójelébe írható nevek teljes listája, a projekt .agents/config/commit-scopes.json fájljába kerül: kötelező, ha a fájl még nincs meg (nélküle 2-vel lép ki); meglévő fájlnál elhagyható, és akkor a fájl nem változik. Előbb mindent kiolvas és ellenőriz, és csak utána ír. Újrafuttatható. --apply nélkül csak kiírja a parancsokat. A régi labelek törlése előtt labelenként kiírja az issue-kat (nyitott és lezárt), amelyeken rajta van, próbafutásban is. --milestone-description: egy mondat arról, mit tud majd a kiadás, új milestone-hoz kötelező (nélküle 2-vel lép ki), meglévőhöz nem nyúl. Ha a Status mezőben a hat néven kívül más opció is van, semmit nem ír, és 1-gyel lép ki. Az általa létrehozott új Projectből a nézetek létrehozása után törli a GitHub által adott alapnézetet, meglévő Projectből nézetet nem töröl. --add-existing: a nézetek után, a kézi lépések előtt a repó minden nyitott issue-ját a Projectbe teszi, ahogy az add-existing parancs, új Projectnél pedig a próbafutás ezt egy terv: sorral jelzi. A végén kiírja a kézi webes lépéseket. A --project-title alapértéke a repó neve.',
     options: { repo: 'string', 'project-owner': 'string', area: 'string', scope: 'string', 'project-title': 'string', milestone: 'string', 'milestone-description': 'string', 'add-existing': 'boolean', apply: 'boolean' },
     required: ['repo', 'project-owner', 'area'],
     positionals: 0,
@@ -95,7 +95,7 @@ const COMMANDS = {
   },
   verify: {
     summary: 'verify --repo OWNER/REPO --project-owner OWNER --project N',
-    detail: 'Csak olvas. Ellenőrzésenként egy sor: ok / hiba / kézi ellenőrzés kell. Hibának jelzi a hiányzó vagy hibás .agents/config/git-semantic.json fájlt az alapértelmezett branchen, a milestone üres leírását, az öt nézeten kívüli nézetet, a kikapcsolt Auto-add workflow-t, és a .github/workflows alatt azt a PR-re induló workflow-t, amelynek egy jobja draft PR-re is fut, vagy amelynek a types listájából hiányzik a ready_for_review. 0-val lép ki, ha minden gépi ellenőrzés rendben van.',
+    detail: 'Csak olvas. Ellenőrzésenként egy sor: ok / hiba / kézi ellenőrzés kell. Hibának jelzi a hiányzó vagy hibás .agents/config/commit-scopes.json fájlt az alapértelmezett branchen, a milestone üres leírását, az öt nézeten kívüli nézetet, a kikapcsolt Auto-add workflow-t, és a .github/workflows alatt azt a PR-re induló workflow-t, amelynek egy jobja draft PR-re is fut, vagy amelynek a types listájából hiányzik a ready_for_review. 0-val lép ki, ha minden gépi ellenőrzés rendben van.',
     options: { repo: 'string', 'project-owner': 'string', project: 'string' },
     required: ['repo', 'project-owner', 'project'],
     positionals: 0,
