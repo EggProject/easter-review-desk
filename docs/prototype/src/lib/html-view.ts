@@ -28,9 +28,10 @@ export function escapeScriptText(text: string): string {
 }
 
 function insertionIndex(document: string): number {
-  const prefix = /^(?:\uFEFF)?(?:\s|<!--[\s\S]*?-->)*<!doctype[^>]*>/i.exec(
-    document
-  )
+  const prefix =
+    /^(?:\uFEFF)?(?:\s|<!--(?:(?!-->)[\s\S])*-->)*<!doctype[^>]*>/i.exec(
+      document
+    )
   return prefix ? prefix[0].length : 0
 }
 

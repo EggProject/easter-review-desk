@@ -101,6 +101,7 @@ it.each([
   ],
   ["<html><body>Text</body></html>", ""],
   ["<!-- no doctype --> <p>Text</p><!-- <!doctype html> -->", ""],
+  ["<!-- first --><p>Text</p><!-- second --><!doctype html>", ""],
 ])("inserts the script at the document start", (html, prefix) => {
   const result = frameDocument(html)
   expect(result.startsWith(prefix + "<script>")).toBe(true)
