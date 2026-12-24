@@ -30,7 +30,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
         await probe.evaluate(state => { state.resume() })
       }
       expect(await probe.evaluate(state => state.removed)).toEqual(animated
-        ? ["ready", "opened", "fading", "faded", "removed"] : ["ready", "removed"])
+        ? ["ready", "opened", "crumpling", "removed"] : ["ready", "removed"])
       await expect(title).toBeFocused()
       await expect(heading).toHaveText(batch.firstHeading)
       const review = await readBatch(deskUrl, seed.reviewId)

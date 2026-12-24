@@ -808,6 +808,12 @@ the sign-in page, the extension options page and the side panel.
   captures before the main script executes and after the screen is ready.
   The web tests cover system, light and dark startup under both system modes.
   Chrome's side panel starts dark under either system mode.
+- `splash` sets the checks of the closing splash in `splash.spec.ts`. The gold line rests `lineRestsMs` after
+  the opening and moves `lineMovesMs` after it, positive integers in that order. `linePositions` are the shares of its loop, from 0
+  and below 1, at which the crumple takes it over, and `lineCenter` is the share of the artwork's width at which
+  it stands. Its height may differ by `lineTolerancePx` device pixels and its color by `colorTolerance` per
+  channel (0 to 255). `viewport` is the window of the tests that draw many moments, `resized` a smaller one
+  of the same shape in positive integer pixels, and `playedMs` the positive moment of the crumple that they show. These specs need WebGL2 in Chrome and fail without it.
 - `probe.id` names a test-only theme. `probe.file` names its stylesheet under
   `packages/test-kit/fixtures/theme-screens/`. The prebuild uses isolated
   copies of both apps to produce the two initial web modes and the unpacked

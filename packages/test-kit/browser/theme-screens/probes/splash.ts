@@ -20,6 +20,59 @@ export function recordFirstFrame() {
   observer.observe(document, { childList: true, subtree: true })
 }
 
+// What the crumple leaves in the timeline of the page.
+export const workerStarted = "splash-worker-started", workerStopped = "splash-worker-stopped", paperReady = "splash-paper-ready"
+
+// Installed before the parser starts, because the splash starts its worker while the page is parsed.
+export function markCrumple([started, stopped, ready]: readonly [string, string, string]) {
+  window.Worker = class extends Worker {
+    constructor(...options: ConstructorParameters<typeof Worker>) {
+      super(...options)
+      performance.mark(started)
+    }
+    override terminate() {
+      super.terminate()
+      performance.mark(stopped)
+    }
+  }
+  // The paper gets its context and its first frame in one task, so whoever waits for this mark finds it ready.
+  const getContext: unknown = Reflect.get(HTMLCanvasElement.prototype, "getContext")
+  if (typeof getContext !== "function") throw new Error("Missing canvas")
+  Object.defineProperty(HTMLCanvasElement.prototype, "getContext", {
+    value: new Proxy(getContext, {
+      apply(target, canvas, options: unknown[]): unknown {
+        if (options[0] === "webgl2") performance.mark(ready)
+        return Reflect.apply(target, canvas, options)
+      },
+    }),
+  })
+}
+
+export function waitForMark(page: Page, name: string) {
+  return page.evaluate(name => new Promise<number>(resolve => {
+    new PerformanceObserver((list, observer) => {
+      const [mark] = list.getEntriesByName(name)
+      if (!mark) return
+      observer.disconnect()
+      resolve(mark.startTime)
+    }).observe({ type: "mark", buffered: true })
+  }), name)
+}
+
+// The crumple plays from the timestamps of its frames. From its first picture on this keeps the frames back, so a test
+// chooses the moments that are on the screen. The first one only starts the play.
+export function holdFrames() {
+  const nextFrame = window.requestAnimationFrame.bind(window), waiting: FrameRequestCallback[] = []
+  window.requestAnimationFrame = callback => document.querySelector("body > canvas") ? waiting.push(callback) : nextFrame(callback)
+  return {
+    async show(milliseconds: number) {
+      for (const callback of waiting.splice(0)) callback(milliseconds)
+      // The picture is on the screen when the second frame starts.
+      for (let frame = 0; frame < 2; frame++) await new Promise(resolve => nextFrame(resolve))
+    },
+  }
+}
+
 interface Startup {
   pause: boolean
   screen: string
@@ -61,6 +114,8 @@ export async function watchSplash({ pause, screen }: Startup) {
     if (splash?.isConnected) events.push("focus-before-removal")
   }
   document.addEventListener("focusin", recordCoveredFocus)
+  let started = () => {}
+  const crumpling = new Promise<void>(resolve => { started = resolve })
   const opened = Promise.all(opening.map(animation => animation.finished)).then(() => {
     if (opening.length) events.push("opened")
     return repeating.map(animation => ({
@@ -75,28 +130,43 @@ export async function watchSplash({ pause, screen }: Startup) {
       resolve(Boolean(view?.getClientRects().length) && getComputedStyle(splash).opacity === "1")
     }, { once: true })
   })
+  const observer = new MutationObserver(records => {
+    if (records.some(record => [...record.addedNodes].some(node => node.nodeName === "CANVAS"))) {
+      events.push("crumpling")
+      started()
+    }
+    if (!records.some(record => record.type === "attributes")) return
+    for (const fade of splash.getAnimations()) {
+      events.push("fading")
+      void fade.finished.then(() => {
+        if (splash.isConnected && getComputedStyle(splash).opacity === "0") events.push("faded")
+      })
+    }
+  })
+  observer.observe(splash, { attributes: true, attributeFilter: ["data-closing"] })
+  observer.observe(document.body, { childList: true })
   const removed = new Promise<string[]>(resolve => {
-    const observer = new MutationObserver(() => {
-      if (!splash.isConnected) {
-        observer.disconnect()
-        document.removeEventListener("focusin", recordCoveredFocus)
-        if (!style.isConnected && !script.isConnected) events.push("removed")
-        resolve(events)
-        return
-      }
-      for (const fade of splash.getAnimations()) {
-        events.push("fading")
-        void fade.finished.then(() => {
-          if (splash.isConnected && getComputedStyle(splash).opacity === "0") events.push("faded")
-        })
-      }
+    document.addEventListener("splash-removed", () => {
+      observer.disconnect()
+      document.removeEventListener("focusin", recordCoveredFocus)
+      const root = document.getElementById("root")
+      const left = [splash, style, script].some(node => node.isConnected) || document.querySelector("canvas") !== null
+      events.push(left || root?.inert !== false || root.style.transform ? "left-behind" : "removed")
+      resolve(events)
     })
-    observer.observe(splash, { attributes: true, attributeFilter: ["data-closing"] })
-    observer.observe(document.body, { childList: true })
   })
   return {
-    ready, opened, removed, count: animations.length,
+    ready, opened, crumpling, removed, events, count: animations.length,
     openingEnd: Math.max(...opening.map(animation => Number(animation.effect?.getComputedTiming().endTime))),
     resume() { for (const animation of animations) animation.play() },
+    // Ends the opening and holds the gold line at a share of its loop.
+    holdLine(position: number) {
+      for (const animation of opening) animation.finish()
+      for (const animation of repeating) {
+        const { delay = 0, duration } = animation.effect?.getTiming() ?? {}
+        animation.pause()
+        animation.currentTime = delay + position * Number(duration)
+      }
+    },
   }
 }

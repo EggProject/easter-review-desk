@@ -8,6 +8,17 @@
     "geist-vietnamese-wght-normal": "8fa40e5d248247735eb97a0bd593b8852440430600d6ba01364c31fe0abc1fe1"
   },
   "bootEvidence": "issue-543/boot",
+  "splash": {
+    "lineRestsMs": 560,
+    "lineMovesMs": 620,
+    "lineCenter": 0.69275,
+    "linePositions": { "resting": 0.05, "graying": 0.17, "shrinking": 0.27 },
+    "lineTolerancePx": 1,
+    "colorTolerance": 2,
+    "viewport": { "width": 720, "height": 450 },
+    "resized": { "width": 480, "height": 300 },
+    "playedMs": 200
+  },
   "platform": "linux-arm64",
   "themes": ["klasszikus", "eggproject"],
   "rasterFlag": "--disable-partial-raster",
