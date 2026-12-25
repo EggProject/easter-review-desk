@@ -183,11 +183,14 @@ it.effect.each([
   expect(result.output).toContain(`docker-ce=${dockerVersion} docker-ce-cli=${dockerVersion}\n`)
 }))
 
-// The Actions settings of the repository refuse every other owner, and the whole run then ends before its first job.
-it.effect("every workflow uses only actions of the allowed owners", () => Effect.sync(() => {
+// The Actions settings of the repository refuse every other action and every shorter pin, and the whole run then ends before its first job.
+const allowedAction = /^(?:(?:EggProject|actions|github)\/[^@]+|oven-sh\/setup-bun)@SHA$/u
+
+it.effect("every workflow uses only the allowed actions, each pinned to a full commit SHA", () => Effect.sync(() => {
   const names = readdirSync(new URL("../../../../.github/workflows", import.meta.url)).map(name => parsePath(name).name)
-  const owners = names.flatMap(name => Object.values(decode(read(name)).jobs))
+  const actions = names.flatMap(name => Object.values(decode(read(name)).jobs))
     .flatMap(job => Uses([job, ...Steps(job["steps"] ?? [])]))
-    .flatMap(({ uses }) => uses === undefined ? [] : [uses.split("/")[0]])
-  expect(new Set(owners)).toEqual(new Set(["actions", "github", "oven-sh"]))
+    .flatMap(({ uses }) => uses === undefined ? [] : [uses])
+  expect(actions).not.toEqual([])
+  expect(actions.filter(uses => !allowedAction.test(uses))).toEqual([])
 }))
