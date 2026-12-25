@@ -1,11 +1,13 @@
 #!/bin/bash
-# run.sh <spec variant> <burners> <workers> <repeat>
-cp "measure/$1.txt" packages/test-kit/browser/theme-screens/html.spec.ts
-pids=(); for ((i=0;i<$2;i++)); do (while :; do :; done) & pids+=($!); done
+# run.sh <busy loops> <workers> [playwright arguments]
+burners=$1; workers=$2; shift 2
+pids=(); for ((i=0;i<burners;i++)); do (while :; do :; done) & pids+=($!); done
 trap 'kill "${pids[@]}" 2>/dev/null' EXIT
-echo "variant=$1 burners=$2 workers=$3 repeat=$4 $(uname -m) cpus=$(nproc)"
-bun run browser theme-screens --grep "(klasszikus|eggproject)-(light|dark) jeloles-html-kep" --repeat-each="$4" --workers="$3" 2>&1 | tee run.log
+echo "burners=$burners workers=$workers $(uname -m) cpus=$(nproc) commit=$(git -c safe.directory="$PWD" rev-parse --short HEAD)"
+git -c safe.directory="$PWD" status --short --untracked-files=no
+bun run browser theme-screens --workers="$workers" "$@" 2>&1 | tee run.log
 status=${PIPESTATUS[0]}
-folder=$(sed -n 's/^Browser evidence //p' run.log)
-if [[ $1 == measure-* ]]; then python3 measure/sum.py "$folder/measure"; fi
+artifacts=$(sed -n 's/^Browser artifacts //p' run.log)
+if [[ -n $artifacts ]]; then python3 -I measure/steps.py "$artifacts"; fi
 echo "exit $status"
+exit "$status"
