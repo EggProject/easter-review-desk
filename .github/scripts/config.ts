@@ -43,6 +43,9 @@ const args = list(matches(/^[\w.:-]+$/u))
 const script = matches(/^[a-z][a-z0-9:-]*$/u)
 const bit = matches(/^[01]$/u)
 
+export const folderName = matches(/^\w[\w-]*$/u)
+export const filePattern = matches(/^(?:\w[\w-]*\/)*\*(?:\.[a-z0-9]+)+$/u)
+
 export const command: Guard<readonly string[]> = (value): value is readonly string[] =>
   args(value) && name(value[0])
 
@@ -63,6 +66,10 @@ function settings<T extends object>(fields: Fields<T>) {
 
 const validDiscovery = settings({
   optIn: list(path), extension: list(path), testKit: list(path), optionalTestKit: list(path), affected: path,
+})
+
+const validSkillTests = settings({
+  folder: path, scripts: folderName, pattern: filePattern, inputs: list(path), command: name, arguments: fixed(["--test"]),
 })
 
 const valid = settings({
@@ -110,12 +117,12 @@ const valid = settings({
     cloneFlags: list(matches(/^--(?:shared|no-checkout)$/u)),
   }),
   bunx: name,
-  checks: settings({ typecheck: name, lint: name, quality: name, affected: name, prototype: name }),
+  checks: settings({ typecheck: name, lint: name, quality: name, affected: name, prototype: name, skillTests: name }),
   root: settings({
     scripts: path, qualityDir: path, qualityFiles: list(path), ciDirs: list(path), warningPolicy: path,
     project: path, fixtures: path, testKit: path, prototype: path, compiler: command, linter: name,
     excludeFlag: matches(/^--ignore-pattern$/u), bun: name, qualityScript: script, affectedScript: script,
-    npm: name, prototypeSteps: list(prototypeStep),
+    npm: name, prototypeSteps: list(prototypeStep), skillTests: validSkillTests,
   }),
 })
 
@@ -165,13 +172,14 @@ export function decodeConfig(source: string) {
   const globals = [p.graph, p.manifest, p.lockfile, ...p.additionalGlobals]
   distinct(globals)
   const files = [...globals, p.localTurbo, ...root.qualityFiles, `${root.scripts}/${root.warningPolicy}`, `${quality}/${root.project}`]
-  const directories = [root.scripts, quality, `${quality}/${root.fixtures}`, root.testKit, root.prototype, ...root.ciDirs]
+  const directories = [root.scripts, quality, `${quality}/${root.fixtures}`, root.testKit, root.prototype, ...root.ciDirs, root.skillTests.folder]
   const paths = [...files, ...directories]
   if (files.some((file) => directories.includes(file) || paths.some((entry) => entry.startsWith(`${file}/`)))) {
     throw new Error("Conflicting CI file and directory paths")
   }
   checkDiscovery(p.discovery, root.testKit)
   distinct(p.noTestInputs)
+  distinct(root.skillTests.inputs)
   distinct(p.cloneFlags)
   distinct(root.ciDirs)
   distinct(root.qualityFiles)

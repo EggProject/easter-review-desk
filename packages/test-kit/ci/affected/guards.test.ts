@@ -1,5 +1,5 @@
 import { expect, it } from "@effect/vitest"
-import { command, count, delay, fixed, list, matches, object, positive, prototypeStep } from "../../../../.github/scripts/config.ts"
+import { command, count, delay, filePattern, fixed, folderName, list, matches, object, positive, prototypeStep } from "../../../../.github/scripts/config.ts"
 import { isRootCheckId, rootCheckIds } from "../../../../.github/scripts/affected/root-checks.ts"
 import { isWorkspaceName } from "../../../../.github/scripts/affected/select.ts"
 import { isInputPath } from "../../../../.github/scripts/affected/test-files.ts"
@@ -82,4 +82,13 @@ it("bounds counts and delays and checks executable and script names", () => {
   expect(prototypeStep(["run", "a:b"])).toBe(true)
   expect(prototypeStep(["run"])).toBe(false)
   expect(prototypeStep(["run", "1"])).toBe(false)
+})
+
+it("accepts one segment as a folder name and a file pattern that ends in a suffix", () => {
+  for (const value of ["scripts", "a-b_2"]) expect(folderName(value)).toBe(true)
+  for (const value of [null, undefined, 1, {}, "", "..", "a/b", "*", "-a", ".hidden"]) expect(folderName(value)).toBe(false)
+  for (const value of ["*.mjs", "test/*.test.mjs", "a-b/c_d/*.spec.ts"]) expect(filePattern(value)).toBe(true)
+  for (const value of [null, undefined, 1, {}, "", "*", "test/*", "test/**/*.mjs", "**/*.mjs", "test/a.mjs", "/test/*.mjs",
+    "../*.mjs", "-a/*.mjs", "test/*.mjs/", "test//*.mjs", "*.{mjs,js}", "test/*.mjs extra",
+  ]) expect(filePattern(value)).toBe(false)
 })
