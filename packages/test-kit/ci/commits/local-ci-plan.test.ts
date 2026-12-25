@@ -2,7 +2,7 @@ import { vi } from "vitest"
 import { checks } from "../../../../.github/scripts/config.ts"
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
-import { isTaskId, record, strings, readBrowserMatrix, readGraph, readPlan, readSummary, readTasks } from "../../../../.github/scripts/commits/local-ci-plan.ts"
+import { isTaskId, record, strings, readBrowserMatrix, readGraph, readPlan, readFreshSummary, readSummary, readTasks } from "../../../../.github/scripts/commits/local-ci-plan.ts"
 
 // These fixtures exercise a four-group matrix, including its overflow boundary.
 vi.mock(import("../../../../.github/scripts/config.ts"), async original => {
@@ -64,18 +64,38 @@ const task = (taskId: string, extra: object = {}) => ({ taskId, hash: "012345678
   outputs: ["dist/**"], dependencies: [], execution: { exitCode: 0 }, cache: { status: "MISS" }, ...extra })
 const summary = (...tasks: object[]) => JSON.stringify({ turboVersion: "2.11.10", tasks })
 
-it.effect("accepts only a summary that executed exactly the planned tasks", () => Effect.sync(() => {
-  expect(readSummary(summary(task("@x/web#test"), task("@x/api#test")), ["@x/api#test", "@x/web#test"]).tasks.map(({ taskId }) => taskId))
+it.effect("accepts only a summary that executed exactly the planned tasks in the diagnostic run", () => Effect.sync(() => {
+  expect(readFreshSummary(summary(task("@x/web#test"), task("@x/api#test")), ["@x/api#test", "@x/web#test"]).tasks.map(({ taskId }) => taskId))
     .toEqual(["@x/web#test", "@x/api#test"])
+  expect(readFreshSummary(summary(), []).tasks).toEqual([])
+  expect(() => readFreshSummary(summary(task("@x/web#test")), ["@x/web#test", "@x/api#test"])).toThrow("differs from the plan")
+  expect(() => readFreshSummary(summary(task("@x/web#test"), task("@x/api#build")), ["@x/web#test"])).toThrow("differs from the plan")
+  expect(() => readFreshSummary(summary(task("@x/web#test"), task("@x/web#test")), ["@x/web#test"])).toThrow("differs from the plan")
+  expect(() => readFreshSummary(summary(task("@x/web#test", { cache: { status: "HIT" } })), ["@x/web#test"])).toThrow("cache HIT")
+}))
+
+it.effect("accepts cached and executed results of the requested tasks and the builds they depend on", () => Effect.sync(() => {
+  const requested = ["@x/web#test"]
+  const web = task("@x/web#test", { dependencies: ["@x/web#build"] })
+  const hit = { cache: { status: "HIT" } }
+  for (const [test, build] of [[{}, {}], [hit, hit], [{}, hit], [hit, {}]]) {
+    expect(readSummary(summary({ ...web, ...test }, task("@x/web#build", build)), requested).tasks).toHaveLength(2)
+  }
   expect(readSummary(summary(), []).tasks).toEqual([])
-  expect(() => readSummary(summary(task("@x/web#test")), ["@x/web#test", "@x/api#test"])).toThrow("differs from the plan")
-  expect(() => readSummary(summary(task("@x/web#test"), task("@x/api#build")), ["@x/web#test"])).toThrow("differs from the plan")
-  expect(() => readSummary(summary(task("@x/web#test"), task("@x/web#test")), ["@x/web#test"])).toThrow("differs from the plan")
-  expect(() => readSummary(summary(task("@x/web#test", { cache: { status: "HIT" } })), ["@x/web#test"])).toThrow("cache HIT")
-  expect(() => readSummary(summary(task("@x/web#test", { execution: { exitCode: 1 } })), ["@x/web#test"])).toThrow("exit 1")
-  expect(() => readSummary(summary(task("@x/web#test", { execution: undefined })), ["@x/web#test"])).toThrow("no execution result")
-  expect(() => readSummary(summary(task("--force")), ["--force"])).toThrow("invalid Turbo task entry")
-  expect(() => readSummary("{}", [])).toThrow("invalid Turbo run output")
+  expect(() => readSummary(summary(web), requested)).toThrow("not closed")
+  expect(() => readSummary(summary(task("@x/web#build")), requested)).toThrow("not closed")
+  expect(() => readSummary(summary(web, web, task("@x/web#build")), requested)).toThrow("not closed")
+  expect(() => readSummary(summary(web, task("@x/web#build"), task("@x/api#build")), requested)).toThrow("foreign")
+  expect(() => readSummary(summary(task("@x/web#test", { dependencies: ["@x/web#lint"] }), task("@x/web#lint")), requested)).toThrow("prerequisite")
+  for (const readResult of [readSummary, readFreshSummary]) {
+    expect(() => readResult(summary(task("@x/web#test", { cache: { status: "SKIP" } })), requested)).toThrow("cache SKIP")
+    expect(() => readResult(summary(task("@x/web#test", { execution: { exitCode: 1 } })), requested)).toThrow("exit 1")
+    expect(() => readResult(summary(task("@x/web#test", { ...hit, execution: { exitCode: 1 } })), requested)).toThrow("exit 1")
+    expect(() => readResult(summary(task("@x/web#test", { execution: undefined })), requested)).toThrow("no execution result")
+    expect(() => readResult(summary(task("--force")), ["--force"])).toThrow("invalid Turbo task entry")
+    expect(() => readResult("{}", [])).toThrow("invalid Turbo run output")
+  }
+  expect(() => readSummary(summary(web, task("@x/web#build", { execution: { exitCode: 1 } })), requested)).toThrow("exit 1")
 }))
 
 it.effect("accepts only a dry-run graph closed over the requested tasks", () => Effect.sync(() => {
