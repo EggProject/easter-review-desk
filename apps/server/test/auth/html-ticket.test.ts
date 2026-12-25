@@ -1,26 +1,9 @@
-import { randomUUID } from "node:crypto"
 import { tempFolder } from "@easter-review-desk/test-kit/effect/temp-folder"
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { vi } from "vitest"
 import { htmlSession } from "../../src/auth/html.ts"
-import { openIdentity } from "../../src/auth/open.ts"
-
-const desk = "http://localhost:3000"
-const origin = "http://127.0.0.1:3001"
-
-const openAuth = (dataFolder: string) =>
-  openIdentity({ dataFolder, host: "127.0.0.1", port: 0, database: { driver: "sqlite" } }, new URL(desk))
-
-const signIn = (auth: Effect.Success<ReturnType<typeof openAuth>>["auth"]) => Effect.promise(async () => {
-  const body = { email: `${randomUUID()}@example.invalid`, password: randomUUID() }
-  await auth.api.createUser({ body: { ...body, name: "Reader" } })
-  const signed = await auth.api.signInEmail({ body, asResponse: true })
-  const cookie = signed.headers.get("set-cookie")?.split(";")[0] ?? ""
-  const found = await auth.api.getSession({ headers: new Headers({ cookie }) })
-  if (!found) throw new Error("Missing session")
-  return found.session
-})
+import { desk, htmlOrigin as origin, openAuth, signIn } from "./signed-session.ts"
 
 const redeem = (tickets: ReturnType<typeof htmlSession>, ticket: string) => Effect.promise(async () =>
   (await tickets.redeem(new Request(origin, { method: "POST", headers: { origin: desk }, body: ticket }), desk)).status)
@@ -31,7 +14,7 @@ const storedValues = (auth: Effect.Success<ReturnType<typeof openAuth>>["auth"])
 it.live("lets exactly one of two simultaneous redemptions pass and stores no value for the ticket", () =>
   Effect.scoped(Effect.gen(function* () {
     const { auth, secret } = yield* openAuth(yield* tempFolder)
-    const session = yield* signIn(auth)
+    const { session } = yield* signIn(auth)
     const tickets = htmlSession(auth, secret, origin)
     const before = yield* storedValues(auth)
     const ticket = yield* Effect.promise(() => tickets.issue(session))
@@ -45,7 +28,7 @@ it.live("refuses a ticket from before a restart and accepts a new one", () =>
     const folder = yield* tempFolder
     const { session, ticket } = yield* Effect.scoped(Effect.gen(function* () {
       const { auth, secret } = yield* openAuth(folder)
-      const signed = yield* signIn(auth)
+      const { session: signed } = yield* signIn(auth)
       const issued = htmlSession(auth, secret, origin)
       return { session: signed, ticket: yield* Effect.promise(() => issued.issue(signed)) }
     }))
@@ -60,9 +43,9 @@ it.live("drops the tickets of ended and expired sessions and keeps those of live
   Effect.scoped(Effect.gen(function* () {
     const { auth, secret } = yield* openAuth(yield* tempFolder)
     const tickets = htmlSession(auth, secret, origin)
-    const ended = yield* signIn(auth)
-    const expired = { ...(yield* signIn(auth)), expiresAt: new Date(0) }
-    const kept = yield* signIn(auth)
+    const { session: ended } = yield* signIn(auth)
+    const expired = { ...(yield* signIn(auth)).session, expiresAt: new Date(0) }
+    const { session: kept } = yield* signIn(auth)
     const issue = (session: typeof kept) => Effect.promise(() => tickets.issue(session))
     yield* issue(expired)
     yield* issue(ended)
