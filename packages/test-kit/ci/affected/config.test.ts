@@ -39,9 +39,9 @@ it.effect.each(["config.json", "config.ts", "check/run.ts", "check/hosted.ts"])(
     expect(result.status, result.stderr).toBe(0)
     expect(browser.status, browser.stderr).toBe(0)
     expect(browser.stdout).toBe('{"include":[]}\n')
-    const expected: string[] = []
+    const expected = ["test-kit#lint", "test-kit#typecheck"]
     if (file === "check/hosted.ts") expected.push("test-kit#test")
-    if (file.endsWith(".ts")) expected.push("test-kit#typecheck")
+    if (file === "config.ts") expected.push("extension#lint", "extension#typecheck")
     expect(result.tasks).toEqual(expected.sort().map((task) => `@easter-review-desk/${task}`))
   }))
 

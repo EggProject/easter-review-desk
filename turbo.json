@@ -350,6 +350,7 @@
         "$TURBO_ROOT$/docs/prototype/src/{components,lib}/**",
         "$TURBO_ROOT$/docs/artifact/site/img/bovitmeny-elo-oldal.png",
         "$TURBO_ROOT$/docs/design/logo/opus/2/*.{svg,png}",
+        "$TURBO_ROOT$/docs/security/audit-exceptions.md",
         "!$TURBO_ROOT$/apps/web/test/dist/**"
       ],
       "outputs": [

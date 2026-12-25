@@ -57,7 +57,10 @@ it.effect("installs frozen on a clean checkout, builds the affected task and reu
 
     const second = run(turboBin, ["run", "build", planner.affectedFlag], fixture.root, env)
     expect(second.status, second.stderr).toBe(0)
-    expect(second.stdout).toContain("FULL TURBO")
+    // The deployment build makes an image and no file, so it always runs.
+    expect(second.stdout).toContain("@easter-review-desk/deploy:build: cache bypass")
+    expect(second.stdout).toContain("@easter-review-desk/contract:build: cache hit")
+    expect(second.stdout).not.toContain("cache miss")
 
     const tracked = run("git", ["status", "--porcelain", "--untracked-files=no"], fixture.root)
     expect(tracked.status, tracked.stderr).toBe(0)
