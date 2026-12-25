@@ -127,7 +127,7 @@ flowchart TD
     T --> A
 ```
 
-- **The reviewer repairs every finding itself, at the root cause,** in the same run, and commits and pushes the repair to the branch of the pull request. A repair of code comes with a test that fails without it. No separate repair run is started, and a defect found during the work gets no issue of its own: it is repaired in the same pull request. This is the named exception of Review Desk from the principle `proof-gives-authority-not-role` of the skill `engineering-principles`.
+- **The reviewer repairs every finding itself, at the root cause,** in the same run, and commits and pushes the repair to the branch of the pull request. A repair of code comes with a test that fails without it. The same reviewer then looks at the repaired head, which is the next round, and its verdict names that commit. No separate repair run is started, no second reviewer is asked for, and a defect found during the work gets no issue of its own: it is repaired in the same pull request. This is the named exception of Review Desk from the principle `proof-gives-authority-not-role` of the skill `engineering-principles`.
 - **The same class of defect in a third round of review stops the repairs.** Findings are of one class when they come from the same cause, also in another file or sentence. The next step is then no further repair of the single finding: read the findings of all rounds together, name the cause they share, and remove it at once in every place that has it. Then the next round starts.
 
 ### Merge
