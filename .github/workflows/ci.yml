@@ -211,9 +211,30 @@ jobs:
       # The image build needs Engine API 1.49, and the Docker of the runner is older.
       - name: Install Docker
         if: needs.plan.outputs.install == 'true'
-        uses: docker/setup-docker-action@73d4724fbf5a35e09681793722cf06186c27f833 # v5.8.0
-        with:
-          version: v29.10.2
+        env:
+          DOCKER_VERSION: '5:29.10.2-1~ubuntu.24.04~noble'
+        run: |
+          # Docker's documented installation from its signed repository, which the runner image removes.
+          sudo install -m 0755 -d /etc/apt/keyrings
+          sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+          sudo chmod a+r /etc/apt/keyrings/docker.asc
+          sudo tee /etc/apt/sources.list.d/docker.sources <<'EOF'
+          Types: deb
+          URIs: https://download.docker.com/linux/ubuntu
+          Suites: noble
+          Components: stable
+          Architectures: amd64
+          Signed-By: /etc/apt/keyrings/docker.asc
+          EOF
+          sudo apt-get update
+          # The recommended packages would replace the Buildx and Compose plugins of the runner.
+          sudo apt-get install --yes --no-install-recommends --allow-downgrades "docker-ce=$DOCKER_VERSION" "docker-ce-cli=$DOCKER_VERSION"
+          # The package ignores a failed restart of the daemon, so the server is checked too.
+          versions="$(docker version --format '{{.Client.Version}} {{.Server.Version}}')"
+          echo "Docker client and server: $versions"
+          expected="${DOCKER_VERSION#*:}"
+          expected="${expected%%-*}"
+          [[ "$versions" == "$expected $expected" ]]
 
       - name: Execute the planned tasks and verify the reports
         id: build

@@ -115,7 +115,7 @@
   "packages/test-kit/ci/commits/process-fixture.ts": [".github/workflows/ci.yml", "packages/test-kit/package.json", "commitlint.config.mjs", ".github/scripts/commits/home-folder.mts", ".github/scripts/config.json"],
   "packages/test-kit/ci/commits/{local-ci-status,local-ci}.test.ts": [".github/scripts/commits/merge-pr.ts"],
   "packages/test-kit/ci/release/history.ts": [".releaserc.json", "bun.lock", "packages/test-kit/package.json"],
-  "packages/test-kit/ci/release/workflow-protection.test.ts": [".github/workflows/{audit,ci,codeql,reviews,text}.yml"],
+  "packages/test-kit/ci/release/workflow-protection.test.ts": [".github/workflows/{audit,ci,codeql,pull-request-title,release,reviews,text}.yml"],
   "packages/test-kit/ci/release/workflow.ts": [".github/workflows/{release,pull-request-title}.yml", ".github/scripts/release/publish-missing.ts", "commitlint.config.mjs", ".github/scripts/commits/home-folder.mts", ".agents/config/commit-scopes.json"],
   "packages/test-kit/browser/extension-install/origin-server.ts": ["packages/test-kit/browser/extension-install/probe.{html,js}"],
   "packages/test-kit/test/extension-install/harness.test.ts": ["packages/test-kit/browser/extension-install/serve.ts"],

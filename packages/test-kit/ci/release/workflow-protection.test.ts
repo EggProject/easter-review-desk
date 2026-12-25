@@ -1,8 +1,10 @@
 import { execFileSync } from "node:child_process"
-import { readFileSync } from "node:fs"
+import { readFileSync, readdirSync, writeFileSync } from "node:fs"
+import { delimiter, join, parse as parsePath } from "node:path"
 import { expect, it } from "@effect/vitest"
 import { Effect, Schema } from "effect"
-import { titleWorkflow, workflow as release } from "./workflow.ts"
+import { tempFolder } from "../../src/effect/temp-folder.ts"
+import { runStep, titleWorkflow, workflow as release } from "./workflow.ts"
 
 const Fields = Schema.Record(Schema.String, Schema.Unknown)
 const decode = Schema.decodeUnknownSync(Schema.Struct({ on: Schema.Unknown, permissions: Schema.optional(Schema.Unknown), jobs: Schema.Record(Schema.String, Fields) }))
@@ -13,7 +15,8 @@ function parse(workflow: string): unknown {
   return JSON.parse(json.replace(/("uses":"[^"@]+@)[0-9a-f]{40}"/gu, '$1SHA"'))
 }
 
-const read = (name: string) => parse(readFileSync(new URL(`../../../../.github/workflows/${name}.yml`, import.meta.url), "utf8"))
+const source = (name: string) => readFileSync(new URL(`../../../../.github/workflows/${name}.yml`, import.meta.url), "utf8")
+const read = (name: string) => parse(source(name))
 
 // The condition of every job: only a draft starts none.
 const notADraft = "github.event_name != 'pull_request' || !github.event.pull_request.draft"
@@ -150,14 +153,41 @@ it.effect("the release workflow never runs for a fork, and its token can only wr
   expect(release).not.toMatch(/\bsecrets\b/u)
 }))
 
+const Steps = Schema.decodeUnknownSync(Schema.Array(Fields))
+const Uses = Schema.decodeUnknownSync(Schema.Array(Schema.Struct({ uses: Schema.optional(Schema.String) })))
+const dockerVersion = "5:29.10.2-1~ubuntu.24.04~noble"
+
 // The installer reads one platform of an image with a flag that the Docker of the runner does not have.
 it.effect("only the job that builds the deployment images installs Docker, in the pinned version and before the build", () => Effect.sync(() => {
-  const steps = Schema.decodeUnknownSync(Schema.Array(Fields))
   const installed = "needs.plan.outputs.install == 'true'"
-  const docker = { name: "Install Docker", if: installed, uses: "docker/setup-docker-action@SHA", with: { version: "v29.10.2" } }
-  const order = Object.entries(decode(read("ci")).jobs).flatMap(([name, job]) => steps(job["steps"]).flatMap(step => {
-    if (String(step["uses"]).startsWith("docker/")) return [[name, step]]
+  const docker = { name: "Install Docker", if: installed, env: { DOCKER_VERSION: dockerVersion } }
+  const order = Object.entries(decode(read("ci")).jobs).flatMap(([name, job]) => Steps(job["steps"]).flatMap(step => {
+    if (String(step["run"]).includes("docker-ce")) return [[name, step]]
     return String(step["run"]).includes("hosted.ts build") ? [[name, step["if"]]] : []
   }))
-  expect(order).toEqual([["gates", docker], ["gates", installed]])
+  expect(order).toMatchObject([["gates", docker], ["gates", installed]])
+}))
+
+it.effect.each([
+  { running: "29.10.2 29.10.2", status: 0 },
+  { running: "29.10.2 28.0.4", status: 1 },
+  { running: "28.0.4 29.10.2", status: 1 },
+])("the Docker step ends with $status when client and server are $running", ({ running, status }) => Effect.gen(function* () {
+  const programs = yield* tempFolder
+  writeFileSync(join(programs, "sudo"), '#!/bin/sh\necho "$@"\n', { mode: 0o700 })
+  writeFileSync(join(programs, "docker"), `#!/bin/sh\necho "${running}"\n`, { mode: 0o700 })
+  const result = yield* Effect.promise(() => runStep(source("ci"), "Install Docker", programs, {
+    PATH: [programs, process.env["PATH"]].join(delimiter), DOCKER_VERSION: dockerVersion,
+  }))
+  expect(result.status).toBe(status)
+  expect(result.output).toContain(`docker-ce=${dockerVersion} docker-ce-cli=${dockerVersion}\n`)
+}))
+
+// The Actions settings of the repository refuse every other owner, and the whole run then ends before its first job.
+it.effect("every workflow uses only actions of the allowed owners", () => Effect.sync(() => {
+  const names = readdirSync(new URL("../../../../.github/workflows", import.meta.url)).map(name => parsePath(name).name)
+  const owners = names.flatMap(name => Object.values(decode(read(name)).jobs))
+    .flatMap(job => Uses([job, ...Steps(job["steps"] ?? [])]))
+    .flatMap(({ uses }) => uses === undefined ? [] : [uses.split("/")[0]])
+  expect(new Set(owners)).toEqual(new Set(["actions", "github", "oven-sh"]))
 }))
