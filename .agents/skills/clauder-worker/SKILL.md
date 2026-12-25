@@ -19,13 +19,13 @@ Más modell indítására nem való.
 ## Eljárás
 
 1. **Válassz modellt felváltva.** Páros számú issue első munkása `deepseek-flash-1214`, páratlané `glm-5.3`, és az issue-n belül minden további indítás a másik modell. A kódot mindig a másik modell nézi át, mint amelyik írta.
-2. **Írd meg a feladatot egy fájlba.** A munkás a beszélgetésből semmit nem lát. Legyen benne a cél, az írható fájlok, a teendő, az ellenőrző parancsok a várt eredménnyel, az, hogy commitoljon-e, és a saját munkameneted neve (a `ListAgents` első sora), ahová üzenhet.
+2. **Írd meg a feladatot egy fájlba.** A munkás a beszélgetésből semmit nem lát. Legyen benne a cél, az írható fájlok, a teendő, az ellenőrző parancsok a várt eredménnyel, az, hogy commitoljon-e, és a saját munkameneted neve (a `ListAgents` fejléce mondja meg: „This session is …”, a lista maga már a többi munkamenet), ahová üzenhet.
 3. **Hozd létre a worktree-t** a projekt fő mappájából. A `<worktree-mappa>` a `.agents/config/folders.json` `worktree-folder` értéke. A függőségeket is te telepíted, mert a munkás a mappáján kívüli gyorsítótárba nem írhat.
 
    ```bash
    git worktree add --no-track -b <ág> <worktree-mappa>/<ág> origin/main
    cd <worktree-mappa>/<ág>
-   mise trust && mise exec -- bun install --frozen-lockfile
+   mise trust && mise install && mise exec -- bun install --frozen-lockfile
    ```
 
 4. **Indítsd el a worktree gyökeréből, a háttérben** (Bash `run_in_background: true`). A `<skill>` ennek a skillnek a mappája az indító munkamenet checkoutjában, abszolút útvonallal.
@@ -72,6 +72,6 @@ A repó közös `.git` mappája írható marad, mert a commithoz kell.
 ## Ellenőrzés
 
 - A `git worktree list` mutatja a munkás mappáját, és a neve a `ListAgents` listájában látszik, amíg fut.
-- A beállításfájl változtatása után mindkét modell egy próbafutásban elutasítást kap a `../` alá írásra és a worktree-n kívüli olvasásra, a `mise exec -- node --version` és egy webes keresés pedig sikerül.
+- A beállításfájl változtatása után mindkét modell egy próbafutásban elutasítást kap a `../` alá írásra és a worktree-n kívüli olvasásra, a `mise exec -- node --version`, a `curl -sSI https://example.com` és egy webes keresés pedig sikerül. A `curl` azért kell, mert a sandbox leírása az `allowedDomains` magában álló `*` értékét nem említi, csak a próba igazolja.
 
 Források: [worktree](https://code.claude.com/docs/en/worktrees), [beállítások](https://code.claude.com/docs/en/settings-reference), [sandbox](https://code.claude.com/docs/en/sandbox-reference), [környezeti változók](https://code.claude.com/docs/en/env-vars), [mise](https://mise.jdx.dev/configuration/settings.html).
