@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Removes what a merged pull request leaves behind: the worktrees of its branch, the local branch, the branch on GitHub and its remote-tracking ref. It never forces: whatever Git refuses to remove stays, and the output names it.
-import { realpathSync } from "node:fs";
+import { existsSync, readdirSync, realpathSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { spawnSync } from "node:child_process";
@@ -154,6 +154,30 @@ const requireMergedBranch = (checkout, { branch, head, number }, worktrees) => {
 };
 
 /**
+ * Stops for work that git worktree remove would delete without a word.
+ * @param {string} worktree - A worktree that is to be removed.
+ */
+const requireNoHiddenWork = (worktree) => {
+  const repository = readdirSync(worktree, { recursive: true, withFileTypes: true }).find(
+    ({ name, parentPath }) => name === ".git" && parentPath !== worktree,
+  );
+  if (repository) {
+    throw new BlockerError(
+      `Nothing was removed: the worktree ${worktree} contains the repository ${repository.parentPath}. Move that one out of it, then run this again.`,
+    );
+  }
+  // Git marks such a file with a small letter or with an S, and does not look at its changes.
+  const marked = required("git", ["-C", worktree, "ls-files", "-v", "-z"], "Nothing was removed")
+    .split("\0")
+    .find((entry) => /^(?:[a-z]|S) /u.test(entry) && existsSync(path.join(worktree, entry.slice(2))));
+  if (marked) {
+    throw new BlockerError(
+      `Nothing was removed: Git is set to ignore the changes of ${marked.slice(2)} in the worktree ${worktree}. Run git update-index --no-assume-unchanged --no-skip-worktree for it, look at git status, then run this again.`,
+    );
+  }
+};
+
+/**
  * Removes the worktrees and the local branch. It stops at the first refusal of Git, before the branch is deleted.
  * @param {string} checkout - The main worktree.
  * @param {{ branch: string, head: string, number: string }} merged - The merged pull request.
@@ -186,6 +210,9 @@ const removeLocal = (checkout, merged) => {
       throw new BlockerError(
         `Nothing was removed: the worktree ${worktree} contains the worktree ${inner.folder}. Move that one with git worktree move, then run this again.`,
       );
+    }
+    if (!everyWorktree.some(({ folder, isGone }) => isGone && folder === worktree)) {
+      requireNoHiddenWork(worktree);
     }
   }
   requireMergedBranch(checkout, merged, worktrees);

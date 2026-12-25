@@ -194,6 +194,20 @@ test("a worktree with a changed or an untracked file, or a locked one, stops eve
       writeFileSync(path.join(checkout, ".git", "info", "exclude"), "inner/\n");
       git(checkout, "worktree", "add", "--quiet", "--detach", path.join(worktree, "inner"));
     },
+    "a change that Git is told not to look at": ({ git, worktree }) => {
+      git(worktree, "update-index", "--assume-unchanged", "first.txt");
+      writeFileSync(path.join(worktree, "first.txt"), "changed\n");
+    },
+    "a change of a file that a sparse checkout leaves out": ({ git, worktree }) => {
+      git(worktree, "update-index", "--skip-worktree", "first.txt");
+      writeFileSync(path.join(worktree, "first.txt"), "changed\n");
+    },
+    "a repository in an ignored folder": ({ checkout, commit, git, worktree }) => {
+      writeFileSync(path.join(checkout, ".git", "info", "exclude"), "ignored/\n");
+      const repository = path.join(worktree, "ignored", "clone");
+      git(worktree, "init", "--quiet", repository);
+      commit(repository, "own.txt");
+    },
     untracked,
     "untracked and hidden by the configuration": (place) => {
       place.git(place.checkout, "config", "status.showUntrackedFiles", "no");
@@ -205,7 +219,7 @@ test("a worktree with a changed or an untracked file, or a locked one, stops eve
     change(place);
     const result = place.clean();
     assert.equal(result.status, 1, name);
-    assert.match(result.stderr, /stays here, and nothing was deleted on GitHub[^]*fatal: |contains the worktree/u, name);
+    assert.match(result.stderr, /stays here, and nothing was deleted on GitHub[^]*fatal: |contains the (?:worktree|repository)|is set to ignore the changes of first\.txt/u, name);
     assert.deepEqual(place.state(), EVERYTHING, name);
   }
 });
@@ -280,6 +294,14 @@ test("a worktree inside it whose folder is gone does not stop it", (context) => 
   const inner = path.join(worktree, "inner");
   git(checkout, "worktree", "add", "--quiet", "--detach", inner);
   rmSync(inner, { recursive: true });
+  const result = clean();
+  assert.equal(result.status, 0, result.all);
+  assert.deepEqual(state(), NOTHING);
+});
+
+test("a worktree of the branch whose folder is gone does not stop it", (context) => {
+  const { clean, state, worktree } = sandbox(context);
+  rmSync(worktree, { recursive: true });
   const result = clean();
   assert.equal(result.status, 0, result.all);
   assert.deepEqual(state(), NOTHING);

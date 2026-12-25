@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs"
 const encodedName = String.raw`(?:[\p{L}\p{N}_]|%[C-Fc-f][\dA-Fa-f]%[89ABab])`
 // The folder of the GitHub runners is nobody's home.
 const notRunner = String.raw`(?!runner(?!\.?[\p{L}\p{N}_-]))`
+const relativeSeparator = String.raw`(?:\\+|\\*\/|%2[Ff]|%5[Cc])`
 const driveSeparators = String.raw`(?:\\|\/|%2[Ff]|%5[Cc])+`
 
 // The home folder of a person on macOS, Linux or Windows. A placeholder such as `<name>`, a web address and
@@ -21,18 +22,24 @@ export const homeFolder = new RegExp([
   // Windows also with slashes or encoded. A drive is one letter, so the scheme of a web address is none; the
   // letter of an escape such as %2F or \n before the drive does not count.
   String.raw`(?<!(?<![\\%][\dA-Fa-f]?)[A-Za-z])[A-Za-z](?::|%3[Aa])${driveSeparators}[Uu]sers${driveSeparators}${encodedName}`,
-  // Relative, out of the current folder
-  String.raw`(?<![\p{L}\p{N}_.])\.\.(?:\\+|\\*\/)(?:Users|home)(?:\\+|\\*\/)${notRunner}[\p{L}\p{N}_]`,
-  // Encoded as in a web address, but not as a part of one
-  String.raw`(?<!https?(?::|%3[Aa])(?:%2[Ff]|\\*\/){2}[\w.:/%~\\-]*)%2[Ff]Users%2[Ff]${encodedName}`,
+  // A drive of Windows in the Windows Subsystem for Linux, also in lower case
+  String.raw`\/mnt\/[a-z]\/users\/[\p{L}\p{N}_]`,
+  // Relative, out of the current folder, also encoded. The letter of an escape before the dots does not count.
+  String.raw`(?<!(?<![\\%][\dA-Fa-f]?)[\p{L}\p{N}_.])\.\.${relativeSeparator}(?:Users|home)${relativeSeparator}${notRunner}${encodedName}`,
+  // Encoded as in a web address, but not as a part of one. The search back for the address comes last, because
+  // it takes quadratic time when it runs at every separator of a long line.
+  String.raw`%2[Ff]Users%2[Ff](?<!https?(?::|%3[Aa])(?:%2[Ff]|\\*\/){2}[\w.:/%~\\-]*)${encodedName}`,
   String.raw`(?<!(?<!%[\dA-Fa-f]?)[\p{L}\p{N}_.\\-])%2[Ff]home%2[Ff]${notRunner}${encodedName}`,
   // With dashes, as Claude Code names the folder of a project, also in the Windows Subsystem for Linux
   String.raw`(?<![\p{L}\p{N}_}&])-Users-[\p{L}\p{N}_]`,
-  String.raw`(?<![\p{L}\p{N}_}&])-mnt-[a-z]-Users-[\p{L}\p{N}_]`,
+  String.raw`(?<![\p{L}\p{N}_}&])-mnt-[a-z]-[Uu]sers-[\p{L}\p{N}_]`,
   String.raw`(?<![\p{L}\p{N}_}&-])-home-(?!runner-)[\p{L}\p{N}_]`,
 ].join("|"), "u")
 
 const fileName = "a file name"
+
+// Git writes a line feed or a quote in the name of a patch as an escape, whose letter can hide where the path begins.
+const isHomeFolderName = (name: string) => homeFolder.test(name) || homeFolder.test(name.replace(/\\(?:\d{3}|.)/gu, " "))
 
 function git(args: readonly string[], input = ""): string {
   // A limit for the output would stop the check of a large change.
@@ -56,7 +63,7 @@ function changePlaces(show: readonly string[], revisions: readonly string[] = []
     else if (columns === 0 && line.startsWith("+++ ")) file = line.slice(4)
     else if (hunk?.[1] !== undefined) columns = hunk[1].length - 1
     else if (columns > 0 && line.startsWith("+".repeat(columns)) && homeFolder.test(line.slice(columns))) {
-      places.push(homeFolder.test(file) ? fileName : file.replace(/^("?)\//u, "$1"))
+      places.push(isHomeFolderName(file) ? fileName : file.replace(/^("?)\//u, "$1"))
     }
   }
   return [...new Set(places)]

@@ -34,6 +34,11 @@ const found = [
   { form: "relative Linux after a tilde", text: ["~", "..", "home", person].join("/") },
   { form: "relative Linux escaped as in JSON", text: ["..", "home", person].join("\\/") },
   { form: "relative Windows", text: ["..", "Users", person].join("\\") },
+  { form: "encoded relative Linux", text: encodeURIComponent(["..", "..", "home", person].join("/")) },
+  { form: "encoded relative Windows", text: encodeURIComponent(["..", "..", "Users", person].join("\\")) },
+  { form: "relative Linux after an escaped line feed", text: `\\n${["..", "home", person].join("/")}` },
+  { form: "lower-case WSL", text: ["", "mnt", "c", "users", person].join("/") },
+  { form: "lower-case WSL with dashes", text: ["", "mnt", "c", "users", person].join("-") },
   { form: "WSL with dashes", text: ["", "mnt", "c", "Users", person].join("-") },
   { form: "WSL project folder", text: `projects/${["", "mnt", "d", "Users", person, "app"].join("-")}` },
 ]
@@ -48,6 +53,7 @@ const allowed = [
   encodeURIComponent("https://example.com/home/page"), encodeURIComponent("https://example.com/Users/17"),
   "http://users/list", "https://users/list", encodeURIComponent("https://users/list"),
   "http:\\/\\/users\\/list", "../homepage/index", "see.../home/page",
+  "..%2F..%2Fhome%2F%3Cname%3E", "..%2Fhome%2Frunner%2Fwork", "see...%2Fhome%2Fpage", "/mnt/c/users/<name>", "-mnt-c-users-<name>",
 ]
 
 it.effect.each(found)("the pattern finds the $form form", ({ text }) => Effect.sync(() => {
@@ -61,6 +67,7 @@ it.effect.each(allowed.map((text) => ({ text })))("the pattern accepts $text", (
 it.effect("the pattern answers at once for a long run of separators", () => Effect.sync(() => {
   const separators = "\\".repeat(100_000)
   expect(homeFolder.test(`c:${separators}x ..${separators}x /Users${separators}`)).toBe(false)
+  expect(homeFolder.test("%2FUser".repeat(50_000))).toBe(false)
 }))
 
 it.effect("the guard of a written text accepts every shape GitHub sends", () => Effect.sync(() => {
@@ -117,6 +124,15 @@ it.effect("the check of a commit names every staged file, file name and message 
     expect(result.status, result.stderr).toBe(3)
     expect(places(result).sort()).toEqual(["a staged file name", "the commit message", "the staged file notes.txt"])
   }
+}))
+
+it.effect("the check of a commit prints no file name whose escaped form hides the path", () => inFolder((folder) => {
+  const { write, commitMessage } = repository(folder)
+  write(`line\n${["", "home", person].join("-")}`, `${home}\n`)
+  write(windows("C:", "Users", "\\"), `${home}\n`)
+  const result = check(folder, ["commit", commitMessage("fix: keep the zoom")])
+  expect(result.status, result.stderr).toBe(3)
+  expect(places(result)).toEqual(["a staged file name"])
 }))
 
 it.effect("the check of a commit accepts deleted lines, committed lines and clean changes", () => inFolder((folder) => {
