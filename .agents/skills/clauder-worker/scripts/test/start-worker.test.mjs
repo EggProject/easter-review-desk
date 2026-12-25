@@ -89,6 +89,23 @@ test("a csak távoli ág tartalmára nyit worktree-t", (t) => {
   assert.equal(git("-C", worktree, "log", "-1", "--format=%s").trim(), "távoli munka");
 });
 
+test("egy hosszabb nevű ágat nem néz a kért ágnak", (t) => {
+  const { git, run } = setup(t);
+  git("push", "origin", "main:refs/heads/uj-ag/masik");
+  const result = run();
+  assert.equal(result.status, 0, result.stderr);
+});
+
+test("a közös .git hookját nem futtatja", (t) => {
+  const { root, main, run } = setup(t);
+  const hook = join(main, ".git", "hooks", "post-checkout");
+  mkdirSync(join(main, ".git", "hooks"), { recursive: true });
+  writeFileSync(hook, `#!/bin/sh\ntouch "${root}/hook-ran"\n`);
+  chmodSync(hook, 0o755);
+  assert.equal(run().status, 0);
+  assert.equal(existsSync(join(root, "hook-ran")), false);
+});
+
 test("átírt eszközbeállításnál telepítés előtt megáll, átnézés után indul", (t) => {
   const { root, run, worktree } = setup(t);
   assert.equal(run().status, 0);

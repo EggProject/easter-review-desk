@@ -14,7 +14,8 @@ const USAGE = `Használat: start-worker.mjs --name <feladatnév> --branch <ág> 
 
 const skill = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const readJson = (path) => JSON.parse(readFileSync(path, "utf8"));
-const git = (...args) => execFileSync("git", args, { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] }).trim();
+// A közös .git mappát a munkás is írhatja, ezért a sandboxon kívül hook nem fut.
+const git = (...args) => execFileSync("git", ["-c", "core.hooksPath=/dev/null", ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] }).trim();
 const quote = (text) => (/^[\w./:=@-]+$/.test(text) ? text : `'${text.replaceAll("'", "'\\''")}'`);
 
 function readOptions() {
@@ -66,7 +67,8 @@ function prepareWorktree({ main, known, path }, { branch, reviewed }, config) {
   if (!known) {
     git("-C", main, "fetch", "--quiet", "origin");
     // A csak távoli ágból a git worktree add magától követő helyi ágat készít.
-    const exists = git("-C", main, "for-each-ref", `refs/heads/${branch}`, `refs/remotes/origin/${branch}`) !== "";
+    const refs = [`refs/heads/${branch}`, `refs/remotes/origin/${branch}`];
+    const exists = git("-C", main, "for-each-ref", "--format=%(refname)", ...refs).split("\n").some((ref) => refs.includes(ref));
     git("-C", main, "worktree", "add", "--quiet", ...(exists ? [path, branch] : ["--no-track", "-b", branch, path, config.base]));
   }
   if (!reviewed) refuseChangedTools(path, config);
