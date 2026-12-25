@@ -18,7 +18,8 @@ const encodeContent = Schema.encodeSync(Schema.fromJsonString(UploadMeta))
 const encodeMedia = Schema.encodeSync(RoundMedia)
 const decodeRound = Schema.decodeUnknownSync(Schema.Struct({ n: Schema.Int }))
 
-export const saveUpload = Effect.fnUntraced(function* (input: UploadMeta, files: readonly Multipart.PersistedFile[]) {
+// Unpacks, checks and measures the files, which takes seconds for a large upload. Only the returned write changes the store.
+export const prepareSave = Effect.fnUntraced(function* (input: UploadMeta, files: readonly Multipart.PersistedFile[]) {
   const folder = yield* IntakeFolder
   const sql = yield* SqlClient.SqlClient
   const finalizer = yield* MediaFinalizer
@@ -33,7 +34,7 @@ export const saveUpload = Effect.fnUntraced(function* (input: UploadMeta, files:
   const reviewId = existingId ?? randomUUID()
   const content = encodeContent(meta)
   const manifest = encodeMedia(media)
-  return yield* sql.withTransaction(Effect.gen(function* () {
+  return sql.withTransaction(Effect.gen(function* () {
     if (existingId === undefined) yield* sql`INSERT INTO review_identity (id) VALUES (${reviewId})`
     const at = DateTime.formatIso(yield* DateTime.now)
     const [row] = yield* sql`
@@ -53,4 +54,4 @@ export const saveUpload = Effect.fnUntraced(function* (input: UploadMeta, files:
     if (publish !== undefined) yield* finalizer.finalize(publish.staged, join(folder, storage.media, publish.directory))
     return { reviewId, round, ...(summary === undefined ? {} : { summary }), warnings, earlierDecisions: decisions }
   }))
-}, Effect.scoped)
+})

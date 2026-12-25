@@ -1,10 +1,11 @@
 import { ReviewsGroup } from "@easter-review-desk/contract/http/reviews/group"
 import { UploadMeta, UploadRequest } from "@easter-review-desk/contract/http/reviews/requests"
 import { UploadRefused } from "@easter-review-desk/contract/http/reviews/responses"
-import { Effect, Option, Schema } from "effect"
+import { Effect, identity, Option, Schema } from "effect"
 import { Multipart } from "effect/http"
 import { HttpApiError, type HttpApiEndpoint } from "effect/http-api"
-import { saveUpload } from "../../reviews/intake/save.ts"
+import type { LiveEvents } from "../../events/live.ts"
+import { prepareSave } from "../../reviews/intake/save.ts"
 import { MissingReview } from "../../reviews/lifecycle/errors.ts"
 
 const decodeUpload = Schema.decodeUnknownEffect(UploadRequest)
@@ -29,19 +30,24 @@ const readUpload = (parts: Multipart.Persisted) => decodeUpload(parts).pipe(
 
 type UploadInput = HttpApiEndpoint.RequestRaw<typeof ReviewsGroup.endpoints.upload>
 
-export const prepareUpload = Effect.fnUntraced(function* ({ request }: UploadInput) {
+const answerFailure = (error: unknown): Effect.Effect<never, UploadRefused | HttpApiError.NotFound> => {
+  if (error instanceof UploadRefused) return Effect.fail(error)
+  if (error instanceof MissingReview) return Effect.fail(new HttpApiError.NotFound({}))
+  return Effect.die(error)
+}
+
+// The scope of the caller holds the staged files until the returned write has published them.
+export const prepareUpload = Effect.fnUntraced(function* (
+  { request }: UploadInput, prepare: LiveEvents["Service"]["prepare"],
+) {
   const parts = yield* request.multipart.pipe(
     Effect.mapError((error) => new HttpApiError.BadRequestProblem({ detail: error.message })),
   )
   const { meta } = yield* readUpload(parts)
   const files = Object.values(parts).flatMap((part) => typeof part === "string" ? [] : part.filter(Multipart.isPersistedFile))
-  return saveUpload(meta, files).pipe(Effect.catch((error): Effect.Effect<
-    never, UploadRefused | HttpApiError.NotFound
-  > => {
-    if (error instanceof UploadRefused) return Effect.fail(error)
-    if (error instanceof MissingReview) return Effect.fail(new HttpApiError.NotFound({}))
-    return Effect.die(error)
-  }))
+  const write = yield* prepare(prepareSave(meta, files)).pipe(Effect.catch(answerFailure))
+  return write.pipe(Effect.catch(answerFailure))
 })
 
-export const uploadHandler = (input: UploadInput) => Effect.flatten(prepareUpload(input))
+// Without live events there is no order of snapshots to keep the preparation out of.
+export const uploadHandler = (input: UploadInput) => Effect.scoped(Effect.flatten(prepareUpload(input, identity)))
