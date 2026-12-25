@@ -54,7 +54,9 @@ async function askAboutVulnerablePackage(registry: string): Promise<void> {
 
 export async function auditBunLock(root: string, file: string, { readText }: Checkout, registry: string, exceptions: readonly string[]): Promise<Result> {
   const lockFile = await readText(join(root, file))
-  const [{ hasFinding, report }] = await Promise.all([runAudit(lockFile, registry, exceptions), askAboutVulnerablePackage(registry)])
+  // One after the other: a failure of one would leave the other running, with its directory.
+  const { hasFinding, report } = await runAudit(lockFile, registry, exceptions)
+  await askAboutVulnerablePackage(registry)
   const advisories = Object.entries(report).flatMap(([name, found]) => found.map((advisory) => {
     const isBlocking = !isTolerated(advisory.severity)
     return { advisory, identifier: identifierOf(advisory), isBlocking, isException: isBlocking && exceptions.includes(identifierOf(advisory)), name }
