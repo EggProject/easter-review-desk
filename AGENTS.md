@@ -176,7 +176,7 @@ Keep the GitHub evidence and independent code review required below.
 ## Workers and models
 
 - Load the [model-routing skill](.agents/skills/model-routing/SKILL.md) before you start an agent or choose a model or an effort. It decides every choice that the rules below do not.
-- Use `deepseek-flash-1214` and `glm-5.3` as workers, in equal shares. Start them only with the [clauder-worker skill](.agents/skills/clauder-worker/SKILL.md), whatever call method the model table names for them. Its script gives every worker its own worktree, write access to that folder only, web access and a session name.
+- Use `deepseek-flash-1214` and `glm-5.3` as workers, in equal shares. Start them only with the [clauder-worker skill](.agents/skills/clauder-worker/SKILL.md), whatever call method the model table names for them. Every worker gets its own worktree, access to that folder only, web access and a session name.
 - Use the `agy-delegate` skill for workers beside them. Loading the [agy-headless-permissions skill](.agents/skills/agy-headless-permissions/SKILL.md) before every such run is mandatory.
 
 ## Work rules

@@ -1,6 +1,6 @@
 # A munkás szabályai
 
-Ezt a szöveget az indító szkript minden feladat elé beírja.
+Ezt a szöveget az indító parancs minden feladat elé beírja.
 
 - Csak a saját worktree-dben dolgozol, ez a munkakönyvtárad. Más mappába nem írsz, másik worktree-hez, munkamenethez és folyamathoz nem nyúlsz.
 - A munka előtt elolvasod a projekt gyökerének és az érintett csomagoknak a szabályfájljait. Ezek és a feladat szövege kötelezőek.
