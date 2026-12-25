@@ -61,7 +61,7 @@
       { "pattern": "^button, \\[tabindex='0'\\]$", "reason": "Video keyboard help focus selector." },
       { "pattern": "^Missing application root$", "reason": "The boot module throws this diagnostic before a root exists." },
       { "pattern": "^useTheme must be used within ThemeProvider$", "reason": "The hook reports a missing provider to developers." },
-      { "pattern": "^(?:i18next|catalogues|effect|sonner|react-resizable-panels|lucide-react|react|videojs|base-ui|use-sync-external-store)$", "reason": "Rolldown output group names." },
+      { "pattern": "^(?:react|effect|base-ui|videojs|vendor)$", "reason": "Rolldown output group names." },
       { "pattern": "^(?:application/json|image/(?:png|svg\\+xml)|content-type|GET|POST|DELETE|PATCH)$", "reason": "HTTP verbs, MIME types and header name." },
       { "pattern": "^(?::(?:review|frame|decision|marker|submission)Id|/api/html-ticket|/html/\\.session|client_id|redirect_uri)$", "reason": "Path slots, ticket endpoints and OAuth parameter names." },
       { "pattern": "^(?:[·/\\[\\](){},.?:%<>„”=\\-]|\\{\\}|100%)$", "reason": "Delimiters, comparison operators and CSS percentages." },

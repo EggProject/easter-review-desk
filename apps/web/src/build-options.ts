@@ -1,23 +1,17 @@
-import { config } from "./config.ts"
 import type { BuildOptions } from "vite"
 
 export const webBuild = {
   rolldownOptions: {
     output: {
       codeSplitting: {
-        includeDependenciesRecursively: config.build.includeDependenciesRecursively,
+        // Each group follows the entries, so a page loads only its own part of a package, and an update of one
+        // package leaves the files of the others in the cache.
         groups: [
-          { name: "i18next", test: /[\\/]node_modules[\\/](i18next|react-i18next)[\\/]/ },
-          { name: "catalogues", test: /[\\/]packages[\\/]i18n[\\/]locales[\\/]/ },
-          { name: "effect", test: /[\\/]node_modules[\\/]effect[\\/]/ },
-          { name: "react-resizable-panels", test: /[\\/]node_modules[\\/]react-resizable-panels[\\/]/ },
-          { name: "sonner", test: /[\\/]node_modules[\\/]sonner[\\/]/ },
-          { name: "lucide-react", test: /[\\/]node_modules[\\/]lucide-react[\\/]/ },
-          { name: "react", test: /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/ },
+          { name: "react", test: /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/, entriesAware: true },
+          { name: "effect", test: /[\\/]node_modules[\\/]effect[\\/]/, entriesAware: true },
+          { name: "base-ui", test: /[\\/]node_modules[\\/]@base-ui[\\/]/, entriesAware: true },
           { name: "videojs", test: /[\\/]node_modules[\\/]@videojs[\\/]/, entriesAware: true },
-          { name: "base-ui", test: /[\\/]node_modules[\\/]@base-ui[\\/]/ },
-          // Base UI calls this shim before the application entry initializes.
-          { name: "use-sync-external-store", test: /[\\/]node_modules[\\/]use-sync-external-store[\\/]/ },
+          { name: "vendor", test: /[\\/]node_modules[\\/]/, entriesAware: true },
         ],
       },
     },
