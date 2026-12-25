@@ -126,6 +126,23 @@ it("a lockfile that Bun cannot read fails, and not as a finding", async () => {
   expect(report).toContain("failed to parse lockfile")
 })
 
+it.each([
+  ["a repository", "tool@github:owner/tool#abc1234", "abc1234"],
+  ["an archive behind a web address", "tool@https://host.invalid/tool-1.0.0.tgz", ""],
+])("a package from %s, about which Bun asks nobody, fails, and not as a finding", async (_, place, commit) => {
+  const registry = await startRegistry()
+  const lockFile = JSON.stringify({
+    lockfileVersion: 1,
+    workspaces: { "": { name: "project", dependencies: { tool: place.slice("tool@".length) } } },
+    packages: { tool: [place, {}, commit] },
+  })
+  const { lines, report, status } = await auditIn(createCheckout({ "bun.lock": lockFile, "package.json": "{}" }), registry.address)
+  expect(status, report).toBe(NOT_CHECKED)
+  expect(lines[0]).toBe("bun.lock: NOT CHECKED")
+  expect(report).toContain(`bun audit asks no registry about these packages of bun.lock: ${place}`)
+  expect(registry.asked.flatMap(Object.keys)).not.toContain("tool")
+})
+
 it("no setting of the project or of the environment changes what is asked, and whom", async () => {
   const other = await startRegistry({ failure: () => ({ body: {}, status: 200 }) })
   const registry = await startRegistry()

@@ -67,7 +67,7 @@ function isCall(value: unknown): value is Call {
 function run({ bun = fakeBun("low"), git, npm = fakeNpm({}), version = ci.audit.oldestNpm }: {
   readonly bun?: string, readonly git?: string, readonly npm?: string, readonly version?: string
 }) {
-  const root = createCheckout({ [LOCK_FILE]: JSON.stringify({ lockfileVersion: 3, packages: { "": {} } }), "bun.lock": "{}" })
+  const root = createCheckout({ [LOCK_FILE]: JSON.stringify({ lockfileVersion: 3, packages: { "": {} } }), "bun.lock": '{"packages":{}}' })
   writeFiles(root, Object.fromEntries(ci.audit.excludedLockFiles.map((file) => [file, "{"])))
   runGit(root, "add", "--all")
   for (const part of ["config.json", "config.ts", "audit"]) cpSync(join(scripts, part), join(root, ".github/scripts", part), { recursive: true })
