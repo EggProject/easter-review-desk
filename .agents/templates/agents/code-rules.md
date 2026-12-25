@@ -31,7 +31,7 @@ Dockeren kívül minden parancs `mise exec -- <parancs>` alakban fut.
 
 ## Hibakeresés
 
-- Mielőtt bármit módosít, végigolvassa a teljes hibaüzenetet és stack trace-t, a pontos hibaszövegre rákeres a weben, és a hibát a brief Acceptance részében megnevezett legkisebb futtatással reprodukálja; ha ahhoz más futtatás kellene, azt a briefben kéri.
+- Mielőtt bármit módosít, végigolvassa a teljes hibaüzenetet és stack trace-t, a pontos hibaszövegre rákeres a weben, és a hibát a brief Acceptance részében megnevezett legkisebb futtatással reprodukálja; ha más futtatás kellene, azt a koordinátortól kéri.
 - Egyszerre egy dolgot változtat. A kiváltó okot keresi meg, nem a tünetet védi ki. Ha a hiba a termékben van, a termék javul, a teszt nem gyengül.
 - Ha nem biztos benne, hogy egy API vagy metódus ezzel a szignatúrával létezik, használat előtt megnézi a forrást vagy a dokumentációt.
 
