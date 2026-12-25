@@ -1,0 +1,10 @@
+{
+  "models": ["deepseek-flash-1214", "glm-5.3"],
+  "base": "origin/main",
+  "toolFiles": "(^|/)(\\.?mise([./].*)?|\\.config/mise.*|\\.tool-versions|package\\.json|bun\\.lockb?|\\.?bunfig\\.toml|\\.npmrc)$",
+  "prepare": [
+    ["mise", "trust"],
+    ["mise", "install"],
+    ["mise", "exec", "--", "bun", "install", "--frozen-lockfile"]
+  ]
+}
