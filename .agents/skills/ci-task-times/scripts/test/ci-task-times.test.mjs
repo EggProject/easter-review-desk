@@ -76,11 +76,11 @@ function publish(box, artifacts, { listing = true } = {}) {
 // With `measurements` (the file's raw text), the run gets --measurements <file> and returns the file's text after it.
 // `fileMode` sets the mode of that file; `files` lists the directory next to it, where a temporary file would appear.
 // `replaceWithDir` points FAKE_GH_REPLACE_WITH_DIR at that file, so a download replaces it with a directory.
-function run(args, { artifacts = defaults, listing = true, measurements, fileMode, nodeArguments = [], replaceWithDir = false, ...options } = {}) {
+function run(args, { artifacts = defaults, listing = true, measurements, measurementsName = 'measurements.json', fileMode, nodeArguments = [], replaceWithDir = false, ...options } = {}) {
   const box = sandbox(options);
   try {
     publish(box, artifacts, { listing });
-    const file = join(box.directory, 'measurements.json');
+    const file = join(box.directory, measurementsName);
     if (replaceWithDir) box.env.FAKE_GH_REPLACE_WITH_DIR = file;
     if (measurements !== undefined) writeFileSync(file, measurements);
     if (fileMode !== undefined) chmodSync(file, fileMode);
@@ -402,6 +402,15 @@ test('a failed write of the measurement file exits 1 and leaves no temporary fil
   assert.match(result.stderr, /ci-task-times: cannot write measurement file .*measurements\.json: ENOSPC/);
   assert.equal(result.written, content, 'the file is left as it was');
   assert.deepEqual(result.files.filter(name => name.endsWith('.tmp')), []);
+});
+
+// The temporary name is longer than the file name, so here the write and also the removal of the temporary file fail.
+test('a failed removal of the temporary file does not hide why the write failed', () => {
+  const content = JSON.stringify({ tasks: { 'a#test': { manualTimeoutSeconds: 60 } } });
+  const result = run(repo, { measurements: content, measurementsName: `${'m'.repeat(250)}.json` });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /^ci-task-times: cannot write measurement file \S+: ENAMETOOLONG.*; cannot remove \S+\.tmp: ENAMETOOLONG.*\n$/);
+  assert.equal(result.written, content, 'the file is left as it was');
 });
 
 test('a failed rename exits 1 and removes the temporary file it had written', () => {
