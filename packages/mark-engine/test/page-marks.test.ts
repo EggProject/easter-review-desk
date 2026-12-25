@@ -65,7 +65,7 @@ it("draws a saved mark and reports status without the frame protocol", () => {
   expect(page.posted).toEqual([])
 })
 
-it("picks an element on a click and publishes it after two frames", () => {
+it("picks an element on a click and publishes it after its presentation", () => {
   const page = enginePage()
   const target = add(page.body, "target")
   page.hit = target
@@ -73,9 +73,7 @@ it("picks an element on a click and publishes it after two frames", () => {
   page.pointer("pointerdown")
   page.pointer("pointerup")
   expect(page.drafts).toEqual([])
-  page.runFrame()
-  expect(page.drafts).toEqual([])
-  page.runFrame()
+  page.present()
 
   expect(page.drafts).toEqual([
     {
@@ -105,8 +103,7 @@ it.each([
   page.marks.setPicking(true)
   page.pointer("pointerdown", { clientX: 20, clientY: 30 })
   page.pointer("pointerup", { clientX: end.x, clientY: end.y })
-  page.runFrame()
-  page.runFrame()
+  page.present()
 
   const draft = page.drafts[0]
   expect(draft?.kind).toBe(kind)
@@ -126,8 +123,7 @@ it("normalizes and truncates the text of the picked element", () => {
   page.marks.setPicking(true)
   page.pointer("pointerdown")
   page.pointer("pointerup")
-  page.runFrame()
-  page.runFrame()
+  page.present()
 
   expect(page.drafts).toMatchObject([
     { anchor: { text: ("first second " + "x".repeat(210)).slice(0, 200) } },
@@ -145,8 +141,7 @@ it("holds picking input while a live draft waits and resumes on the next marks s
   expect(waiting.preventDefault).toHaveBeenCalledOnce()
   expect(page.html.setPointerCapture.mock.calls).toEqual([[1]])
 
-  page.runFrame()
-  page.runFrame()
+  page.present()
   expect(page.drafts).toHaveLength(1)
   const layer = page.html.children.find(
     (node) => node.tagName === "desk-marks-layer"

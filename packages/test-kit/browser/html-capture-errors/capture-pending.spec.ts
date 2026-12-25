@@ -73,7 +73,6 @@ test("locks the HTML draft while the picture is pending and restores the leave c
   await expect(frame.locator("html")).toHaveCSS("touch-action", "none")
   await page.clock.pauseAt(new Date("2026-01-01T00:05:00Z"))
   await frame.locator("#row-mug").click()
-  await page.clock.runFor(32)
   await waitForHeldCapture(page)
   const skeleton = form(page).locator('[data-slot="skeleton"]')
   await expect(skeleton).toBeVisible()

@@ -236,8 +236,7 @@ it("posts one draft on release of the main button", () => {
   page.pointer("pointerdown")
   expect(page.drafts()).toEqual([])
   page.pointer("pointerup")
-  page.runFrame()
-  page.runFrame()
+  page.present()
   expect(page.drafts()).toEqual([
     {
       desk: "draft",
@@ -264,8 +263,7 @@ it("keeps the active drag when another pointer or button is pressed", () => {
   expect(page.drafts()).toEqual([])
   expect(page.html.setPointerCapture.mock.calls).toEqual([[1]])
   page.pointer("pointerup", { clientX: 65, clientY: 45 })
-  page.runFrame()
-  page.runFrame()
+  page.present()
   expect(page.drafts()).toMatchObject([{ x: 0.05, y: 0.125, w: 0.5, h: 0.5 }])
 })
 
@@ -489,8 +487,7 @@ it("normalizes and truncates draft anchor text", () => {
   const page = pickingPage()
   page.body.innerText = "first \n  second " + "x".repeat(210)
   click(page)
-  page.runFrame()
-  page.runFrame()
+  page.present()
   expect(page.drafts()).toMatchObject([
     { anchor: { text: ("first second " + "x".repeat(210)).slice(0, 200) } },
   ])
@@ -681,13 +678,12 @@ it.each([
     })
     page.pointer("pointerdown", { clientX: 20, clientY: 30 })
     page.pointer("pointerup", { clientX: end, clientY: 50 })
-    page.runFrame()
-    page.runFrame()
+    page.present()
     expect(page.drafts()).toMatchObject([{ anchor: { selector }, x, y, w, h }])
   }
 )
 
-it("hides the layer until two frames pass and restores it on marks", () => {
+it("hides the layer until its frame is presented and restores it on marks", () => {
   const page = pickingPage()
   const layer = page.html.children.find(
     (node) => node.tagName === "desk-marks-layer"
@@ -695,9 +691,7 @@ it("hides the layer until two frames pass and restores it on marks", () => {
   click(page)
   expect(layer?.style.opacity).toBe("0")
   expect(page.drafts()).toEqual([])
-  page.runFrame()
-  expect(page.drafts()).toEqual([])
-  page.runFrame()
+  page.present()
   expect(page.drafts()).toHaveLength(1)
   page.send({ desk: "marks", visible: true, marks: [], draft: null })
   expect(layer?.style.opacity).toBe("")
@@ -715,10 +709,7 @@ it.each(["click", "drag"])(
 
     expect(layer?.style.opacity).toBe("0")
     expect(page.drafts()).toEqual([])
-    page.runFrame()
-    expect(layer?.style.opacity).toBe("0")
-    expect(page.drafts()).toEqual([])
-    page.runFrame()
+    page.present()
     expect(page.drafts()).toHaveLength(1)
   }
 )
@@ -744,8 +735,7 @@ it.each([
       height: 40,
     })
     click(page)
-    page.runFrame()
-    page.runFrame()
+    page.present()
     expect(page.drafts()).toMatchObject([{ view: expected }])
   }
 )
@@ -770,8 +760,7 @@ it.each([
     height: 40,
   })
   click(page)
-  page.runFrame()
-  page.runFrame()
+  page.present()
   expect(page.drafts()).toMatchObject([{ view: expected }])
 })
 
@@ -786,8 +775,7 @@ it("reports zero view fractions for a draft fully clipped by a scrolling ancesto
     height: 40,
   })
   click(page)
-  page.runFrame()
-  page.runFrame()
+  page.present()
   expect(page.drafts()).toMatchObject([{ view: { x: 0, y: 0, w: 0, h: 0 } }])
 })
 
@@ -798,7 +786,6 @@ it("measures the draft view and width at posting and keeps the click anchor", ()
   page.hit = target
   page.pointer("pointerdown")
   page.pointer("pointerup")
-  page.runFrame()
 
   target.box = { left: 10, top: -10, width: 100, height: 40 }
   target.id = "renamed"
@@ -806,7 +793,7 @@ it("measures the draft view and width at posting and keeps the click anchor", ()
   page.hit = page.body
   page.scroll()
   Object.assign(window, { innerWidth: 400 })
-  page.runFrame()
+  page.present()
 
   expect(page.drafts()).toEqual([
     {
@@ -820,28 +807,27 @@ it("measures the draft view and width at posting and keeps the click anchor", ()
   ])
 })
 
-it("posts only once when two animation frames precede the timer", () => {
+it("waits for the presentation however many animation frames and timers pass", () => {
   const page = pickingPage()
   click(page)
   page.runFrame()
   page.runFrame()
+  page.draw()
+  vi.runAllTimers()
+  expect(page.drafts()).toEqual([])
+  page.present()
   expect(page.drafts()).toHaveLength(1)
-  vi.advanceTimersByTime(markConfig.timing.draftMs)
+  page.present()
   expect(page.drafts()).toHaveLength(1)
+  expect(page.html.children.map(({ tagName }) => tagName)).toEqual(["BODY", "desk-marks-layer"])
 })
 
-it.each([0, 1])("posts once at the draft deadline after %i animation frames", (frames) => {
+it("ignores the presentation of the page's own elements", () => {
   const page = pickingPage()
   click(page)
-  const deadline = markConfig.timing.draftMs
-  const before = Math.max(0, deadline - 1)
-  if (before) vi.advanceTimersByTime(before)
-  if (frames === 1) page.runFrame()
+  page.present(add(page.body, "own"))
   expect(page.drafts()).toEqual([])
-  vi.advanceTimersByTime(deadline - before)
-  expect(page.drafts()).toHaveLength(1)
-  page.runFrame()
-  page.runFrame()
+  page.present()
   expect(page.drafts()).toHaveLength(1)
 })
 
@@ -853,8 +839,7 @@ it("restores the layer without posting if the viewport becomes zero width", () =
   click(page)
   expect(layer?.style.opacity).toBe("0")
   Object.assign(window, { innerWidth: 0 })
-  page.runFrame()
-  page.runFrame()
+  page.present()
   expect(page.drafts()).toEqual([])
   expect(layer?.style.opacity).toBe("")
 })
