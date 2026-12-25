@@ -102,7 +102,7 @@ flowchart TD
     A["1. Look for the same function or the same decision: open issues and pull requests with a shared file, issues with the same area/ label, titles of the open pull requests"] --> A2["2. Look for open issues that build on each other"]
     A2 --> B{"Does one write the same function, make the same decision, or build on the other?"}
     B -->|no| Y{"3. Does the issue have an edge that is no longer true?"}
-    B -->|yes| X{"3. Does an edge remain after the exceptions?"}
+    B -->|yes| X{"3. Does an edge remain after the exception?"}
     X -->|no| Y
     X -->|yes| D["3. Set the edges, also for the orders that only an edge to be removed carries, remove the edges that are no longer true, and read them back"]
     Y -->|yes| D
@@ -141,7 +141,7 @@ flowchart TD
 2. **Work that builds on other work.** Check which open issue's result this issue waits for, and which open issue waits for the result of this one.
 3. **The edges.** Set both directions, also for an order that only an edge to be removed carries, and then remove every edge that is no longer true (`--remove-blocked-by`, `--remove-blocking`). When two issues write the same function or make the same decision, the one that starts later waits. A shared file alone gives no edge: the two run at the same time, and only their merges come one after the other. Whichever is ready first is merged first; the other one then merges the default branch into its own branch, resolves a conflict when there is one, and goes on only when its tests pass on the result, because a merge without a conflict does not show that the two work correctly together.
 
-   The other exception is a pull request that changes nothing but the agent rules of the repository, meaning its agent instruction files and everything under `.agents/`: it waits for nothing, and what it shares with other work gives no edge in either direction; after its merge, other work that follows one of the changed rules merges the default branch into its own branch at once, and the rest does it before its next review or its merge.
+   The one exception is a pull request that changes nothing but the agent rules of the repository, meaning its agent instruction files and everything under `.agents/`: it waits for nothing, and what it shares with other work gives no edge in either direction; after its merge, other work that follows one of the changed rules merges the default branch into its own branch at once, and the rest does it before its next review or its merge.
 
    **An edge also carries orders that have no edge of their own,** because an issue waits for the blockers of its blockers too. When the edge goes, such an order goes with it, and no command reports that. So before you remove edges, find every pair that is ordered only through them, and look at all the edges that go together: for each removed edge, the first of a pair is the issue that waited or anything that waits for it, directly or through others, and the second is the issue it waited for or anything that this one waits for, also directly or through others. The field `blockedBy` in the `graph.json` of step 4 holds the edges. Where the first still builds on the second, writes the same function or makes the same decision, set an edge between the two before you remove the old ones.
 
@@ -160,7 +160,7 @@ flowchart TD
    ```
 
    `graph-html` names a cycle in a line that begins with `körkörös függőség`. Only this line shows a cycle: the command also exits with 1 for a missing `label`, which does not matter here. Delete the folder of every path the two commands print; a `graph-html` that fails makes none. Take back only the edges you have just set yourself and that lie on the cycle, read in the other issues why they wait, and set an order that fits all of them. The user decides about every other edge of a cycle ([graph](#végrehajtási-gráf-graph-json-graph-html)).
-5. **When the issue has no dependency,** also when only an exception of step 3 or the removal of its last edge leaves it without one, write that, with the reason, into its settings comment ([settings](#issue-nkénti-beállítás-settings)). When it gets an edge later, remove the line (`--unset dependencies`):
+5. **When the issue has no dependency,** also when only the exception of step 3 or the removal of its last edge leaves it without one, write that, with the reason, into its settings comment ([settings](#issue-nkénti-beállítás-settings)). When it gets an edge later, remove the line (`--unset dependencies`):
 
    ```bash
    node scripts/github-issue-flow.mjs settings --repo OWNER/REPO N --set 'dependencies=none, because no open issue or pull request writes the same function or makes the same decision, and none builds on it' --apply

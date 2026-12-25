@@ -4,6 +4,7 @@ Use `mise exec -- bun .github/scripts/commits/merge-pr.ts <pr-number>` from a
 clean checkout of freshly fetched main. Install the pinned toolchain and run
 `bun install --frozen-lockfile` first. The command uses the authenticated GitHub
 CLI. It checks the GitHub Actions results under a machine-local lock. Agents use this command for every squash.
+It refuses a PR with the label `path-leak`.
 The owner may merge on the GitHub page instead, where the main ruleset requires
 the same checks and an up-to-date branch. Direct pushes to main and other merge
 routes are prohibited.
@@ -22,22 +23,28 @@ on a branch, commit it as `revert: <subject>` and use the same PR title.
 
 ## GitHub Actions
 
-1. Use focused local checks only for necessary diagnostics. Complete independent review on the final head.
-   Open the PR as a draft. Mark it ready to trigger CI. A push to a ready
-   PR replaces its previous run. A draft can have an entirely skipped run.
+1. Open the PR as a draft and keep it a draft until the independent review accepts it; during repairs
+   run only the affected tests. The reviewer repairs every finding itself, at the root cause. Before the
+   review, before `gh pr ready` and before the merge, merge fetched main into the PR branch, also when
+   there is no conflict. Then mark the PR ready to trigger CI. A push to a ready PR replaces its previous
+   run. A draft can have an entirely skipped run.
 2. Check the [CI workflow](workflows/ci.yml) and the [run for this PR](https://docs.github.com/en/rest/actions/workflow-runs).
    The plan checks out the exact head with full history. It compares the
    merge base of fetched main and that head. Commit validation uses the
    PR target. The plan selects installation, root checks and browser groups.
+   A push to main runs the same workflow and compares the pushed head with the previous tip of main.
+   These runs save the task results for later runs.
 3. When installation is required, the gates job uses the frozen lockfile.
    [The hosted runner](scripts/check/hosted.ts) reads `--selection` and runs
    the explicit build closure once. Separate runners execute selected
-   package tests, lint, type checks and root checks. Turbo runs tasks
-   with [Turbo](https://turborepo.dev/docs/reference/run) using `--only`.
-   Every invocation must produce exactly one fresh summary matching the
-   planned tasks, with successful execution and no cache hits. Each Vitest
-   report must contain exactly the expected files. The planner tests run
-   separately in the `ci-affected` root check.
+   package tests, lint, type checks and root checks through
+   [Turbo](https://turborepo.dev/docs/reference/run). Every invocation must produce exactly one summary
+   with all planned tasks, each with exit code 0. The summary may add only builds that a planned task
+   depends on. A result from the cache counts, because the inputs of the task are the same. Pull request
+   runs read the cache of main and never save one. Each Vitest report must contain exactly the expected
+   files, also when it comes from the cache. The run fails when a changed file that selected a test is not
+   an input of its task, or when a lint or typecheck task reads a file outside its inputs. Add the named
+   file to `turbo.json`. The planner tests run separately in the `ci-affected` root check.
 4. The gates job distributes every selected Playwright file once by test count.
    Each job checks its file list and test count. The browser groups download the verified build from the same
    run. They check its revisions and digest before starting Playwright
@@ -56,6 +63,10 @@ on a branch, commit it as `revert: <subject>` and use the same PR title.
    Only unassigned numbers may be skipped. Keep the
    configured limits and the required checks in sync.
    It verifies the run again to detect a changed attempt.
+   Before the merge, the three lists of the head are empty (check runs of other apps, workflow runs that
+   no other run replaced, commit statuses), as the
+   [pull-requests skill](../.agents/skills/pull-requests/SKILL.md#merge) says. A PR with the label
+   `path-leak` is not merged.
    A missing, skipped or unsuccessful selected check stops the merge. Fix failures
    on the PR branch and review any changed inputs. Use the existing GitHub Actions run for the exact revision.
 6. Confirm the resulting squash and record the PR head, target, fetched
@@ -65,22 +76,37 @@ on a branch, commit it as `revert: <subject>` and use the same PR title.
 
 ## A path of a home folder in the history
 
-`gates` rejects a PR when one of its commits adds the path of a home folder, such as
-`/Users/<name>`, to a file, to a file name or to its message. Its script names the commit and the file,
-never the path. A new commit that deletes the path is not enough: rewrite the history of
+The commit-msg hook in [`lefthook.yml`](../lefthook.yml) stops a commit before it exists when a staged
+file, a staged file name or the message holds the path of a home folder, such as `/Users/<name>`. `gates`
+checks every commit of the PR again, also one that was made without the hook. Both name the place and
+never the path. The only pattern is in [`home-folder.mts`](scripts/commits/home-folder.mts). It finds the
+home folder of a person on macOS, Linux and Windows, also written with slashes, as a relative path,
+encoded as in a web address or with dashes as in the name of a project folder. A placeholder such as
+`<name>` and the folder of the GitHub runners do not match.
+
+For a commit that `gates` rejects, a new commit that deletes the path is not enough: rewrite the history of
 the branch and push it with `--force-with-lease`. The old commit can stay reachable on GitHub by its SHA,
-so report it to the owner. commitlint rejects such a path in the title of a PR.
+so report it to the owner.
 
 Another step can still print the path into the public log. `plan` runs before `gates` and prints the name
-of a file that it does not know, the checkout prints the first line of the last commit message, and
-commitlint prints a title that it rejects. In these cases, after you rewrite the history or correct the
-title, delete the red run with its log: `gh run delete <run-id>`. Ask the owner for permission first.
+of a file that it does not know, and the checkout prints the first line of the last commit message. In
+these cases, after you rewrite the history, delete the red run with its log: `gh run delete <run-id>`.
+Ask the owner for permission first.
 
-## A known problem in a production package
+The label `path-leak` says that a text of the issue or the PR on GitHub holds such a path. What a person
+does then stands in the section
+[A path that was sent](../.agents/skills/github-issue-flow/references/rules.md#a-path-that-was-sent-path-leak)
+of the skill `github-issue-flow`. The check `pull request title` fails on a path in the title or the
+description of a PR before commitlint prints the title.
 
-`bun-audit` rejects a high or critical problem of a production package in `bun.lock`. Update the package
-with `bun audit fix` and review the change of the lockfile. Only the owner may allow an exception with
-`--ignore`. The command also fails when the package registry does not answer: then run the job again.
+## A known problem in a package
+
+`bun-audit` checks every package of every lockfile that Git tracks, development tools included. It leaves
+out only `docs/prototype/package-lock.json` and names it in its output. It is red for a high or critical
+problem, and also when a lockfile could not be checked. When the package registry did not answer, run the
+job again. The repair steps are in the [pull request rules](../.agents/skills/pull-requests/SKILL.md).
+Only the owner may allow an exception. Each one names a single advisory and is listed in
+[the exceptions of the package check](../docs/security/audit-exceptions.md).
 
 ## Reviewed CI workflow
 

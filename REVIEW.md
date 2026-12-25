@@ -5,6 +5,7 @@ A reviewer walks a pull request in this order. Each step names what to check and
 ## 1. The issue
 
 - The pull request answers exactly one leaf issue and changes only the files that issue's text names. A pull request that mixes two issues, or writes a file the issue does not name, fails.
+- Two issues that run at the same time may write the same file. A pull request that writes the same function, or makes the same decision, as the pull request of such a parallel issue fails: a blocked-by edge has to order the two issues. The pull request that merges second has merged main and passed its tests on the result.
 - Read the issue text before the diff. Its acceptance criteria are the contract.
 - The issue starts only after every issue it is blocked by is closed. A pull request for an issue with an open dependency fails.
 - The change serves the plan pages and the owner's decisions recorded in the issue. A behaviour that neither the plan, the issue nor the developed application shows fails.
@@ -35,7 +36,8 @@ A reviewer walks a pull request in this order. Each step names what to check and
 
 ## 6. Tests and checks
 
-- Check every acceptance criterion against the GitHub Actions results and the supporting evidence. Only run a focused local diagnostic when necessary to resolve a specific question. Never require a full local run.
+- While the pull request is a draft, review the diff and run focused tests of the changed behaviour.
+- Before the merge, check every acceptance criterion against the GitHub Actions results of the ready pull request and the supporting evidence. Never require a full local run.
 - The test rules of `AGENTS.md` apply: real behaviour outweighs coverage, smoke and golden tests carry the weight, a browser-checkable function has a real-browser test, and invalid input, boundary values and error handling flows are covered.
 - A test that depends on another test's state, the real clock or file order fails.
 
@@ -48,7 +50,7 @@ A reviewer walks a pull request in this order. Each step names what to check and
 ## 8. Failed gate walk
 
 - When a gate fails, its cause is fixed, the affected checks are run again, and their output is recorded in the issue.
-- The reviewer reads the failed job’s output and verifies the affected checks in GitHub Actions on the corrected head. Missing results or unrecorded output keep the issue open.
+- While the pull request is a draft, the reviewer checks a repair with its diff and focused tests. Before the merge, the reviewer reads the output of every failed job and verifies the affected checks in GitHub Actions on the corrected head. Missing results or unrecorded output keep the issue open.
 - Acceptance criteria are never weakened or changed to make a faulty or partial implementation pass. A criterion changed for that purpose fails the review.
 
 ## 9. Closing condition
@@ -59,9 +61,9 @@ A reviewer walks a pull request in this order. Each step names what to check and
 
 ## 10. Merge
 
-- Require independent review of the final inputs. Confirm the latest GitHub Actions CI for this PR, branch and head passed. Reject workflow path exclusions.
+- The independent review looks at the changes of the draft pull request. Before the merge, confirm the latest GitHub Actions CI on the head of the ready pull request for this PR, branch and head. A merge of the base branch without a conflict leaves the accepted review valid; a resolved conflict or any other change of content gets a new review. Reject workflow path exclusions.
 - Check the 36 names required by `main`. Require `plan`, `gates`, `CI complete`, `pull request title`, the three `codeql-` jobs and `bun-audit` to pass. For `verify (1)` through `verify (12)` and `browser (1)` through `browser (16)`, confirm that a job-level `if` skips unassigned numbers before runner allocation. Both `CI complete` and `merge-pr.ts` must match every number to the affected plan, requiring `success` for selected jobs and `skipped` for unselected jobs. Reject missing or mismatched results.
-- Match the plan to Turbo summaries, Vitest files, root checks and Playwright files across all browser jobs. If selected, retain the passing `ci-browser-smoke` output including the headed MV3 test in the PR.
+- Match the plan to Turbo summaries, Vitest files, root checks and Playwright files across all browser jobs. A task result from the Turbo cache counts, because the inputs of the task are the same. If selected, retain the passing `ci-browser-smoke` output including the headed MV3 test in the PR.
 - Require `bun .github/scripts/commits/merge-pr.ts <pr-number>` from clean trusted main for a merge by an agent. Verify the workflow digest, tested revisions, Actions URL, merge evidence and squash SHA. Confirm the command used the existing GitHub Actions run. Use [the merge procedure](.github/merge.md).
 - Verify the [Release workflow](.github/merge.md#releases) run of the squash. When the push holds a releasable commit, check the new tag at the released SHA and its GitHub release. Reject a version change in `package.json` and a new entry in `CHANGELOG.md`.
 - Verify [cleanup and recovery](.github/merge.md#cleanup-and-recovery) for affected entry points on success, failure, interruption and overlapping runs. Require evidence that owned resources are gone, borrowed resources survive, and cleanup errors appear alongside the original failure.

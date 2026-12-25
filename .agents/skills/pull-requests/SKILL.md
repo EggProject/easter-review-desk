@@ -1,6 +1,6 @@
 ---
 name: pull-requests
-description: "Rules for branches, commits, pushes, pull requests, merges and tags in a GitHub repository. Loaded before a branch is created or work on one continues, before a commit, a push, opening a pull request or marking it ready, merging one, cleaning up a merged branch or worktree, or creating, moving or deleting a tag."
+description: "Rules for branches, commits, pushes, pull requests, merges and tags in a GitHub repository. Loaded before a branch is created or work on one continues, before a commit, a push, opening a pull request or marking it ready, merging one, cleaning up a merged branch or worktree, or creating, moving or deleting a tag, or when the package check bun-audit is red."
 ---
 
 # Pull requests
@@ -11,6 +11,7 @@ description: "Rules for branches, commits, pushes, pull requests, merges and tag
 - Commitolsz, pusholsz, pull requestet nyitsz, vagy készre jelölsz.
 - Pull requestet mergelsz, megmerge-elt branchet vagy worktree-t takarítasz.
 - Taget hozol létre, mozgatsz vagy törölsz.
+- The package check `bun-audit` is red.
 
 ## Eljárás
 
@@ -80,6 +81,7 @@ A branch that lacks the newest commit of the base branch is not merged. Where th
 
 - GitHub Actions runs CI, and only the hosted result counts for merge. While a pull request is a draft, run the tests of the part the change touches, with the project's own test commands, and [actionlint](https://github.com/rhysd/actionlint) for a changed workflow file. No full local run of the tests, the build or the lint comes before a push or before `gh pr ready`. Record the command and findings.
 - Keep skip markers and skip-checks trailers off the final commit. Fix failures at their cause and verify the corrected head in GitHub Actions. If a hosted run cannot start, follow [the recovery procedure](references/no-actions-minutes.md).
+- **A red check `bun-audit` is repaired, never switched off,** in a repository that has `.github/scripts/audit/run.mts`. `mise exec -- node .github/scripts/audit/run.mts` gives the same report on the computer and installs nothing; behind a proxy, set `NODE_USE_ENV_PROXY=1`. The exit code, every reason for a lockfile that was not checked, the repair of a vulnerability and the rule for an exception are in [references/package-check.md](references/package-check.md).
 
 ### The author's own review
 

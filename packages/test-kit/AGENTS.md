@@ -31,7 +31,7 @@ Chrome tests. Its process launchers do not import a product package at runtime.
 - `src/effect` and `src/browser`
 - `fixtures/` and `goldens/`
 - `browser/<feature>/`, one folder per suite, configured by `playwright.config.ts`
-- `ci/` (`affected`, `browser`, `commits`, `release`). The affected fixtures exercise file selection and execution verification.
+- `ci/` (`affected`, `audit`, `browser`, `commits`, `release`). The affected fixtures exercise file selection and execution verification.
 - `test/`
 
 `src/release-verification` and `integration/` do not exist yet.

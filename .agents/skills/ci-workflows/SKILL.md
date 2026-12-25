@@ -15,7 +15,7 @@ description: "Rules for GitHub Actions CI. Use before writing or changing a file
 
 ### CI setup
 
-- GitHub Actions runs CI for every ready PR in this public repository. Keep local checks strictly limited to necessary, focused diagnostics. Only hosted results count for merge. Keep draft jobs off runners.
+- GitHub Actions runs CI for every ready PR in this public repository and for every push to `main`. While a pull request is a draft, run the affected tests locally after every repair, and keep other local checks strictly limited to necessary, focused diagnostics. Only hosted results count for merge. Keep draft jobs off runners.
 
   ```yaml
   on:

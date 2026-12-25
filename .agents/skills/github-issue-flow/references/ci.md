@@ -26,7 +26,7 @@ concurrency:
 jobs:
   test:
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 ```
 
 1. **Minden job kihagyja a draftot** (`if:`). A kihagyott job nem indít runnert, ezért a draft akárhány pushra sem visz CI-percet. A `needs`-szel függő job is saját `if:`-et kap.
