@@ -51,6 +51,8 @@ it.effect("installs frozen on a clean checkout, builds the affected task and reu
     }
     // A forced outer validation must still exercise the nested cache hit.
     delete env.TURBO_FORCE
+    // On GitHub, Turbo groups the output and leaves the task name out of the line with the cache state.
+    delete env.GITHUB_ACTIONS
     const first = run(turboBin, ["run", "build", planner.affectedFlag], fixture.root, env)
     expect(first.status, first.stderr).toBe(0)
     expect(first.stdout).toContain("build @easter-review-desk/contract")
