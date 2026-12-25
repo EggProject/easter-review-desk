@@ -60,5 +60,19 @@ for (const pair of screenPairs) {
       expect((await retry).status()).toBe(401)
       await expect(page.getByLabel("Jelszó")).toBeVisible()
     })
+
+    test("a Desk file that does not load shows the error screen and retry starts the Desk", async ({ page, desk }) => {
+      await authenticate(page.context(), desk.url)
+      // The preload and the import can both ask for the file, so the block stays until the retry.
+      const deskFile = "**/assets/App-*.js"
+      await page.route(deskFile, route => route.abort())
+      await page.goto(desk.url)
+      await expect(page.locator("#splash")).toHaveCount(0)
+      await expect(page.getByRole("alert")).toHaveText("A munkamenet nem indítható el.")
+
+      await page.unroute(deskFile)
+      await page.getByRole("button", { name: "Újrapróbálás" }).click()
+      await expect(page.getByRole("button", { name: "Fiók" })).toBeVisible()
+    })
   })
 }

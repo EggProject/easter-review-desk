@@ -9,15 +9,19 @@ import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
 
 import "./index.css"
-import App from "./App.tsx"
 import { AppReady } from "@/components/app-ready"
 import { ThemeProvider } from "@/components/theme-provider.tsx"
 
 const root = document.getElementById("root")
 if (!root) throw new Error("Missing application root")
 
+const signInPage = location.pathname === "/login" || location.pathname === "/consent"
+// The Desk downloads while the session is prepared. The sign-in pages never ask for it.
+// A failed download is answered below by the error screen and its retry.
+const desk = signInPage ? undefined : import("./App.tsx").catch(() => undefined)
+
 async function preparePage(): Promise<Awaited<ReturnType<typeof prepareSession>> | "consent"> {
-  if (location.pathname === "/login" || location.pathname === "/consent") {
+  if (signInPage) {
     webPreferences.apply(undefined)
     return location.pathname === "/login" ? "signed-out" : "consent"
   }
@@ -33,12 +37,13 @@ async function preparePage(): Promise<Awaited<ReturnType<typeof prepareSession>>
 
 const status = await preparePage()
 await languagePreference.initialize()
+const App = status === "ready" ? (await desk)?.default : undefined
 
 createRoot(root).render(
   <StrictMode>
     <ThemeProvider>
-      {status === "consent" ? <Authorize /> : status === "signed-out" ? <SignIn /> : status === "ready" ? <App /> : <SessionError />}
-      {status !== "ready" && <AppReady />}
+      {status === "consent" ? <Authorize /> : status === "signed-out" ? <SignIn /> : App ? <App /> : <SessionError />}
+      {!App && <AppReady />}
     </ThemeProvider>
   </StrictMode>
 )
