@@ -4,7 +4,7 @@ import { planner } from "../../../../.github/scripts/config.ts"
 import { tempFolder } from "../../src/effect/temp-folder.ts"
 import { promisify } from "node:util"
 import { execFile, spawnSync } from "node:child_process"
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, readdirSync, readFileSync, utimesSync, writeFileSync } from "node:fs"
 import { createRequire } from "node:module"
 import { join } from "node:path"
 import { beforeAll, describe, expect, it } from "@effect/vitest"
@@ -193,11 +193,11 @@ it.effect("runs one browser command and propagates its failure", () => Effect.sy
   expect(result.stdout.match(/^run$/gm)).toHaveLength(1)
 }))
 
-function resolveRange(fixture: Fixture, event: string, dispatchBase = "") {
+function resolveRange(fixture: Fixture, event: string, dispatchBase = "", pushBase = "") {
   const output = join(fixture.root, ".git", "range")
   return {
     ...run("bash", ["-e", "-o", "pipefail", "-c", workflowStep("range")], fixture.root, {
-      ...process.env, GITHUB_OUTPUT: output, GITHUB_EVENT_NAME: event, DISPATCH_BASE: dispatchBase,
+      ...process.env, GITHUB_OUTPUT: output, GITHUB_EVENT_NAME: event, DISPATCH_BASE: dispatchBase, PUSH_BASE: pushBase,
     }),
     output,
   }
@@ -303,6 +303,135 @@ it.effect("accepts a manual SHA from main history and rejects a SHA from the bra
     expect(invalid.status).toBe(1)
     expect(invalid.stderr).toBe("The manual base must be a commit SHA on main history.\n")
   }))
+
+it.effect("compares a push to main with its previous tip and passes the same transfer check", () =>
+  withFixtureEffect((fixture) => {
+    const before = fixture.head
+    fixture.write("scripts/first.ts", "export {}")
+    fixture.commit("first merged commit")
+    fixture.write("scripts/second.ts", "export {}")
+    const head = fixture.commit("second merged commit")
+    // The remote main already points at the pushed commit when the run starts.
+    fixture.git("update-ref", "refs/remotes/origin/main", head)
+    const range = resolveRange(fixture, "push", "", before)
+    expect(range.status, range.stderr).toBe(0)
+    expect(readFileSync(range.output, "utf8")).toBe(`main=${before}\nbase=${before}\nhead=${head}\n`)
+
+    const output = join(fixture.root, ".git", "outputs")
+    const plan = select(fixture.root, ["--plan", before, head])
+    expect(plan.install).toBe("true")
+    const transfer = run("bash", ["-e", "-o", "pipefail", "-c", `
+      bun() { command bun "$WORKSPACE/$2" "\${@:3}"; }
+      ${workflowStep("verify_plan")}
+    `], fixture.root, {
+      ...process.env, WORKSPACE: workspaceRoot, GITHUB_OUTPUT: output, MAIN: before, BASE: before, HEAD: head,
+      INSTALL: "true", AFFECTED_PLAN: plan.stdout.trimEnd(), BROWSER_MATRIX: '{"include":[]}',
+    })
+    expect(transfer.status, transfer.stderr).toBe(0)
+  }))
+
+it.effect("rejects a push whose previous tip is missing, malformed, new or outside the pushed history", () =>
+  withFixtureEffect((fixture) => {
+    const before = fixture.head
+    fixture.write("README.md", "replaced")
+    const replaced = fixture.commit("replaced commit")
+    fixture.git("checkout", "--detach", before)
+    fixture.write("README.md", "pushed")
+    const head = fixture.commit("pushed commit")
+    fixture.git("update-ref", "refs/remotes/origin/main", head)
+    for (const base of ["", "0".repeat(40), "f".repeat(40), before.slice(0, 12), before.toUpperCase() + "0", "main", replaced]) {
+      const range = resolveRange(fixture, "push", "", base)
+      expect(range.status, base).toBe(1)
+      expect(range.stderr, base).toContain("The push base must be a commit SHA that the pushed head contains.\n")
+      expect(existsSync(range.output), base).toBe(false)
+    }
+  }))
+
+function cacheStep(id: string, folder: string, variables: NodeJS.ProcessEnv = {}) {
+  const output = join(folder, "outputs")
+  writeFileSync(output, "")
+  const result = run("bash", ["-e", "-o", "pipefail", "-c", workflowStep(id)], folder, {
+    ...process.env, GITHUB_OUTPUT: output, GITHUB_JOB: "verify_1", RUNNER_TEMP: join(folder, "temporary"), ...variables,
+  })
+  expect(result.status, result.stderr).toBe(0)
+  return readFileSync(output, "utf8")
+}
+
+function cacheEntry(folder: string, hash: string, days = 0) {
+  mkdirSync(join(folder, ".turbo/cache"), { recursive: true })
+  return ["-manifest.json", "-meta.json", ".tar.zst"].map(suffix => {
+    const path = join(".turbo/cache", hash + suffix)
+    writeFileSync(join(folder, path), hash)
+    const time = Date.now() / 1000 - days * 24 * 60 * 60
+    utimesSync(join(folder, path), time, time)
+    return path
+  })
+}
+
+it.effect("hands over only the new task results and saves them with the kept ones", () => Effect.gen(function* () {
+  const job = yield* tempFolder
+  const archives = join(job, "temporary/task-results")
+  mkdirSync(archives, { recursive: true })
+  writeFileSync(join(job, "turbo.json"), JSON.stringify({ cacheMaxAge: "7d" }))
+  expect(cacheStep("new_results", job)).toBe("")
+  expect(cacheStep("merge_results", job)).toBe("")
+
+  const created = cacheEntry(job, "aaaa", 1)
+  cacheEntry(job, "bbbb")
+  writeFileSync(join(job, ".turbo/cache-created.txt"), created.join("\n") + "\n")
+  expect(cacheStep("new_results", job)).toBe("created=true\n")
+
+  const save = yield* tempFolder
+  mkdirSync(join(save, "temporary/task-results"), { recursive: true })
+  writeFileSync(join(save, "turbo.json"), JSON.stringify({ cacheMaxAge: "7d" }))
+  const kept = cacheEntry(save, "cccc", 2)
+  cacheEntry(save, "dddd", 30)
+  writeFileSync(join(save, "temporary/task-results/turbo-cache-verify_1.tar"), readFileSync(join(job, "temporary/turbo-cache-verify_1.tar")))
+  expect(cacheStep("merge_results", save)).toBe("changed=true\n")
+  expect(readdirSync(join(save, ".turbo/cache")).map(name => join(".turbo/cache", name)).sort()).toEqual([...created, ...kept].sort())
+}))
+
+it.effect("names the task cache after the runner, the tools and nothing that changes with a commit", () => Effect.gen(function* () {
+  const folder = yield* tempFolder
+  writeFileSync(join(folder, "package.json"), JSON.stringify({ devDependencies: { turbo: "2.0.0" } }))
+  const step = `
+    bun() { echo 1.0.0; }
+    node() { echo v3.0.0; }
+    ${workflowStep("task_cache")}`
+  const output = join(folder, "outputs")
+  const name = (variables: NodeJS.ProcessEnv) => run("bash", ["-e", "-o", "pipefail", "-c", step], folder,
+    { ...process.env, GITHUB_OUTPUT: output, RUNNER_ARCH: "X64", ...variables })
+  expect(name({ ImageOS: "ubuntu24" }).status).toBe(0)
+  expect(readFileSync(output, "utf8")).toBe("prefix=turbo-ubuntu24-X64-2.0.0-bun-1.0.0-node-v3.0.0-\n")
+  expect(name({ ImageOS: "" }).status).not.toBe(0)
+}))
+
+it.effect("reads the task cache in every run and saves it only after a complete run of a push to main", () => Effect.sync(() => {
+  const contents = readFileSync(workflow, "utf8")
+  const [jobs = "", save = ""] = contents.split("\n  save_cache:\n")
+  expect(jobs).not.toContain("actions/cache/save@")
+  expect(jobs).not.toMatch(/actions\/cache@/u)
+  expect(jobs.match(/actions\/cache\/restore@/gu)).toHaveLength(2)
+  expect(save).toMatch(/^    name: save the task cache\n/u)
+  expect(save).toMatch(/^    if: .*github\.event_name == 'push' && .*needs\.complete\.result == 'success'/mu)
+  expect(contents.match(/^ +id: new_results\n +if: .+$/gmu)?.map(step => step.trim().split(/\n +/u)[1]))
+    .toEqual(["if: github.event_name == 'push'", "if: github.event_name == 'push'"])
+  expect(save.indexOf("fail-on-cache-miss: true")).toBeGreaterThan(save.indexOf("actions/cache/save@"))
+  expect(contents).toContain("  push:\n    branches: [main]\n")
+  expect(contents).toContain("(github.event_name == 'push' && format('ci-main-{0}', github.run_id))")
+  expect(contents).not.toContain("ubuntu-latest")
+}))
+
+it.effect("checks out the commit of the event in every job and never a revision that another job names", () => Effect.sync(() => {
+  const contents = readFileSync(workflow, "utf8")
+  const [jobs = "", save = ""] = contents.split("\n  save_cache:\n")
+  const revisions = (text: string) => text.match(/^ +ref: .+$/gmu)?.map(line => line.trim())
+  const eventHead = "ref: ${{ github.event.pull_request.head.sha || github.sha }}"
+  expect(jobs.match(/actions\/checkout@/gu)).toHaveLength(4)
+  expect(revisions(jobs)).toEqual([eventHead, eventHead, eventHead, eventHead])
+  expect(save.match(/actions\/checkout@/gu)).toHaveLength(1)
+  expect(revisions(save)).toEqual(["ref: ${{ github.sha }}"])
+}))
 
 it.effect("publishes the hosted job limits even without a build", () => Effect.gen(function* () {
   const folder = yield* tempFolder

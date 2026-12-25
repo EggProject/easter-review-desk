@@ -143,9 +143,8 @@ function exactly(tasks: readonly TurboTask[], expected: readonly string[], what:
   }
 }
 
-export function readGraph(output: string, requested: readonly string[]): TurboGraph {
-  const { turboVersion, entries } = readTurbo(output)
-  const tasks = entries.map(readTask)
+// Extra tasks are accepted only as builds that a requested task depends on.
+function verifyClosure(tasks: readonly TurboTask[], requested: readonly string[]): void {
   const ids = new Set(tasks.map(({ taskId }) => taskId))
   if (!unique(tasks.map(({ taskId }) => taskId)) || !requested.every((id) => ids.has(id)) ||
       !tasks.every(({ dependencies }) => dependencies.every((id) => ids.has(id)))) {
@@ -166,10 +165,16 @@ export function readGraph(output: string, requested: readonly string[]): TurboGr
   const visiting = new Set<string>()
   requested.forEach(visit)
   if (remaining.size) throw new Error("foreign Turbo task")
+}
+
+export function readGraph(output: string, requested: readonly string[]): TurboGraph {
+  const { turboVersion, entries } = readTurbo(output)
+  const tasks = entries.map(readTask)
+  verifyClosure(tasks, requested)
   return { turboVersion, tasks }
 }
 
-export function readSummary(output: string, expected: readonly string[]): TurboSummary {
+function readExecution(output: string, accepted: readonly string[]): TurboSummary {
   const { turboVersion, entries } = readTurbo(output)
   const tasks = entries.map((entry): ExecutedTask => {
     const task = readTask(entry)
@@ -180,12 +185,25 @@ export function readSummary(output: string, expected: readonly string[]): TurboS
     }
     return { ...task, exitCode: entry.execution.exitCode, cache: entry.cache.status }
   })
-  exactly(tasks, expected, "Turbo executed task set")
-  const unverified = tasks.find(({ exitCode, cache }) => exitCode !== 0 || cache !== "MISS")
+  const unverified = tasks.find(({ exitCode, cache }) => exitCode !== 0 || !accepted.includes(cache))
   if (unverified) {
-    throw new Error(`Turbo did not execute ${unverified.taskId} successfully (exit ${unverified.exitCode}, cache ${unverified.cache})`)
+    throw new Error(`Turbo did not verify ${unverified.taskId} (exit ${unverified.exitCode}, cache ${unverified.cache})`)
   }
   return { turboVersion, tasks }
+}
+
+// A result from the cache counts, because its key covers every input of the task.
+export function readSummary(output: string, requested: readonly string[]): TurboSummary {
+  const summary = readExecution(output, ["HIT", "MISS"])
+  verifyClosure(summary.tasks, requested)
+  return summary
+}
+
+// The diagnostic run executes everything itself and names each task explicitly.
+export function readFreshSummary(output: string, expected: readonly string[]): TurboSummary {
+  const summary = readExecution(output, ["MISS"])
+  exactly(summary.tasks, expected, "Turbo executed task set")
+  return summary
 }
 
 export function record(value: unknown): value is Record<string, unknown> {

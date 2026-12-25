@@ -3,15 +3,21 @@ name: CI
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       base:
         description: Commit SHA on main history to validate before planning
         required: true
         type: string
+      cold:
+        description: Start without the saved task results
+        default: false
+        type: boolean
 
 concurrency:
-  group: ${{ github.event.pull_request.draft && format('ci-draft-{0}', github.run_id) || (github.event_name == 'workflow_dispatch' && format('ci-manual-{0}', github.run_id)) || format('ci-{0}', github.event.pull_request.number) }}
+  group: ${{ github.event.pull_request.draft && format('ci-draft-{0}', github.run_id) || (github.event_name == 'push' && format('ci-main-{0}', github.run_id)) || (github.event_name == 'workflow_dispatch' && format('ci-manual-{0}', github.run_id)) || format('ci-{0}', github.event.pull_request.number) }}
   cancel-in-progress: true
 
 permissions:
@@ -20,7 +26,7 @@ permissions:
 jobs:
   plan:
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 2
     outputs:
       main: ${{ steps.range.outputs.main }}
@@ -45,6 +51,7 @@ jobs:
         id: range
         env:
           DISPATCH_BASE: ${{ inputs.base }}
+          PUSH_BASE: ${{ github.event.before }}
         run: |
           main="$(git rev-parse --verify 'refs/remotes/origin/main^{commit}')"
           head="$(git rev-parse HEAD)"
@@ -53,6 +60,14 @@ jobs:
               echo "The manual base must be a commit SHA on main history." >&2
               exit 1
             fi
+          fi
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            if ! [[ "$PUSH_BASE" =~ ^[0-9a-f]{40}$ ]] || [[ "$PUSH_BASE" =~ ^0+$ ]] || ! git merge-base --is-ancestor "$PUSH_BASE" "$head"; then
+              echo "The push base must be a commit SHA that the pushed head contains." >&2
+              exit 1
+            fi
+            # Main already holds the pushed commits, so its previous tip is the revision to compare with.
+            main="$PUSH_BASE"
           fi
           base="$(git merge-base "$main" "$head")"
           printf 'main=%s\nbase=%s\nhead=%s\n' "$main" "$base" "$head" >> "$GITHUB_OUTPUT"
@@ -96,12 +111,13 @@ jobs:
     needs: plan
     outputs:
       limits: ${{ steps.job_limits.outputs.limits }}
+      cache: ${{ steps.task_cache.outputs.prefix }}
       groups: ${{ steps.build.outputs.groups }}
       verificationCount: ${{ steps.build.outputs.count }}
       browserCount: ${{ steps.build.outputs.browserCount }}
       browser: ${{ steps.build.outputs.browser }}
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -172,6 +188,54 @@ jobs:
               --experimental-strip-types .github/scripts/commits/check.mts "$BASE" "$HEAD"
           fi
 
+      - name: Name the task cache
+        id: task_cache
+        if: needs.plan.outputs.install == 'true'
+        run: |
+          turbo="$(jq -er '.devDependencies.turbo' package.json)"
+          bun="$(bun --version)"
+          node="$(node --version)"
+          echo "prefix=turbo-${ImageOS:?}-$RUNNER_ARCH-$turbo-bun-$bun-node-$node-" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the task cache
+        if: needs.plan.outputs.install == 'true' && !inputs.cold
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        # A cache that cannot be restored costs time and never fails the job.
+        continue-on-error: true
+        timeout-minutes: 2
+        with:
+          path: .turbo/cache
+          key: ${{ steps.task_cache.outputs.prefix }}${{ github.run_id }}
+          restore-keys: ${{ steps.task_cache.outputs.prefix }}
+
+      # The image build needs Engine API 1.49, and the Docker of the runner is older.
+      - name: Install Docker
+        if: needs.plan.outputs.install == 'true'
+        env:
+          DOCKER_VERSION: '5:29.10.2-1~ubuntu.24.04~noble'
+        run: |
+          # Docker's documented installation from its signed repository, which the runner image removes.
+          sudo install -m 0755 -d /etc/apt/keyrings
+          sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+          sudo chmod a+r /etc/apt/keyrings/docker.asc
+          sudo tee /etc/apt/sources.list.d/docker.sources <<'EOF'
+          Types: deb
+          URIs: https://download.docker.com/linux/ubuntu
+          Suites: noble
+          Components: stable
+          Architectures: amd64
+          Signed-By: /etc/apt/keyrings/docker.asc
+          EOF
+          sudo apt-get update
+          # The recommended packages would replace the Buildx and Compose plugins of the runner.
+          sudo apt-get install --yes --no-install-recommends --allow-downgrades "docker-ce=$DOCKER_VERSION" "docker-ce-cli=$DOCKER_VERSION"
+          # The package ignores a failed restart of the daemon, so the server is checked too.
+          versions="$(docker version --format '{{.Client.Version}} {{.Server.Version}}')"
+          echo "Docker client and server: $versions"
+          expected="${DOCKER_VERSION#*:}"
+          expected="${expected%%-*}"
+          [[ "$versions" == "$expected $expected" ]]
+
       - name: Execute the planned tasks and verify the reports
         id: build
         if: needs.plan.outputs.install == 'true'
@@ -198,7 +262,9 @@ jobs:
           for entry in packages/test-kit/dist/browser apps/web/dist apps/web/test/dist apps/server/dist apps/extension/.output; do
             if [[ -d "$entry" ]]; then paths+=("$entry"); fi
           done
-          tar -cf "$RUNNER_TEMP/verified-build.tar" "${paths[@]}"
+          entries=()
+          if [[ -s .turbo/cache-used.txt ]]; then entries=(-T .turbo/cache-used.txt); fi
+          tar -cf "$RUNNER_TEMP/verified-build.tar" "${paths[@]}" "${entries[@]}"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: steps.build.outputs.groups != '[]' && needs.plan.outputs.install == 'true' || steps.verify_plan.outputs.groups > 0
@@ -209,9 +275,27 @@ jobs:
           overwrite: true
           retention-days: 1
 
+      - name: Package the new task results
+        id: new_results
+        if: github.event_name == 'push'
+        run: |
+          if [[ -s .turbo/cache-created.txt ]]; then
+            tar -cf "$RUNNER_TEMP/turbo-cache-$GITHUB_JOB.tar" -T .turbo/cache-created.txt
+            echo "created=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.new_results.outputs.created == 'true'
+        with:
+          name: turbo-cache-${{ github.job }}
+          path: ${{ runner.temp }}/turbo-cache-${{ github.job }}.tar
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 1
+
       - name: Remove the transferred build
         if: always()
-        run: rm -f "$RUNNER_TEMP/verified-build.tar"
+        run: rm -f "$RUNNER_TEMP/verified-build.tar" "$RUNNER_TEMP/turbo-cache-$GITHUB_JOB.tar"
 
       - name: Verified plan (${{ needs.plan.outputs.install }}, ${{ steps.build.outputs.browserCount || '0' }})
         env:
@@ -230,12 +314,12 @@ jobs:
     name: verify (1)
     needs: [plan, gates]
     if: (github.event_name != 'pull_request' || !github.event.pull_request.draft) && needs.gates.outputs.verificationCount >= 1
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps: &verify_steps
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.plan.outputs.head }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
           persist-credentials: false
 
@@ -250,6 +334,16 @@ jobs:
 
       - name: Install the dependencies
         run: bun install --frozen-lockfile
+
+      - name: Restore the task cache
+        if: ${{ !inputs.cold }}
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        continue-on-error: true
+        timeout-minutes: 2
+        with:
+          path: .turbo/cache
+          key: ${{ needs.gates.outputs.cache }}${{ github.run_id }}
+          restore-keys: ${{ needs.gates.outputs.cache }}
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -269,11 +363,32 @@ jobs:
           tar -xf "$RUNNER_TEMP/verified-build.tar"
           bun .github/scripts/check/hosted.ts verify "${GITHUB_JOB#verify_}"
 
+      - name: Check the declared inputs of the executed tasks
+        run: bun .github/scripts/check/task-inputs.ts
+
+      - name: Package the new task results
+        id: new_results
+        if: github.event_name == 'push'
+        run: |
+          if [[ -s .turbo/cache-created.txt ]]; then
+            tar -cf "$RUNNER_TEMP/turbo-cache-$GITHUB_JOB.tar" -T .turbo/cache-created.txt
+            echo "created=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.new_results.outputs.created == 'true'
+        with:
+          name: turbo-cache-${{ github.job }}
+          path: ${{ runner.temp }}/turbo-cache-${{ github.job }}.tar
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 1
+
   verify_2:
     name: verify (2)
     needs: [plan, gates]
     if: (github.event_name != 'pull_request' || !github.event.pull_request.draft) && needs.gates.outputs.verificationCount >= 2
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps: *verify_steps
 
@@ -281,7 +396,7 @@ jobs:
     name: verify (3)
     needs: [plan, gates]
     if: (github.event_name != 'pull_request' || !github.event.pull_request.draft) && needs.gates.outputs.verificationCount >= 3
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps: *verify_steps
 
@@ -289,7 +404,7 @@ jobs:
     name: verify (4)
     needs: [plan, gates]
     if: (github.event_name != 'pull_request' || !github.event.pull_request.draft) && needs.gates.outputs.verificationCount >= 4
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps: *verify_steps
 
@@ -297,7 +412,7 @@ jobs:
     name: verify (5)
     needs: [plan, gates]
     if: (github.event_name != 'pull_request' || !github.event.pull_request.draft) && needs.gates.outputs.verificationCount >= 5
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps: *verify_steps
 
@@ -305,7 +420,7 @@ jobs:
     name: verify (6)
     needs: [plan, gates]
     if: (github.event_name != 'pull_request' || !github.event.pull_request.draft) && needs.gates.outputs.verificationCount >= 6
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps: *verify_steps
 
@@ -313,7 +428,7 @@ jobs:
     name: verify (7)
     needs: [plan, gates]
     if: (github.event_name != 'pull_request' || !github.event.pull_request.draft) && needs.gates.outputs.verificationCount >= 7
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps: *verify_steps
 
@@ -321,7 +436,7 @@ jobs:
     name: verify (8)
     needs: [plan, gates]
     if: (github.event_name != 'pull_request' || !github.event.pull_request.draft) && needs.gates.outputs.verificationCount >= 8
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps: *verify_steps
 
@@ -329,7 +444,7 @@ jobs:
     name: verify (9)
     needs: [plan, gates]
     if: (github.event_name != 'pull_request' || !github.event.pull_request.draft) && needs.gates.outputs.verificationCount >= 9
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps: *verify_steps
 
@@ -337,7 +452,7 @@ jobs:
     name: verify (10)
     needs: [plan, gates]
     if: (github.event_name != 'pull_request' || !github.event.pull_request.draft) && needs.gates.outputs.verificationCount >= 10
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps: *verify_steps
 
@@ -345,7 +460,7 @@ jobs:
     name: verify (11)
     needs: [plan, gates]
     if: (github.event_name != 'pull_request' || !github.event.pull_request.draft) && needs.gates.outputs.verificationCount >= 11
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps: *verify_steps
 
@@ -353,7 +468,7 @@ jobs:
     name: verify (12)
     needs: [plan, gates]
     if: (github.event_name != 'pull_request' || !github.event.pull_request.draft) && needs.gates.outputs.verificationCount >= 12
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps: *verify_steps
 
@@ -366,7 +481,7 @@ jobs:
     steps: &browser_steps
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.plan.outputs.head }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
           persist-credentials: false
 
@@ -555,7 +670,7 @@ jobs:
     name: CI complete
     needs: [plan, gates, verify_1, verify_2, verify_3, verify_4, verify_5, verify_6, verify_7, verify_8, verify_9, verify_10, verify_11, verify_12, browser_1, browser_2, browser_3, browser_4, browser_5, browser_6, browser_7, browser_8, browser_9, browser_10, browser_11, browser_12, browser_13, browser_14, browser_15, browser_16]
     if: always() && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:
       - name: Require every planned job
@@ -578,3 +693,66 @@ jobs:
               matches("verify_"; $limits.verify; (($plan.groups // "") | if . == "" then [] else fromjson end)) and
               matches("browser_"; $limits.browser; (($plan.browser // "") | if . == "" then [] else fromjson | [.include[].id] end)))
           ' <<< "$RESULTS"
+
+  save_cache:
+    name: save the task cache
+    needs: [plan, gates, complete]
+    # Every pull request restores this cache, so only a push to main saves it, from the commit of that push.
+    if: ${{ !cancelled() && github.event_name == 'push' && !github.event.pull_request.draft && needs.complete.result == 'success' && needs.plan.outputs.install == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Restore the task cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        continue-on-error: true
+        timeout-minutes: 2
+        with:
+          path: .turbo/cache
+          key: ${{ needs.gates.outputs.cache }}${{ github.run_id }}
+          restore-keys: ${{ needs.gates.outputs.cache }}
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: turbo-cache-*
+          path: ${{ runner.temp }}/task-results
+          merge-multiple: true
+          digest-mismatch: error
+
+      - name: Merge the new task results
+        id: merge_results
+        run: |
+          shopt -s nullglob
+          archives=("$RUNNER_TEMP"/task-results/turbo-cache-*.tar)
+          if [[ "${#archives[@]}" == 0 ]]; then
+            echo "Every task result came from the cache."
+            exit 0
+          fi
+          for archive in "${archives[@]}"; do tar -xf "$archive"; done
+          # Turbo evicts in the background of a task run and can stop halfway, so the saved copy is trimmed here.
+          days="$(jq -er '.cacheMaxAge | capture("^(?<days>[1-9][0-9]*)d$").days' turbo.json)"
+          find .turbo/cache -name '*-meta.json' -mtime "+$days" -print0 |
+            while IFS= read -r -d '' entry; do rm -f "${entry%-meta.json}"*; done
+          du -sh .turbo/cache
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Save the task cache
+        if: steps.merge_results.outputs.changed == 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .turbo/cache
+          key: ${{ needs.gates.outputs.cache }}${{ github.run_id }}
+
+      # The save step only warns when it fails.
+      - name: Require the saved task cache
+        if: steps.merge_results.outputs.changed == 'true'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .turbo/cache
+          key: ${{ needs.gates.outputs.cache }}${{ github.run_id }}
+          lookup-only: true
+          fail-on-cache-miss: true

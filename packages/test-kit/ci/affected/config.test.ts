@@ -1,9 +1,9 @@
-import { readFileSync } from "node:fs"
+import { readFileSync, rmSync } from "node:fs"
 import { join } from "node:path"
 import { Effect } from "effect"
 import { checks, ci, decodeConfig, planner } from "../../../../.github/scripts/config.ts"
 import { expect, it } from "@effect/vitest"
-import { planConsumers, run, withFixtureEffect, workspaceRoot } from "./fixture.ts"
+import { planConsumers, run, select, withFixtureEffect, workspaceRoot } from "./fixture.ts"
 
 it.effect("reports each planner failure for an absent revision", () =>
   withFixtureEffect(async (fixture) => {
@@ -39,9 +39,9 @@ it.effect.each(["config.json", "config.ts", "check/run.ts", "check/hosted.ts"])(
     expect(result.status, result.stderr).toBe(0)
     expect(browser.status, browser.stderr).toBe(0)
     expect(browser.stdout).toBe('{"include":[]}\n')
-    const expected: string[] = []
+    const expected = ["test-kit#lint", "test-kit#typecheck"]
     if (file === "check/hosted.ts") expected.push("test-kit#test")
-    if (file.endsWith(".ts")) expected.push("test-kit#typecheck")
+    if (file === "config.ts") expected.push("extension#lint", "extension#typecheck")
     expect(result.tasks).toEqual(expected.sort().map((task) => `@easter-review-desk/${task}`))
   }))
 
@@ -65,6 +65,19 @@ it.effect.each([
     { cloneFlags: ["--bare"] }, { onlyFlag: "--help" }, { turboOverride: "PATH" },
     { cloneFlags: [null] }, { telemetry: { ...planner.telemetry, DO_NOT_TRACK: "2" } },
   ].map((change) => JSON.stringify({ ...ci, planner: { ...planner, ...change } })),
+  ...[
+    { folder: undefined }, { folder: "" }, { folder: "../skills" }, { folder: "/skills" }, { folder: ".agents/*" },
+    { folder: planner.manifest },
+    { scripts: undefined }, { scripts: "" }, { scripts: ".." }, { scripts: "a/b" }, { scripts: "*" },
+    { pattern: undefined }, { pattern: "" }, { pattern: "test/*" }, { pattern: "test/**/*.test.mjs" }, { pattern: "../*.test.mjs" },
+    { inputs: undefined }, { inputs: [] }, { inputs: "a" }, { inputs: ["../a"] }, { inputs: ["a/*"] }, { inputs: ["a", "a"] },
+    { command: undefined }, { command: "" }, { command: "--test" }, { command: "Node" },
+    { arguments: undefined }, { arguments: [] }, { arguments: "--test" }, { arguments: ["--help"] },
+    { arguments: ["--test", "--test-only"] }, { extra: true },
+  ].map((change) => JSON.stringify({ ...ci, root: { ...ci.root, skillTests: { ...ci.root.skillTests, ...change } } })),
+  JSON.stringify({ ...ci, root: { ...ci.root, skillTests: undefined } }),
+  JSON.stringify({ ...ci, checks: { ...checks, skillTests: undefined } }),
+  JSON.stringify({ ...ci, checks: { ...checks, skillTests: checks.lint } }),
 ])("rejects invalid CI configuration %#", (source) =>
   Effect.sync(() => {
     expect(() => decodeConfig(source)).toThrow()
@@ -102,6 +115,45 @@ it.effect("loads the bootstrap configuration beside the scripts before install a
     const result = run("bun", [`${folder}/check/run.ts`, "alternate"], fixture.root)
     expect(result.status, result.stderr).toBe(0)
     expect(result.stdout).toContain("ran-probe")
+  }))
+
+it.effect("runs every skill test file that the pattern matches and fails when it matches none", () =>
+  withFixtureEffect((fixture) => {
+    for (const script of ["config.ts", "config.json", "affected/root-checks.ts", "check/run.ts"]) {
+      fixture.write(`.github/scripts/${script}`, readFileSync(join(workspaceRoot, ".github/scripts", script), "utf8"))
+    }
+    const { folder, scripts } = ci.root.skillTests
+    const skillTests = () => run("bun", [".github/scripts/check/run.ts", checks.skillTests], fixture.root)
+    const passing = (name: string) => `import { test } from "node:test"\ntest("${name}", () => {})\n`
+    fixture.write(`${folder}/alpha/${scripts}/tool.mjs`, "")
+    const empty = skillTests()
+    expect(empty.status, empty.stdout).toBe(1)
+    expect(empty.stderr).toContain("no file matches")
+    for (const skill of ["alpha", "beta"]) fixture.write(`${folder}/${skill}/${scripts}/test/tool.test.mjs`, passing(`ran-${skill}`))
+    const passed = skillTests()
+    expect(passed.status, passed.stdout + passed.stderr).toBe(0)
+    expect(passed.stdout).toContain("ran-alpha")
+    expect(passed.stdout).toContain("ran-beta")
+    fixture.write(`${folder}/beta/${scripts}/test/tool.test.mjs`, 'throw new Error("broken-beta")\n')
+    const failed = skillTests()
+    expect(failed.status, failed.stdout).not.toBe(0)
+    expect(failed.stdout).toContain("broken-beta")
+  }))
+
+it.effect("plans the skill tests for a deleted fixture of a skill without any exemption", () =>
+  withFixtureEffect((fixture) => {
+    const path = `${ci.root.skillTests.folder}/alpha/${ci.root.skillTests.scripts}/test/fixtures/reply.json`
+    fixture.write(path, "{}")
+    const base = fixture.commit("skill fixture")
+    rmSync(join(fixture.root, path))
+    const head = fixture.commit("delete the skill fixture")
+    const plan = select(fixture.root, [planner.planFlag, base, head])
+    expect(plan.status, plan.stderr).toBe(0)
+    expect(plan.install).toBe("true")
+    expect(plan.checks).toEqual([checks.skillTests])
+    const selection = select(fixture.root, [planner.selectionFlag, base, head])
+    expect(selection.status, selection.stderr).toBe(0)
+    expect(selection.checks).toEqual([checks.skillTests])
   }))
 
 it.effect("checks every controller field and freezes command sequences", () => Effect.sync(() => {
@@ -148,4 +200,33 @@ it.effect("requires disjoint discovery folders and an owned planner subtree", ()
     expect(() => decode({ ...planner.discovery, ...change })).toThrow()
   }
   expect(() => decode(undefined)).toThrow()
+}))
+
+it.effect("checks every audit field, and accepts neither a pattern nor an exception of another lockfile", () => Effect.sync(() => {
+  const decode = (changes: Record<string, unknown>) => decodeConfig(JSON.stringify({ ...ci, audit: { ...ci.audit, ...changes } })).audit
+  const { exceptions, excludedLockFiles, npmLockFiles } = ci.audit
+  expect(decode({})).toEqual(ci.audit)
+  for (const key of Object.keys(ci.audit)) {
+    for (const invalid of [undefined, null, false, "", -1, [""], {}]) expect(() => decode({ [key]: invalid }), key).toThrow()
+  }
+  for (const change of [
+    { extra: true }, { registry: "http://registry.npmjs.org/" }, { registry: "https://registry.npmjs.org" },
+    ...["docs/*/package-lock.json", "docs/**", "docs/prototype/", "docs/{a,b}/bun.lock", "docs/prototype/package-lock.jso?", "../package-lock.json", "/package-lock.json"]
+      .map(path => ({ excludedLockFiles: [path] })),
+    { excludedLockFiles: [...excludedLockFiles, ...excludedLockFiles] }, { excludedLockFiles: [exceptions.lockFile] },
+    { npmLockFiles: [] }, { bunLockFiles: npmLockFiles }, { npmLockFiles: ["folder/package-lock.json"] },
+    { toleratedSeverities: ["info", "low", "moderate", "high"] }, { auditLevel: "critical" },
+    { vulnerablePackage: { name: "--help", version: "0.1.1" } }, { vulnerablePackage: { name: "tool", version: "latest" } },
+    { oldestNpm: "11" }, { environment: ["path"] }, { environment: ["PATH", "PATH"] },
+    ...["tar", "high", "GHSA-*", "CVE-2026-12345", "GHSA-25mm-r35j", "ghsa-25mm-r35j-6hgm", "1112918"]
+      .map(advisory => ({ exceptions: { ...exceptions, advisories: [advisory] } })),
+    { exceptions: { ...exceptions, advisories: [...exceptions.advisories, ...exceptions.advisories] } },
+    { exceptions: { ...exceptions, lockFile: "docs/extension/package-lock.json" } }, { exceptions: { ...exceptions, lockFile: "other-bun.lock" } },
+  ]) expect(() => decode(change), JSON.stringify(change)).toThrow()
+  const empty = { excludedLockFiles: [], exceptions: { lockFile: "folder/bun.lock", advisories: [] } }
+  expect(decode(empty)).toMatchObject(empty)
+}))
+
+it.effect("excludes only the lockfile of the prototype", () => Effect.sync(() => {
+  expect(ci.audit.excludedLockFiles).toEqual(["docs/prototype/package-lock.json"])
 }))

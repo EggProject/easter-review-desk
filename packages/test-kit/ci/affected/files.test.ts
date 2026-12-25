@@ -33,19 +33,19 @@ const cases: [string, string[], string][] = [
   ["six", consumers, "test-kit#lint test-kit#test test-kit#typecheck"],
   [commit, [commit], "test-kit#lint test-kit#test test-kit#typecheck"],
   [helper, [commit], "test-kit#lint test-kit#test test-kit#typecheck"],
-  [catalogue, [catalogueTest], "contract#build deploy#build extension#build i18n#build i18n#lint i18n#test i18n#typecheck mark-engine#build theme#build web#build"],
-  [source, [server], "contract#build deploy#build i18n#build mark-engine#build server#build server#lint server#test server#typecheck theme#build web#build"],
-  ["apps/server/src/index.ts", [integration, server], "contract#build deploy#build i18n#build mark-engine#build server#build server#lint server#test server#typecheck theme#build web#build"],
+  [catalogue, [catalogueTest], "contract#build deploy#build extension#build extension#lint extension#typecheck i18n#build i18n#lint i18n#test i18n#typecheck mark-engine#build test-kit#lint test-kit#typecheck theme#build web#build web#lint web#typecheck"],
+  [source, [server], "contract#build deploy#build i18n#build mark-engine#build server#build server#lint server#test server#typecheck test-kit#lint test-kit#typecheck theme#build web#build"],
+  ["apps/server/src/index.ts", [integration, server], "contract#build deploy#build i18n#build mark-engine#build server#build server#lint server#test server#typecheck test-kit#lint test-kit#typecheck theme#build web#build"],
   ["apps/server/test/media/images/interior-crop.json", [golden], "contract#build i18n#build mark-engine#build server#build server#lint server#test server#typecheck theme#build web#build"],
   ["docs/artifact/site-src/pages/skill.html", [skill], "contract#build i18n#build mark-engine#build server#build server#test theme#build web#build"],
   [".github/workflows/ci.yml", [commit, workflow], "test-kit#test"],
   [shared, [server, integration], "contract#build i18n#build mark-engine#build server#build server#test test-kit#lint test-kit#typecheck theme#build web#build"],
   ["apps/server/vitest.config.ts", [skill, integration, server, golden], "contract#build i18n#build mark-engine#build server#build server#lint server#test server#typecheck theme#build web#build"],
   // The decision-label scan reads every .ts file under the server source tree.
-  ["apps/server/src/unused.mts", [], "deploy#build server#build server#lint server#typecheck"],
-  ["add", ["apps/server/test/new.test.ts"], "contract#build deploy#build i18n#build mark-engine#build server#build server#lint server#test server#typecheck theme#build web#build"],
-  ["remove", [], "deploy#build server#build server#lint server#typecheck"],
-  ["rename", ["apps/server/test/renamed.test.ts"], "contract#build deploy#build i18n#build mark-engine#build server#build server#lint server#test server#typecheck theme#build web#build"],
+  ["apps/server/src/unused.mts", [], "deploy#build server#build server#lint server#typecheck test-kit#lint test-kit#typecheck"],
+  ["add", ["apps/server/test/new.test.ts"], "contract#build deploy#build i18n#build mark-engine#build server#build server#lint server#test server#typecheck test-kit#lint test-kit#typecheck theme#build web#build"],
+  ["remove", [], "deploy#build server#build server#lint server#typecheck test-kit#lint test-kit#typecheck"],
+  ["rename", ["apps/server/test/renamed.test.ts"], "contract#build deploy#build i18n#build mark-engine#build server#build server#lint server#test server#typecheck test-kit#lint test-kit#typecheck theme#build web#build"],
   ["mixed", [commit, planner], "test-kit#lint test-kit#test test-kit#typecheck"],
 ]
 
@@ -575,7 +575,8 @@ it.effect("matches the recorded runtime dependencies of document and sample read
     [skill]: ["apps/server/src/mcp/skill/register.ts", "docs/artifact/site-src/pages/skill.html"],
     "packages/contract/test/http/reviews/media.test.ts": ["packages/contract/test/http/reviews/samples.json"],
     "packages/contract/test/http/reviews/reviews.test.ts": ["packages/contract/test/http/reviews/samples.json"],
-    [helper]: [".github/workflows/ci.yml", kit + "/package.json", "commitlint.config.mjs", ".github/scripts/config.json"],
+    [helper]: [".github/workflows/ci.yml", kit + "/package.json", "commitlint.config.mjs", ".github/scripts/commits/home-folder.mts",
+      ".github/scripts/config.json"],
   }
   for (const [file, expected] of Object.entries(ledger)) {
     const actual = Object.entries(inputs).flatMap(([consumer, paths]) => matchesGlob(file, consumer) ? paths : [])

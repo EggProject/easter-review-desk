@@ -4,7 +4,7 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSy
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const script = fileURLToPath(new URL("../start-worker.mjs", import.meta.url));
 const config = JSON.parse(readFileSync(new URL("../../worker-config.json", import.meta.url), "utf8"));
@@ -134,5 +134,35 @@ test("leállításkor a munkás folyamata is leáll", async (t) => {
   const worker = Number(await new Promise((done) => child.stdout.once("data", done)));
   child.kill("SIGTERM");
   await exited;
+  assert.throws(() => process.kill(worker, 0), { code: "ESRCH" });
+});
+
+test("az indítás pillanatában érkező jel is leállítja a munkást", (t) => {
+  const { root, main, options, environment } = setup(t);
+  const preload = join(root, "signal-after-spawn.mjs"), workerFile = join(root, "worker.pid"), shell = join(root, "bin", "shell");
+  // A spawn visszatérése a két lépés közti legkorábbi pillanat: itt érkezik a jel, időzítő és terhelés nélkül.
+  writeFileSync(preload, `import childProcess from "node:child_process";
+import { writeFileSync } from "node:fs";
+import { syncBuiltinESMExports } from "node:module";
+const spawn = childProcess.spawn;
+childProcess.spawn = (...args) => {
+  const child = spawn(...args);
+  writeFileSync(${JSON.stringify(workerFile)}, String(child.pid));
+  process.kill(process.pid, "SIGTERM");
+  return child;
+};
+syncBuiltinESMExports();
+`);
+  // A kimenetét elengedi, különben egy árván maradt munkás miatt a teszt nem érne véget.
+  writeFileSync(shell, "#!/bin/sh\nexec tail -f /dev/null >/dev/null 2>&1\n");
+  chmodSync(shell, 0o755);
+  const result = spawnSync(process.execPath, ["--import", pathToFileURL(preload).href, ...options()], { cwd: main, env: { ...environment, SHELL: shell }, encoding: "utf8" });
+  // Most olvassa be, mert a setup takarítása a fájlt előbb törli, mint hogy egy későbbi takarítás olvashatná.
+  const worker = Number(readFileSync(workerFile, "utf8"));
+  t.after(() => {
+    try { process.kill(-worker, "SIGKILL"); } catch (error) { if (error.code !== "ESRCH") throw error; }
+  });
+  assert.equal(result.signal, null, result.stderr);
+  assert.equal(result.status, 1, result.stderr);
   assert.throws(() => process.kill(worker, 0), { code: "ESRCH" });
 });

@@ -51,13 +51,18 @@ it.effect("installs frozen on a clean checkout, builds the affected task and reu
     }
     // A forced outer validation must still exercise the nested cache hit.
     delete env.TURBO_FORCE
+    // On GitHub, Turbo groups the output and leaves the task name out of the line with the cache state.
+    delete env.GITHUB_ACTIONS
     const first = run(turboBin, ["run", "build", planner.affectedFlag], fixture.root, env)
     expect(first.status, first.stderr).toBe(0)
     expect(first.stdout).toContain("build @easter-review-desk/contract")
 
     const second = run(turboBin, ["run", "build", planner.affectedFlag], fixture.root, env)
     expect(second.status, second.stderr).toBe(0)
-    expect(second.stdout).toContain("FULL TURBO")
+    // The deployment build makes an image and no file, so it always runs.
+    expect(second.stdout).toContain("@easter-review-desk/deploy:build: cache bypass")
+    expect(second.stdout).toContain("@easter-review-desk/contract:build: cache hit")
+    expect(second.stdout).not.toContain("cache miss")
 
     const tracked = run("git", ["status", "--porcelain", "--untracked-files=no"], fixture.root)
     expect(tracked.status, tracked.stderr).toBe(0)

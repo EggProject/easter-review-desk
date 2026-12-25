@@ -60,6 +60,14 @@ A részletes szabályok (a Draft mikor és mire, ki mit állít, mi nem label, m
 node scripts/github-issue-flow.mjs read --repo OWNER/REPO N
 ```
 
+**Check every text before you send it.** An issue, a comment, a review or a description of a pull request is public the moment it is sent, and an edit leaves the old version readable. Write the text with its title into a file, and in a repository that has the script `.github/scripts/commits/home-folder.mts`, as Review Desk has, run this from the root of the repository with the Node version of the repository; send the text only when it ends with 0:
+
+```bash
+node .github/scripts/commits/home-folder.mts text <file>
+```
+
+It finds the path of the home folder of a person. What to do when a text with one was sent, and the label `path-leak`: [references/rules.md](references/rules.md#a-path-that-was-sent-path-leak).
+
 ## Eljárás
 
 Minden szkriptparancsot a projekt mappájából futtatsz (a repó helyi másolatának gyökeréből vagy egy almappájából), a szkriptet a skill mappájában lévő útvonalán hívva: `node <skill-mappa>/scripts/github-issue-flow.mjs` ([scripts/github-issue-flow.mjs](scripts/github-issue-flow.mjs)); a példákban a `node scripts/github-issue-flow.mjs` ezt jelenti. A pid fájlok ugyanis a projekt `.github-issue-flow/` mappájába kerülnek, amelyet a szkript az első íráskor a projekt `.gitignore`-jába is felvesz; a skill mappájából vagy git repón kívülről a pid parancsok 2-vel kilépnek. Az író parancsok `--apply` nélkül csak kiírják a `gh` parancsot (`terv:` sor). A napi parancsok részletei, kimenetei és nyers `gh` megfelelői: [references/manage.md](references/manage.md).
@@ -90,10 +98,16 @@ flowchart TD
     R -->|nem, vagy nincs advisor| J["Számozott kérdések a PR-ben, PR nélkül az issue-ban, utána needs-human"]
     J --> K["list vagy waiting: ember ugyanott válaszol, answered"]
     K --> H
-    I -->|nem| L["gh pr ready: In review"]
-    L --> M{"Független review: elfogadva?"}
-    M -->|nem, változás kell| H
-    M -->|igen| N["Az ágens mergel (vagy a user, ha kéri): Done, kritériumok bizonyítékkal"]
+    I -->|nem| M{"Független review a draft PR-en: elfogadva?"}
+    M -->|nem, változás kell| Y["The reviewer repairs it at its root cause, in the same pull request"]
+    Y --> I
+    M -->|igen| L["gh pr ready: In review, the CI starts"]
+    L --> Z{"What does the CI say?"}
+    Z -->|"red, and a file has to change"| AA["gh pr ready --undo: In progress"]
+    AA --> Y
+    Z -->|"red for another reason"| AB["Remove the cause and start the run again"]
+    AB --> Z
+    Z -->|green| N["Az ágens mergel (vagy a user, ha kéri): Done, kritériumok bizonyítékkal"]
     N --> O{"Van még nyitott issue a milestone-ban?"}
     O -->|igen| G
     O -->|nem| P(["Milestone lezárása"])
@@ -115,13 +129,15 @@ node scripts/github-issue-flow.mjs graph-html --json /a/kiírt/útvonal/graph.js
 
    A Draftot a státusz `id`-je ismeri fel, ez mindig `0`, mert a kategóriája (`backlog`) ugyanaz, mint a Backlogé, a neve pedig átnevezhető. Ha a visszaolvasás nem `0`, az ágens nem veszi fel az issue-t, mert Backlogként rögtön felvehető lenne, és jelzi a usernek: jog híján a szerver a `status` mezőt figyelmen kívül hagyja, és az issue `Backlog` lesz (triage vagy push jog kell), issue-státusz nélküli repóban pedig a mező hatástalan. Ha a jog megvan, a user kérésére `draft` paranccsal visszaállítja. A típus neve `Bug`, `Feature` vagy `Task`; push jog nélkül a szerver csendben eldobja. Nagy munkát sub-issue-kra bontasz: [references/manage.md](references/manage.md#sub-issue-k).
 
+   **Tell the user at once about every issue that you opened without their request:** its link and the problem in one sentence. Ask for a decision about it only when the issue proves both the problem and the proposed solution. An agent that does not talk to the user itself tells the agent that gave it the work, and that agent passes it on. Otherwise the issue waits as a Draft that the user finds only by chance.
+
 2. **Rendezés és függőség.** Aki az új issue-kat rendezi, megadja a típust, a milestone-t és az `area/` labelt:
 
    ```bash
    gh issue edit N --repo OWNER/REPO --type Feature --milestone v0.2 --add-label area/evals
    ```
 
-   Then examine its dependencies: which open issue or pull request writes the same file, what the issue waits for, and what waits for it. Set what you find as edges on GitHub, or write down that the issue has no dependency, and why. **This is mandatory at every creation and at every change of an issue, also during the work.** The steps and the commands: [references/manage.md](references/manage.md#dependencies-what-an-issue-waits-for-and-what-waits-for-it).
+   Then examine its dependencies: which open issue or pull request writes the same function or makes the same decision (a shared file alone is no dependency), what the issue waits for, and what waits for it. Set what you find as edges on GitHub, or write down that the issue has no dependency, and why. **This is mandatory at every creation and at every change of an issue, also during the work.** The steps and the commands: [references/manage.md](references/manage.md#dependencies-what-an-issue-waits-for-and-what-waits-for-it).
 
 3. **A kapu: Draftból Backlogra.** Amikor a cél, a kész állapot és az ellenőrzés módja is benne van, és a függősége meg van vizsgálva, ember Backlogra állítja, vagy az ágens a user kérésére. A szkript csak olyan Draft issue-t állít át, amelynek van függőségi éle, vagy le van írva, hogy nincs, és írás után visszaolvassa:
 
@@ -176,17 +192,17 @@ node scripts/github-issue-flow.mjs graph-html --json /a/kiírt/útvonal/graph.js
    node scripts/github-issue-flow.mjs answered --repo OWNER/REPO N --apply
    ```
 
-7. **Reviewra kész.** Az ágens reviewra késznek jelöli a PR-t; a GitHub In review státuszra lépteti az issue-t.
-
-   ```bash
-   gh pr ready PR --repo OWNER/REPO
-   ```
-
-8. **Független review és merge.** Minden PR friss, csak olvasó reviewt kap, nem attól a futástól, amelyik a kódot írta. Ha változás kell, egy új futás ugyanabban a PR-ben javít, és az új fej új reviewt kap. Utána az ágens mergel a repó saját merge-szabályai szerint, nem vár a userre; ha a user mást kért (`merge=user` a `settings` szerint), a user mergel. A merge lezárja az issue-t, a státusza Done. Előtte minden elfogadási kritériumot csak a bizonyítékával pipálsz be, és kommentben rögzíted az eredményt; a hátrasorolás nem lezárás ([references/work.md](references/work.md#lezárás)).
+7. **Independent review, on the draft.** Every pull request gets a fresh review, not from the run that wrote the code. It stays a draft for the whole review, so that no repair starts the whole CI, and the issue stays In progress. **The reviewer repairs every finding itself, at its root cause,** and pushes the repair to the branch of the pull request: there is no separate repair run, and a defect found during the work gets no issue of its own. This is the named exception of Review Desk from the principle `proof-gives-authority-not-role` of the skill `engineering-principles`. Before the review the base branch is merged into the branch of the pull request; that check and the stop at a third round with the same class of defect stand in "The base branch check" and "Review rounds" of the skill `pull-requests`.
 
    ```bash
    gh pr review PR --repo OWNER/REPO --request-changes --body-file review.md
    gh pr review PR --repo OWNER/REPO --approve
+   ```
+
+8. **Ready, CI and merge.** After the accepted review the agent merges the base branch into the branch of the pull request and marks it ready; GitHub moves the issue to In review, and the CI starts. When the CI is red and a file has to change, the pull request goes back to a draft (`gh pr ready PR --undo`), is repaired and reviewed again; when no file has to change, only the run is started again. When it is green, the agent checks the base branch once more, then merges by the merge rules of the repository ("Merge" of the skill `pull-requests`) and does not wait for the user; when the user asked for it (`merge=user` in `settings`), the user merges. The merge closes the issue, and its status is Done. Before that, check each acceptance criterion only with its evidence, and write the result into a comment; to postpone a part is not to close it ([references/work.md](references/work.md#lezárás)).
+
+   ```bash
+   gh pr ready PR --repo OWNER/REPO
    gh pr merge PR --repo OWNER/REPO --squash
    ```
 
@@ -228,7 +244,7 @@ Az állítások forrása URL-lel és dátummal: [references/sources.md](referenc
 
 - **A `gh --jq` egy `null` értékre üres kimenetet ad**, nem a `null` szót. Egy státusz nélküli issue `--jq .status` olvasása ezért üres szöveg, és egy JSON-olvasó elhasal rajta. Ezért a szkript az üres kimenetet „nincs státusz”-ként olvassa, és a teszt hamis `gh`-ja is üres kimenetet ad.
 - **A sikeres írási válasz nem bizonyítja a státuszt**, és a draft PR sem mindig léptet. Írás és draft PR után visszaolvasod (`start`, `ready`, `draft`).
-- **Párhuzamos indításnál egy függőségi él könnyen kimarad**, és egy blokkolt issue In progressbe kerül. Indítás előtt a `queue` és a `free` kihagyja a blokkoltat, utána a `problems` jelzi, ha mégis elindult. All three see only the edges set on GitHub: they say nothing about a missing one. `ready` too stops only an issue that has neither an edge nor a written reason for having none; it does not notice that an edge is missing beside the others, or that an edge is wrong. A missing edge is therefore found by the examination in step 2.
+- **Párhuzamos indításnál egy függőségi él könnyen kimarad**, és egy blokkolt issue In progressbe kerül. Indítás előtt a `queue` és a `free` kihagyja a blokkoltat, utána a `problems` jelzi, ha mégis elindult. All three see only the edges set on GitHub: they say nothing about a missing one. `ready` too stops only an issue that has neither an edge nor a written reason for having none; it does not notice that an edge is missing beside the others, or that an edge is wrong. A missing edge is therefore found by the examination in step 2. None of them names a cycle either: step 4 of [references/manage.md](references/manage.md#dependencies-what-an-issue-waits-for-and-what-waits-for-it) finds it.
 - **A hátrasorolás nem lezárás**, és **Done csak a beolvadt munka.** Ha egy követelmény későbbre kerül, csak azt a részt viszed át, a fejlesztési feladat nyitva marad; egy issue attól, hogy megtervezték, nem Done.
 - **A szülő nyitva marad**, ha a gyerekek lezárása után senki nem nézi meg; a `problems` jelzi.
 - **A `gh issue list --label` közvetlenül egy label felrakása vagy levétele után még a régi állapotot adhatja**: élesben a `needs-human` felrakása után a lista üres volt, a levétele után pedig még mutatta az issue-t. Ezért a `waiting` a REST issue-listát olvassa (`repos/OWNER/REPO/issues?labels=needs-human`), az pedig rögtön a friss állapotot adja.
@@ -241,4 +257,4 @@ Az állítások forrása URL-lel és dátummal: [references/sources.md](referenc
 node scripts/github-issue-flow.mjs verify --repo OWNER/REPO --project-owner OWNER --project N
 ```
 
-A munka közben a függőségi hibákat a `problems` jelzi (`node scripts/github-issue-flow.mjs problems --repo OWNER/REPO`, 0-val lép ki, ha nincs `hiba:` sor). A beállítás akkor kész, ha a `verify` egyetlen `hiba:` sort sem ír, és a kilépési kód 0; egy `figyelmeztetés:` sor után a jelzett listát kézzel nézed át. A `kézi ellenőrzés kell:` sorokat ember nézi meg a webes felületen, vagy az ágens a user kérésére. A szkript tesztjei a skill mappájából, hamis `gh`-val: `node --test scripts/test/` ([scripts/test/github-issue-flow.test.mjs](scripts/test/github-issue-flow.test.mjs), a gráf rajzolásáé: [scripts/test/graph-html.test.mjs](scripts/test/graph-html.test.mjs), a rajzoló: [scripts/graph-html.mjs](scripts/graph-html.mjs)).
+A munka közben a függőségi hibákat a `problems` jelzi (`node scripts/github-issue-flow.mjs problems --repo OWNER/REPO`, 0-val lép ki, ha nincs `hiba:` sor), a körkörös függőség kivételével: azt a [references/manage.md](references/manage.md#dependencies-what-an-issue-waits-for-and-what-waits-for-it) 4. lépése találja meg. A beállítás akkor kész, ha a `verify` egyetlen `hiba:` sort sem ír, és a kilépési kód 0; egy `figyelmeztetés:` sor után a jelzett listát kézzel nézed át. A `kézi ellenőrzés kell:` sorokat ember nézi meg a webes felületen, vagy az ágens a user kérésére. A szkript tesztjei a skill mappájából, hamis `gh`-val: `node --test scripts/test/` ([scripts/test/github-issue-flow.test.mjs](scripts/test/github-issue-flow.test.mjs), a gráf rajzolásáé: [scripts/test/graph-html.test.mjs](scripts/test/graph-html.test.mjs), a rajzoló: [scripts/graph-html.mjs](scripts/graph-html.mjs)).

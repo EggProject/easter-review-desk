@@ -42,6 +42,34 @@ it.effect("maps changed root files to the checks that read them", () =>
     ])
   }))
 
+it.effect("selects the skill tests for every file of a skill's scripts folder", () =>
+  Effect.sync(() => {
+    for (const path of ["tool.mjs", "tool", "test/tool.test.mjs", "test/fixtures/reply.json", "test/fixtures/.hidden/page.md"]) {
+      expect(rootChecks([`.agents/skills/alpha/scripts/${path}`]), path).toEqual([checks.skillTests])
+    }
+    for (const path of [
+      ".agents/skills/alpha/SKILL.md", ".agents/skills/alpha/references/scripts.md", ".agents/skills/alpha/other/scripts/tool.mjs",
+      ".agents/skills/scripts", "other/alpha/scripts/tool.mjs",
+    ]) {
+      expect(rootChecks([path]), path).toEqual([])
+    }
+  }))
+
+it.effect("selects the skill tests for each file outside the scripts folders that a skill test reads", () =>
+  Effect.sync(() => {
+    for (const path of [
+      ".agents/config/models.json",
+      ".agents/skills/model-routing/references/models.md",
+      ".agents/skills/clauder-worker/worker-config.json",
+      ".agents/skills/clauder-worker/references/worker-rules.md",
+      ".agents/skills/engineering-principles/SKILL.md",
+      ".agents/skills/engineering-principles/source/principles.hu.json",
+    ]) {
+      expect(rootChecks([path]), path).toEqual([checks.skillTests])
+    }
+    expect(rootChecks([".agents/skills/model-routing/SKILL.md", ".agents/config/folders.json"])).toEqual([])
+  }))
+
 it.effect("needs dependencies only when some work can be selected", () =>
   Effect.sync(() => {
     expect(needsDependencies(["docs/evidence/issue-1/shot.png"], [], workspaces, rootInputs)).toBe(false)

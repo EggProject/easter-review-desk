@@ -216,8 +216,14 @@ function writeMeasurements(file, previous, report) {
     writeFileSync(temporary, `${JSON.stringify(content, null, 2)}\n`);
     renameSync(temporary, file);
   } catch (error) {
-    rmSync(temporary, { force: true });
-    fail(`cannot write measurement file ${file}: ${error.message}`);
+    // A cleanup that fails too must not take the place of the reason why the write failed.
+    let leftover = '';
+    try {
+      rmSync(temporary, { force: true });
+    } catch (cleanup) {
+      leftover = `; cannot remove ${temporary}: ${cleanup.message}`;
+    }
+    fail(`cannot write measurement file ${file}: ${error.message}${leftover}`);
   }
   if (kept.length > 0) process.stderr.write(`ci-task-times: kept without a new measurement: ${kept.join(', ')}\n`);
 }

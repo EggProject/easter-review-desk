@@ -1,10 +1,14 @@
 # Installing the workspace registers these hooks. CI skips the registration and stays the gate.
 # https://lefthook.dev/configuration/
 commit-msg:
-  skip:
-    - merge
+  # commitlint prints the message it rejects, so it does not run after a path was found.
+  piped: true
   jobs:
+    # Also for a merge commit, so only the job below is skipped there.
+    - name: path of a home folder
+      run: node .github/scripts/commits/home-folder.mts commit {1}
     - name: commit message
+      skip: merge
       run: packages/test-kit/node_modules/.bin/commitlint --config commitlint.config.mjs --strict --edit {1}
       env:
         NODE_PATH: packages/test-kit/node_modules

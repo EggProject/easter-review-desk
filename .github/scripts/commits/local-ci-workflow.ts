@@ -1,4 +1,4 @@
-import { prepareTests } from "../affected/vitest-plan.ts"
+import { prepareTests, testEnvironment } from "../affected/vitest-plan.ts"
 import { ci, controller as policy } from "../config.ts"
 import { createHash, randomUUID } from "node:crypto"
 import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, statSync, writeFileSync } from "node:fs"
@@ -10,14 +10,14 @@ import {
   type Execution, type Job, type Manifest, type Worker,
 } from "./local-ci-execution.ts"
 import {
-  readBrowserResults, readBrowserMatrix, readGraph, readPlan, readSummary, readSelection, record, strings, verifyTests, type TestFile, taskKind,
+  readBrowserResults, readBrowserMatrix, readGraph, readPlan, readFreshSummary, readSelection, record, strings, verifyTests, type TestFile, taskKind,
   type BrowserGroup, type TurboGraph, type TurboSummary, type TurboTask,
 } from "./local-ci-plan.ts"
 
 export const reviewedWorkflow = {
   path: policy.workflow,
   scripts: policy.scripts,
-  sha256: "354a6698669ab1b38bd636b537cb76c44371d6f8a10dc9ad33c7bee0761ebc6e",
+  sha256: "87bf467615018bb76cdc14878bf9c18ebc4e5c6a4c8666a4d889a0252fb2fc86",
 } as const
 
 const forbiddenWorkflowPath = policy.legacyWorkflow
@@ -220,18 +220,16 @@ export async function executeWorkflow(execution: Execution, worker: Worker, stag
   }
 
   const configs = join(worker.folder, randomUUID())
-  const selectionEnv = { REVIEW_DESK_TEST_CONFIGS: configs }
 
-  async function turbo(step: string, job: Job, cwd: string, ids: readonly string[]): Promise<TurboSummary> {
+  async function turbo(step: string, job: Job, cwd: string, ids: readonly string[], env?: Record<string, string>): Promise<TurboSummary> {
     const runs = join(cwd, ".turbo/runs")
     const before = new Set(existsSync(runs) ? readdirSync(runs) : [])
     // Explicit IDs with --only run exactly the planned closure, and write-only caching keeps unverified cache hits out.
-    await validate(step, job, cwd, ["bunx", "turbo", "run", ...ids, "--only", "--cache=local:w", "--summarize"],
-      ids.some(id => taskKind(id) === "test") ? selectionEnv : undefined)
+    await validate(step, job, cwd, ["bunx", "turbo", "run", ...ids, "--only", "--cache=local:w", "--summarize"], env)
     const created = existsSync(runs) ? readdirSync(runs).filter((name) => name.endsWith(".json") && !before.has(name)) : []
     const [summary] = created
     if (summary === undefined || created.length !== 1) throw new Error(`${step} did not write exactly one Turbo run summary`)
-    return readSummary(readFileSync(join(runs, summary), "utf8"), ids)
+    return readFreshSummary(readFileSync(join(runs, summary), "utf8"), ids)
   }
 
   function buildIdentity(tasks: readonly TurboTask[], turboVersion: string, install: string | undefined, id: string): unknown {
@@ -357,22 +355,30 @@ export async function executeWorkflow(execution: Execution, worker: Worker, stag
     const ids = tasks.filter(id => turboGates.includes(taskKind(id)))
     function prepare(owner: string) {
       const expected = files.filter(item => item.owner === owner).map(item => item.file)
-      const output = prepareTests(gates, configs, expected)
-      return () => {
-        const report: unknown = JSON.parse(readFileSync(output, "utf8"))
-        executed.push(...verifyTests(report, realpathSync(gates), expected))
+      const tests = prepareTests(gates, configs, expected)
+      return {
+        tests,
+        verify() {
+          for (const { output, files: planned } of tests.runs) {
+            const report: unknown = JSON.parse(readFileSync(output, "utf8"))
+            verifyTests(report, realpathSync(gates), planned)
+          }
+          executed.push(...expected)
+        },
       }
     }
     if (ids.length) {
-      const verify = ids.filter(id => taskKind(id) === "test").map(prepare)
+      const prepared = ids.filter(id => taskKind(id) === "test").map(prepare)
       const step = gateName(ids)
-      summaries.set(step, await turbo(step, gatesJob, gates, ids))
-      for (const check of verify) check()
+      const env = prepared.length ? testEnvironment(configs, prepared.map(({ tests }) => tests)) : undefined
+      summaries.set(step, await turbo(step, gatesJob, gates, ids, env))
+      for (const { verify } of prepared) verify()
     }
     if (checks.length) {
-      const verify = checks.includes(ci.checks.affected) ? prepare(ci.checks.affected) : undefined
-      await validate("root checks", gatesJob, gates, ["bun", "run", `${scripts}/check/run.ts`, ...checks], verify ? selectionEnv : undefined)
-      verify?.()
+      const prepared = checks.includes(ci.checks.affected) ? prepare(ci.checks.affected) : undefined
+      await validate("root checks", gatesJob, gates, ["bun", "run", `${scripts}/check/run.ts`, ...checks],
+        prepared ? testEnvironment(configs, [prepared.tests]) : undefined)
+      prepared?.verify()
     } else execution.skip("root checks", "the affected root-check list is empty")
     execution.log("Verified Vitest files " + JSON.stringify(executed) + "\n")
   }

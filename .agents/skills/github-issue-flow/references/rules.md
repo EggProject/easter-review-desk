@@ -57,12 +57,12 @@ A Draft az issue natív státusza, nem label.
 | `needs-human` le | ember, vagy ágens a user kérésére, a válasz után | `answered` |
 | `area/<név>` | aki az új issue-kat rendezi | `gh issue edit N --add-label area/<név>` |
 | Függőség, vagy hogy nincs | aki az issue-t létrehozza, rendezi vagy módosítja | [manage.md](manage.md#dependencies-what-an-issue-waits-for-and-what-waits-for-it) |
-| Független review | friss, csak olvasó futás, nem az, amelyik a kódot írta | `gh pr review` |
-| Merge | az ágens a független review után; ha a user mást kér (`merge=user`), a user | `gh pr merge` |
+| Független review | a fresh run, not the one that wrote the code; it repairs its own findings at their root cause, the named exception of Review Desk from the principle `proof-gives-authority-not-role` (skill `pull-requests`, "Review rounds") | `gh pr review` |
+| Merge | az ágens a független review és a zöld CI után; ha a user mást kér (`merge=user`), a user | `gh pr merge` |
 | Issue-nkénti beállítás | az ágens, amikor a user egy issue-ra más szabályt kér, vagy az issue-nak nincs függősége | `settings` |
 | Lezárás Not planned vagy Duplicate okkal | ember, vagy ágens a user kérésére | [manage.md](manage.md#lezárás-not-planned-vagy-duplicate-okkal) |
 
-Ember csak az első lépéseket (Draftként megírás, Backlogra állítás, a munka kérése) csinálja, vagy a kérésére az ágens; utána az ágens dolgozik a mergeig, a státuszt a GitHub lépteti, és a `start` visszaolvassa. A merge-et az ágens végzi a független review után, hacsak a user mást nem kér. A szkript nem tudja, ki futtatja: minden lépést, amelyet ember tesz, az ágens is megtehet a user kérésére. Magától az ágens csak a `queue` köréből vesz fel munkát.
+Ember csak az első lépéseket (Draftként megírás, Backlogra állítás, a munka kérése) csinálja, vagy a kérésére az ágens; utána az ágens dolgozik a mergeig, a státuszt a GitHub lépteti, és a `start` visszaolvassa. A merge-et az ágens végzi a független review és a zöld CI után, hacsak a user mást nem kér. A szkript nem tudja, ki futtatja: minden lépést, amelyet ember tesz, az ágens is megtehet a user kérésére. Magától az ágens csak a `queue` köréből vesz fel munkát.
 
 ## Típus
 
@@ -84,15 +84,33 @@ Labelből nem készül verzió, és a commit típusa nem kerül labelként az is
 
 ## Labelek: ki teszi fel, ki veszi le
 
-A label három dologra kell: jelezni, hogy az ágens elakadt, elfogadni egy külsős issue-ját, és megmondani, hogy a repó melyik részét érinti az issue.
+A label négy dologra kell: jelezni, hogy az ágens elakadt, elfogadni egy külsős issue-ját, megmondani, hogy a repó melyik részét érinti az issue, és megjelölni, hogy egy elküldött szövegben útvonal áll.
 
 | Label | Jelentése | Ki teszi fel |
 |---|---|---|
 | `needs-human` | az ágens elakadt, emberi döntés kell | az ágens magától, amikor elakad, a kérdések megírása után; ember veszi le a válasz után, vagy ágens a user kérésére |
 | `accepted` | külsős nyitotta, és a user elfogadta: ágens felveheti ([outsiders.md](outsiders.md#szabályok)) | a user, vagy ágens a user kérésére |
 | `area/<név>` | a repó érintett része, például `area/prompts`, `area/evals` | aki az új issue-kat rendezi |
+| `path-leak` | a text of the issue or the pull request contains the path of a home folder | a workflow that checks the texts (in Review Desk `text` and `reviews`), with a comment that links to the text; after whoever wrote the text has removed the path and the earlier versions that contain it, a member of the organization takes it off |
 
 Más labelt az ágens csak kérésre tesz fel. Hogy az ágens felveheti-e az issue-t, azt a státusz mondja meg, nem label, mert egy „kész” vagy „még nem kész” label egy második igazságforrás lenne, amely eltérhet a státusztól. Area labelből legalább 2 van, felső határ nincs: egy nagy repónak annyi lehet, ahány része van. A nevük a repó saját részei.
+
+## A path that was sent: `path-leak`
+
+The label says that a text of this issue or pull request contains the path of the home folder of a person. The comment next to it links to the text and does not repeat the path.
+
+1. **A comment:** delete it and send it again without the path, because after an edit the old version stays readable. The user's request to work on the issue covers this for a comment that the agent wrote itself; for every other one, ask the user.
+2. **A description or a review:** edit it, so that the path is gone. This holds for a text that the agent wrote itself; for every other one, ask the user. The earlier version stays readable until somebody deletes it in the browser: "edited" at the top of the text, the version, "Options", "Delete revision from history" ([GitHub Docs](https://docs.github.com/en/communities/moderating-comments-and-conversations/tracking-changes-in-a-comment)). `gh` and the public API cannot do this ([request for it](https://github.com/cli/cli/issues/14387)), so ask the user to do it.
+3. **A title:** change it, with the limit of step 2. The timeline of the issue still shows the old title, so tell the user.
+4. When no version contains the path any more, a member of the organization takes the label off, or the agent at the user's request: `gh issue edit N --repo OWNER/REPO --remove-label path-leak`, for a pull request `gh pr edit N` with the same options.
+
+In Review Desk the check `pull request title` reads the title and the description of a pull request too; it fails on a path and sets no label. Do steps 2 and 3 for it as well.
+
+The label is created once per repository:
+
+```bash
+gh label create path-leak --repo OWNER/REPO --color d1242f --description 'A text contains the path of a home folder'
+```
 
 ## Ha az ágens elakad
 
@@ -145,7 +163,7 @@ A `good first issue` és a `help wanted` maradhat, ha a repó nyílt forrású �
 - Egy Project van, öt nézettel. Az install az általa létrehozott új Projectből törli a GitHub által adott alapnézetet; meglévő Projectből nézetet nem töröl, a verify az ötön kívüli minden nézetet hibának jelez. A Projectben semmi új adat nincs: az issue-k státuszát, labeljeit és mezőit mutatja, más-más szűrővel. Új Project-mezőt nem kell létrehozni.
 - A Project Status opcióinak neve egyezik az issue-státuszokkal: Draft, Backlog, Todo, In progress, In review, Done. Csak egyező név esetén szinkronizál (kis- és nagybetűtől, szóköztől és emojitól függetlenül).
 - A státusz-szinkront a Project Workflows beállításai közt be kell kapcsolni, mert alapból ki van kapcsolva; ehhez nincs API.
-- A reviewra váró munka a Board In review oszlopában látszik, ehhez nem kell külön nézet.
+- Work whose review has accepted it, and which waits for the CI or the merge, stands in the column In review of the Board. Work under review is a draft pull request and stands in In progress. Neither needs a view of its own.
 - A Priority és az Effort beépített issue-mező, a Projectben oszlopként megjeleníthető.
 
 | Nézet | Elrendezés | Szűrő | Mire való |

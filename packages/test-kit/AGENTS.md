@@ -31,7 +31,7 @@ Chrome tests. Its process launchers do not import a product package at runtime.
 - `src/effect` and `src/browser`
 - `fixtures/` and `goldens/`
 - `browser/<feature>/`, one folder per suite, configured by `playwright.config.ts`
-- `ci/` (`affected`, `browser`, `commits`, `release`). The affected fixtures exercise file selection and execution verification.
+- `ci/` (`affected`, `audit`, `browser`, `commits`, `release`). The affected fixtures exercise file selection and execution verification.
 - `test/`
 
 `src/release-verification` and `integration/` do not exist yet.
@@ -100,7 +100,8 @@ The package commands below use `packages/test-kit` as the working directory.
 - The whole test suite: `bun run test`.
 - Single test scripts:
   - `bun run test:harness`
-  - `bun run test:ci-affected` selects the planner tests. The directory comes from `planner.discovery.affected` in `.github/scripts/config.json`. The hosted runner passes `REVIEW_DESK_TEST_CONFIGS` to Turbo and the root check. Each run uses a generated Vitest config outside the checkout with the package settings and its own file list. The package task excludes planner tests in CI.
+  - `bun run test:ci-affected` selects the planner tests. The directory comes from `planner.discovery.affected` in `.github/scripts/config.json`. The hosted runner passes `REVIEW_DESK_TEST_CONFIGS` to Turbo and the root check. Each run uses a generated Vitest config outside the checkout with the package settings and its own file list. `REVIEW_DESK_TEST_SELECTION` holds the digest of these configs, so Turbo reuses a test result only for the same file list. The report goes to `.turbo/vitest-report.json` in the package and comes back with a cached result. The package task excludes planner tests in CI.
+  - `bun .github/scripts/check/task-inputs.ts` from the root compares the files that `tsc` reads with the inputs in `turbo.json`, for every lint and typecheck task that the summaries in `.turbo/runs` show as executed. For a test task the hosted runner itself fails when a changed file that selected a test is not one of the inputs.
   - `bun run test:commits`
   - `bun run test:ci-browser`
   - `bun run test:release`

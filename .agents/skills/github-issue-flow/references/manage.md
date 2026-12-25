@@ -41,8 +41,8 @@
 | `waiting --repo OWNER/REPO` | listázza, mi vár emberre | ágens, vagy ember |
 | `start --repo OWNER/REPO N [--branch NÉV]` | a draft PR után visszaolvassa az In progresst, ha kell, beállítja, a szülőét is | az ágens, a draft PR után |
 | `problems --repo OWNER/REPO` | jelzi a függőségi hibákat (blokkolt, de elindult issue, szülő állapota) | ágens, vagy ember |
-| `graph-json --repo OWNER/REPO [--draft]` | a nyitott issue-kat és a blokkolóikat egy ideiglenes JSON fájlba tölti le | az ágens, amikor HTML gráf kell |
-| `graph-html --json FÁJL.json` | a JSON-ból elkészíti a végrehajtási gráf HTML oldalát | az ágens, amikor HTML gráf kell |
+| `graph-json --repo OWNER/REPO [--draft]` | a nyitott issue-kat és a blokkolóikat egy ideiglenes JSON fájlba tölti le | az ágens, amikor HTML gráf kell, és egy függőségi él minden változása után |
+| `graph-html --json FÁJL.json` | a JSON-ból elkészíti a végrehajtási gráf HTML oldalát | az ágens, amikor HTML gráf kell, és egy függőségi él minden változása után |
 | `settings --repo OWNER/REPO N [--set K=V] [--unset K]` | az issue-nkénti beállítás olvasása és írása | az ágens, amikor a user más szabályt kér, vagy az issue-nak nincs függősége |
 | `pid`, `pid-delete` | a helyi pid fájlok listázása, keresése és törlése | ágens, vagy ember |
 | `add-existing --repo OWNER/REPO --project-owner OWNER --project N` | a repó nyitott issue-it a Projectbe teszi, ami már bent van, azt kihagyja | ágens a user kérésére, vagy ember |
@@ -97,7 +97,28 @@ A Priority és az Effort beépített issue-mező, a Projectben oszlopként megje
 
 Mandatory whenever an issue is created and whenever it is changed, also during the work.
 
-1. **The same file.** For every file the issue is going to write, check which open issue names it and which open pull request writes it. `FILE_NAME` is the name of the file, `FILE_PATH` is its full path in the repository:
+```mermaid
+flowchart TD
+    A["1. Look for the same function or the same decision: open issues and pull requests with a shared file, issues with the same area/ label, titles of the open pull requests"] --> A2["2. Look for open issues that build on each other"]
+    A2 --> B{"Does one write the same function, make the same decision, or build on the other?"}
+    B -->|no| Y{"3. Does the issue have an edge that is no longer true?"}
+    B -->|yes| X{"3. Does an edge remain after the exception?"}
+    X -->|no| Y
+    X -->|yes| D["3. Set the edges, also for the orders that only an edge to be removed carries, remove the edges that are no longer true, and read them back"]
+    Y -->|yes| D
+    Y -->|no| C(["5. The reason stands in the settings comment"])
+    D --> E{"4. Does graph-html name a cycle?"}
+    E -->|no| K{"Does the issue have an edge?"}
+    K -->|yes| F(["Done"])
+    K -->|no| C
+    E -->|yes| G{"Do edges you have just set yourself lie on it?"}
+    G -->|yes| H["Take them back and read why the other issues wait"]
+    H --> D
+    G -->|no| I["The user decides which edge goes"]
+    I --> D
+```
+
+1. **The same function or the same decision.** A shared file is only one sign that shows where to look. For every file the issue is going to write, check which open issue names it and which open pull request writes it. `FILE_NAME` is the name of the file, `FILE_PATH` is its full path in the repository:
 
    ```bash
    gh issue list --repo OWNER/REPO --state open --limit 100 --search '"FILE_NAME" in:body' --json number --jq '.[].number'
@@ -107,18 +128,42 @@ Mandatory whenever an issue is created and whenever it is changed, also during t
    ```
 
    The search finds only an issue whose description names the file. For the other issues with the same `area/` label, decide from their text (`list`, then `read`).
+
+   An open pull request can also make the same decision in another file, which the search for the file does not show. List the titles of the open pull requests. For a pull request from an outsider the command prints no title, because the text of an outsider is read only with `read`:
+
+   ```bash
+   gh api --paginate 'repos/OWNER/REPO/pulls?state=open&per_page=100' --jq '.[] | "#\(.number) \(if .user.type == "User" and (.author_association | IN("OWNER", "MEMBER")) then .title else "title from an outsider" end)"'
+   ```
+
+   Read the title, the description and the changes of every one that may make the same decision, and of every one without a title, with `read`.
+
+   For every hit, read in the texts, in the code and in the changes of the open pull request what each of the two writes there. In a file without functions, the unit is the section, the table or the setting. Two issues make the same decision when both settle how the same thing behaves, also in two different files.
 2. **Work that builds on other work.** Check which open issue's result this issue waits for, and which open issue waits for the result of this one.
-3. **The edges.** Set both directions, and remove every edge that is no longer true (`--remove-blocked-by`, `--remove-blocking`). When two issues write the same file, the one that starts later waits. The exception is a pull request that changes nothing but the agent rules of the repository, meaning its agent instruction files and everything under `.agents/`: it waits for nothing, and a shared file gives no edge in either direction; after its merge, the other work merges the default branch into its own branch. Then read the edges back:
+3. **The edges.** Set both directions, also for an order that only an edge to be removed carries, and then remove every edge that is no longer true (`--remove-blocked-by`, `--remove-blocking`). When two issues write the same function or make the same decision, the one that starts later waits. A shared file alone gives no edge: the two run at the same time, and only their merges come one after the other. Whichever is ready first is merged first; the other one then merges the default branch into its own branch, resolves a conflict when there is one, and goes on only when its tests pass on the result, because a merge without a conflict does not show that the two work correctly together.
+
+   The one exception is a pull request that changes nothing but the agent rules of the repository, meaning its agent instruction files and everything under `.agents/`: it waits for nothing, and what it shares with other work gives no edge in either direction; after its merge, other work that follows one of the changed rules merges the default branch into its own branch at once, and the rest does it before its next review or its merge.
+
+   **An edge also carries orders that have no edge of their own,** because an issue waits for the blockers of its blockers too. When the edge goes, such an order goes with it, and no command reports that. So before you remove edges, find every pair that is ordered only through them, and look at all the edges that go together: for each removed edge, the first of a pair is the issue that waited or anything that waits for it, directly or through others, and the second is the issue it waited for or anything that this one waits for, also directly or through others. The field `blockedBy` in the `graph.json` of step 4 holds the edges. Where the first still builds on the second, writes the same function or makes the same decision, set an edge between the two before you remove the old ones.
+
+   Then read the edges back:
 
    ```bash
    gh issue edit N --repo OWNER/REPO --add-blocked-by 4,9 --add-blocking 12
    gh issue view N --repo OWNER/REPO --json blockedBy,blocking --jq '{blockedBy: [.blockedBy.nodes[].number], blocking: [.blocking.nodes[].number]}'
    ```
 
-4. **When the issue has no dependency,** write that, with the reason, into its settings comment ([settings](#issue-nkénti-beállítás-settings)). When it gets an edge later, remove the line (`--unset dependencies`):
+4. **No cycle.** Each edge can be right by itself while the issues wait for each other in a circle, for example because another session has set an edge at the same time. Then none of them can start. The edges of `N` alone show only a circle of two issues (the same number on both sides), not one of three or more, and `problems` looks for neither: it prints `ok` when it finds nothing else. So after every change of an edge, build the graph with the Draft issues in it:
 
    ```bash
-   node scripts/github-issue-flow.mjs settings --repo OWNER/REPO N --set 'dependencies=none, because no open issue or pull request writes its files, and none builds on it' --apply
+   node scripts/github-issue-flow.mjs graph-json --repo OWNER/REPO --draft
+   node scripts/github-issue-flow.mjs graph-html --json /PRINTED/PATH/graph.json
+   ```
+
+   `graph-html` names a cycle in a line that begins with `körkörös függőség`. Only this line shows a cycle: the command also exits with 1 for a missing `label`, which does not matter here. Delete the folder of every path the two commands print; a `graph-html` that fails makes none. Take back only the edges you have just set yourself and that lie on the cycle, read in the other issues why they wait, and set an order that fits all of them. The user decides about every other edge of a cycle ([graph](#végrehajtási-gráf-graph-json-graph-html)).
+5. **When the issue has no dependency,** also when only the exception of step 3 or the removal of its last edge leaves it without one, write that, with the reason, into its settings comment ([settings](#issue-nkénti-beállítás-settings)). When it gets an edge later, remove the line (`--unset dependencies`):
+
+   ```bash
+   node scripts/github-issue-flow.mjs settings --repo OWNER/REPO N --set 'dependencies=none, because no open issue or pull request writes the same function or makes the same decision, and none builds on it' --apply
    ```
 
 ## Sub-issue-k
@@ -379,7 +424,7 @@ gh api graphql --paginate --slurp -f owner=OWNER -f name=REPO -f query='query($o
 
 Egy HTML oldal, amelyen fentről lefelé halad a munka: soronként egy kör, oszloponként egy milestone, és nyíl megy minden blokkolóból az issue-ba, amely rá vár. Az egy körben álló issue-k egyszerre futhatnak. Egy dobozra állva a teljes út kiemelődik, visszafelé (mire vár) és előre (mi vár rá) is, kattintásra megnyílik az issue.
 
-- **Mikor:** több issue vagy egy milestone tervezésekor mindig, a létrehozás előtt és után is. Máskor akkor, ha a user HTML-ben kéri a gráfot; ha nem mondja, mermaid ábrát kap ([work.md](work.md#indítás-és-párhuzamosság)).
+- **Mikor:** több issue vagy egy milestone tervezésekor mindig, a létrehozás előtt és után is. Egy függőségi él minden változása után is, hogy a körkörös függőség kiderüljön ([Dependencies](#dependencies-what-an-issue-waits-for-and-what-waits-for-it), 4. lépés). Máskor akkor, ha a user HTML-ben kéri a gráfot; ha nem mondja, mermaid ábrát kap ([work.md](work.md#indítás-és-párhuzamosság)).
 - **Adat:** a meglévő issue-k adatait a `graph-json` tölti le, az ágens nem emlékezetből írja. Csak a létrehozás előtti gráf JSON-ját írja az ágens, a leírt tervből.
 - **Külsős issue-ja:** a cím és a felirat helyett `(külsős írta, a címét a read mutatja)` áll, mint a listákban ([outsiders.md](outsiders.md)); az issue a dobozra kattintva olvasható.
 - **Hely:** a JSON és a HTML az operációs rendszer ideiglenes mappájában marad, a repóba nem kerül.
@@ -387,13 +432,16 @@ Egy HTML oldal, amelyen fentről lefelé halad a munka: soronként egy kör, osz
 ```mermaid
 flowchart TD
     A{"Az issue-k már a GitHubon vannak?"} -->|nem| B["Az ágens a tervből megírja a JSON-t egy ideiglenes mappába"]
-    A -->|igen| C["graph-json, tervezéskor --draft kapcsolóval"]
+    A -->|igen| C["graph-json, tervezéskor és egy függőségi él változása után --draft kapcsolóval"]
     C --> D["Az ágens megírja a pótolandó rövid feliratokat"]
     B --> E["graph-html"]
     D --> E
     E --> F{"Hibát ír ki?"}
-    F -->|igen, a letöltött adatban körkörös függőség| L["A user dönt, melyik függőség törlődik a GitHubon"]
-    L --> C
+    F -->|igen, a letöltött adatban körkörös függőség| L{"Van a körön él, amelyet az ágens az imént maga állított be?"}
+    L -->|igen| M["Az ágens ezt az élt visszaveszi, és a többi issue-hoz illő sorrendet állít be a GitHubon"]
+    M --> C
+    L -->|nem| N["A user dönt, melyik függőség törlődik a GitHubon"]
+    N --> C
     F -->|igen, más hiba| G["A megnevezett hibák javítása a JSON-ban"]
     G --> E
     F -->|nem| H["A user megnyitja a HTML-t"]
@@ -428,13 +476,13 @@ A JSON alakja, egy meglévő és egy tervezett issue-val:
 }
 ```
 
-- `label`: a doboz felirata, legfeljebb 3 sor, soronként 19 karakter. A teljes `title` a doboz fölé állva olvasható.
+- `label`: a doboz felirata, legfeljebb 3 sor, soronként 19 karakter. A teljes `title` a doboz fölé állva olvasható. The user has to understand the label without the title: name the problem or the result in plain words. The name of a workflow, or a term that only the issue explains, says nothing in a box.
 - `repo`: a böngészőfül címébe kerül, elhagyható.
 - `milestones`: a nyitott milestone-ok neve az oszlopok sorrendjében, a szín is ebből jön. A `graph-json` a lezárt issue-kkal együtt számolja, így egy elkészült issue nem változtatja meg az oszlopok sorrendjét és színét. Amelyik milestone-ban nincs megjeleníthető issue, annak nincs oszlopa. Tervnél elhagyható, akkor a szkript a tervezett issue-kból számolja.
 - `blockedBy`: csak a blokkolók `id`-je. A köröket, a színeket és a más úton is következő (csak kiemeléskor látszó) nyilakat a szkript számolja.
 - `milestone`: `null`, ha nincs. Az ilyen issue-k az utolsó, „Nincs milestone” oszlopba kerülnek.
 
-Hibás JSON-nál a `graph-html` minden hibát egyszerre kiír (például körkörös függőség: `#2 vár rá: #4 vár rá: #2`), HTML-t nem ír, és 1-gyel lép ki. A `graph-json` által letöltött körkörös függőség a GitHubon is megvan, és egyik érintett issue sem indulhat el: ezt nem a JSON-ban javítod, mert a gráf akkor eltérne a GitHubtól. A user dönti el, melyik függőség törlődik a GitHubon, utána újra `graph-json` és `graph-html`.
+Hibás JSON-nál a `graph-html` minden mező hibáját egyszerre kiírja, HTML-t nem ír, és 1-gyel lép ki. A körkörös függőséget is jelzi (például `#2 vár rá: #4 vár rá: #2`), de ha több körnek közös issue-ja van, vagy egy `id` vagy `blockedBy` hibás (például egy `id` kétszer szerepel), nem biztos, hogy mindegyiket kiírja: ezért a javítás után újra lefuttatod. A `graph-json` által letöltött körkörös függőség a GitHubon is megvan, és egyik érintett issue sem indulhat el: ezt nem a JSON-ban javítod, mert a gráf akkor eltérne a GitHubtól. Az ágens csak azt az élt veszi vissza a GitHubon, amelyet az imént maga állított be, és amely a körön van; a kör minden más éléről a user dönt. Utána újra `graph-json` és `graph-html`.
 
 **Példa.** A user egy „Bejelentkezés” milestone-t kér 12 issue-val. Az ágens megírja a tervet és a JSON-t, a user a HTML-en látja, hogy az 1. körben három issue futhat egyszerre, és jóváhagyja. Létrejön a 12 Draft issue a blokkolóival, a `graph-json --draft` letölti őket, és a user a második HTML-ről már az issue-kra kattint.
 

@@ -130,7 +130,7 @@ it.effect("executes exactly the planned task IDs one kind at a time and reuses t
 it.effect.each([
   { scenario: "turbo-missing", diagnostic: "Turbo executed task set differs from the plan" },
   { scenario: "turbo-extra", diagnostic: "Turbo executed task set differs from the plan" },
-  { scenario: "turbo-hit", diagnostic: "did not execute @scope/server#build successfully (exit 0, cache HIT)" },
+  { scenario: "turbo-hit", diagnostic: "did not verify @scope/server#build (exit 0, cache HIT)" },
   { scenario: "dirty-copy", diagnostic: "checkout is dirty, attached or has the wrong revisions" },
 ])("rejects $scenario instead of accepting unplanned or unverified work", ({ scenario, diagnostic }) =>
   withProcessFixture((root) => {
@@ -150,7 +150,7 @@ it.effect("reports the verified parallel workflow digest in standalone CI", () =
   expect(report).toMatchObject({
     head: fixture.head,
     workflowPath: ".github/workflows/ci.yml",
-    workflowSha256: "354a6698669ab1b38bd636b537cb76c44371d6f8a10dc9ad33c7bee0761ebc6e",
+    workflowSha256: "87bf467615018bb76cdc14878bf9c18ebc4e5c6a4c8666a4d889a0252fb2fc86",
     verdict: "success",
   })
 }))
