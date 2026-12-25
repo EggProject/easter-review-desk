@@ -7,6 +7,14 @@ import { settleEnlargement } from "../review-flows/ordinary-viewers/scenes.ts"
 import { checkScreen, prepare, screenPairs, settings } from "./config.ts"
 import { showFrames, showMark, showVariants } from "./scenes/html.ts"
 
+// Chrome reports an element's timing after it presents the frame that first shows it, so every earlier frame
+// is drawn by then. The picture in the dialog covers the marker, which therefore changes no pixel.
+const presented = (page: Page) => page.getByRole("dialog").evaluate((dialog) => new Promise<void>((resolve) => {
+  new PerformanceObserver(() => { resolve() }).observe({ type: "element" })
+  dialog.insertAdjacentHTML("beforeend",
+    '<p elementtiming="presented" aria-hidden="true" style="position: absolute; top: 50%; left: 50%; z-index: -1">.</p>')
+}))
+
 const screens = [
   ...viewers.map(({ filename, key, frames }) => ({
     name: filename.replace(/\.png$/, ""), key, show: (page: Page) => showFrames(page, frames),
@@ -31,7 +39,10 @@ for (const pair of screenPairs) {
       await show(page)
       await page.mouse.move(0, 0)
       // Wait for decoded images and the remaining page transitions.
-      if (name === "jeloles-html-kep") await settleEnlargement(page)
+      if (name === "jeloles-html-kep") {
+        await settleEnlargement(page)
+        await presented(page)
+      }
       await checkScreen(page, pair, name)
     })
   }
