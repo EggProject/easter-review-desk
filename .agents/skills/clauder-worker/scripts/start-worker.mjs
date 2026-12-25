@@ -89,12 +89,14 @@ try {
   console.error(`cd ${quote(worktree.path)}\nMISE_TRUSTED_CONFIG_PATHS="$PWD" clauder ${args.map(quote).join(" ")} '<munkásszabályok + ${options.brief}>'`);
   if (!options.print) {
     prepareWorktree(worktree, options, config);
+    // A feliratkozás megelőzi az indítást, különben a kettő közt érkező jel a munkás nélkül állítaná le ezt a folyamatot.
+    // A Node a jelet csak a futó kód visszatérése után adja át, így a kezelő futásakor a gyerek már megvan.
+    for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(signal, () => process.kill(-child.pid, signal));
     // A clauder lehet héjfüggvény, ezért interaktív héj hívja. A set +m egy folyamatcsoportban tartja a gyerekeit, így együtt állnak le.
     const child = spawn(process.env.SHELL || "/bin/sh", ["-ic", 'set +m; clauder "$@"', "clauder", ...args, prompt], {
       cwd: worktree.path, detached: true, stdio: ["ignore", "inherit", "inherit"],
       env: { ...process.env, MISE_TRUSTED_CONFIG_PATHS: worktree.path },
     });
-    for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(signal, () => process.kill(-child.pid, signal));
     child.on("error", (error) => { console.error(`hiba: ${error.message}`); process.exitCode = 1; });
     child.on("exit", (code) => { process.exitCode = code ?? 1; });
   }

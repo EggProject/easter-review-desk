@@ -1,9 +1,10 @@
 import { checks, ci, planner } from "../config.ts"
 
-const { scripts, qualityDir, qualityFiles, ciDirs, warningPolicy, prototype } = ci.root
+const { scripts, qualityDir, qualityFiles, ciDirs, warningPolicy, prototype, skillTests } = ci.root
 export const qualityPath = `${scripts}/${qualityDir}`
+export const skillTestPattern = `${skillTests.folder}/*/${skillTests.scripts}/${skillTests.pattern}`
 export const rootCheckIds = Object.freeze([
-  checks.typecheck, checks.lint, checks.quality, checks.affected, checks.prototype,
+  checks.typecheck, checks.lint, checks.quality, checks.affected, checks.prototype, checks.skillTests,
 ])
 
 export type RootCheckId = (typeof rootCheckIds)[number]
@@ -18,6 +19,10 @@ function under(path: string, folder: string): boolean {
 
 function isFile(path: string, files: readonly string[]): boolean {
   return files.includes(path)
+}
+
+function isSkillScript(path: string): boolean {
+  return under(path, skillTests.folder) && path.slice(skillTests.folder.length + 1).split("/")[1] === skillTests.scripts
 }
 
 export function rootChecks(changedFiles: readonly string[]): RootCheckId[] {
@@ -40,6 +45,10 @@ export function rootChecks(changedFiles: readonly string[]): RootCheckId[] {
     }
     if (under(file, prototype)) {
       selected.add(checks.prototype)
+    }
+    // Some skill tests also read documents and settings outside the scripts folders.
+    if (isSkillScript(file) || skillTests.inputs.some((input) => under(file, input))) {
+      selected.add(checks.skillTests)
     }
   }
 

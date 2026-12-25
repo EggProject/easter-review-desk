@@ -1,13 +1,15 @@
 import { spawnSync } from "node:child_process"
+import { globSync } from "node:fs"
 import { join } from "node:path"
 
 import { ci, checks } from "../config.ts"
-import { isRootCheckId, qualityPath, type RootCheckId } from "../affected/root-checks.ts"
+import { isRootCheckId, qualityPath, skillTestPattern, type RootCheckId } from "../affected/root-checks.ts"
 
 interface CheckStep {
   readonly command: string
   readonly args: readonly string[]
   readonly cwd: string
+  readonly requiredFiles?: string
 }
 
 const root = process.cwd()
@@ -25,6 +27,12 @@ const steps: Record<RootCheckId, readonly CheckStep[]> = {
   [checks.prototype]: settings.prototypeSteps.map((args) => ({
     command: settings.npm, args, cwd: join(root, settings.prototype),
   })),
+  [checks.skillTests]: [{
+    command: settings.skillTests.command,
+    args: [...settings.skillTests.arguments, skillTestPattern],
+    cwd: root,
+    requiredFiles: skillTestPattern,
+  }],
 }
 
 function main(argv: readonly string[]): number {
@@ -43,6 +51,11 @@ function main(argv: readonly string[]): number {
     const commands = steps[check]
     if (!commands) throw new Error(`Missing commands for ${check}`)
     for (const step of commands) {
+      // node --test succeeds when its pattern matches nothing, so moved tests would pass without running.
+      if (step.requiredFiles !== undefined && globSync(step.requiredFiles, { cwd: step.cwd }).length === 0) {
+        console.error(`check ${check}: no file matches ${step.requiredFiles}`)
+        return 1
+      }
       console.log(`check ${check}: ${step.command} ${step.args.join(" ")}`)
       const result = spawnSync(step.command, step.args, { cwd: step.cwd, stdio: "inherit" })
       if (result.error !== undefined) {

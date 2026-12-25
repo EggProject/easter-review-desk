@@ -1,9 +1,9 @@
-import { readFileSync } from "node:fs"
+import { readFileSync, rmSync } from "node:fs"
 import { join } from "node:path"
 import { Effect } from "effect"
 import { checks, ci, decodeConfig, planner } from "../../../../.github/scripts/config.ts"
 import { expect, it } from "@effect/vitest"
-import { planConsumers, run, withFixtureEffect, workspaceRoot } from "./fixture.ts"
+import { planConsumers, run, select, withFixtureEffect, workspaceRoot } from "./fixture.ts"
 
 it.effect("reports each planner failure for an absent revision", () =>
   withFixtureEffect(async (fixture) => {
@@ -65,6 +65,19 @@ it.effect.each([
     { cloneFlags: ["--bare"] }, { onlyFlag: "--help" }, { turboOverride: "PATH" },
     { cloneFlags: [null] }, { telemetry: { ...planner.telemetry, DO_NOT_TRACK: "2" } },
   ].map((change) => JSON.stringify({ ...ci, planner: { ...planner, ...change } })),
+  ...[
+    { folder: undefined }, { folder: "" }, { folder: "../skills" }, { folder: "/skills" }, { folder: ".agents/*" },
+    { folder: planner.manifest },
+    { scripts: undefined }, { scripts: "" }, { scripts: ".." }, { scripts: "a/b" }, { scripts: "*" },
+    { pattern: undefined }, { pattern: "" }, { pattern: "test/*" }, { pattern: "test/**/*.test.mjs" }, { pattern: "../*.test.mjs" },
+    { inputs: undefined }, { inputs: [] }, { inputs: "a" }, { inputs: ["../a"] }, { inputs: ["a/*"] }, { inputs: ["a", "a"] },
+    { command: undefined }, { command: "" }, { command: "--test" }, { command: "Node" },
+    { arguments: undefined }, { arguments: [] }, { arguments: "--test" }, { arguments: ["--help"] },
+    { arguments: ["--test", "--test-only"] }, { extra: true },
+  ].map((change) => JSON.stringify({ ...ci, root: { ...ci.root, skillTests: { ...ci.root.skillTests, ...change } } })),
+  JSON.stringify({ ...ci, root: { ...ci.root, skillTests: undefined } }),
+  JSON.stringify({ ...ci, checks: { ...checks, skillTests: undefined } }),
+  JSON.stringify({ ...ci, checks: { ...checks, skillTests: checks.lint } }),
 ])("rejects invalid CI configuration %#", (source) =>
   Effect.sync(() => {
     expect(() => decodeConfig(source)).toThrow()
@@ -102,6 +115,45 @@ it.effect("loads the bootstrap configuration beside the scripts before install a
     const result = run("bun", [`${folder}/check/run.ts`, "alternate"], fixture.root)
     expect(result.status, result.stderr).toBe(0)
     expect(result.stdout).toContain("ran-probe")
+  }))
+
+it.effect("runs every skill test file that the pattern matches and fails when it matches none", () =>
+  withFixtureEffect((fixture) => {
+    for (const script of ["config.ts", "config.json", "affected/root-checks.ts", "check/run.ts"]) {
+      fixture.write(`.github/scripts/${script}`, readFileSync(join(workspaceRoot, ".github/scripts", script), "utf8"))
+    }
+    const { folder, scripts } = ci.root.skillTests
+    const skillTests = () => run("bun", [".github/scripts/check/run.ts", checks.skillTests], fixture.root)
+    const passing = (name: string) => `import { test } from "node:test"\ntest("${name}", () => {})\n`
+    fixture.write(`${folder}/alpha/${scripts}/tool.mjs`, "")
+    const empty = skillTests()
+    expect(empty.status, empty.stdout).toBe(1)
+    expect(empty.stderr).toContain("no file matches")
+    for (const skill of ["alpha", "beta"]) fixture.write(`${folder}/${skill}/${scripts}/test/tool.test.mjs`, passing(`ran-${skill}`))
+    const passed = skillTests()
+    expect(passed.status, passed.stdout + passed.stderr).toBe(0)
+    expect(passed.stdout).toContain("ran-alpha")
+    expect(passed.stdout).toContain("ran-beta")
+    fixture.write(`${folder}/beta/${scripts}/test/tool.test.mjs`, 'throw new Error("broken-beta")\n')
+    const failed = skillTests()
+    expect(failed.status, failed.stdout).not.toBe(0)
+    expect(failed.stdout).toContain("broken-beta")
+  }))
+
+it.effect("plans the skill tests for a deleted fixture of a skill without any exemption", () =>
+  withFixtureEffect((fixture) => {
+    const path = `${ci.root.skillTests.folder}/alpha/${ci.root.skillTests.scripts}/test/fixtures/reply.json`
+    fixture.write(path, "{}")
+    const base = fixture.commit("skill fixture")
+    rmSync(join(fixture.root, path))
+    const head = fixture.commit("delete the skill fixture")
+    const plan = select(fixture.root, [planner.planFlag, base, head])
+    expect(plan.status, plan.stderr).toBe(0)
+    expect(plan.install).toBe("true")
+    expect(plan.checks).toEqual([checks.skillTests])
+    const selection = select(fixture.root, [planner.selectionFlag, base, head])
+    expect(selection.status, selection.stderr).toBe(0)
+    expect(selection.checks).toEqual([checks.skillTests])
   }))
 
 it.effect("checks every controller field and freezes command sequences", () => Effect.sync(() => {
