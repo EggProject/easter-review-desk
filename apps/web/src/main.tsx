@@ -5,7 +5,7 @@ import { readPreferences } from "@/lib/preferences"
 import { watchPreferenceChanges, webPreferences } from "@/lib/preferences/handlers"
 import { languagePreference } from "@/lib/preferences/language"
 import { prepareSession } from "@/lib/session"
-import { StrictMode } from "react"
+import { StrictMode, type ComponentType } from "react"
 import { createRoot } from "react-dom/client"
 
 import "./index.css"
@@ -20,24 +20,30 @@ const signInPage = location.pathname === "/login" || location.pathname === "/con
 // A failed download is answered below by the error screen and its retry.
 const desk = signInPage ? undefined : import("./App.tsx").catch(() => undefined)
 
-async function preparePage(): Promise<Awaited<ReturnType<typeof prepareSession>> | "consent"> {
+interface PreparedPage {
+  status: Awaited<ReturnType<typeof prepareSession>> | "consent"
+  App?: ComponentType | undefined
+}
+
+async function preparePage(): Promise<PreparedPage> {
   if (signInPage) {
     webPreferences.apply(undefined)
-    return location.pathname === "/login" ? "signed-out" : "consent"
+    return { status: location.pathname === "/login" ? "signed-out" : "consent" }
   }
   const changes = watchPreferenceChanges()
   try {
     const [status, preferences] = await Promise.all([prepareSession(), readPreferences()])
+    // The first render waits for the Desk too, so a choice made in another tab until then still counts.
+    const App = status === "ready" ? (await desk)?.default : undefined
     webPreferences.apply(changes.current(preferences))
-    return status
+    return { status, App }
   } finally {
     changes.dispose()
   }
 }
 
-const status = await preparePage()
+const { status, App } = await preparePage()
 await languagePreference.initialize()
-const App = status === "ready" ? (await desk)?.default : undefined
 
 createRoot(root).render(
   <StrictMode>

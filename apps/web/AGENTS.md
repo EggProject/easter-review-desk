@@ -184,7 +184,8 @@ Follow the root type assertion ban and unit test every exported type guard as sp
 - The build puts the stylesheet behind the splash, so the splash appears before the stylesheet arrives and
   the application waits for it.
 - `src/main.tsx` requests preferences alongside session preparation, except on
-  `/login` and `/consent`. It applies them before the first render and splash dismissal.
+  `/login` and `/consent`. It applies them when the Desk is there, before the first render and splash
+  dismissal, so a change made in another tab during the download is kept.
   `src/lib/preferences.ts` validates the complete session response through the contract.
 - The sidebar offers every theme in the build, the three mode options and the languages
   in the contract. Initialize the bundled translations before rendering. Each edit

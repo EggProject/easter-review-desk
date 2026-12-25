@@ -1,3 +1,5 @@
+import { preferencesPath } from "@easter-review-desk/contract/http/preferences/preferences"
+import { themeConfig } from "@easter-review-desk/theme/config"
 import { expect, test as base } from "@playwright/test"
 import { authenticate } from "../../src/browser/login.ts"
 import { startProductionDesk } from "../live-page-submit/service.ts"
@@ -73,6 +75,36 @@ for (const pair of screenPairs) {
       await page.unroute(deskFile)
       await page.getByRole("button", { name: "Újrapróbálás" }).click()
       await expect(page.getByRole("button", { name: "Fiók" })).toBeVisible()
+    })
+
+    test("a choice made in another tab while the Desk file downloads is kept", async ({ page, desk }) => {
+      await authenticate(page.context(), desk.url)
+      const other = await page.context().newPage()
+      await other.goto(new URL("/login", desk.url).href)
+
+      const download = Promise.withResolvers<undefined>()
+      await page.route("**/assets/App-*.js", async route => {
+        await download.promise
+        await route.fallback()
+      })
+      const prepared = ["/html/.session", preferencesPath].map(async path => {
+        const response = await page.waitForResponse(new URL(path, desk.url).href)
+        await response.finished()
+      })
+      await page.goto(desk.url, { waitUntil: "commit" })
+      await Promise.all(prepared)
+
+      // The page has read the saved choice and now waits only for the Desk file.
+      const mode = pair.mode === "dark" ? "light" : "dark"
+      const change = await page.evaluateHandle(() => ({
+        arrived: new Promise(resolve => { window.addEventListener("storage", () => { resolve(true) }, { once: true }) }),
+      }))
+      await other.evaluate(([key, value]) => { localStorage.setItem(key, value) }, [themeConfig.modeStorageKey, mode] as const)
+      await change.evaluate(({ arrived }) => arrived)
+      download.resolve(undefined)
+
+      await expect(page.getByRole("button", { name: "Fiók" })).toBeVisible()
+      await expect(page.locator("html")).toHaveAttribute("data-mode", mode)
     })
   })
 }
