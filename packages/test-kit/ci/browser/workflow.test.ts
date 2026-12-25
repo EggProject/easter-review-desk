@@ -406,18 +406,31 @@ it.effect("names the task cache after the runner, the tools and nothing that cha
   expect(name({ ImageOS: "" }).status).not.toBe(0)
 }))
 
-it.effect("reads the task cache in pull requests and saves it only after a complete run outside them", () => Effect.sync(() => {
+it.effect("reads the task cache in every run and saves it only after a complete run of a push to main", () => Effect.sync(() => {
   const contents = readFileSync(workflow, "utf8")
   const [jobs = "", save = ""] = contents.split("\n  save_cache:\n")
   expect(jobs).not.toContain("actions/cache/save@")
   expect(jobs).not.toMatch(/actions\/cache@/u)
   expect(jobs.match(/actions\/cache\/restore@/gu)).toHaveLength(2)
   expect(save).toMatch(/^    name: save the task cache\n/u)
-  expect(save).toMatch(/^    if: .*github\.event_name != 'pull_request' && .*needs\.complete\.result == 'success'/mu)
+  expect(save).toMatch(/^    if: .*github\.event_name == 'push' && .*needs\.complete\.result == 'success'/mu)
+  expect(contents.match(/^ +id: new_results\n +if: .+$/gmu)?.map(step => step.trim().split(/\n +/u)[1]))
+    .toEqual(["if: github.event_name == 'push'", "if: github.event_name == 'push'"])
   expect(save.indexOf("fail-on-cache-miss: true")).toBeGreaterThan(save.indexOf("actions/cache/save@"))
   expect(contents).toContain("  push:\n    branches: [main]\n")
   expect(contents).toContain("(github.event_name == 'push' && format('ci-main-{0}', github.run_id))")
   expect(contents).not.toContain("ubuntu-latest")
+}))
+
+it.effect("checks out the commit of the event in every job and never a revision that another job names", () => Effect.sync(() => {
+  const contents = readFileSync(workflow, "utf8")
+  const [jobs = "", save = ""] = contents.split("\n  save_cache:\n")
+  const revisions = (text: string) => text.match(/^ +ref: .+$/gmu)?.map(line => line.trim())
+  const eventHead = "ref: ${{ github.event.pull_request.head.sha || github.sha }}"
+  expect(jobs.match(/actions\/checkout@/gu)).toHaveLength(4)
+  expect(revisions(jobs)).toEqual([eventHead, eventHead, eventHead, eventHead])
+  expect(save.match(/actions\/checkout@/gu)).toHaveLength(1)
+  expect(revisions(save)).toEqual(["ref: ${{ github.sha }}"])
 }))
 
 it.effect("publishes the hosted job limits even without a build", () => Effect.gen(function* () {

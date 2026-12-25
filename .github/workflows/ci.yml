@@ -277,7 +277,7 @@ jobs:
 
       - name: Package the new task results
         id: new_results
-        if: github.event_name != 'pull_request'
+        if: github.event_name == 'push'
         run: |
           if [[ -s .turbo/cache-created.txt ]]; then
             tar -cf "$RUNNER_TEMP/turbo-cache-$GITHUB_JOB.tar" -T .turbo/cache-created.txt
@@ -319,7 +319,7 @@ jobs:
     steps: &verify_steps
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.plan.outputs.head }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
           persist-credentials: false
 
@@ -368,7 +368,7 @@ jobs:
 
       - name: Package the new task results
         id: new_results
-        if: github.event_name != 'pull_request'
+        if: github.event_name == 'push'
         run: |
           if [[ -s .turbo/cache-created.txt ]]; then
             tar -cf "$RUNNER_TEMP/turbo-cache-$GITHUB_JOB.tar" -T .turbo/cache-created.txt
@@ -481,7 +481,7 @@ jobs:
     steps: &browser_steps
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.plan.outputs.head }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
           persist-credentials: false
 
@@ -697,17 +697,17 @@ jobs:
   save_cache:
     name: save the task cache
     needs: [plan, gates, complete]
-    if: ${{ !cancelled() && github.event_name != 'pull_request' && !github.event.pull_request.draft && needs.complete.result == 'success' && needs.plan.outputs.install == 'true' }}
+    # Every pull request restores this cache, so only a push to main saves it, from the commit of that push.
+    if: ${{ !cancelled() && github.event_name == 'push' && !github.event.pull_request.draft && needs.complete.result == 'success' && needs.plan.outputs.install == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.plan.outputs.head }}
+          ref: ${{ github.sha }}
           persist-credentials: false
 
       - name: Restore the task cache
-        if: ${{ !inputs.cold }}
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         continue-on-error: true
         timeout-minutes: 2

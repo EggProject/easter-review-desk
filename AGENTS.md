@@ -47,10 +47,11 @@ reports `pull request title` again after every rename without a new CI run.
   workflow, because the Docker of the runner lacks a flag that the deployment images need.
   The verification and browser jobs share that build. The runners
   take the result of a package task from the Turbo cache when its inputs are the same.
-  A task with `cache: false` in `turbo.json` always runs. Runs on main and manual runs
-  save the cache, pull requests only read it. Declare every file that a task reads in
-  its inputs in `turbo.json`. Start a manual run with `cold` to ignore the saved
-  results. Compare Turbo summaries,
+  A task with `cache: false` in `turbo.json` always runs. Only the run of a push to main
+  saves the cache, pull requests and manual runs only read it. Every job checks out the
+  commit of its event, never a revision that another job passes on. Declare every file
+  that a task reads in its inputs in `turbo.json`. Start a manual run with `cold` to
+  ignore the saved results. Compare Turbo summaries,
   Vitest files, root checks and Playwright reports with the selection, including
   headed MV3 capture when selected.
 - Declare `verify (1)` through `verify (12)` and `browser (1)` through
