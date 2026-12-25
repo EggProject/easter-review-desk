@@ -89,7 +89,6 @@ const splash = Schema.Struct({
 const configSchema = Schema.Struct({
   build: Schema.Struct({
     logLevel: Schema.Literals(["warn", "info"]),
-    includeDependenciesRecursively: Schema.Boolean,
   }),
   clock: Schema.Struct({
     framePosition: seconds.check(Schema.isLessThan(1)),

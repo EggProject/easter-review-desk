@@ -5,40 +5,51 @@ import { readPreferences } from "@/lib/preferences"
 import { watchPreferenceChanges, webPreferences } from "@/lib/preferences/handlers"
 import { languagePreference } from "@/lib/preferences/language"
 import { prepareSession } from "@/lib/session"
-import { StrictMode } from "react"
+import { StrictMode, type ComponentType } from "react"
 import { createRoot } from "react-dom/client"
 
 import "./index.css"
-import App from "./App.tsx"
 import { AppReady } from "@/components/app-ready"
 import { ThemeProvider } from "@/components/theme-provider.tsx"
 
 const root = document.getElementById("root")
 if (!root) throw new Error("Missing application root")
 
-async function preparePage(): Promise<Awaited<ReturnType<typeof prepareSession>> | "consent"> {
-  if (location.pathname === "/login" || location.pathname === "/consent") {
+const signInPage = location.pathname === "/login" || location.pathname === "/consent"
+// The Desk downloads while the session is prepared. The sign-in pages never ask for it.
+// A failed download is answered below by the error screen and its retry.
+const desk = signInPage ? undefined : import("./App.tsx").catch(() => undefined)
+
+interface PreparedPage {
+  status: Awaited<ReturnType<typeof prepareSession>> | "consent"
+  App?: ComponentType | undefined
+}
+
+async function preparePage(): Promise<PreparedPage> {
+  if (signInPage) {
     webPreferences.apply(undefined)
-    return location.pathname === "/login" ? "signed-out" : "consent"
+    return { status: location.pathname === "/login" ? "signed-out" : "consent" }
   }
   const changes = watchPreferenceChanges()
   try {
     const [status, preferences] = await Promise.all([prepareSession(), readPreferences()])
+    // The first render waits for the Desk too, so a choice made in another tab until then still counts.
+    const App = status === "ready" ? (await desk)?.default : undefined
     webPreferences.apply(changes.current(preferences))
-    return status
+    return { status, App }
   } finally {
     changes.dispose()
   }
 }
 
-const status = await preparePage()
+const { status, App } = await preparePage()
 await languagePreference.initialize()
 
 createRoot(root).render(
   <StrictMode>
     <ThemeProvider>
-      {status === "consent" ? <Authorize /> : status === "signed-out" ? <SignIn /> : status === "ready" ? <App /> : <SessionError />}
-      {status !== "ready" && <AppReady />}
+      {status === "consent" ? <Authorize /> : status === "signed-out" ? <SignIn /> : App ? <App /> : <SessionError />}
+      {!App && <AppReady />}
     </ThemeProvider>
   </StrictMode>
 )

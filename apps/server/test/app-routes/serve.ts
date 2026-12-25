@@ -102,7 +102,7 @@ try {
       if (url.pathname.startsWith(htmlPrefix) || url.pathname === frameBindingPath) {
         return html.handler(request)
       }
-      return staticResponse(request.method, url.pathname)
+      return staticResponse(request.method, url.pathname, request.headers)
     }
     yield* Effect.sync(() => { console.log(JSON.stringify({ url: origin })) })
     return yield* Effect.promise(() => termination.promise)
