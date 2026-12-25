@@ -34,13 +34,13 @@ test("change 1 applies the approved dark mode to exactly the extension screens",
   }
 })
 
-test("change 2 alters only the approved alert border in each mode", { tag }, async ({ page }) => {
+test("change 2 alters only the approved alert border in each mode", { tag }, async () => {
   expect(changes.alert.screens.map(({ screen }) => screen).sort())
     .toEqual(folders.map((folder) => `${folder}/${alert}.png`).sort())
   for (const { screen, before, after, pixels } of changes.alert.screens) {
     const from = await approved(beforeAlertChange(screen), before)
     const to = await approved(beforeFeedback(screen), after)
-    expect(await changedPixels(page, from, to), `${screen} ${changes.alert.element}`)
+    expect(changedPixels(from, to), `${screen} ${changes.alert.element}`)
       .toEqual({ pixels, box: changes.alert.box })
   }
 })
@@ -76,14 +76,14 @@ test("the approved list covers every changed HTML screen and the other pre-feedb
 })
 
 for (const folder of folders) {
-  test(`changes 4 and 5 match the approved HTML toolbar and page in ${folder}`, { tag }, async ({ page }) => {
+  test(`changes 4 and 5 match the approved HTML toolbar and page in ${folder}`, { tag }, async () => {
     // The control can move adjacent tools and wrap the row. Compare the entire screen,
     // including the toolbar, against the approved preview for this opening mode.
     for (const { screen, before, after, pixels, box } of changes.html.screens) {
       if (!screen.startsWith(`${folder}/`)) continue
       const from = await approved(original(screen), before)
       const to = await approved(beforeFeedback(screen), after)
-      expect(await changedPixels(page, from, to), `${screen} ${changes.html.element}`).toEqual({ pixels, box })
+      expect(changedPixels(from, to), `${screen} ${changes.html.element}`).toEqual({ pixels, box })
     }
   })
 }
@@ -127,14 +127,14 @@ test("the language control is covered when closed and open in both Klasszikus mo
 })
 
 for (const folder of folders) {
-  test(`the language changes in ${folder} match both images and the measured pixels`, { tag }, async ({ page }) => {
+  test(`the language changes in ${folder} match both images and the measured pixels`, { tag }, async () => {
     const available = new Set(inventory([folder]).map(({ path }) => path))
     for (const { screen, before, after, pixels, box } of changes.language.screens) {
       if (!screen.startsWith(`${folder}/`)) continue
       expect(available.delete(screen), `Duplicate or unknown screen ${screen}`).toBe(true)
       const from = await approved(beforeLanguage(screen), before)
       const to = await approved(screen, after)
-      expect(await changedPixels(page, from, to), screen).toEqual({ pixels, box })
+      expect(changedPixels(from, to), screen).toEqual({ pixels, box })
     }
   })
 }
