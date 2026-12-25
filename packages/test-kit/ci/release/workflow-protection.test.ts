@@ -36,7 +36,8 @@ it.effect("the audit workflow is exactly the reviewed one", () => Effect.sync(()
         steps: [
           checkout,
           { uses: "oven-sh/setup-bun@SHA", with: { "bun-version": "1.4.5", "no-cache": true } },
-          { name: "Check the production packages", run: "bun audit --prod --audit-level=high" },
+          { uses: "actions/setup-node@SHA", with: { "node-version": "26.13.1", "package-manager-cache": false } },
+          { name: "Check the packages of every lockfile", run: "node .github/scripts/audit/run.mts" },
         ],
       },
     },

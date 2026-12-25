@@ -24,8 +24,13 @@ export function object<T extends object>(fields: Fields<T>, report?: (message: s
 }
 
 export function list<T>(valid: Guard<T>): Guard<readonly T[]> {
+  const validList = listOrEmpty(valid)
+  return (value): value is readonly T[] => validList(value) && value.length > 0
+}
+
+export function listOrEmpty<T>(valid: Guard<T>): Guard<readonly T[]> {
   return (value): value is readonly T[] => {
-    if (!Array.isArray(value) || !value.length || !value.every(valid)) return false
+    if (!Array.isArray(value) || !value.every(valid)) return false
     Object.freeze(value)
     return true
   }
@@ -41,6 +46,7 @@ const name = matches(/^[a-z][a-z0-9-]*$/u)
 const path = matches(/^(?!-)(?!\.{1,2}(?:\/|$))[\w.-]+(?:\/(?!\.{1,2}(?:\/|$))[\w.-]+)*$/u)
 const args = list(matches(/^[\w.:-]+$/u))
 const script = matches(/^[a-z][a-z0-9:-]*$/u)
+const fileName = matches(/^\w[\w.-]*$/u)
 const bit = matches(/^[01]$/u)
 
 export const command: Guard<readonly string[]> = (value): value is readonly string[] =>
@@ -117,10 +123,38 @@ const valid = settings({
     excludeFlag: matches(/^--ignore-pattern$/u), bun: name, qualityScript: script, affectedScript: script,
     npm: name, prototypeSteps: list(prototypeStep),
   }),
+  audit: settings({
+    registry: matches(/^https:\/\/[\w.-]+(?:\/[\w.-]+)*\/$/u),
+    npmLockFiles: list(fileName), bunLockFiles: list(fileName), uncheckedLockFiles: list(fileName),
+    // Exact paths, never a pattern: a new lockfile can only be left out by name.
+    excludedLockFiles: listOrEmpty(path),
+    // Empty once every problem is repaired.
+    exceptions: settings({
+      lockFile: path, advisories: listOrEmpty(matches(/^GHSA(?:-[23456789cfghjmpqrvwx]{4}){3}$/u)),
+    }),
+    toleratedSeverities: fixed(["info", "low", "moderate"]),
+    auditLevel: fixed("high"),
+    vulnerablePackage: settings({ name, version: matches(/^\d+\.\d+\.\d+$/u) }),
+    oldestNpm: matches(/^\d+\.\d+\.\d+$/u),
+    environment: list(matches(/^[A-Z][A-Z_]*$/u)),
+  }),
 })
 
 function distinct(values: readonly string[]) {
   if (new Set(values).size !== values.length) throw new Error("Conflicting CI settings")
+}
+
+function checkAudit(audit: typeof ci.audit) {
+  const { npmLockFiles, bunLockFiles, uncheckedLockFiles, excludedLockFiles, exceptions } = audit
+  distinct([...npmLockFiles, ...bunLockFiles, ...uncheckedLockFiles])
+  distinct(excludedLockFiles)
+  distinct(exceptions.advisories)
+  distinct(audit.environment)
+  if (excludedLockFiles.includes(exceptions.lockFile)) throw new Error("An excluded lockfile has exceptions")
+  // Only bun audit can ignore an advisory by its identifier.
+  if (!bunLockFiles.some(file => exceptions.lockFile === file || exceptions.lockFile.endsWith("/" + file))) {
+    throw new Error("Only a lockfile of Bun can have exceptions")
+  }
 }
 
 function checkDiscovery(discovery: typeof planner.discovery, testKitRoot: string) {
@@ -175,6 +209,7 @@ export function decodeConfig(source: string) {
   distinct(p.cloneFlags)
   distinct(root.ciDirs)
   distinct(root.qualityFiles)
+  checkAudit(value.audit)
   return value
 }
 

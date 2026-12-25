@@ -149,3 +149,32 @@ it.effect("requires disjoint discovery folders and an owned planner subtree", ()
   }
   expect(() => decode(undefined)).toThrow()
 }))
+
+it.effect("checks every audit field, and accepts neither a pattern nor an exception of another lockfile", () => Effect.sync(() => {
+  const decode = (changes: Record<string, unknown>) => decodeConfig(JSON.stringify({ ...ci, audit: { ...ci.audit, ...changes } })).audit
+  const { exceptions, excludedLockFiles, npmLockFiles } = ci.audit
+  expect(decode({})).toEqual(ci.audit)
+  for (const key of Object.keys(ci.audit)) {
+    for (const invalid of [undefined, null, false, "", -1, [""], {}]) expect(() => decode({ [key]: invalid }), key).toThrow()
+  }
+  for (const change of [
+    { extra: true }, { registry: "http://registry.npmjs.org/" }, { registry: "https://registry.npmjs.org" },
+    ...["docs/*/package-lock.json", "docs/**", "docs/prototype/", "docs/{a,b}/bun.lock", "docs/prototype/package-lock.jso?", "../package-lock.json", "/package-lock.json"]
+      .map(path => ({ excludedLockFiles: [path] })),
+    { excludedLockFiles: [...excludedLockFiles, ...excludedLockFiles] }, { excludedLockFiles: [exceptions.lockFile] },
+    { npmLockFiles: [] }, { bunLockFiles: npmLockFiles }, { npmLockFiles: ["folder/package-lock.json"] },
+    { toleratedSeverities: ["info", "low", "moderate", "high"] }, { auditLevel: "critical" },
+    { vulnerablePackage: { name: "--help", version: "0.1.1" } }, { vulnerablePackage: { name: "tool", version: "latest" } },
+    { oldestNpm: "11" }, { environment: ["path"] }, { environment: ["PATH", "PATH"] },
+    ...["tar", "high", "GHSA-*", "CVE-2026-12345", "GHSA-25mm-r35j", "ghsa-25mm-r35j-6hgm", "1112918"]
+      .map(advisory => ({ exceptions: { ...exceptions, advisories: [advisory] } })),
+    { exceptions: { ...exceptions, advisories: [...exceptions.advisories, ...exceptions.advisories] } },
+    { exceptions: { ...exceptions, lockFile: "docs/extension/package-lock.json" } }, { exceptions: { ...exceptions, lockFile: "other-bun.lock" } },
+  ]) expect(() => decode(change), JSON.stringify(change)).toThrow()
+  const empty = { excludedLockFiles: [], exceptions: { lockFile: "folder/bun.lock", advisories: [] } }
+  expect(decode(empty)).toMatchObject(empty)
+}))
+
+it.effect("excludes only the lockfile of the prototype", () => Effect.sync(() => {
+  expect(ci.audit.excludedLockFiles).toEqual(["docs/prototype/package-lock.json"])
+}))
