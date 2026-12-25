@@ -121,7 +121,9 @@ function SideBySide({
                   data-side={side.id}
                   src={shot.src}
                   alt={side.label}
-                  className="block w-full"
+                  width={shot.measuredWidth}
+                  height={shot.height}
+                  className="block h-auto max-w-full min-w-full"
                 />
                 <PictureMarkOverlay
                   marks={marks.visible ? marks.bySide[side.id] : []}
