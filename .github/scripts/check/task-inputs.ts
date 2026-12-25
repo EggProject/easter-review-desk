@@ -1,7 +1,8 @@
 import { execFile } from "node:child_process"
 import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs"
-import { join } from "node:path"
+import { join, matchesGlob } from "node:path"
 import { promisify } from "node:util"
+import type { turboConfig } from "../affected/turbo-inputs.ts"
 import { record, strings, taskKind } from "../commits/local-ci-plan.ts"
 import { ci, planner } from "../config.ts"
 
@@ -42,6 +43,35 @@ function coveredFiles(tasks: readonly TaskEntry[], task: TaskEntry, covered = ne
 export function uncoveredFiles(tasks: readonly TaskEntry[], task: TaskEntry, files: readonly string[]) {
   const covered = coveredFiles(tasks, task)
   return [...new Set(files)].filter(file => !covered.has(file)).sort()
+}
+
+function withDependencies(tasks: readonly TaskEntry[], task: TaskEntry, found = new Set<TaskEntry>()) {
+  if (found.has(task)) return found
+  found.add(task)
+  for (const id of task.dependencies) {
+    const dependency = tasks.find(entry => entry.taskId === id)
+    if (!dependency) throw new Error("Missing Turbo dependency " + id)
+    withDependencies(tasks, dependency, found)
+  }
+  return found
+}
+
+const ownFiles = "$TURBO_DEFAULT$"
+const shared = "$TURBO_ROOT$/"
+
+function declares(graph: ReturnType<typeof turboConfig>, task: TaskEntry, file: string) {
+  const listed = (graph.tasks[task.taskId] ?? graph.tasks[taskKind(task.taskId)])?.inputs
+  // Turbo takes every file of the package when a task names no inputs.
+  const inputs = listed?.length ? listed : [ownFiles]
+  const matches = (pattern: string) => pattern === ownFiles ? file.startsWith(task.directory + "/")
+    : matchesGlob(file, pattern.startsWith(shared) ? pattern.slice(shared.length) : join(task.directory, pattern))
+  return inputs.some(input => !input.startsWith("!") && matches(input)) && !inputs.some(input => input.startsWith("!") && matches(input.slice(1)))
+}
+
+// A deleted file is in no list of files. Only a pattern of the task or of a dependency shows that the file was part of the key.
+export function undeclaredFiles(graph: ReturnType<typeof turboConfig>, tasks: readonly TaskEntry[], task: TaskEntry, files: readonly string[]) {
+  const readers = [...withDependencies(tasks, task)]
+  return [...new Set(files)].filter(file => !readers.some(reader => declares(graph, reader, file))).sort()
 }
 
 if (import.meta.main) {

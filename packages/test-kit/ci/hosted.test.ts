@@ -5,11 +5,14 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync,
 import { dirname, join } from "node:path"
 import { pathToFileURL } from "node:url"
 import { vi } from "vitest"
+import { isTurboRootInput } from "../../../.github/scripts/affected/turbo-inputs.ts"
 import { isDatabaseSettings, prepareTests, testEnvironment } from "../../../.github/scripts/affected/vitest-plan.ts"
 import { cacheLists, partition, runGates, verifyInstalledPlan } from "../../../.github/scripts/check/hosted.ts"
-import { executedReaders, isTaskEntry, readEntries, uncoveredFiles } from "../../../.github/scripts/check/task-inputs.ts"
-import { record } from "../../../.github/scripts/commits/local-ci-plan.ts"
-import { checks } from "../../../.github/scripts/config.ts"
+import { executedReaders, isTaskEntry, readEntries, uncoveredFiles, undeclaredFiles } from "../../../.github/scripts/check/task-inputs.ts"
+import { record, strings } from "../../../.github/scripts/commits/local-ci-plan.ts"
+import { checks, planner } from "../../../.github/scripts/config.ts"
+import declared from "../../../.github/scripts/test-inputs.json" with { type: "json" }
+import manifest from "../../../package.json" with { type: "json" }
 import turbo from "../../../turbo.json" with { type: "json" }
 import { tempFolder } from "../src/effect/temp-folder.ts"
 
@@ -125,12 +128,13 @@ it.effect("does not execute empty plans or accept missing Vitest results", () =>
 
 it.effect("removes the report of an earlier run and never accepts it for a run that wrote none", () => Effect.gen(function* () {
   const root = realpathSync(yield* tempFolder)
-  const selected = { tasks: [test], checks: [], files: files.slice(0, 1) }
+  writeFileSync(join(root, "turbo.json"), JSON.stringify({ tasks: {} }))
+  const selected = { tasks: [test], checks: [], files: files.slice(0, 1).map(item => ({ ...item, reasons: ["packages/test-kit/changes"] })) }
   runGates(root, selected, (_command, _args, environment) => {
     writeSummary(root, "first", [test])
     report(root, String(environment.REVIEW_DESK_TEST_CONFIGS), "packages/test-kit/ci/hosted.test.ts")
   })
-  expect(() => { runGates(root, selected, () => { writeSummary(root, "second", [test], "HIT") }) }).toThrow(/ENOENT/u)
+  expect(() => { runGates(root, selected, () => { writeSummary(root, "second", [test], "HIT") }) }).toThrow(/ENOENT.*vitest-report/u)
 }))
 
 const database = { variable: "EXAMPLE_DATABASE", pglite: "pglite", sqliteOnly: ["test/runtime/**"] }
@@ -236,7 +240,7 @@ it.effect("takes unchanged results from the Turbo cache and runs a task again wh
   Effect.gen(function* () {
     const root = realpathSync(yield* tempFolder)
     const { execute, write } = turboWorkspace(root)
-    const beta = (name: string) => ({ owner: "beta#test", file: `packages/beta/test/${name}.test.ts`, reasons: ["changes"] })
+    const beta = (name: string) => ({ owner: "beta#test", file: `packages/beta/test/${name}.test.ts`, reasons: ["packages/beta/source.txt"] })
     const all = { tasks: ["alpha#build", "beta#build", "beta#lint", "beta#typecheck", "beta#test"], checks: [], files: [beta("one"), beta("two")] }
     const outputs = ["packages/alpha/dist", "packages/beta/dist", "packages/beta/.turbo"]
     const entries = (list: string) => new Set(readFileSync(join(root, list), "utf8").split("\n").filter(Boolean))
@@ -260,11 +264,37 @@ it.effect("takes unchanged results from the Turbo cache and runs a task again wh
     // The cache still holds this result, and the changed file is not part of its key.
     write("docs/sample.json", "{}")
     write("bun.lock", "")
-    const reasons = ["packages/alpha/source.txt", "packages/beta/source.txt", "packages/beta/deleted.txt", "bun.lock", "docs/sample.json"]
+    const reasons = ["packages/alpha/source.txt", "packages/beta/source.txt", "packages/beta/deleted.txt", "packages/alpha/deleted.txt", "bun.lock",
+      "docs/sample.json"]
     const changed = { ...all, tasks: ["beta#test"], files: [{ ...beta("one"), reasons }, beta("two")] }
     expect(() => execute(changed)).toThrow("Add to the inputs of beta#test in turbo.json: docs/sample.json")
-    expect(execute({ ...changed, files: [{ ...beta("one"), reasons: reasons.slice(0, 4) }, beta("two")] })).toEqual([])
+    expect(execute({ ...changed, files: [{ ...beta("one"), reasons: reasons.slice(0, 5) }, beta("two")] })).toEqual([])
+
+    // The cached result may come from a run that still read the deleted file, and no pattern puts the file into the key.
+    const deleted = [{ ...beta("one"), reasons: ["docs/deleted.json"] }]
+    expect(() => execute({ ...changed, files: [...deleted, beta("two")] })).toThrow("Add to the inputs of beta#test in turbo.json: docs/deleted.json")
+    expect(execute({ ...changed, files: [...deleted, beta("three")] })).toEqual(["beta#test"])
   }))
+
+// Turbo puts only the installed packages of the own package and of the dependencies of a task into its key.
+it.effect("names the lockfile in each cached task that reads another package and takes no key from a dependency", () => Effect.sync(() => {
+  const shared = "$TURBO_ROOT$/"
+  const parents = [...new Set(manifest.workspaces.map(folder => dirname(folder) + "/"))]
+  const definitions: Record<string, unknown> = turbo.tasks
+  const forgotten = Object.entries(definitions).filter(([, task]) => {
+    if (!record(task) || task.cache === false || !strings(task.inputs) || (strings(task.dependsOn) && task.dependsOn.length > 0)) return false
+    const inputs = task.inputs.filter(input => input.startsWith(shared)).map(input => input.slice(shared.length))
+    return inputs.some(input => parents.some(parent => input.startsWith(parent) || input.startsWith("{" + parent))) &&
+      !isTurboRootInput(planner.lockfile, inputs)
+  })
+  expect(forgotten.map(([id]) => id)).toEqual([])
+}))
+
+// The planner counts a file that a served fixture reads for each test that reads the fixture.
+it.effect("names the sample video of the served media fixture in the inputs of the test kit", () => Effect.sync(() => {
+  const inputs = turbo.tasks["@easter-review-desk/test-kit#test"].inputs.map(input => input.slice("$TURBO_ROOT$/".length))
+  expect(declared["apps/server/test/http/media/fixtures.ts"].filter(path => !isTurboRootInput(path, inputs))).toEqual([])
+}))
 
 const entry = (taskId: string, inputs: string[], dependencies: string[] = [], status = "MISS") => ({
   taskId, directory: "apps/" + String(taskId.split("#")[0]), dependencies, cache: { status },
@@ -279,6 +309,24 @@ it.effect("reports each file that a task reads outside its inputs and those of i
   const complete = entry("app#lint", ["source.ts", "../../tsconfig.json"], ["lib#build"])
   expect(uncoveredFiles([complete, ...tasks.slice(1)], complete, read)).toEqual([])
   expect(() => uncoveredFiles([app], app, read)).toThrow("Missing Turbo dependency lib#build")
+}))
+
+it.effect("finds a deleted file only in the patterns of a task and of its dependencies", () => Effect.sync(() => {
+  const graph = { tasks: {
+    build: { inputs: ["$TURBO_DEFAULT$", "!**/*.test.ts", "$TURBO_ROOT$/docs/{guide,notes}/**", "!$TURBO_ROOT$/docs/notes/draft/**"] },
+    "app#test": { inputs: ["source/**", "$TURBO_ROOT$/settings.json"] },
+    lint: {},
+    typecheck: { inputs: [] },
+  } }
+  const tasks = [entry("app#test", [], ["lib#build"]), entry("lib#build", []), entry("app#lint", []), entry("app#typecheck", []), entry("app#other", [])]
+  const [reader, dependency, ...whole] = tasks
+  if (!reader || !dependency) throw new Error("Missing task")
+  const named = ["apps/app/source/deep/one.ts", "settings.json", "apps/lib/two.ts", "docs/guide/three.md", "docs/notes/four.md"]
+  const others = ["apps/app/five.ts", "apps/app/sources/six.ts", "apps/lib/seven.test.ts", "docs/notes/draft/eight.md", "docs/nine.md", "other.json"]
+  expect(undeclaredFiles(graph, tasks, reader, [...others, ...named, ...named].reverse())).toEqual([...others].sort())
+  expect(undeclaredFiles(graph, tasks, dependency, ["apps/lib/two.ts", "settings.json"])).toEqual(["settings.json"])
+  for (const task of whole) expect(undeclaredFiles(graph, tasks, task, ["apps/app/five.ts", "apps/lib/two.ts"])).toEqual(["apps/lib/two.ts"])
+  expect(() => undeclaredFiles(graph, [reader], reader, named)).toThrow("Missing Turbo dependency lib#build")
 }))
 
 it.effect("checks the executed readers and trusts the inputs of a cached result", () => Effect.sync(() => {

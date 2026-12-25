@@ -2,6 +2,7 @@ import { writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { ci } from "../config.ts"
 import { isTolerated } from "./advisories.ts"
+import { unjudgedPackages } from "./bun-lock.ts"
 import { identifierOf, isBunReport, type BunReport } from "./bun-report.ts"
 import { cleanEnvironment, runProgram, withEmptyDirectory } from "./program.ts"
 import { FOUND, PASSED, type Result } from "./result.ts"
@@ -57,6 +58,11 @@ export async function auditBunLock(root: string, file: string, { readText }: Che
   // One after the other: a failure of one would leave the other running, with its directory.
   const { hasFinding, report } = await runAudit(lockFile, registry, exceptions)
   await askAboutVulnerablePackage(registry)
+  // After Bun has read the lockfile, so that a file that Bun cannot read fails with the reason of Bun.
+  const unjudged = unjudgedPackages(lockFile)
+  if (unjudged.length > 0) {
+    throw new Error(`bun audit asks no registry about these packages of ${file}: ${unjudged.join(", ")}. Ask for a version of the registry there.`)
+  }
   const advisories = Object.entries(report).flatMap(([name, found]) => found.map((advisory) => {
     const isBlocking = !isTolerated(advisory.severity)
     return { advisory, identifier: identifierOf(advisory), isBlocking, isException: isBlocking && exceptions.includes(identifierOf(advisory)), name }

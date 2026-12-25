@@ -4,10 +4,11 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { hostedBrowserMatrix } from "../affected/hosted-browser.ts"
 import { browserPlan } from "../affected/browser-plan.ts"
+import { turboConfig } from "../affected/turbo-inputs.ts"
 import { prepareTests, testEnvironment, type PreparedTests } from "../affected/vitest-plan.ts"
 import { readBrowserMatrix, readPlan, readSelection, readSummary, taskKind, verifyTests, type ExecutedTask } from "../commits/local-ci-plan.ts"
 import { checks, ci, planner } from "../config.ts"
-import { readEntries, uncoveredFiles } from "./task-inputs.ts"
+import { readEntries, uncoveredFiles, undeclaredFiles } from "./task-inputs.ts"
 
 export const cacheLists = { used: ".turbo/cache-used.txt", created: ".turbo/cache-created.txt" } as const
 
@@ -31,9 +32,12 @@ export function runGates(root: string, selection: ReturnType<typeof readSelectio
   function verifyInputs(summary: string) {
     const entries = readEntries(summary)
     for (const task of entries) {
-      const changed = files.filter(item => item.owner === task.taskId).flatMap(item => item.reasons)
       // Turbo puts the packages that a task resolves from the lockfile into the key itself.
-      const missing = uncoveredFiles(entries, task, changed.filter(path => path !== planner.lockfile && existsSync(join(root, path))))
+      const changed = files.filter(item => item.owner === task.taskId).flatMap(item => item.reasons).filter(path => path !== planner.lockfile)
+      const deleted = changed.filter(path => !existsSync(join(root, path)))
+      const missing = uncoveredFiles(entries, task, changed.filter(path => !deleted.includes(path)))
+      // An executed task ran without the deleted file. A cached result may come from a run that still read it.
+      if (deleted.length && task.cache.status === "HIT") missing.push(...undeclaredFiles(turboConfig(root), entries, task, deleted))
       if (missing.length) throw new Error(`Add to the inputs of ${task.taskId} in ${planner.graph}: ${missing.join(" ")}`)
     }
   }
