@@ -204,13 +204,18 @@ test('a tool that runs past the time limit is could not run', () => withFakeNpx(
   assert.match(result.stderr, /ETIMEDOUT/)
 }))
 
+// Root reads a file whatever its permissions are. On Linux the memory of a process is a file that nobody can read from
+// its start; on the other systems the permissions stop every user but root.
 test('an unreadable file is could not run and starts no npx', () => withFakeNpx(({ run, calls, write }) => {
-  const file = write('locked.md', CHART)
-  chmodSync(file, 0o000)
+  let file = '/proc/self/mem'
+  if (process.platform !== 'linux') {
+    file = write('locked.md', CHART)
+    chmodSync(file, 0o000)
+  }
   const result = run([file])
   assert.equal(result.status, 2)
   assert.equal(result.stdout, '')
-  assert.match(result.stderr, /EACCES/)
+  assert.match(result.stderr, /EIO|EACCES/)
   assert.equal(calls(), null)
 }))
 
