@@ -60,6 +60,7 @@ Every other reason names what to repair:
 | `The setting audit.<setting> names what is no tracked lockfile` | correct the setting |
 | `This check reads only the lockfiles of npm and the text lockfile of Bun.` | replace that lockfile with `bun.lock` or `package-lock.json` |
 | `Git tracks no lockfile.` | add the lockfile to Git |
+| `bun audit asks no registry about these packages of <file>` | ask for a version of the registry in place of the repository, the web address or the archive |
 | `Git has no file <path>, or a symbolic link stands in its path.` | put an ordinary file there and `git add` it |
 | `Git has only the address of these repositories` | remove each submodule with `git rm <path>`, and use what it holds as a package of the registry |
 | `No lockfile names what Git has in the folders of npm` | `git rm -r --cached <folder>`, and let the `package.json` ask the registry for the package |
@@ -72,7 +73,7 @@ Every other reason names what to repair:
 | `npm does not read the lockfiles of these workspaces` | delete the lockfile in that folder: the one of the project counts |
 | `It installs nothing for these entries` | delete the entries, make the folder one that npm installs into, and let npm write the lockfile again |
 | `npm cannot work out what it installs` | `npm install --package-lock-only --ignore-scripts` in the folder of the lockfile prints what does not fit together |
-| `in another form than this check knows`, `npm writes no entry`, `npm does not say where it is installed` or `does not know all options` | run the check through `mise`, with the pinned Node.js; when the reason stays, the check needs a repair |
+| `in another form than this check knows`, `npm writes no entry`, `The lockfile has no list of packages in the form that this check knows`, `npm does not say where it is installed` or `does not know all options` | run the check through `mise`, with the pinned versions of Node.js and Bun; when the reason stays, the check needs a repair |
 | `Git does not list the files` or `Git does not state the attributes` | repair the checkout that the message describes |
 
 "Let npm write the lockfile again" means `npm install --package-lock-only --ignore-scripts` in the folder of the lockfile.
