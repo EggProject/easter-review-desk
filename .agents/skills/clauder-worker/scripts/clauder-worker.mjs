@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 // Starts one worker session through `clauder -p` in a linked Git worktree and waits for its result.
 import { spawn, spawnSync } from "node:child_process"
+import { createHash } from "node:crypto"
 import {
-  createWriteStream, existsSync, linkSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync,
+  createWriteStream, linkSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync,
 } from "node:fs"
-import { dirname, join, resolve } from "node:path"
+import { homedir } from "node:os"
+import { basename, dirname, join, resolve } from "node:path"
 import { createInterface } from "node:readline"
 import { fileURLToPath } from "node:url"
 import { parseArgs } from "node:util"
@@ -70,7 +72,7 @@ function readOptions(argv) {
 
 function readConfig(root) {
   const config = readJson(join(root, CONFIG_FILE))
-  const lists = ["models", "prepare", "allowedTools", "disallowedTools", "requiredTools"]
+  const lists = ["models", "prepare", "allowedTools", "disallowedTools", "requiredTools", "removedEnvironment"]
   for (const key of lists) if (!Array.isArray(config[key])) throw new UsageError(`${CONFIG_FILE}: "${key}" must be a list`)
   if (!config.models.length || config.models.some(entry => !entry?.model || !entry.effort)) {
     throw new UsageError(`${CONFIG_FILE}: every entry of "models" needs "model" and "effort"`)
@@ -78,6 +80,9 @@ function readConfig(root) {
   if (!config.requiredTools.length) throw new UsageError(`${CONFIG_FILE}: "requiredTools" must name a web search tool`)
   if (config.settings?.sandbox?.enabled !== true || config.settings.sandbox.allowUnsandboxedCommands !== false) {
     throw new UsageError(`${CONFIG_FILE}: the sandbox must be enabled, without unsandboxed commands`)
+  }
+  if (!config.settings.sandbox.filesystem?.denyRead?.includes("~/")) {
+    throw new UsageError(`${CONFIG_FILE}: the sandbox must deny reading "~/"`)
   }
   return config
 }
@@ -101,15 +106,27 @@ function openWorktree(main, branch, base, config) {
   return path
 }
 
+// The worker reads and writes only its worktree. A commit also needs the shared Git folder.
+function limitToWorktree(settings, worktree, common) {
+  const { filesystem } = settings.sandbox
+  const allowRead = [...filesystem.allowRead ?? [], worktree, common]
+  return { ...settings, sandbox: { ...settings.sandbox, filesystem: { ...filesystem, allowRead } } }
+}
+
 function writeSettings(worktree, settings) {
   if (spawnSync("git", ["-C", worktree, "check-ignore", "--quiet", SETTINGS_FILE]).status !== 0) {
     throw new UsageError(`add ${SETTINGS_FILE} to .gitignore, because the script writes it into the worktree`)
   }
   const path = join(worktree, SETTINGS_FILE)
-  const text = `${JSON.stringify(settings, null, 2)}\n`
-  if (existsSync(path) && readFileSync(path, "utf8") !== text) throw new UsageError(`${path} has other settings`)
   mkdirSync(dirname(path), { recursive: true })
-  writeFileSync(path, text)
+  writeFileSync(path, `${JSON.stringify(settings, null, 2)}\n`)
+}
+
+// A worker may write to the Git folder, so the turns and logs stay outside every folder that it can change.
+function stateFolder(common) {
+  const state = process.env.XDG_STATE_HOME || join(homedir(), ".local/state")
+  const id = createHash("sha256").update(common).digest("hex").slice(0, 12)
+  return join(state, "clauder-worker", `${basename(dirname(common))}-${id}`)
 }
 
 // Hard links make the claim atomic, so two scripts that start together cannot take the same turn.
@@ -149,29 +166,32 @@ async function runWorker({ session, choice, worktree, prompt, config, logs }) {
     "--strict-mcp-config", "--mcp-config", JSON.stringify({ mcpServers: config.mcpServers }),
     "--output-format", "stream-json", "--verbose", prompt,
   ]
-  // clauder can be a shell function, which only an interactive shell defines. Without job control
-  // (set +m) every process stays in one group, so stopping the group leaves no session behind.
-  const child = spawn(process.env.SHELL || "/bin/sh", ["-ic", 'set +m; clauder "$@"', "clauder", ...args], {
-    cwd: worktree, detached: true, stdio: ["ignore", "pipe", "pipe"],
-  })
+  const environment = { ...process.env, ...config.environment }
+  for (const name of config.removedEnvironment) delete environment[name]
+  let child
+  let problem
   const stop = () => {
     try {
-      process.kill(-child.pid, "SIGTERM")
+      if (child?.pid) process.kill(-child.pid, "SIGTERM")
     } catch (cause) {
       if (cause.code !== "ESRCH") throw cause
     }
   }
-  let problem
   const interrupt = signal => {
     problem = `stopped by ${signal}`
     stop()
   }
   const signals = ["SIGINT", "SIGTERM", "SIGHUP"]
   for (const signal of signals) process.on(signal, interrupt)
+  // clauder can be a shell function, which only an interactive shell defines. Without job control
+  // (set +m) every process stays in one group, so stopping the group leaves no session behind.
+  child = spawn(process.env.SHELL || "/bin/sh", ["-ic", 'set +m; clauder "$@"', "clauder", ...args], {
+    cwd: worktree, env: environment, detached: true, stdio: ["ignore", "pipe", "pipe"],
+  })
   const closed = new Promise((done, fail) => child.once("error", fail).once("close", done))
   closed.catch(() => {})
-  child.stderr.pipe(createWriteStream(`${logs}.err`))
-  const events = createWriteStream(`${logs}.jsonl`)
+  child.stderr.pipe(createWriteStream(`${logs}.err`, { flags: "wx" }))
+  const events = createWriteStream(`${logs}.jsonl`, { flags: "wx" })
   let started = false
   let result
   try {
@@ -212,8 +232,8 @@ async function main() {
   }
   if (!brief) throw new UsageError("the brief is empty")
   const worktree = openWorktree(checkout, options.branch, options.base ?? config.base, config)
-  writeSettings(worktree, config.settings)
-  const folder = join(common, "clauder-worker")
+  writeSettings(worktree, limitToWorktree(config.settings, worktree, common))
+  const folder = stateFolder(common)
   const choice = claimTurn(folder, models, { name: options.name, branch: options.branch })
   const session = `${options.name}-${choice.model}`
   const prompt = [

@@ -67,20 +67,23 @@ A projekt `.agents/config/clauder-worker.json` fájljában:
 | `allowedTools`, `disallowedTools` | mit használhat kérdés nélkül, és mit soha; minden mást a `dontAsk` mód elutasít |
 | `requiredTools` | a netelérés eszközei; ha egy hiányzik, a szkript leállítja a futást |
 | `mcpServers` | a munkás MCP-szerverei; más nem töltődik be |
+| `environment`, `removedEnvironment` | a munkás hozzáadott és eltávolított környezeti változói; a Git- és GitHub-hitelesítést ezek veszik el |
 | `settings` | a worktree `.claude/settings.local.json` fájljába kerül; a sandbox csak bekapcsolva fogadható el |
 
-A mappahatárt két dolog adja: az `Edit(./**)` és a `Write(./**)` szabály a szerkesztő eszközöknek, a sandbox pedig a parancsoknak. A sandbox a repository közös Git-mappájába is enged írni, mert a commithoz ez kell.
+A munkás a saját worktree-jén kívül sem írni, sem olvasni nem tud a felhasználó mappáiban. A `Read(./**)`, az `Edit(./**)` és a `Write(./**)` szabály a fájleszközöket korlátozza, a sandbox pedig a parancsokat. A szkript az olvasható helyekhez csak két útvonalat ad hozzá: a worktree-t és a repository közös Git-mappáját, mert a commithoz ez is kell. Az `allowRead` listára csak a futtatáshoz szükséges eszközök mappája kerül.
 
 ## Buktatók
 
 - **Két `--settings` kapcsoló nem adódik össze,** csak az utolsó érvényes. A `clauder` már ad egyet, abban vannak a modellek kontextusméretei. Ezért a munkás beállítása a worktree helyi beállításfájljába kerül, nem kapcsolóba.
 - **A `clauder` lehet héjfüggvény,** amelyet csak az interaktív héj ismer. A szkript ezért `$SHELL -ic` alakban hívja. Az interaktív héj figyelmeztetései (például a promptkezelőé) a `.err` naplóba kerülnek, és nem jelentenek hibát.
 - **A megszakított héj után a `claude` tovább futhat,** ha saját folyamatcsoportot kapott. A szkript kikapcsolja a héj feladatkezelését, és a teljes csoportot állítja le. A futást ezért a háttérfeladat leállításával szakítod meg, nem egy-egy folyamat leállításával.
+- **A `prepare` a sandboxon kívül fut,** ezért a `--base` csak olyan ág lehet, amelynek a tartalmát már átnézted.
+- **A `Bash` nélküli engedélylista a legtöbb parancsot elutasítja,** például a `mise exec` alakot is, akkor is, ha a sandbox be van kapcsolva. A határt a sandbox adja, nem a parancsok listája.
 - **A telepítés a sandboxban elbukik,** mert a csomagkezelő gyorsítótára a worktree-n kívül van. Új függőséget a koordinátor telepít.
 - **Bypass módban futó koordinátor üzenete elakad:** a munkás az ilyen küldő üzenetét jóváhagyásig visszatartja, és `-p` módban ezt senki nem hagyja jóvá.
 
 ## Ellenőrzés
 
 - A kiírt `worktree` nem a fő checkout, és a `session` neve látszik a `ListAgents` listájában, amíg a munkás fut.
-- A naplómappa (`git rev-parse --git-common-dir`, alatta `clauder-worker`) `<szám>.json` fájljaiban a modellek darabszáma legfeljebb eggyel tér el, ha nem volt `--exclude`.
+- A naplómappa `<szám>.json` fájljaiban (a `log` mappája, a felhasználó állapotmappájában) a modellek darabszáma legfeljebb eggyel tér el, ha nem volt `--exclude`.
 - A szkript változtatása után a tesztje zöld: `node --test scripts/test/` a skill mappájából ([scripts/test/clauder-worker.test.mjs](scripts/test/clauder-worker.test.mjs)). A teszt hamis `clauder` paranccsal fut.

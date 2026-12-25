@@ -9,19 +9,33 @@
     ["mise", "exec", "--", "bun", "install", "--frozen-lockfile"]
   ],
   "allowedTools": [
-    "Read", "Glob", "Grep", "Edit(./**)", "Write(./**)",
-    "WebSearch", "WebFetch", "mcp__exa", "SendMessage", "ListAgents"
+    "Bash", "Read(./**)", "Edit(./**)", "Write(./**)",
+    "WebSearch", "WebFetch", "mcp__exa", "mcp__review-desk", "SendMessage", "ListAgents"
   ],
   "disallowedTools": ["Edit(./.claude/**)", "Write(./.claude/**)", "Bash(git push *)"],
   "requiredTools": ["WebSearch", "mcp__exa__web_search_exa"],
   "mcpServers": {
-    "exa": { "type": "http", "url": "https://mcp.exa.ai/mcp" }
+    "exa": { "type": "http", "url": "https://mcp.exa.ai/mcp" },
+    "review-desk": { "type": "http", "url": "${REVIEW_DESK_URL}/mcp" }
+  },
+  "removedEnvironment": ["GH_TOKEN", "GITHUB_TOKEN", "SSH_AUTH_SOCK"],
+  "environment": {
+    "GIT_TERMINAL_PROMPT": "0",
+    "GIT_CONFIG_COUNT": "2",
+    "GIT_CONFIG_KEY_0": "credential.helper",
+    "GIT_CONFIG_VALUE_0": "",
+    "GIT_CONFIG_KEY_1": "credential.https://github.com.helper",
+    "GIT_CONFIG_VALUE_1": ""
   },
   "settings": {
     "sandbox": {
       "enabled": true,
       "autoAllowBashIfSandboxed": true,
       "allowUnsandboxedCommands": false,
+      "filesystem": {
+        "denyRead": ["~/", "/Volumes"],
+        "allowRead": ["~/.local/share/mise", "~/.config/mise", "~/.config/git", "~/.gitconfig"]
+      },
       "network": { "allowedDomains": ["*"], "allowLocalBinding": true }
     }
   }

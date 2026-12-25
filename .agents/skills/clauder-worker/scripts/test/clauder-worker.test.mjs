@@ -9,11 +9,11 @@ import { test } from "node:test"
 import { fileURLToPath } from "node:url"
 
 const script = fileURLToPath(new URL("../clauder-worker.mjs", import.meta.url))
-const settings = { sandbox: { enabled: true, allowUnsandboxedCommands: false } }
+const settings = { sandbox: { enabled: true, allowUnsandboxedCommands: false, filesystem: { denyRead: ["~/"] } } }
 const defaults = {
   models: [{ model: "one", effort: "high" }, { model: "two", effort: "high" }],
   base: "main", prepare: [], allowedTools: ["Read", "WebSearch"], disallowedTools: ["Bash(git push *)"],
-  requiredTools: ["WebSearch"], mcpServers: {}, settings,
+  requiredTools: ["WebSearch"], mcpServers: {}, removedEnvironment: ["GH_TOKEN"], environment: { ADDED: "yes" }, settings,
 }
 
 // A stand-in for clauder: it records its arguments and folder, then prints the events of a session.
@@ -21,7 +21,7 @@ const fake = `#!${process.execPath}
 const { appendFileSync } = require("node:fs")
 const args = process.argv.slice(2)
 const value = name => args[args.indexOf(name) + 1]
-appendFileSync(process.env.FAKE_CALLS, JSON.stringify({ args, cwd: process.cwd() }) + "\\n")
+appendFileSync(process.env.FAKE_CALLS, JSON.stringify({ args, cwd: process.cwd(), token: process.env.GH_TOKEN, added: process.env.ADDED }) + "\\n")
 const print = event => console.log(JSON.stringify(event))
 print({ type: "system", subtype: "init", model: process.env.FAKE_MODEL || value("--model"), tools: (process.env.FAKE_TOOLS ?? "WebSearch").split(",") })
 if (process.env.FAKE_SOCKET) require("node:net").connect(process.env.FAKE_SOCKET)
@@ -50,7 +50,7 @@ function sandbox(t, { config = {}, ignore = ".claude/settings.local.json\n" } = 
     root, repo, calls: () => readFileSync(calls, "utf8").trim().split("\n").map(line => JSON.parse(line)),
     start(args, env = {}) {
       const child = spawn(process.execPath, [script, ...args], {
-        cwd: repo, env: { ...process.env, SHELL: "/bin/sh", PATH: `${join(root, "bin")}:${process.env.PATH}`, FAKE_CALLS: calls, XDG_CONFIG_HOME: root, GIT_CONFIG_GLOBAL: "/dev/null", ...env },
+        cwd: repo, env: { ...process.env, SHELL: "/bin/sh", PATH: `${join(root, "bin")}:${process.env.PATH}`, FAKE_CALLS: calls, XDG_CONFIG_HOME: root, XDG_STATE_HOME: join(root, "state"), GH_TOKEN: "secret", GIT_CONFIG_GLOBAL: "/dev/null", ...env },
       })
       let stdout = "", stderr = ""
       child.stdout.on("data", data => { stdout += data })
@@ -69,13 +69,15 @@ test("starts a named print session in a new linked worktree", async t => {
   assert.equal(code, 0, stderr)
   const report = JSON.parse(stdout)
   assert.deepEqual([report.status, report.session, report.finalMessage], ["finished", "unit-one", "status: success"])
-  const [{ args, cwd }] = box.calls()
+  const [{ args, cwd, token, added }] = box.calls()
+  assert.deepEqual([token, added], [undefined, "yes"])
   assert.equal(cwd, join(box.root, "work/feature"))
   assert.equal(args[0], "-p")
   assert.equal(args[args.indexOf("--name") + 1], "unit-one")
   assert.equal(args[args.indexOf("--permission-mode") + 1], "dontAsk")
   assert.match(args.at(-1), /Az indító munkamenet neve: `lead`[\s\S]*Írd meg a tesztet\./)
-  assert.deepEqual(JSON.parse(readFileSync(join(cwd, ".claude/settings.local.json"), "utf8")), settings)
+  const written = JSON.parse(readFileSync(join(cwd, ".claude/settings.local.json"), "utf8"))
+  assert.deepEqual(written.sandbox.filesystem, { denyRead: ["~/"], allowRead: [cwd, join(box.repo, ".git")] })
 })
 
 test("gives the models equal shares, also when workers start together", async t => {
@@ -84,7 +86,9 @@ test("gives the models equal shares, also when workers start together", async t 
   for (const { code, stderr } of runs) assert.equal(code, 0, stderr)
   const models = runs.map(({ stdout }) => JSON.parse(stdout).model)
   assert.deepEqual(models.toSorted(), ["one", "one", "one", "two", "two", "two"])
-  assert.deepEqual(readdirSync(join(box.repo, ".git/clauder-worker")).filter(file => file.startsWith("draft")), [])
+  const [folder] = readdirSync(join(box.root, "state/clauder-worker"))
+  assert.deepEqual(readdirSync(join(box.root, "state/clauder-worker", folder)).filter(file => file.startsWith("draft")), [])
+  assert.equal(existsSync(join(box.repo, ".git/clauder-worker")), false)
 })
 
 test("an excluded model gets no work and the other one catches up later", async t => {
@@ -106,7 +110,9 @@ test("refuses the main checkout, an unignored settings file and an open sandbox"
   assert.match((await unignored.start(unignored.worker("feature")).done).stderr, /to \.gitignore/)
   const open = sandbox(t, { config: { settings: { sandbox: { enabled: false } } } })
   assert.match((await open.start(open.worker("feature")).done).stderr, /sandbox must be enabled/)
-  for (const box of [main, unignored, open]) assert.equal(existsSync(join(box.root, "calls")), false)
+  const readable = sandbox(t, { config: { settings: { sandbox: { ...settings.sandbox, filesystem: {} } } } })
+  assert.match((await readable.start(readable.worker("feature")).done).stderr, /must deny reading/)
+  for (const box of [main, unignored, open, readable]) assert.equal(existsSync(join(box.root, "calls")), false)
 })
 
 test("fails a run without web access or on another model", async t => {
