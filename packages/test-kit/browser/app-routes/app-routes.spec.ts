@@ -350,18 +350,22 @@ async function decodeAll(images: Locator): Promise<number[][]> {
   })))
 }
 
-async function expectGrowthToReachTheScrollbar(
-  images: Locator,
-  viewport: Locator,
-  initial: ScrollState,
-  count: number
-): Promise<ScrollState> {
+async function expectDecoded(images: Locator, count: number): Promise<void> {
   const sizes = await decodeAll(images)
   expect(sizes).toHaveLength(count)
   for (const [width, height] of sizes) {
     expect(width, "decoded image width").toBeGreaterThan(0)
     expect(height, "decoded image height").toBeGreaterThan(0)
   }
+}
+
+async function expectGrowthToReachTheScrollbar(
+  images: Locator,
+  viewport: Locator,
+  initial: ScrollState,
+  count: number
+): Promise<ScrollState> {
+  await expectDecoded(images, count)
   expect(await rendered(viewport, async () => scrollProblems(await readScroll(viewport), initial), matches([])), "scrollbar after the images decoded")
     .toEqual([])
   return readScroll(viewport)
@@ -390,12 +394,17 @@ async function expectDelayedPairScrollbar(
     expect(held.urls.size, "held image requests").toBe(2)
     const viewport = viewportOf(page.getByTestId("image-views"))
     await settle(viewport)
+    expect(await rendered(viewport, async () => thumbProblems(await readScroll(viewport)), matches([])), "scrollbar before the images")
+      .toEqual([])
     const initial = await readScroll(viewport)
     expect(initial.clientHeight, "viewer height before the images").toBeGreaterThan(0)
-    expect(initial.scrollHeight, "viewer content before the images").toBeLessThanOrEqual(initial.clientHeight)
+    expect(initial.scrollHeight, "viewer content before the images").toBeGreaterThan(initial.clientHeight)
     expect(initial.scrollTop).toBe(0)
     held.release()
-    const settled = await expectGrowthToReachTheScrollbar(images, viewport, initial, 2)
+    await expectDecoded(images, 2)
+    await settle(viewport)
+    const settled = await readScroll(viewport)
+    expect(settled, "scroll area after the images decoded").toEqual(initial)
     if (evidence !== undefined) await writeEvidence(page, evidence)
     return settled.scrollHeight
   } finally {
@@ -403,7 +412,7 @@ async function expectDelayedPairScrollbar(
   }
 }
 
-test("updates the image pair scrollbar after delayed images decode without interaction", async ({ deskUrl, page }) => {
+test("shows the final image pair scrollbar before delayed images decode and keeps it", async ({ deskUrl, page }) => {
   const height = await expectDelayedPairScrollbar(
     { deskUrl, page },
     (views) => views.locator("xpath=ancestor::*[@data-slot='scroll-area-viewport'][1]"),
@@ -414,7 +423,7 @@ test("updates the image pair scrollbar after delayed images decode without inter
 })
 
 for (const imageHeight of [1800, 2100]) {
-  test(`updates the shell scrollbar on a narrow screen after delayed images decode without interaction (${String(imageHeight)} px)`, async ({ deskUrl, page }) => {
+  test(`shows the final shell scrollbar on a narrow screen before delayed images decode and keeps it (${String(imageHeight)} px)`, async ({ deskUrl, page }) => {
     await page.setViewportSize({ width: suite.mobileWidth, height: suite.mobileHeight })
     const height = await expectDelayedPairScrollbar(
       { deskUrl, page },
@@ -684,27 +693,31 @@ test("updates the decision sheet scrollbar after a delayed archived picture deco
   }
 })
 
-async function postHtmlMark(deskUrl: string, reviewId: string, note: string): Promise<void> {
-  const picture = `data:image/png;base64,${Buffer.from(await png(390, 90)).toString("base64")}`
+async function postMark(deskUrl: string, reviewId: string, mark: Readonly<Record<string, unknown>>): Promise<void> {
   const response = await fetch(`${deskUrl}${reviewsRoutes.saveMark.replace(":reviewId", encodeURIComponent(reviewId))}`, {
     method: "POST",
     headers: { "content-type": "application/json", "x-review-desk": "1" },
-    body: JSON.stringify({
-      kind: "html",
-      author: "user",
-      sideId: "a",
-      width: 390,
-      x: 0,
-      y: 0,
-      w: 1,
-      h: 1,
-      anchor: { selector: "h1", text: "" },
-      picture: { src: picture, width: 390, height: 234, x: 0, y: 0, w: 1, h: 1 },
-      note,
-    }),
+    body: JSON.stringify(mark),
   })
   const body = await response.text()
   if (!response.ok) throw new Error(`mark refused: ${String(response.status)} ${body}`)
+}
+
+async function postHtmlMark(deskUrl: string, reviewId: string, note: string): Promise<void> {
+  const picture = `data:image/png;base64,${Buffer.from(await png(390, 90)).toString("base64")}`
+  await postMark(deskUrl, reviewId, {
+    kind: "html",
+    author: "user",
+    sideId: "a",
+    width: 390,
+    x: 0,
+    y: 0,
+    w: 1,
+    h: 1,
+    anchor: { selector: "h1", text: "" },
+    picture: { src: picture, width: 390, height: 234, x: 0, y: 0, w: 1, h: 1 },
+    note,
+  })
 }
 
 test("keeps the HTML mark list scrollbar accurate when the list mounts and grows without interaction", async ({ deskUrl, page }) => {
@@ -735,6 +748,29 @@ test("keeps the HTML mark list scrollbar accurate when the list mounts and grows
   await expect(viewport.getByText(note, { exact: true })).toBeVisible()
   await expectContentGrowthOnTheScrollbar(viewport, initial)
 })
+
+for (const [name, size, position] of [
+  ["viewer", defaults.browser.viewport, "1"],
+  ["narrow shell", { width: suite.mobileWidth, height: suite.mobileHeight }, "last()"],
+] as const) {
+  test(`updates the ${name} scrollbar after a live mark grows the pair page without interaction`, async ({ deskUrl, page }) => {
+    await page.setViewportSize(size)
+    const item = await pairItem({ title: "Élő jelölések", question: "Látszik a görgetősáv?" })
+    const { reviewId } = await uploadReview(deskUrl, item.meta, item.files, issueClock)
+    await page.goto(`${deskUrl}/?review=${encodeURIComponent(reviewId)}`)
+    const images = page.getByTestId("image-shot")
+    await expect(images).toHaveCount(2)
+    await expectDecoded(images, 2)
+    const viewport = page.getByTestId("image-views").locator(`xpath=ancestor::*[@data-slot='scroll-area-viewport'][${position}]`)
+    await settle(viewport)
+    const initial = await readScroll(viewport)
+    expect(initial.scrollTop).toBe(0)
+    const note = longText("élő jelölés sora.", 200, " ")
+    await postMark(deskUrl, reviewId, { kind: "before-after", author: "user", sideId: "a", width: 390, x: 0.1, y: 0.1, w: 0.5, h: 0.5, note })
+    await expect(viewport.getByText(note, { exact: true })).toBeVisible()
+    await expectContentGrowthOnTheScrollbar(viewport, initial)
+  })
+}
 
 function editorParts(page: Page) {
   const detail = page.locator("[data-batch-detail]")

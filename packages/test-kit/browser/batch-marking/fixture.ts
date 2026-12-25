@@ -142,7 +142,11 @@ export const test = base.extend<{
       try {
         await use(await createBatch(page, request, webUrl, serviceUrl(server.line).url, dir))
       } finally {
-        await server.stop()
+        try {
+          await page.unrouteAll({ behavior: "wait" })
+        } finally {
+          await server.stop()
+        }
       }
     } finally {
       await rm(dir, { recursive: true, force: true })
