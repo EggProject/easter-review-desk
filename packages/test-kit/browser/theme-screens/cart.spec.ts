@@ -89,7 +89,13 @@ for (const pair of pairs) {
       if (!review) throw new Error("Missing HTML review " + key)
       await cart.keyboard.press("Control+k")
       const palette = cart.getByRole("dialog", { name: "Keresés" })
-      await palette.getByRole("option", { name: review.title, exact: true }).click()
+      // Chrome routes a click by the last drawn frame. Until the palette is drawn, the HTML page
+      // under it gets the click. Keys follow the focus instead.
+      const field = palette.getByPlaceholder("Keresés...")
+      await expect(field).toBeFocused()
+      await field.fill(review.title)
+      await expect(palette.getByRole("option", { name: review.title, exact: true })).toHaveAttribute("aria-selected", "true")
+      await field.press("Enter")
       await expect(palette).toBeHidden()
       const paired = key === comparison.key
       if (paired) await showFrames(cart, comparison.frames)
