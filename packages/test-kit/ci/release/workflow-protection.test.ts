@@ -68,9 +68,68 @@ it.effect("the CodeQL workflow is exactly the reviewed one", () => Effect.sync((
 it.effect("the check of the title keeps its triggers and its name, only a draft skips it, and no failure is ignored", () => Effect.sync(() => {
   const { on, jobs } = decode(parse(titleWorkflow))
   expect(on).toEqual({ pull_request: { types: ["opened", "edited", "synchronize", "reopened", "ready_for_review"] } })
-  expect(Object.values(jobs).map(job => [job.name, job.if])).toEqual([["pull request title", notADraft]])
+  expect(Object.values(jobs).map(job => [job.name, job.if, job["runs-on"]])).toEqual([["pull request title", notADraft, "ubuntu-24.04"]])
   // The condition of the job is the only key of this kind, so no step has one.
   expect(JSON.stringify(jobs).match(/"(?:if|continue-on-error)":/gu)).toEqual(['"if":'])
+}))
+
+const anyCommand: unknown = expect.any(String)
+
+// Both look for the path of a home folder in texts and mark them, so a finding needs a token that writes. That is
+// why they run the script of the default branch and not the one of a pull request.
+const marking = (step: Readonly<Record<string, unknown>>) => ({
+  "runs-on": "ubuntu-24.04", "timeout-minutes": 5,
+  permissions: { contents: "read", issues: "write", "pull-requests": "write" },
+  steps: [
+    { ...checkout, with: { "persist-credentials": false, ref: "${{ github.event.repository.default_branch }}" } },
+    { uses: "actions/setup-node@SHA", with: { "node-version": "26.13.1", "package-manager-cache": false } },
+    { ...step, run: anyCommand },
+  ],
+})
+
+it.effect("the text workflow is exactly the reviewed one, also for the review of a draft", () => Effect.sync(() => {
+  expect(read("text")).toEqual({
+    name: "text",
+    on: {
+      issues: { types: ["opened", "edited"] },
+      issue_comment: { types: ["created", "edited"] },
+      pull_request_review: { types: ["submitted", "edited"] },
+      pull_request_review_comment: { types: ["created", "edited"] },
+    },
+    permissions: {},
+    jobs: {
+      text: marking({
+        name: "Check the text for the path of a home folder",
+        env: {
+          // The event of a comment has its issue too, so the comment stands first.
+          ADDRESS: "${{ github.event.comment.html_url || github.event.review.html_url || github.event.issue.html_url }}",
+          GH_TOKEN: "${{ github.token }}",
+          NUMBER: "${{ github.event.issue.number || github.event.pull_request.number }}",
+        },
+      }),
+    },
+  })
+}))
+
+it.effect("the reviews workflow is exactly the reviewed one", () => Effect.sync(() => {
+  expect(read("reviews")).toEqual({
+    name: "reviews",
+    on: { schedule: [{ cron: "23 3 * * *" }], workflow_dispatch: null },
+    permissions: {},
+    jobs: {
+      reviews: marking({
+        name: "Check the reviews of the last seven days for the path of a home folder",
+        env: { GH_TOKEN: "${{ github.token }}" },
+      }),
+    },
+  })
+}))
+
+it.effect("no command of the text and reviews workflows holds an expression", () => Effect.sync(() => {
+  const steps = Schema.decodeUnknownSync(Schema.Array(Schema.Struct({ run: Schema.optional(Schema.String) })))
+  for (const job of ["text", "reviews"].flatMap(name => Object.values(decode(read(name)).jobs))) {
+    for (const step of steps(job["steps"])) expect(step.run ?? "").not.toContain("${{")
+  }
 }))
 
 it.effect("every job of the CI and of the title check has a time limit", () => Effect.sync(() => {
