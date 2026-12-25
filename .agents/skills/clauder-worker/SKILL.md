@@ -21,14 +21,13 @@ Más modell indítására nem való.
 
 Indítás: `/clauder-worker <feladatnév> <ág> [feladatfájl]`. A bemenet: $ARGUMENTS
 
-Ha a bemenet üres, vagy a helyőrző szó szerint maradt, a user üzenetéből veszed a feladatot, és te adsz nevet és ágat. Feladatfájl nélkül a 2. lépés készíti el.
+Ha a bemenet üres, vagy a helyőrző szó szerint maradt, a user üzenetéből veszed a feladatot, és te adsz nevet és ágat. Feladatfájl nélkül az 1. lépés készíti el.
 
 ## Eljárás
 
 ```mermaid
 flowchart TD
-    A["Modell felváltva, feladat fájlba"] --> B["Worktree és függőségek"]
-    B --> C["clauder -p a háttérben, a worktree gyökeréből"]
+    A["Feladat fájlba a vázból"] --> C["start-worker.mjs a háttérben"]
     C --> D{"Üzen a munkás?"}
     D -->|igen| E["Válasz a nevére"]
     E --> D
@@ -39,43 +38,31 @@ flowchart TD
     G -->|igen| I(["Push, PR, takarítás"])
 ```
 
-1. **Válassz modellt felváltva.** Páros számú issue első munkása `deepseek-flash-1214`, páratlané `glm-5.3`, és az issue-n belül minden további indítás a másik modell. A kódot mindig a másik modell nézi át, mint amelyik írta.
-2. **Írd meg a feladatot egy fájlba** a `.agents/templates/agents/brief-chassis.md` vázból. A munkás a beszélgetésből semmit nem lát. A váz a saját munkameneted nevét is kéri: ezt a `ListAgents` fejléce adja („This session is …”), a lista maga már a többi munkamenet.
-3. **Hozd létre a worktree-t** a projekt fő mappájából. A `<worktree-mappa>` a `.agents/config/folders.json` `worktree-folder` értéke. Meglévő ágnál a második sor helyett `git worktree add <worktree-mappa>/<ág> <ág>` áll, meglévő worktree-nél a lépés kimarad.
+1. **Írd meg a feladatot egy fájlba** a `.agents/templates/agents/brief-chassis.md` vázból. A munkás a beszélgetésből semmit nem lát. A váz a saját munkameneted nevét is kéri: ezt a `ListAgents` fejléce adja („This session is …”), a lista maga már a többi munkamenet. A [references/worker-rules.md](references/worker-rules.md) minden feladat elé bekerül, ezért a szabályait nem ismétled meg.
+2. **Indítsd el a háttérben** (Bash `run_in_background: true`), a projekt mappájából, a skill mappájában lévő szkripttel:
 
    ```bash
-   git fetch origin
-   git worktree add --no-track -b <ág> <worktree-mappa>/<ág> origin/main
-   cd <worktree-mappa>/<ág>
-   mise trust && mise install && mise exec -- bun install --frozen-lockfile
+   node scripts/start-worker.mjs --name <feladatnév> --branch <ág> --brief <feladatfájl>
    ```
 
-4. **Indítsd el a worktree gyökeréből, a háttérben** (Bash `run_in_background: true`). A `<skill>` ennek a skillnek a mappája az indító munkamenet checkoutjában, abszolút útvonallal.
+   A [scripts/start-worker.mjs](scripts/start-worker.mjs) felváltva választ a két modell közül, megnyitja vagy létrehozza az ág worktree-jét, telepíti a függőségeket, kiírja a teljes `clauder` parancsot, és elindítja a munkást `<feladatnév>-<modell>` néven. Review-nál az `--author <modell>` a kód szerzőjét zárja ki. A `--print` csak a parancsot mutatja meg.
+3. **Beszélj vele a nevén:** `SendMessage`, a címzett a munkamenet neve. A munkás kérdése magától megérkezik hozzád, a végét a háttérfeladat jelzi.
+4. **Ellenőrizd magad** a diffet és a parancsok eredményét. Javítókörre új munkás indul, teljes feladatleírással. A pusht, a PR-t és a merge-et te végzed.
+5. **Takaríts:** `git worktree remove <a kiírt mappa>`, és töröld a feladatfájlt.
 
-   ```bash
-   MISE_TRUSTED_CONFIG_PATHS="$PWD" $SHELL -ic 'clauder "$@"' clauder -p \
-     --name "<feladatnév>-<modell>" \
-     --model <modell> \
-     --effort high \
-     --permission-mode dontAsk \
-     --settings <skill>/worker-settings.json \
-     "$(cat <skill>/references/worker-rules.md <feladatfájl>)" </dev/null
-   ```
+## Beállítások
 
-   A jogokat a [worker-settings.json](worker-settings.json) adja, a magyarázatuk: [references/permissions.md](references/permissions.md). A [references/worker-rules.md](references/worker-rules.md) minden feladat elé bekerül, ezért a szabályait a feladatban nem ismétled meg.
-5. **Beszélj vele a nevén:** `SendMessage`, a címzett a `--name` értéke. A munkás kérdése magától megérkezik hozzád, a végét a háttérfeladat jelzi.
-6. **Ellenőrizd magad** a diffet és a parancsok eredményét. Javítókörre új munkás indul, teljes feladatleírással. A pusht, a PR-t és a merge-et te végzed.
-7. **Takaríts:** `git worktree remove <worktree-mappa>/<ág>`, és töröld a feladatfájlt.
+- [worker-config.json](worker-config.json): a modellek, az effort, az új ág alapja és az előkészítő parancsok.
+- [worker-settings.json](worker-settings.json): a munkás jogai. A magyarázatuk, a korlátaik és a változtatásuk utáni próba: [references/permissions.md](references/permissions.md).
 
 ## Buktatók
 
-- **Függőségek nélküli worktree-ben a munkás commitja elbukik** a commit hookon, és ő nem telepíthet, mert a csomagkezelő gyorsítótára a mappáján kívül van. Ezért a review-hoz létrehozott worktree-ben is te telepítesz, az indítás előtt.
-- **Almappából indítva a commit `index.lock` hibával elbukik.** Mindig a worktree gyökeréből indíts.
-- **A `clauder` lehet héjfüggvény,** amelyet csak az interaktív héj ismer, ezért hívja a `$SHELL -ic`.
-- **`MISE_TRUSTED_CONFIG_PATHS` nélkül a `mise exec` elbukik** a `trusted-configs` írásánál, mert az állapotmappája a worktree-n kívül van. A változóval csak figyelmeztet, és lefut.
+- **Függőségek nélküli worktree-ben a munkás commitja elbukik** a commit hookon, és ő nem telepíthet, mert a csomagkezelő gyorsítótára a mappáján kívül van. Ezért a szkript minden indítás előtt telepít, a sandboxon kívül: csak olyan ágra indítsd, amelynek a tartalmában megbízol.
+- **A `mise` figyelmeztetései a munkásnál nem hibák:** az állapotmappája a worktree-n kívül van, oda nem írhat, a parancs mégis lefut.
 - **A skillek mappájába író teszt a munkásnál `EPERM` hibát ad,** mert a sandbox ezt a mappát írás ellen védi. Az ilyen tesztet az indító munkamenet futtatja.
 
 ## Ellenőrzés
 
 - A `git worktree list` mutatja a munkás mappáját, és a neve a `ListAgents` listájában látszik, amíg fut.
 - A futás után a `git status` a munkás worktree-jében tiszta, a commitjai az ágán vannak, a fő checkout nem változott.
+- A szkript változtatása után a tesztje zöld: `node --test scripts/test/` ([scripts/test/start-worker.test.mjs](scripts/test/start-worker.test.mjs)). Hamis `clauder` és `mise` paranccsal, ideiglenes repóban fut.

@@ -1,0 +1,10 @@
+{
+  "models": ["deepseek-flash-1214", "glm-5.3"],
+  "effort": "high",
+  "base": "origin/main",
+  "prepare": [
+    ["mise", "trust"],
+    ["mise", "install"],
+    ["mise", "exec", "--", "bun", "install", "--frozen-lockfile"]
+  ]
+}
