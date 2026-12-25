@@ -157,6 +157,9 @@ Follow the root type assertion ban and unit test every exported type guard as sp
 
 - [The root AGENTS.md](../../AGENTS.md) and [the root REVIEW.md](../../REVIEW.md) hold the common
   rules. Follow them first.
+- With reduced motion, `src/index.css` stops every animation and transition but those of the loading
+  indicators, because every loading stays visible. Give a loading indicator `animate-spin` or
+  `animate-pulse` itself, and let no code wait for an animation or a transition to start or end.
 - Keep theme values in `packages/theme`. When `shadcn add` writes `cssVars` into `src/index.css`,
   move the mappings to the shared base and the values to each registered theme.
 - `build-options.ts` installs the theme plugin for development and production. Its inline script
