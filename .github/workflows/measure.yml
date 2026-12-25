@@ -1,0 +1,30 @@
+name: Measure
+on:
+  push:
+    branches: [measure/dialog-screenshot-load]
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [measure-before, measure-after, original, fixed]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.5
+          no-cache: true
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.13.1
+      - run: bun install --frozen-lockfile
+      - name: Unloaded, one worker
+        run: measure/run.sh "${{ matrix.variant }}" 0 1 2
+      - name: Loaded, four workers and four busy loops
+        run: measure/run.sh "${{ matrix.variant }}" 4 4 5
