@@ -1,6 +1,6 @@
 name: audit
 
-# Known security problems of the production packages in bun.lock. The daily run finds a problem that becomes known after the merge.
+# Known security problems of every package that a tracked lockfile names, development tools included. The daily run finds a problem that becomes known after the merge.
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
@@ -30,6 +30,10 @@ jobs:
         with:
           bun-version: 1.4.5
           no-cache: true
-      # The audit reads bun.lock, so nothing is installed.
-      - name: Check the production packages
-        run: bun audit --prod --audit-level=high
+      # The script needs the npm that comes with Node.js to judge a lockfile of npm. It installs nothing.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.13.1
+          package-manager-cache: false
+      - name: Check the packages of every lockfile
+        run: node .github/scripts/audit/run.mts
