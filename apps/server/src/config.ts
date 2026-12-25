@@ -123,6 +123,12 @@ const configSchema = Schema.Struct({
     documentPath: path,
   }).check(Schema.makeFilter((s) => unique([s.rootPath, s.indexPath, s.documentPath]) ||
     "Static routes must be distinct")),
+  delivery: Schema.Struct({
+    hashedFolder: Schema.Literal("/assets/"),
+    hashedCacheControl: Schema.Literal("public, max-age=31536000, immutable"),
+    cacheControl: Schema.Literal("no-cache"),
+    gzipLevel: Schema.Literals([1, 2, 3, 4, 5, 6, 7, 8, 9]),
+  }),
   tests: Schema.Struct({
     minifyMcp: Schema.Boolean,
     pairConcurrency: Schema.Int.check(Schema.isGreaterThanOrEqualTo(2)),
@@ -138,6 +144,7 @@ const configSchema = Schema.Struct({
     disableLogger: Schema.Boolean,
     shutdownMs: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 2 ** 31 - 1 })),
     disableListenLog: Schema.Boolean,
+    signInBytes: Schema.Int.check(Schema.isGreaterThan(0)),
     database: Schema.Struct({
       variable: Schema.String.check(Schema.isPattern(/^[A-Z][A-Z0-9_]*$/)),
       pglite: Schema.Literal("pglite"),
