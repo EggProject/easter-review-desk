@@ -16,7 +16,7 @@ Ez a fájl azt írja le, hogyan halad egy issue munkája. A parancsok részletei
 
 1. Minden feladathoz előbb issue készül, valódi, feladatra szabott és objektíven ellenőrizhető elfogadási kritériumokkal. A munka csak ezután indul: az issue addig Draft, amíg a cél, a kész állapot és az ellenőrzés módja nincs benne ([rules.md](rules.md#draft-mikor-és-mire)).
 2. Egy levél-issue egy munkaegység: egy ág, egy PR, önmagában ellenőrizhető. A nagyobb munka ilyen issue-kra bomlik, és a szülő és a gyerek kapcsolata a GitHubon is be van állítva ([manage.md](manage.md#sub-issue-k)).
-3. A függőség él a GitHub-issue-k között (blocked by), nem csak a szövegben. A gráf körmentes, és két párhuzamosan futó issue nem írja ugyanazt a fájlt, egy kivétellel. A vizsgálat lépései és a kivétel: [manage.md](manage.md#dependencies-what-an-issue-waits-for-and-what-waits-for-it).
+3. A függőség él a GitHub-issue-k között (blocked by), nem csak a szövegben. A gráf körmentes. Two issues that run at the same time do not write the same function and do not make the same decision, with two exceptions; they may write the same file, and then only their merges come one after the other. The steps of the examination and the exceptions: [manage.md](manage.md#dependencies-what-an-issue-waits-for-and-what-waits-for-it).
 4. **Kevés issue.** Ami összetartozik, egy issue-ba kerül. Új issue csak akkor nyílik, ha a változás nem mehet ugyanabba a PR-be; előtte átnézed a nyitott issue-kat (`list`), és leírod, miért nem.
 5. Ha a repónak van issue-sablonja, az issue szakaszai azt követik.
 
@@ -44,9 +44,9 @@ Ez a fájl azt írja le, hogyan halad egy issue munkája. A parancsok részletei
 
 ## PR, review és merge
 
-1. A PR reviewra késznek jelölésével (`gh pr ready`) az issue In review lesz.
-2. Minden PR független reviewt kap: friss, csak olvasó futás, nem az, amelyik a kódot írta. A talált hibát egy új futás javítja ugyanabban a PR-ben, és az új fej új reviewt kap.
-3. **A merge-et az ágens végzi a független review után**, a repó saját merge-szabályai szerint, és nem vár a userre. Ha a user mást kér (például ő mergel), azt követed, és a `settings` paranccsal az issue-ba írod (`merge=user`); merge előtt a `settings` kiolvasásával nézed meg.
+1. **Every pull request gets an independent review while it is a draft:** a fresh run, not the one that wrote the code. **The reviewer repairs every finding itself, at its root cause,** in the same pull request: no separate repair run and no separate issue. This is the named exception of Review Desk from the principle `proof-gives-authority-not-role` of the skill `engineering-principles`. The base branch is merged into the branch of the pull request before the review, before `gh pr ready` and before the merge (skill `pull-requests`, "The base branch check").
+2. After the accepted review, `gh pr ready` starts the CI, and the issue becomes In review. When the CI is red and a file has to change, `gh pr ready --undo` takes the pull request back to a draft, and the issue back to In progress, until it is repaired and reviewed.
+3. **A merge-et az ágens végzi a független review és a zöld CI után**, a repó saját merge-szabályai szerint, és nem vár a userre. Ha a user mást kér (például ő mergel), azt követed, és a `settings` paranccsal az issue-ba írod (`merge=user`); merge előtt a `settings` kiolvasásával nézed meg.
 4. Egy kész PR nem áll órákig: ha a merge a usertől függ, a `needs-human` jelzi.
 
 ## Lezárás
