@@ -48,6 +48,8 @@
       "NO_READ.md",
       ".agents/config/folders.json",
       ".agents/config/models.json",
+      ".agents/templates/agents/brief-chassis.md",
+      ".agents/templates/agents/code-rules.md",
       ".agents/skills/clauder-worker/SKILL.md",
       ".agents/skills/clauder-worker/worker-settings.json",
       ".agents/skills/clauder-worker/references/worker-rules.md",
