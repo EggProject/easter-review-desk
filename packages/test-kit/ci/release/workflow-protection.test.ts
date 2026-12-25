@@ -149,3 +149,15 @@ it.effect("the release workflow never runs for a fork, and its token can only wr
   // A repository secret is within reach of every branch, so the release uses none.
   expect(release).not.toMatch(/\bsecrets\b/u)
 }))
+
+// The installer reads one platform of an image with a flag that the Docker of the runner does not have.
+it.effect("only the job that builds the deployment images installs Docker, in the pinned version and before the build", () => Effect.sync(() => {
+  const steps = Schema.decodeUnknownSync(Schema.Array(Fields))
+  const installed = "needs.plan.outputs.install == 'true'"
+  const docker = { name: "Install Docker", if: installed, uses: "docker/setup-docker-action@SHA", with: { version: "v29.10.2" } }
+  const order = Object.entries(decode(read("ci")).jobs).flatMap(([name, job]) => steps(job["steps"]).flatMap(step => {
+    if (String(step["uses"]).startsWith("docker/")) return [[name, step]]
+    return String(step["run"]).includes("hosted.ts build") ? [[name, step["if"]]] : []
+  }))
+  expect(order).toEqual([["gates", docker], ["gates", installed]])
+}))

@@ -43,7 +43,9 @@ reports `pull request title` again after every rename without a new CI run.
   On a push to main it compares the pushed head with the previous tip of main.
 - `gates` validates the plan and, on a pull request, checks commits against the PR
   target. When needed it installs from the frozen lockfile and builds the selected
-  dependencies once. The verification and browser jobs share that build. The runners
+  dependencies once. Before that build it installs the Docker version pinned in the
+  workflow, because the Docker of the runner lacks a flag that the deployment images need.
+  The verification and browser jobs share that build. The runners
   take the result of a package task from the Turbo cache when its inputs are the same.
   A task with `cache: false` in `turbo.json` always runs. Runs on main and manual runs
   save the cache, pull requests only read it. Declare every file that a task reads in

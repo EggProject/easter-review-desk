@@ -208,6 +208,13 @@ jobs:
           key: ${{ steps.task_cache.outputs.prefix }}${{ github.run_id }}
           restore-keys: ${{ steps.task_cache.outputs.prefix }}
 
+      # The image build needs Engine API 1.49, and the Docker of the runner is older.
+      - name: Install Docker
+        if: needs.plan.outputs.install == 'true'
+        uses: docker/setup-docker-action@73d4724fbf5a35e09681793722cf06186c27f833 # v5.8.0
+        with:
+          version: v29.10.2
+
       - name: Execute the planned tasks and verify the reports
         id: build
         if: needs.plan.outputs.install == 'true'

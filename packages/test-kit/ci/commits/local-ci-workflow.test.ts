@@ -29,7 +29,7 @@ const entry = (path: string, mode = "100644 blob") => [mode + " " + oid, path].j
 
 it.effect("matches the reviewed hosted workflow and its script paths", () => Effect.sync(() => {
   expect(Buffer.from(contents)).toEqual(bytes)
-  expect(createHash("sha256").update(bytes).digest("hex")).toBe("8640cdf28ccdcec3f8f8331b109cbaff8508cda5aff13fd7df3cf2f9ccef7f66")
+  expect(createHash("sha256").update(bytes).digest("hex")).toBe("a8a73cdc3429e1ffd95aecc73c394bba0b07bfe9c45686ebdd3918ea2d6c4cf4")
   expect(contents).toContain("bun .github/scripts/check/hosted.ts")
   expect(contents).not.toContain("_github/scripts/")
   expect(verifyWorkflow(selectWorkflow(entry(reviewedWorkflow.path)), contents)).toEqual(reviewedWorkflow)
