@@ -382,6 +382,7 @@ test("a missed pointer move is repeated until the button in the enlarged variant
   await drawButton(page).press("Enter")
   await expect(root).toHaveCSS("touch-action", "none")
   const plus = frame.locator(apronPlus)
+  expect(await plus.boundingBox()).toEqual(box)
   const hovered = () => plus.evaluate((button) => button.matches(":hover"))
   expect(await hovered()).toBe(false)
 
