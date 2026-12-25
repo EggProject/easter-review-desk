@@ -1254,6 +1254,7 @@
       ".agents/skills/github-issue-flow/references/verify.md",
       ".agents/skills/github-issue-flow/references/work.md",
       ".agents/skills/pull-requests/references/no-actions-minutes.md",
+      ".agents/skills/pull-requests/references/package-check.md",
       ".agents/skills/pull-requests/SKILL.md",
       ".agents/skills/agy-headless-permissions/SKILL.md",
       ".agents/skills/github-issues-api/SKILL.md",
