@@ -52,6 +52,7 @@
       ".agents/templates/agents/code-rules.md",
       ".agents/skills/clauder-worker/SKILL.md",
       ".agents/skills/clauder-worker/worker-settings.json",
+      ".agents/skills/clauder-worker/references/permissions.md",
       ".agents/skills/clauder-worker/references/worker-rules.md",
       ".agents/skills/model-routing/SKILL.md",
       ".agents/skills/model-routing/references/models.md",

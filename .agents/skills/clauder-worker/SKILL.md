@@ -3,9 +3,10 @@ name: clauder-worker
 description: >-
   Munkás indítása a `clauder` paranccsal (a `claude` burkolója) a `deepseek-flash-1214` és a `glm-5.3` modellel, egyenlő
   arányban: `claude -p` mód, saját Git worktree, csak arra a mappára szóló jogok, állandó internetelérés és
-  munkamenetnév, amelyen az indító munkamenet üzenni tud neki. Akkor töltődik be, ha kódolást, javítást, review-t vagy
-  más egységet kell munkásnak adni („indíts egy munkást”, „add ki munkásnak”, „clauderrel indítsd”, „deepseek”, „glm”),
-  vagy ha egy ilyen futás hibázott, vagy takarítani kell utána.
+  munkamenetnév, amelyen az indító munkamenet üzenni tud neki. Paraméterrel: /clauder-worker <feladatnév> <ág>
+  [feladatfájl]. Akkor töltődik be, ha kódolást, javítást, review-t vagy más egységet kell munkásnak adni („indíts egy
+  munkást”, „add ki munkásnak”, „clauderrel indítsd”, „deepseek”, „glm”), vagy ha egy ilyen futás hibázott, vagy
+  takarítani kell utána.
 ---
 # Munkás indítása clauderrel
 
@@ -16,13 +17,34 @@ description: >-
 
 Más modell indítására nem való.
 
+## Indítás paraméterekkel
+
+Indítás: `/clauder-worker <feladatnév> <ág> [feladatfájl]`. A bemenet: $ARGUMENTS
+
+Ha a bemenet üres, vagy a helyőrző szó szerint maradt, a user üzenetéből veszed a feladatot, és te adsz nevet és ágat. Feladatfájl nélkül a 2. lépés készíti el.
+
 ## Eljárás
 
+```mermaid
+flowchart TD
+    A["Modell felváltva, feladat fájlba"] --> B["Worktree és függőségek"]
+    B --> C["clauder -p a háttérben, a worktree gyökeréből"]
+    C --> D{"Üzen a munkás?"}
+    D -->|igen| E["Válasz a nevére"]
+    E --> D
+    D -->|nem, a futás véget ért| F["A jelentés, a diff és az ellenőrzések átnézése"]
+    F --> G{"Elfogadható?"}
+    G -->|nem| H["Új feladatleírás, új munkás, ugyanaz az ág"]
+    H --> C
+    G -->|igen| I(["Push, PR, takarítás"])
+```
+
 1. **Válassz modellt felváltva.** Páros számú issue első munkása `deepseek-flash-1214`, páratlané `glm-5.3`, és az issue-n belül minden további indítás a másik modell. A kódot mindig a másik modell nézi át, mint amelyik írta.
-2. **Írd meg a feladatot egy fájlba.** A munkás a beszélgetésből semmit nem lát. Legyen benne a cél, az írható fájlok, a teendő, az ellenőrző parancsok a várt eredménnyel, az, hogy commitoljon-e, és a saját munkameneted neve (a `ListAgents` fejléce mondja meg: „This session is …”, a lista maga már a többi munkamenet), ahová üzenhet.
-3. **Hozd létre a worktree-t** a projekt fő mappájából. A `<worktree-mappa>` a `.agents/config/folders.json` `worktree-folder` értéke. A függőségeket is te telepíted, mert a munkás a mappáján kívüli gyorsítótárba nem írhat.
+2. **Írd meg a feladatot egy fájlba** a `.agents/templates/agents/brief-chassis.md` vázból. A munkás a beszélgetésből semmit nem lát. A váz a saját munkameneted nevét is kéri: ezt a `ListAgents` fejléce adja („This session is …”), a lista maga már a többi munkamenet.
+3. **Hozd létre a worktree-t** a projekt fő mappájából. A `<worktree-mappa>` a `.agents/config/folders.json` `worktree-folder` értéke. Meglévő ágnál a második sor helyett `git worktree add <worktree-mappa>/<ág> <ág>` áll, meglévő worktree-nél a lépés kimarad.
 
    ```bash
+   git fetch origin
    git worktree add --no-track -b <ág> <worktree-mappa>/<ág> origin/main
    cd <worktree-mappa>/<ág>
    mise trust && mise install && mise exec -- bun install --frozen-lockfile
@@ -40,38 +62,20 @@ Más modell indítására nem való.
      "$(cat <skill>/references/worker-rules.md <feladatfájl>)" </dev/null
    ```
 
-5. **Beszélj vele a nevén:** `SendMessage`, a címzett a `--name` értéke. A munkás kérdése magától megérkezik hozzád.
-6. **Ellenőrizd magad** a diffet és a parancsok eredményét. A pusht, a PR-t és a merge-et te végzed.
+   A jogokat a [worker-settings.json](worker-settings.json) adja, a magyarázatuk: [references/permissions.md](references/permissions.md). A [references/worker-rules.md](references/worker-rules.md) minden feladat elé bekerül, ezért a szabályait a feladatban nem ismétled meg.
+5. **Beszélj vele a nevén:** `SendMessage`, a címzett a `--name` értéke. A munkás kérdése magától megérkezik hozzád, a végét a háttérfeladat jelzi.
+6. **Ellenőrizd magad** a diffet és a parancsok eredményét. Javítókörre új munkás indul, teljes feladatleírással. A pusht, a PR-t és a merge-et te végzed.
 7. **Takaríts:** `git worktree remove <worktree-mappa>/<ág>`, és töröld a feladatfájlt.
-
-A munkásnak adott közös szabályok: [references/worker-rules.md](references/worker-rules.md).
-
-## Jogok
-
-A [worker-settings.json](worker-settings.json) a Claude Code saját beállításaiból áll:
-
-| Beállítás | Mit ad |
-|---|---|
-| `blockReadsOutsideWorkingDirectories`, `blockWritesOutsideWorkingDirectories` | a worktree-n kívül nem olvas és nem ír |
-| `sandbox.enabled`, `failIfUnavailable`, `allowUnsandboxedCommands: false` | a határ a parancsokra is érvényes, és sandbox nélkül semmi nem fut |
-| `sandbox.network.allowedDomains: ["*"]`, `WebSearch`, `WebFetch`, `exa` | állandó internetelérés |
-| `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB`, `sandbox.credentials` | a kulcsok és tokenek nem jutnak el a munkás parancsaihoz |
-| `sandbox.filesystem.allowRead` | a `mise` telepített eszközei olvashatók, különben a `node` és a `bun` nem indul |
-
-A repó közös `.git` mappája írható marad, mert a commithoz kell.
 
 ## Buktatók
 
-- **A worktree gyökeréből indíts.** Almappából indítva a commit `index.lock` hibával elbukik.
-- **A `clauder` lehet héjfüggvény,** ezért hívja az interaktív héj (`$SHELL -ic`).
+- **Függőségek nélküli worktree-ben a munkás commitja elbukik** a commit hookon, és ő nem telepíthet, mert a csomagkezelő gyorsítótára a mappáján kívül van. Ezért a review-hoz létrehozott worktree-ben is te telepítesz, az indítás előtt.
+- **Almappából indítva a commit `index.lock` hibával elbukik.** Mindig a worktree gyökeréből indíts.
+- **A `clauder` lehet héjfüggvény,** amelyet csak az interaktív héj ismer, ezért hívja a `$SHELL -ic`.
 - **`MISE_TRUSTED_CONFIG_PATHS` nélkül a `mise exec` elbukik** a `trusted-configs` írásánál, mert az állapotmappája a worktree-n kívül van. A változóval csak figyelmeztet, és lefut.
-- **A skillek és a Claude-beállítások mappáját a sandbox írás ellen védi.** Az a teszt, amely oda ír ideiglenes fájlt, a munkásnál `EPERM` hibát ad. Az ilyen tesztet az indító munkamenet futtatja.
-- **A `git push` tiltása parancsminta, nem védőfal.** A push joga a feladatban sem adható oda.
-- **A mappahatár a fájlokat védi, a hálózat nyitott.** Titkot a feladatba és a worktree-be ne tegyél.
+- **A skillek mappájába író teszt a munkásnál `EPERM` hibát ad,** mert a sandbox ezt a mappát írás ellen védi. Az ilyen tesztet az indító munkamenet futtatja.
 
 ## Ellenőrzés
 
 - A `git worktree list` mutatja a munkás mappáját, és a neve a `ListAgents` listájában látszik, amíg fut.
-- A beállításfájl változtatása után mindkét modell egy próbafutásban elutasítást kap a `../` alá írásra és a worktree-n kívüli olvasásra, a `mise exec -- node --version`, a `curl -sSI https://example.com` és egy webes keresés pedig sikerül. A `curl` azért kell, mert a sandbox leírása az `allowedDomains` magában álló `*` értékét nem említi, csak a próba igazolja.
-
-Források: [worktree](https://code.claude.com/docs/en/worktrees), [beállítások](https://code.claude.com/docs/en/settings-reference), [sandbox](https://code.claude.com/docs/en/sandbox-reference), [környezeti változók](https://code.claude.com/docs/en/env-vars), [mise](https://mise.jdx.dev/configuration/settings.html).
+- A futás után a `git status` a munkás worktree-jében tiszta, a commitjai az ágán vannak, a fő checkout nem változott.
