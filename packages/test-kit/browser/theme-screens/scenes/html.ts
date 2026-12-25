@@ -7,6 +7,7 @@ import { markScene, ownership } from "../../../goldens/extension-flows/marks.ts"
 import { variantsScene } from "../../../goldens/extension-flows/variants.ts"
 import { bridgeReady, drawButton } from "../../extension-flows/chrome.ts"
 import { settledFrames } from "../../extension-flows/frames.ts"
+import { hoverTarget } from "../../../src/browser/rendered.ts"
 
 export async function showFrames(page: Page, count: number, language: Language = "hu") {
   await bridgeReady(page, language)
@@ -39,12 +40,8 @@ export async function showMark(page: Page, saved: boolean, language: Language = 
   await drawButton(page, language).click()
   const frame = page.frameLocator("iframe")
   await expect(frame.locator("html")).toHaveCSS("touch-action", "none")
-  // The drawing hint moves the iframe. A pointer move can still land on the
-  // parent iframe element until Chrome routes input to the child button.
   const plus = frame.locator(apronPlus)
-  do {
-    await plus.hover()
-  } while (!await plus.evaluate(button => button.matches(":hover")))
+  await hoverTarget(plus)
   await plus.click()
   const image = html.markedPage
   await expect(page.locator("form").getByRole("img", { name: image })).toHaveJSProperty("complete", true)
