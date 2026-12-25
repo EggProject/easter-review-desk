@@ -1,0 +1,66 @@
+{
+  "env": {
+    "CLAUDE_CODE_SUBPROCESS_ENV_SCRUB": "1"
+  },
+  "permissions": {
+    "blockReadsOutsideWorkingDirectories": true,
+    "blockWritesOutsideWorkingDirectories": true,
+    "allow": [
+      "Bash",
+      "Edit",
+      "Write",
+      "WebSearch",
+      "WebFetch",
+      "SendMessage",
+      "ListAgents",
+      "mcp__exa",
+      "mcp__review-desk__session_open",
+      "mcp__review-desk__decisions_search",
+      "mcp__review-desk__review_get"
+    ],
+    "deny": [
+      "Bash(git push *)"
+    ]
+  },
+  "enabledMcpjsonServers": [
+    "exa",
+    "review-desk"
+  ],
+  "disabledMcpjsonServers": [
+    "chrome-devtools",
+    "cua-driver"
+  ],
+  "sandbox": {
+    "enabled": true,
+    "failIfUnavailable": true,
+    "allowUnsandboxedCommands": false,
+    "network": {
+      "allowedDomains": [
+        "*"
+      ],
+      "allowLocalBinding": true
+    },
+    "credentials": {
+      "envVars": [
+        {
+          "name": "GITHUB_TOKEN",
+          "mode": "deny"
+        },
+        {
+          "name": "GH_TOKEN",
+          "mode": "deny"
+        },
+        {
+          "name": "SSH_AUTH_SOCK",
+          "mode": "deny"
+        }
+      ]
+    },
+    "filesystem": {
+      "allowRead": [
+        "~/.local/share/mise",
+        "~/.config/mise"
+      ]
+    }
+  }
+}

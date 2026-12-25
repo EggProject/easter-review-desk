@@ -173,6 +173,12 @@ Keep the GitHub evidence and independent code review required below.
 1. **Only with the owner's permission for that one step:** installing something on the computer, stopping or restarting a running service, switching the branch of the main checkout, writing live configuration or `.env`, touching the browser or the passwords. Nothing leaves the computer unasked, and a secret goes only where the owner allowed it.
 2. **The path of a folder on somebody's computer is never written down:** not in this file, a skill, the wiki, the code, a commit, an issue, a pull request or a comment. A folder is named by its role, as here.
 
+## Workers and models
+
+- Load the [model-routing skill](.agents/skills/model-routing/SKILL.md) before you start an agent or choose a model or an effort. It decides every choice that the rules below do not.
+- Use `deepseek-flash-1214` and `glm-5.3` as workers, in equal shares. Start them only with the [clauder-worker skill](.agents/skills/clauder-worker/SKILL.md), whatever call method the model table names for them. Every worker gets its own worktree, access to that folder only, web access and a session name.
+- Use the `agy-delegate` skill for workers beside them. Loading the [agy-headless-permissions skill](.agents/skills/agy-headless-permissions/SKILL.md) before every such run is mandatory.
+
 ## Work rules
 
 - **Cleanup is mandatory for every agent and script.** Track the exact paths and resource IDs created by each task, including delegated work. Release them as soon as the last consumer finishes, on success, failure and interruption. This applies to merge and CI runs, local builds, tests and manual checks. Before handing off or closing a task, use the [clean skill](.agents/skills/clean/SKILL.md) to verify that temporary files, duplicate evidence, disposable worktrees, merged task branches, temporary Docker images, containers, networks, volumes, builders and their build caches are gone. Keep required evidence, deliverables, data and unfinished changes. Record any remaining owned resource and the reason it could not be removed.
