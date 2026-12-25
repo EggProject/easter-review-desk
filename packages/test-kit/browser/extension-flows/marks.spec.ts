@@ -1,6 +1,6 @@
 import { checkLabels } from "../review-flows/shared/labels.ts"
 import { sessionLabels } from "../../goldens/extension-flows/labels.ts"
-import { rendered, matches as sameValue } from "../../src/browser/rendered.ts"
+import { hoverTarget, rendered, matches as sameValue } from "../../src/browser/rendered.ts"
 import { flows } from "./config.ts"
 import { expect, type Locator, type Page } from "@playwright/test"
 import {
@@ -51,7 +51,7 @@ async function sourceBytes(page: Page, image: Locator) {
 
 // A click lands where the target was when Playwright measured it. A resized window moves the frame and
 // its document for a while, so the target is clicked once its box holds still between two reads.
-async function settledClick(target: Locator, hover?: Locator) {
+async function settledClick(target: Locator) {
   let last = ""
   expect(await rendered(target, async () => {
     const box = JSON.stringify(await target.boundingBox())
@@ -59,10 +59,7 @@ async function settledClick(target: Locator, hover?: Locator) {
     last = box
     return still
   }, sameValue(true))).toBe(true)
-  if (hover) {
-    await target.hover()
-    await expect(hover).toBeVisible()
-  }
+  await hoverTarget(target)
   await target.click()
 }
 
@@ -340,8 +337,7 @@ async function savedVariant(chrome: BridgeChrome, deskUrl: string, ids: Readonly
   await drawButton(page).click()
   await expect(root).toHaveCSS("touch-action", "none")
   // The drawing hint changes the parent layout outside the frame document.
-  const plus = frame.locator(apronPlus)
-  await settledClick(plus, frame.locator(`${apronPlus}:hover`))
+  await settledClick(frame.locator(apronPlus))
   await expect(preview(page)).toBeVisible()
   const bytes = await sourceBytes(page, preview(page))
   await note(page).fill(markNote)
@@ -364,6 +360,40 @@ function variantColor(root: Locator) {
     return badge && getComputedStyle(badge).backgroundColor
   })
 }
+
+test("a missed pointer move is repeated until the button in the enlarged variant is hovered", async ({ chrome, deskUrl, seed }) => {
+  const { url } = seededReview(deskUrl, seed.ids, variantKey)
+  const page = await chrome.open(deskUrl, url)
+  await page.setViewportSize(markScene.viewport)
+
+  // Drawing is switched on with the keyboard, so the pointer stays where it is.
+  const first = await openVariant(page)
+  await bridgeReady(page)
+  await drawButton(page).press("Enter")
+  await expect(first.root).toHaveCSS("touch-action", "none")
+  const box = await first.frame.locator(apronPlus).boundingBox()
+  if (!box) throw new Error("Missing button box")
+
+  // The new document has shown no drawing hint yet, so the pointer arrives before the frame moves.
+  await page.goto(url)
+  const { frame, root } = await openVariant(page)
+  await bridgeReady(page)
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await drawButton(page).press("Enter")
+  await expect(root).toHaveCSS("touch-action", "none")
+  const plus = frame.locator(apronPlus)
+  const hovered = () => plus.evaluate((button) => button.matches(":hover"))
+  expect(await hovered()).toBe(false)
+
+  // The move above is the missed move of the code under test, so its first hover() sends nothing more.
+  const hover = plus.hover.bind(plus)
+  plus.hover = () => {
+    plus.hover = hover
+    return Promise.resolve()
+  }
+  await hoverTarget(plus)
+  expect(await hovered()).toBe(true)
+})
 
 test("enlarged HTML variant marks preserve the anchor and picture through editing and delete immediately", async ({ chrome, deskUrl, seed }) => {
   const { page, dialog, root, read, agents, own, bytes, writes, path } = await savedVariant(chrome, deskUrl, seed.ids)
