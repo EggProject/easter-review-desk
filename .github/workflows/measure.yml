@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: [measure-before, measure-after, original, fixed]
+        variant: [measure-before, measure-after, measure-noblur]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -25,6 +25,6 @@ jobs:
           node-version: 26.13.1
       - run: bun install --frozen-lockfile
       - name: Unloaded, one worker
-        run: measure/run.sh "${{ matrix.variant }}" 0 1 2
+        run: sudo env "PATH=$PATH" measure/run.sh "${{ matrix.variant }}" 0 1 2
       - name: Loaded, four workers and four busy loops
-        run: measure/run.sh "${{ matrix.variant }}" 4 4 5
+        run: sudo env "PATH=$PATH" measure/run.sh "${{ matrix.variant }}" 4 4 5
