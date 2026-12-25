@@ -224,6 +224,7 @@ if (command === "gh") {
       baseRefOid: scenario === "main-during-poll" && read > 1 ? main : current && scenario === "target-changed" ? merged : target,
       headRefName: "feature",
       headRefOid: scenario === "invalid-sha" ? "bad" : current && scenario === "head-changed" ? merged : head,
+      labels: scenario === "path-leak" || scenario === "path-leak-later" && read > 1 ? [{ name: "path-leak" }] : [{ name: "area/ci" }],
       ...views[read - 1] })
   } else if (is("pr", "merge") && scenario === "merge-race") {
     process.stderr.write("head SHA did not match")
