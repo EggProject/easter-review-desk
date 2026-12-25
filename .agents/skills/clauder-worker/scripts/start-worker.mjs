@@ -7,8 +7,9 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
-const USAGE = `Használat: start-worker.mjs --name <feladatnév> --branch <ág> --brief <feladatfájl> [--author <modell>] [--print]
+const USAGE = `Használat: start-worker.mjs --name <feladatnév> --branch <ág> --brief <feladatfájl> [--author <modell>] [--reviewed] [--print]
   --author  a vizsgált kód szerzője; review-nál a másik modell indul
+  --reviewed  az eltérő eszközbeállító fájlokat átnézted, a sandboxon kívüli telepítés mehet
   --print   csak kiírja a parancsot, semmit nem hoz létre és nem indít`;
 
 const skill = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -20,7 +21,7 @@ function readOptions() {
   const { values } = parseArgs({
     options: {
       name: { type: "string" }, branch: { type: "string" }, brief: { type: "string" },
-      author: { type: "string" }, print: { type: "boolean" }, help: { type: "boolean" },
+      author: { type: "string" }, reviewed: { type: "boolean" }, print: { type: "boolean" }, help: { type: "boolean" },
     },
   });
   if (values.help) { console.log(USAGE); process.exit(0); }
@@ -29,20 +30,18 @@ function readOptions() {
 }
 
 // Minden indítás egy sort fűz a naplóhoz, és a sor helye adja a modellt, így az egyszerre indulók is felváltva kapják.
-function chooseModel(models, { name, author, print }) {
-  if (author) {
-    const others = models.filter((model) => model !== author);
-    if (others.length === models.length) throw new Error(`ismeretlen modell: ${author}; lehet: ${models.join(", ")}`);
-    return others[0];
-  }
+function chooseModel(rows, { name, author, print }) {
+  const candidates = rows.filter((row) => row.available && row.model !== author);
+  if (candidates.length === 0) throw new Error("nincs elérhető munkásmodell a models.json szerint");
+  if (candidates.length === 1) return candidates[0];
   const folder = join(process.env.XDG_STATE_HOME || join(homedir(), ".local", "state"), "clauder-worker");
   const file = join(folder, "starts");
   const lines = () => (existsSync(file) ? readFileSync(file, "utf8").split("\n").filter(Boolean) : []);
-  if (print) return models[lines().length % models.length];
+  if (print) return candidates[lines().length % candidates.length];
   mkdirSync(folder, { recursive: true });
   const line = `${name} ${process.pid} ${process.hrtime.bigint()}`;
   appendFileSync(file, `${line}\n`);
-  return models[lines().indexOf(line) % models.length];
+  return candidates[lines().indexOf(line) % candidates.length];
 }
 
 function findWorktree(branch) {
@@ -54,12 +53,23 @@ function findWorktree(branch) {
   return { main, known, path: known ?? resolve(main, folder, branch) };
 }
 
-function prepareWorktree({ main, known, path }, branch, config) {
+// A telepítés a sandboxon kívül fut, ezért egy munkás által átírt eszközbeállítás itt kódot futtathatna.
+function refuseChangedTools(path, { base, toolFiles }) {
+  const changed = git("-C", path, "diff", "--name-only", "--merge-base", base);
+  const untracked = git("-C", path, "ls-files", "--others", "--exclude=node_modules/");
+  const pattern = new RegExp(toolFiles);
+  const found = `${changed}\n${untracked}`.split("\n").filter((file) => pattern.test(file));
+  if (found.length) throw new Error(`eltér a(z) ${base} ágtól: ${found.join(", ")}\nNézd át a változást, és ha rendben van, indítsd újra --reviewed kapcsolóval.`);
+}
+
+function prepareWorktree({ main, known, path }, { branch, reviewed }, config) {
   if (!known) {
     git("-C", main, "fetch", "--quiet", "origin");
-    const exists = git("-C", main, "branch", "--list", branch) !== "";
+    // A csak távoli ágból a git worktree add magától követő helyi ágat készít.
+    const exists = git("-C", main, "for-each-ref", `refs/heads/${branch}`, `refs/remotes/origin/${branch}`) !== "";
     git("-C", main, "worktree", "add", "--quiet", ...(exists ? [path, branch] : ["--no-track", "-b", branch, path, config.base]));
   }
+  if (!reviewed) refuseChangedTools(path, config);
   for (const [command, ...args] of config.prepare) execFileSync(command, args, { cwd: path, stdio: ["ignore", 2, 2] });
 }
 
@@ -68,14 +78,15 @@ try {
   const config = readJson(join(skill, "worker-config.json"));
   const prompt = [join(skill, "references", "worker-rules.md"), options.brief].map((path) => readFileSync(path, "utf8")).join("\n");
   const worktree = findWorktree(options.branch);
-  const model = chooseModel(config.models, options);
+  const table = readJson(join(worktree.main, ".agents", "config", "models.json")).models;
+  const { model, efforts } = chooseModel(table.filter((row) => config.models.includes(row.model)), options);
   const args = [
-    "-p", "--name", `${options.name}-${model}`, "--model", model, "--effort", config.effort,
+    "-p", "--name", `${options.name}-${model}`, "--model", model, "--effort", efforts[0].effort,
     "--permission-mode", "dontAsk", "--settings", join(skill, "worker-settings.json"),
   ];
   console.error(`cd ${quote(worktree.path)}\nMISE_TRUSTED_CONFIG_PATHS="$PWD" clauder ${args.map(quote).join(" ")} '<munkásszabályok + ${options.brief}>'`);
   if (!options.print) {
-    prepareWorktree(worktree, options.branch, config);
+    prepareWorktree(worktree, options, config);
     // A clauder lehet héjfüggvény, ezért interaktív héj hívja. A set +m egy folyamatcsoportban tartja a gyerekeit, így együtt állnak le.
     const child = spawn(process.env.SHELL || "/bin/sh", ["-ic", 'set +m; clauder "$@"', "clauder", ...args, prompt], {
       cwd: worktree.path, detached: true, stdio: ["ignore", "inherit", "inherit"],

@@ -11,13 +11,15 @@ const config = JSON.parse(readFileSync(new URL("../../worker-config.json", impor
 const [first, second] = config.models;
 
 // Ideiglenes repó távoli párral; a clauder és a mise hamis parancs a PATH elején.
-function setup(t, clauder = 'printf "%s\\n" "$PWD" "$MISE_TRUSTED_CONFIG_PATHS" "$@"') {
+function setup(t, clauder = 'printf "%s\\n" "$PWD" "$MISE_TRUSTED_CONFIG_PATHS" "$@"', available = config.models) {
   const root = realpathSync(mkdtempSync(join(tmpdir(), "start-worker-")));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const main = join(root, "main"), bin = join(root, "bin"), brief = join(root, "brief.md");
   mkdirSync(join(main, ".agents", "config"), { recursive: true });
   mkdirSync(bin);
   writeFileSync(join(main, ".agents", "config", "folders.json"), '{"worktree-folder":"../work"}');
+  const models = config.models.map((model) => ({ model, available: available.includes(model), efforts: [{ effort: "medium" }] }));
+  writeFileSync(join(main, ".agents", "config", "models.json"), JSON.stringify({ models }));
   writeFileSync(brief, "a feladat szövege");
   for (const [name, body] of [["clauder", clauder], ["mise", `echo "$@" >> "${root}/mise.log"`]]) {
     writeFileSync(join(bin, name), `#!/bin/sh\n${body}\n`);
@@ -38,7 +40,7 @@ test("új worktree-ben, előkészítés után, a teljes paranccsal indít", (t) 
   assert.equal(result.status, 0, result.stderr);
   const lines = result.stdout.split("\n");
   assert.deepEqual(lines.slice(0, 2), [worktree, worktree]);
-  assert.deepEqual(lines.slice(2, 12), ["-p", "--name", `teszt-${first}`, "--model", first, "--effort", config.effort, "--permission-mode", "dontAsk", "--settings"]);
+  assert.deepEqual(lines.slice(2, 12), ["-p", "--name", `teszt-${first}`, "--model", first, "--effort", "medium", "--permission-mode", "dontAsk", "--settings"]);
   assert.match(lines[12], /clauder-worker\/worker-settings\.json$/);
   assert.match(result.stdout, /# A munkás szabályai[\s\S]*a feladat szövege/);
   assert.equal(readFileSync(join(root, "mise.log"), "utf8").trim().split("\n").length, config.prepare.length);
@@ -50,7 +52,13 @@ test("felváltva adja a modelleket, a szerző helyett a másikat", (t) => {
   assert.deepEqual([model(run()), model(run()), model(run())], [first, second, first]);
   assert.equal(model(run("--author", first)), second);
   assert.equal(model(run("--author", second)), first);
-  assert.equal(run("--author", "ismeretlen").status, 2);
+  assert.equal(model(run("--author", "opus")), second);
+});
+
+test("a models.json szerint nem elérhető modellt kihagyja", (t) => {
+  const { run } = setup(t, "exit 0", [second]);
+  for (let count = 0; count < 2; count += 1) assert.match(run().stderr, new RegExp(`--model ${second.replace(".", "\\.")} `));
+  assert.equal(run("--author", second).status, 2);
 });
 
 test("a --print semmit nem hoz létre és nem indít", (t) => {
@@ -71,6 +79,29 @@ test("meglévő ágból nyit worktree-t, a fő checkoutban megáll", (t) => {
   const refused = run();
   assert.equal(refused.status, 2);
   assert.match(refused.stderr, /fő checkoutban/);
+});
+
+test("a csak távoli ág tartalmára nyit worktree-t", (t) => {
+  const { git, run, worktree } = setup(t);
+  git("switch", "-c", "uj-ag"); git("commit", "--allow-empty", "-m", "távoli munka"); git("push", "origin", "uj-ag");
+  git("switch", "main"); git("branch", "-D", "uj-ag");
+  assert.equal(run().status, 0);
+  assert.equal(git("-C", worktree, "log", "-1", "--format=%s").trim(), "távoli munka");
+});
+
+test("átírt eszközbeállításnál telepítés előtt megáll, átnézés után indul", (t) => {
+  const { root, run, worktree } = setup(t);
+  assert.equal(run().status, 0);
+  const before = readFileSync(join(root, "mise.log"), "utf8");
+  for (const file of ["mise.toml", "mise.local.toml", "package.json"]) {
+    writeFileSync(join(worktree, file), "");
+    const refused = run();
+    assert.equal(refused.status, 2);
+    assert.ok(refused.stderr.includes(file), refused.stderr);
+    if (file !== "package.json") rmSync(join(worktree, file));
+  }
+  assert.equal(readFileSync(join(root, "mise.log"), "utf8"), before);
+  assert.equal(run("--reviewed").status, 0);
 });
 
 test("hiányzó kapcsolónál 2-vel, a munkás hibájánál annak kódjával lép ki", (t) => {
