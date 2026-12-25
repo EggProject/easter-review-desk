@@ -74,6 +74,15 @@ The single test scripts run from the package folder, `packages/contract`.
 Follow [cleanup and recovery](../../.github/merge.md#cleanup-and-recovery) for browser
 images, build caches, evidence copies and temporary worktrees.
 
+## Capture message guards
+
+`src/extension/guard.ts` checks the capture requests and replies without the Effect runtime, for the
+bridge script that runs in every frame. It accepts exactly what `captureRequest` and `captureReply`
+accept: a plain object with exactly its own keys, text fields, the known kinds, an ID within
+`envelopeIdLength` and a PNG data URL. Change a schema and its guard together.
+`test/extension/guard.test.ts` compares them for every accepted shape and every violated condition.
+It reads `config.json` without the decoder of `src/config.ts`.
+
 ## Contract configuration
 
 Edit `packages/contract/config.json`. The source export `contract/config` validates the
