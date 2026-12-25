@@ -1,5 +1,5 @@
 {
-  "build": { "logLevel": "warn", "includeDependenciesRecursively": false },
+  "build": { "logLevel": "warn" },
   "clock": { "framePosition": 0.5, "previous": ",", "next": ".", "fractionDigits": 1, "secondDigits": 2 },
   "player": { "speeds": [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2], "autoHide": false, "disabled": false, "showTooltip": true, "tooltipSideOffset": 10 },
   "source": { "maxAutoResolution": "720p" },

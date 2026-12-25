@@ -228,6 +228,63 @@ test("captures row twenty and both scrollbars before typing, colors the overlay,
   await recordPicture(page, "html-saved.png")
 })
 
+test("leaves the saved marks out of the picture while the page paints slowly", async ({ chromePage: page, desk }) => {
+  await openReview(page, desk, "scroll")
+  const iframe = pane(page, "a")
+  const frame = iframe.contentFrame()
+  await enableDrawing(page, iframe)
+  const [badge] = await frame.locator("html").evaluate(() =>
+    [...(window.captureTrace.overlay?.querySelectorAll("span") ?? [])].map((element) => {
+      const { left, top, height } = element.getBoundingClientRect()
+      return [Math.round(left + 4), Math.round(top + height / 2)] as const
+    }))
+  if (!badge) throw new Error("Missing saved mark")
+  // Rastering these layers takes longer than two animation frames.
+  await frame.locator("body").evaluate((body) => {
+    const slow = document.createElement("div")
+    slow.style.cssText = "position:fixed;inset:50% 0 0;pointer-events:none"
+    body.append(slow)
+    let step = 0
+    const paint = () => {
+      step += 1
+      slow.style.background = Array.from({ length: 320 }, (_, layer) =>
+        `radial-gradient(circle at ${String((step + layer * 7) % 100)}% 50%, rgb(0 99 99 / 5%), transparent ${String(20 + layer % 60)}%)`).join()
+      requestAnimationFrame(paint)
+    }
+    paint()
+  })
+  await frame.locator("h1").click()
+  const picture = await previewBytes(preview(page))
+  await test.info().attach("slow-page-picture", { body: picture, contentType: "image/png" })
+  const [inPicture, background] = await pixelSamples(page, picture, [badge, [badge[0], badge[1] - 14]])
+  expect(inPicture).toEqual(background)
+})
+
+// Page states that hide a new text in the frame's top left corner, or move it away from where it was put.
+const hardToPaint = {
+  "the page moves its fixed boxes with a transformed root": (root: HTMLElement | SVGElement) => {
+    root.style.willChange = "transform"
+    const space = document.createElement("div")
+    space.style.height = "20000px"
+    document.body.append(space)
+    window.scrollTo(0, 12000)
+  },
+  "the page zooms its root": (root: HTMLElement | SVGElement) => { root.style.zoom = "3" },
+  "the page indents every text out of sight": (root: HTMLElement | SVGElement) => { root.style.textIndent = "-9999px" },
+}
+
+for (const [state, arrange] of Object.entries(hardToPaint)) {
+  test(`takes the picture when ${state}`, async ({ chromePage: page, desk }) => {
+    await openReview(page, desk, "scroll")
+    const iframe = pane(page, "a")
+    await enableDrawing(page, iframe)
+    await iframe.contentFrame().locator("html").evaluate(arrange)
+    const { x, y, width, height } = await visibleBox(iframe)
+    await page.mouse.click(x + width / 2, y + height / 2)
+    await expect(preview(page)).toBeVisible()
+  })
+}
+
 test("captures the second live cart pane and reopens its stored crop after reload", async ({ chromePage: page, desk }, info) => {
   await openReview(page, desk, "pair")
   const a = pane(page, "a")

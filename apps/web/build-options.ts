@@ -75,7 +75,11 @@ const splash: Plugin = {
         readFile(splashStyles, "utf8"),
         buildSplashScript(),
       ])
-      return html.replace("<!-- splash -->", () => overlay.replace("/* brand */", () => colors).replace("/* script */", () => script))
+      // A stylesheet in the head holds back the first picture. Behind the splash it holds back only the application.
+      const stylesheet = /<link rel="stylesheet"[^>]*>/g
+      const styles = html.match(stylesheet)?.join("") ?? ""
+      const splashMarkup = overlay.replace("/* brand */", () => colors).replace("/* script */", () => script)
+      return html.replace(stylesheet, "").replace("<!-- splash -->", () => splashMarkup + styles)
     },
   },
 }

@@ -3,7 +3,10 @@ import { sourceDirectory } from "./src/config/source.ts"
 import { config } from "./src/config/settings.ts"
 import tailwindcss from "@tailwindcss/vite"
 import react from "@vitejs/plugin-react"
+import { fileURLToPath } from "node:url"
 import { defineConfig } from "wxt"
+
+const settingsFile = fileURLToPath(new URL("./src/config/settings.ts", import.meta.url))
 
 const icons = {
   16: "icon/16.png",
@@ -27,6 +30,14 @@ export default defineConfig({
   vite: () => ({
     define: { __LIVE_HOLD_INPUT_WHILE_DRAFT__: config.holdInputWhileDraft },
     plugins: [
+      {
+        // The build has decoded the settings, so the scripts hold plain values and no decoder.
+        name: "extension-settings",
+        enforce: "pre",
+        load(id) {
+          return id === settingsFile ? `export const config = ${JSON.stringify(config)}` : undefined
+        },
+      },
       {
         ...themePlugin({ boot: "external", initialMode: "dark" }),
         // WXT also runs Vite to discover entrypoints on the server, using the project root as its cache.

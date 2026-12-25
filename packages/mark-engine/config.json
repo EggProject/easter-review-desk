@@ -1,5 +1,5 @@
 {
-  "timing": { "redrawMs": 250, "draftMs": 250 },
+  "timing": { "redrawMs": 250 },
   "geometry": { "dragPx": 6, "widthTolerancePx": 1, "edgeTolerancePx": 1 },
   "overlay": {
     "zIndex": 2147483647,

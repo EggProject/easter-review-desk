@@ -52,7 +52,7 @@ it("requires every field, rejects unknown keys at each level and freezes decoded
     if (typeof section !== "object") continue
     expect(Object.isFrozen(section)).toBe(true)
   }
-  for (const name of ["listener", "extension", "frame", "static", "tests", "storage"] as const) {
+  for (const name of ["listener", "extension", "frame", "static", "delivery", "tests", "storage"] as const) {
     const section = config[name]
     expect(() => decodeConfig({ ...config, [name]: { ...section, extra: true } })).toThrow()
     for (const key of Object.keys(section)) {
@@ -94,6 +94,10 @@ it("refuses invalid settings before serving", () => {
     ...[{ web: "/" }, { document: "file:///etc/passwd" }, { index: "../index.html" },
       { rootPath: config.static.indexPath }, { documentPath: "/api/tasks" },
     ].map((value) => ({ static: { ...config.static, ...value } })),
+    ...[{ gzipLevel: 0 }, { gzipLevel: 10 }, { gzipLevel: 1.5 }, { hashedFolder: "/" }, { cacheControl: "public" },
+      { hashedCacheControl: "no-cache" },
+    ].map((value) => ({ delivery: { ...config.delivery, ...value } })),
+    { tests: { ...config.tests, signInBytes: 0 } },
     { tests: { ...config.tests, shutdownMs: -1 } }, { tests: { ...config.tests, disableListenLog: 0 } },
   ]) expect(() => decodeConfig({ ...config, ...patch }), JSON.stringify(patch)).toThrow()
 })
@@ -134,9 +138,9 @@ it.live("serves only the configured aliases of the generated index and descripti
     yield* Effect.promise(() => Bun.write(new URL("start.html", folder), "app"))
     yield* Effect.promise(() => Bun.write(document, "spec"))
     const read = yield* loadStatic(folder, document)
-    for (const path of ["/home", "/app"]) expect(yield* Effect.promise(() => read("GET", path).text())).toBe("app")
-    expect(yield* Effect.promise(() => read("GET", "/spec").text())).toBe("spec")
-    for (const path of ["/", "/start.html", "/openapi.json"]) expect(read("GET", path).status).toBe(404)
+    for (const path of ["/home", "/app"]) expect(yield* Effect.promise(() => read("GET", path, new Headers()).text())).toBe("app")
+    expect(yield* Effect.promise(() => read("GET", "/spec", new Headers()).text())).toBe("spec")
+    for (const path of ["/", "/start.html", "/openapi.json"]) expect(read("GET", path, new Headers()).status).toBe(404)
   })))
 
 it.live("honors the alternate contract byte budget and stricter response headers on real listeners", () =>

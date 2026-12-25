@@ -135,6 +135,13 @@ drawing and preserves notes, pictures and targets. Closing a tab, navigating
 to a different URL or successfully submitting clears the corresponding draft.
 Keep mark numbering in sync with the live overlay when a card is removed.
 
+## Desk bridge script
+
+`content-scripts/content.js` runs in every frame of every matching page, so it stays
+independent of the Effect runtime. It checks the messages of the page and of the worker
+with the type guards of `@easter-review-desk/contract/extension/guard`, which accept
+exactly what the schemas accept.
+
 ## Live content script
 
 Keep the unlisted `live-content.js` independent of the Effect runtime. The worker registers
@@ -149,11 +156,12 @@ mark-engine palette for validation. Other live messages retain their Effect sche
 ## Public extension settings
 
 Edit `config.json`, run `bun run build` and reload the unpacked extension and
-affected tabs. WXT and the bundled entrypoints import the same public JSON.
-Keep secrets out. `src/config/settings.ts` decodes it with Effect Schema before
-building and at startup. Every key is required. Unknown keys, unsupported
-values and conflicting settings fail decoding. The decoded object and its
-lists are frozen. Lists are nonempty and contain no duplicates.
+affected tabs. Keep secrets out. `src/config/settings.ts` decodes the public JSON
+with Effect Schema when the build runs. Every key is required. Unknown keys,
+unsupported values and conflicting settings fail the build. Lists are nonempty
+and contain no duplicates. A plugin in `wxt.config.ts` replaces that module with
+the decoded values, so the built scripts hold plain values and no decoder. It
+keeps one export, `config`: a runtime module cannot import anything else from it.
 
 | Setting | Meaning and supported values |
 | --- | --- |

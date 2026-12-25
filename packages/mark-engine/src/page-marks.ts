@@ -3,6 +3,7 @@ import { MARK_TEXT_LIMIT } from "@easter-review-desk/contract/extension/mark-lim
 import type { Rect } from "@easter-review-desk/contract/frame/messages"
 import type { anchorCore, Box } from "./anchor.ts"
 import { isColor, palette } from "./palette.ts"
+import { afterPresentation } from "./presented.ts"
 
 export interface PageMark extends Rect {
   id: string
@@ -221,7 +222,7 @@ export function pageMarks(
     const element = document.elementFromPoint(x, y)
     return element && document.body.contains(element) ? element : document.body
   }
-  function sendDraft(element: Element, rect: Rect, kind: PickedDraft["kind"]) {
+  function sendDraft(element: Element, rect: Rect, kind: PickedDraft["kind"], press: { startX: number; startY: number }) {
     const raw =
       "innerText" in element && typeof element.innerText === "string"
         ? element.innerText
@@ -229,14 +230,9 @@ export function pageMarks(
     const text = raw.replace(/\s+/g, " ").slice(0, MARK_TEXT_LIMIT)
     const anchor = { selector: core.selectorFor(element, document.body), text }
     layer.style.opacity = "0"
-    let draftFrame = requestAnimationFrame(() => {
-      draftFrame = requestAnimationFrame(postDraft)
-    })
-    const draftTimer = window.setTimeout(postDraft, timing.draftMs)
+    afterPresentation(press.startX, press.startY, postDraft)
 
     function postDraft() {
-      cancelAnimationFrame(draftFrame)
-      clearTimeout(draftTimer)
       const width = window.innerWidth
       if (width < 1) {
         layer.style.opacity = ""
@@ -265,7 +261,7 @@ export function pageMarks(
     drag = null
     if (options.holdInputWhileDraft) pendingDraft = true
     if (!rect) {
-      sendDraft(target(current.x, current.y), { x: 0, y: 0, w: 1, h: 1 }, "element")
+      sendDraft(target(current.x, current.y), { x: 0, y: 0, w: 1, h: 1 }, "element", current)
       return
     }
     const element = core.enclosing(
@@ -277,7 +273,8 @@ export function pageMarks(
     sendDraft(
       element,
       core.fractionsIn(rect, element.getBoundingClientRect()),
-      "area"
+      "area",
+      current
     )
   }
   function key(event: KeyboardEvent) {

@@ -93,7 +93,7 @@ export const serve = (config: ServerConfig, observe?: (request: Request) => void
     observe?.(request)
     return pathname.startsWith(apiPrefix) || pathname.startsWith(htmlPrefix) || pathname === frameBindingPath
       ? web.handler(request)
-      : staticResponse(request.method, pathname)
+      : staticResponse(request.method, pathname, request.headers)
   }
   yield* Effect.sync(() => { console.log(JSON.stringify({ url: server.url.origin })) })
   return yield* Effect.never

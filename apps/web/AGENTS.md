@@ -86,7 +86,7 @@ Numbers are safe integers unless a fraction is specified.
 
 | Key | Default | Meaning and constraints |
 | --- | --- | --- |
-| `build` | warn, false | Vite log level (warn or info) and recursive chunk dependency inclusion. Vite resolves the source alias from tsconfig.json. |
+| `build` | warn | Vite log level (warn or info). Vite resolves the source alias from tsconfig.json. |
 | `clock` | 0.5, comma, period, 1, 2 | Target fraction strictly inside the frame, distinct previous and next keys, fractional digits (1 to 3) and minimum seconds width (1 or 2). |
 | `player` | 0.5 to 2, false, false, true, 10 | Unique positive playback rates, auto-hide, disabled state, tooltip visibility and integer offset in pixels. |
 | `source.maxAutoResolution` | 720p | One of the player resolution presets. |
@@ -157,6 +157,9 @@ Follow the root type assertion ban and unit test every exported type guard as sp
 
 - [The root AGENTS.md](../../AGENTS.md) and [the root REVIEW.md](../../REVIEW.md) hold the common
   rules. Follow them first.
+- With reduced motion, `src/index.css` stops every animation and transition but those of the loading
+  indicators, because every loading stays visible. Give a loading indicator `animate-spin` or
+  `animate-pulse` itself, and let no code wait for an animation or a transition to start or end.
 - Keep theme values in `packages/theme`. When `shadcn add` writes `cssVars` into `src/index.css`,
   move the mappings to the shared base and the values to each registered theme.
 - `build-options.ts` installs the theme plugin for development and production. Its inline script
@@ -172,8 +175,20 @@ Follow the root type assertion ban and unit test every exported type guard as sp
   line's move. Without a worker or WebGL2, or after an error, the splash fades. With reduced motion it only disappears,
   also when that is switched on during the simulation or the crumple.
   `splash-removed` comes after the splash, its canvas and its worker are gone.
+- The Desk is one unit: `src/main.tsx` imports `src/App.tsx`, with every screen, once, alongside session
+  preparation, and renders it only when its code is there, so no screen inside the Desk waits for code.
+  `/login` and `/consent` never ask for it. A file of the Desk that does not load ends on the session error
+  screen, whose retry reloads the page. A signed-out visit of `/` downloads the Desk and shows the sign-in form.
+- The chunk groups in `src/build-options.ts` take `react`, `effect`, `@base-ui`, `@videojs` and the other
+  packages, in this order, and each is `entriesAware`: a page loads only its own part of a package, and no
+  chunks import each other. Dependencies stay with the group that takes them, which is the Rolldown default.
+  Do not set `includeDependenciesRecursively: false` or a merge threshold. Check a change of the groups
+  for chunk cycles and for Desk code on `/login`. The server test limits what the sign-in page downloads.
+- The build puts the stylesheet behind the splash, so the splash appears before the stylesheet arrives and
+  the application waits for it.
 - `src/main.tsx` requests preferences alongside session preparation, except on
-  `/login` and `/consent`. It applies them before the first render and splash dismissal.
+  `/login` and `/consent`. It applies them when the Desk is there, before the first render and splash
+  dismissal, so a change made in another tab during the download is kept.
   `src/lib/preferences.ts` validates the complete session response through the contract.
 - The sidebar offers every theme in the build, the three mode options and the languages
   in the contract. Initialize the bundled translations before rendering. Each edit

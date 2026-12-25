@@ -35,6 +35,46 @@ const withHtmlOrigin = Effect.fnUntraced(function* (location: URL, file: Blob, h
   return new Blob([text.slice(0, head), meta, text.slice(head)], { type: file.type })
 })
 
+// Answers of these types also exist compressed.
+const compressible = /^(?:text\/|application\/json|image\/svg)/
+
+// Compressed once at the start. The plain answer still comes from the file itself.
+async function prepare(path: string, file: Blob) {
+  const { hashedFolder, hashedCacheControl, cacheControl, gzipLevel: level } = settings.delivery
+  const bytes = await file.bytes()
+  const compressed = compressible.test(file.type) ? Bun.gzipSync(bytes, { level }) : undefined
+  const tag = `"${Bun.hash(bytes).toString(36)}"`
+  // The plain and the compressed answer share the entity tag, so it is weak.
+  const validators = new Headers({
+    "cache-control": path.startsWith(hashedFolder) ? hashedCacheControl : cacheControl,
+    etag: `W/${tag}`,
+  })
+  if (compressed !== undefined) validators.set("vary", "accept-encoding")
+  return { file, tag, compressed, validators }
+}
+
+// If-None-Match compares weakly, and * stands for any current file.
+const isUnchanged = (condition: string, tag: string) =>
+  condition.split(",").some((entry) => ["*", tag].includes(entry.trim().replace(/^W\//, "")))
+
+// Only the whole coding name counts, and a zero quality value refuses it.
+const acceptsGzip = (accepted: string) => accepted.split(",").some((entry) => {
+  const [coding, ...parameters] = entry.split(";").map((part) => part.trim().toLowerCase())
+  return coding === "gzip" && !parameters.some((parameter) => /^q=0(?:\.0*)?$/.test(parameter))
+})
+
+function respond({ file, tag, compressed, validators }: Awaited<ReturnType<typeof prepare>>, request: Headers) {
+  if (isUnchanged(request.get("if-none-match") ?? "", tag)) return new Response(null, { status: 304, headers: validators })
+  const headers = new Headers(validators)
+  headers.set("content-type", file.type)
+  // A range counts the bytes of the file, so it is cut from the plain file.
+  if (compressed === undefined || request.has("range") || !acceptsGzip(request.get("accept-encoding") ?? "")) {
+    return new Response(file, { headers })
+  }
+  headers.set("content-encoding", "gzip")
+  return new Response(compressed, { headers })
+}
+
 export const loadStatic = Effect.fnUntraced(function* (webFolder: URL = bundle, openapiFile: URL = document, htmlOrigin?: string) {
   const location = new URL(settings.static.index, webFolder)
   const file = yield* requiredFile(location, "missing-index")
@@ -46,17 +86,20 @@ export const loadStatic = Effect.fnUntraced(function* (webFolder: URL = bundle, 
     try: () => readdir(directory, { recursive: true, withFileTypes: true }),
     catch: (cause) => new ArtifactLoadFailed({ location: directory, reason: "filesystem", cause }),
   })
-  const files = new Map([
-    ["/login", index], ["/consent", index], [settings.static.rootPath, index], [settings.static.indexPath, index], [settings.static.documentPath, openapi],
-  ])
+  const files = new Map<string, Blob>()
   for (const asset of assets) {
     if (!asset.isFile()) continue
     const location = join(asset.parentPath, asset.name)
-    const path = `/${relative(directory, location).split(sep).map(encodeURIComponent).join("/")}`
-    if (location !== indexFile && !files.has(path)) files.set(path, Bun.file(location))
+    if (location !== indexFile) files.set(`/${relative(directory, location).split(sep).map(encodeURIComponent).join("/")}`, Bun.file(location))
   }
-  return (method: string, path: string) => {
-    const file = files.get(path)
-    return method === "GET" && file !== undefined ? new Response(file) : new Response(null, { status: 404 })
+  files.set(settings.static.indexPath, index).set(settings.static.documentPath, openapi)
+  const prepared = new Map(yield* Effect.tryPromise({
+    try: () => Promise.all([...files].map(async ([path, file]) => [path, await prepare(path, file)] as const)),
+    catch: (cause) => new ArtifactLoadFailed({ location: directory, reason: "filesystem", cause }),
+  }))
+  const pages = new Set(["/login", "/consent", settings.static.rootPath])
+  return (method: string, path: string, headers: Headers) => {
+    const file = prepared.get(pages.has(path) ? settings.static.indexPath : path)
+    return method === "GET" && file !== undefined ? respond(file, headers) : new Response(null, { status: 404 })
   }
 })
