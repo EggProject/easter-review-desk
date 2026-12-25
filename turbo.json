@@ -3,6 +3,8 @@
   "futureFlags": {
     "affectedUsingTaskInputs": true
   },
+  "cacheMaxAge": "7d",
+  "cacheMaxSize": "2GB",
   "tasks": {
     "@easter-review-desk/deploy#deploy:synology": {
       "dependsOn": [],
@@ -23,11 +25,14 @@
       ],
       "inputs": [
         "$TURBO_DEFAULT$",
-        "!**/*.test.{ts,tsx}"
+        "!**/*.test.{ts,tsx}",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json"
       ]
     },
     "@easter-review-desk/deploy#build": {
       "dependsOn": [],
+      "cache": false,
       "passThroughEnv": [
         "DOCKER_HOST",
         "DOCKER_CONTEXT",
@@ -80,7 +85,9 @@
       ],
       "inputs": [
         "$TURBO_DEFAULT$",
-        "!**/*.test.{ts,tsx}",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/.gitignore",
         "$TURBO_ROOT$/scripts/warnings/vite.mts"
       ]
     },
@@ -93,52 +100,112 @@
       ],
       "inputs": [
         "$TURBO_DEFAULT$",
-        "!**/*.test.{ts,tsx}"
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/.gitignore"
       ]
     },
     "test": {
-      "passThroughEnv": [
+      "env": [
         "CI",
+        "REVIEW_DESK_TEST_SELECTION"
+      ],
+      "passThroughEnv": [
         "REVIEW_DESK_TEST_CONFIGS"
       ],
       "dependsOn": [
         "^build"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json"
+      ],
+      "outputs": [
+        ".turbo/vitest-report*.json"
       ]
     },
     "@easter-review-desk/deploy#test": {
-      "passThroughEnv": ["CI", "REVIEW_DESK_TEST_CONFIGS"],
-      "dependsOn": ["^build"],
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/package.json"]
-    },
-    "@easter-review-desk/i18n#test": {
-      "passThroughEnv": ["CI", "REVIEW_DESK_TEST_CONFIGS"],
-      "dependsOn": ["^build"],
+      "env": [
+        "CI",
+        "REVIEW_DESK_TEST_SELECTION"
+      ],
+      "passThroughEnv": [
+        "REVIEW_DESK_TEST_CONFIGS"
+      ],
+      "dependsOn": [],
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/bun.lock",
+        "$TURBO_ROOT$/.gitignore",
+        "$TURBO_ROOT$/apps/server/{config,package}.json",
+        "$TURBO_ROOT$/packages/test-kit/{package,config/shared}.json",
+        "$TURBO_ROOT$/packages/test-kit/src/**"
+      ],
+      "outputs": [
+        ".turbo/vitest-report*.json"
+      ]
+    },
+    "@easter-review-desk/i18n#test": {
+      "env": [
+        "CI",
+        "REVIEW_DESK_TEST_SELECTION"
+      ],
+      "passThroughEnv": [
+        "REVIEW_DESK_TEST_CONFIGS"
+      ],
+      "dependsOn": [
+        "^build"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
         "$TURBO_ROOT$/apps/extension/src/**/*.{ts,tsx}",
         "$TURBO_ROOT$/apps/web/src/**/*.{ts,tsx}",
         "$TURBO_ROOT$/docs/evidence/issue-527/ui-literals.json",
         "$TURBO_ROOT$/eslint.config.mjs",
         "$TURBO_ROOT$/packages/theme/config.json",
-        "$TURBO_ROOT$/tsconfig.base.json"
+        "$TURBO_ROOT$/packages/theme/package.json"
+      ],
+      "outputs": [
+        ".turbo/vitest-report*.json"
       ]
     },
     "@easter-review-desk/theme#test": {
-      "passThroughEnv": ["CI", "REVIEW_DESK_TEST_CONFIGS"],
-      "dependsOn": ["^build"],
+      "env": [
+        "CI",
+        "REVIEW_DESK_TEST_SELECTION"
+      ],
+      "passThroughEnv": [
+        "REVIEW_DESK_TEST_CONFIGS"
+      ],
+      "dependsOn": [
+        "^build"
+      ],
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
         "$TURBO_ROOT$/.agents/skills/eggproject-design/colors_and_type.css",
         "$TURBO_ROOT$/.agents/skills/eggproject-design/tokens/*.css",
         "$TURBO_ROOT$/.agents/skills/eggproject-design/assets/fonts/*",
         "$TURBO_ROOT$/apps/web/index.html",
         "$TURBO_ROOT$/apps/web/src/**/*.{ts,tsx,css,html}",
         "$TURBO_ROOT$/apps/extension/src/**/*.{ts,tsx,css,html}"
+      ],
+      "outputs": [
+        ".turbo/vitest-report*.json"
       ]
     },
     "@easter-review-desk/web#test": {
-      "passThroughEnv": [
+      "env": [
         "CI",
+        "REVIEW_DESK_TEST_SELECTION"
+      ],
+      "passThroughEnv": [
         "REVIEW_DESK_TEST_CONFIGS"
       ],
       "dependsOn": [
@@ -147,7 +214,14 @@
       ],
       "inputs": [
         "$TURBO_DEFAULT$",
-        "$TURBO_ROOT$/scripts/warnings/vite.mts"
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/warnings/vite.mts",
+        "$TURBO_ROOT$/docs/prototype/src/lib/sample-data.ts",
+        "$TURBO_ROOT$/packages/test-kit/fixtures/prototype/**"
+      ],
+      "outputs": [
+        ".turbo/vitest-report*.json"
       ]
     },
     "@easter-review-desk/server#build": {
@@ -167,12 +241,21 @@
         "$TURBO_ROOT$/packages/mark-engine/package.json",
         "$TURBO_ROOT$/packages/test-kit/src/config.ts",
         "$TURBO_ROOT$/packages/test-kit/src/effect/temp-folder.ts",
-        "$TURBO_ROOT$/packages/test-kit/package.json"
+        "$TURBO_ROOT$/packages/test-kit/package.json",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/packages/contract/{config,tsconfig}.json",
+        "$TURBO_ROOT$/packages/{mark-engine,test-kit}/tsconfig.json",
+        "$TURBO_ROOT$/packages/theme/{config,package,tsconfig}.json",
+        "$TURBO_ROOT$/packages/theme/src/config.ts"
       ]
     },
     "@easter-review-desk/server#test": {
-      "passThroughEnv": [
+      "env": [
         "CI",
+        "REVIEW_DESK_TEST_SELECTION"
+      ],
+      "passThroughEnv": [
         "REVIEW_DESK_TEST_CONFIGS"
       ],
       "dependsOn": [
@@ -180,9 +263,13 @@
         "@easter-review-desk/web#build"
       ],
       "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/packages/test-kit/tsconfig.json",
+        "$TURBO_ROOT$/bun.lock",
         "$TURBO_ROOT$/packages/test-kit/config/shared.json",
         "$TURBO_ROOT$/packages/test-kit/src/config.ts",
-        "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/docs/prototype/src/assets/samples/**",
         "$TURBO_ROOT$/packages/contract/src/**",
         "$TURBO_ROOT$/packages/contract/package.json",
@@ -205,11 +292,17 @@
         "$TURBO_ROOT$/packages/test-kit/fixtures/assembled-mcp/**",
         "$TURBO_ROOT$/packages/test-kit/goldens/assembled-mcp/**",
         "$TURBO_ROOT$/docs/artifact/site-src/pages/skill.html"
+      ],
+      "outputs": [
+        ".turbo/vitest-report*.json"
       ]
     },
     "@easter-review-desk/contract#test": {
-      "passThroughEnv": [
+      "env": [
         "CI",
+        "REVIEW_DESK_TEST_SELECTION"
+      ],
+      "passThroughEnv": [
         "REVIEW_DESK_TEST_CONFIGS"
       ],
       "dependsOn": [
@@ -217,158 +310,341 @@
       ],
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
         "$TURBO_ROOT$/docs/artifact/site-src/diagrams.md"
+      ],
+      "outputs": [
+        ".turbo/vitest-report*.json"
       ]
     },
     "@easter-review-desk/test-kit#test": {
-      "passThroughEnv": [
+      "env": [
         "CI",
+        "REVIEW_DESK_TEST_SELECTION"
+      ],
+      "passThroughEnv": [
         "REVIEW_DESK_TEST_CONFIGS"
       ],
       "inputs": [
-        "$TURBO_ROOT$/apps/server/config.json",
-        "$TURBO_ROOT$/apps/server/src/config.ts",
-        "$TURBO_ROOT$/apps/web/config.json",
-        "$TURBO_ROOT$/packages/mark-engine/config.json",
         "$TURBO_DEFAULT$",
-        "$TURBO_ROOT$/docs/artifact/site/img/bovitmeny-elo-oldal.png",
-        "$TURBO_ROOT$/.releaserc.json",
-        "$TURBO_ROOT$/scripts/browser/**",
-        "$TURBO_ROOT$/scripts/warnings/vite.mts",
-        "$TURBO_ROOT$/apps/web/build-options.ts",
-        "$TURBO_ROOT$/apps/web/src/build-options.ts",
-        "$TURBO_ROOT$/turbo.json",
-        "$TURBO_ROOT$/.github/scripts/check/hosted.ts",
-        "$TURBO_ROOT$/.github/scripts/check/run.ts",
-        "$TURBO_ROOT$/.github/scripts/config.json",
-        "$TURBO_ROOT$/.github/scripts/config.ts",
-        "$TURBO_ROOT$/.github/scripts/affected/**",
-        "$TURBO_ROOT$/.github/scripts/commits/**",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
         "$TURBO_ROOT$/bun.lock",
-        "$TURBO_ROOT$/packages/contract/src/**",
-        "$TURBO_ROOT$/packages/contract/package.json",
-        "$TURBO_ROOT$/packages/theme/src/**",
-        "$TURBO_ROOT$/packages/theme/config.json",
-        "$TURBO_ROOT$/packages/theme/package.json",
-        "$TURBO_ROOT$/apps/web/src/lib/{image-view,review-logic,review-view,types,mark-view-drag}.ts",
-        "$TURBO_ROOT$/apps/web/src/config.ts",
-        "$TURBO_ROOT$/apps/server/test/mcp/**",
+        "$TURBO_ROOT$/turbo.json",
+        "$TURBO_ROOT$/.releaserc.json",
+        "$TURBO_ROOT$/commitlint.config.mjs",
+        "$TURBO_ROOT$/eslint.config.mjs",
+        "$TURBO_ROOT$/lefthook.yml",
         "$TURBO_ROOT$/AGENTS.md",
-        "$TURBO_ROOT$/apps/*/AGENTS.md",
-        "$TURBO_ROOT$/packages/*/AGENTS.md",
-        "$TURBO_ROOT$/apps/*/package.json",
-        "$TURBO_ROOT$/packages/*/package.json",
-        "$TURBO_ROOT$/apps/*/tsconfig.json",
-        "$TURBO_ROOT$/apps/*/src/**/*.d.ts"
+        "$TURBO_ROOT$/.agents/config/commit-scopes.json",
+        "$TURBO_ROOT$/.github/{scripts,workflows}/**",
+        "$TURBO_ROOT$/scripts/**",
+        "$TURBO_ROOT$/{apps,packages}/*/AGENTS.md",
+        "$TURBO_ROOT$/{apps,packages}/*/*.{json,ts}",
+        "$TURBO_ROOT$/{apps/{extension,server,web},packages/*}/{src,test}/**",
+        "$TURBO_ROOT$/apps/*/public/**",
+        "$TURBO_ROOT$/apps/web/index.html",
+        "$TURBO_ROOT$/packages/i18n/locales/**",
+        "$TURBO_ROOT$/docs/prototype/{package,tsconfig}.json",
+        "$TURBO_ROOT$/docs/prototype/src/{components,lib}/**",
+        "$TURBO_ROOT$/docs/artifact/site/img/bovitmeny-elo-oldal.png",
+        "$TURBO_ROOT$/docs/design/logo/opus/2/*.{svg,png}",
+        "!$TURBO_ROOT$/apps/web/test/dist/**"
+      ],
+      "outputs": [
+        ".turbo/vitest-report*.json"
       ]
     },
-    "test:sessions": {},
+    "@easter-review-desk/mark-engine#test": {
+      "env": [
+        "CI",
+        "REVIEW_DESK_TEST_SELECTION"
+      ],
+      "passThroughEnv": [
+        "REVIEW_DESK_TEST_CONFIGS"
+      ],
+      "dependsOn": [
+        "^build"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/docs/prototype/src/lib/{html-marks,mark-colors,types}.ts",
+        "$TURBO_ROOT$/docs/prototype/{package,tsconfig,tsconfig.app,tsconfig.node}.json"
+      ],
+      "outputs": [
+        ".turbo/vitest-report*.json"
+      ]
+    },
+    "@easter-review-desk/extension#test": {
+      "env": [
+        "CI",
+        "REVIEW_DESK_TEST_SELECTION"
+      ],
+      "passThroughEnv": [
+        "REVIEW_DESK_TEST_CONFIGS"
+      ],
+      "dependsOn": [
+        "^build"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/.github/scripts/config.{json,ts}"
+      ],
+      "outputs": [
+        ".turbo/vitest-report*.json"
+      ]
+    },
+    "test:sessions": {
+      "dependsOn": [],
+      "cache": false
+    },
     "typecheck": {
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
         "$TURBO_ROOT$/tsconfig.base.json",
         "$TURBO_ROOT$/scripts/quality/empty.ts"
       ]
     },
-    "@easter-review-desk/test-kit#typecheck": {
+    "@easter-review-desk/i18n#typecheck": {
       "inputs": [
-        "$TURBO_ROOT$/apps/server/config.json",
-        "$TURBO_ROOT$/apps/server/src/config.ts",
-        "$TURBO_ROOT$/apps/web/config.json",
-        "$TURBO_ROOT$/packages/mark-engine/config.json",
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
         "$TURBO_ROOT$/tsconfig.base.json",
         "$TURBO_ROOT$/scripts/quality/empty.ts",
-        "$TURBO_ROOT$/.github/scripts/affected/**",
-        "$TURBO_ROOT$/.github/scripts/check/hosted.ts",
-        "$TURBO_ROOT$/.github/scripts/check/run.ts",
-        "$TURBO_ROOT$/.github/scripts/commits/local-ci-{execution,plan,status,workflow}.ts",
-        "$TURBO_ROOT$/.github/scripts/config.ts",
         "$TURBO_ROOT$/packages/contract/src/**",
+        "$TURBO_ROOT$/packages/contract/config.json",
         "$TURBO_ROOT$/packages/contract/package.json",
+        "$TURBO_ROOT$/packages/theme/config.json",
+        "$TURBO_ROOT$/docs/evidence/issue-527/ui-literals.json"
+      ]
+    },
+    "@easter-review-desk/theme#typecheck": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/packages/contract/src/**",
+        "$TURBO_ROOT$/packages/contract/config.json",
+        "$TURBO_ROOT$/packages/contract/package.json",
+        "$TURBO_ROOT$/packages/mark-engine/src/**",
+        "$TURBO_ROOT$/packages/mark-engine/config.json",
+        "$TURBO_ROOT$/packages/mark-engine/package.json"
+      ]
+    },
+    "@easter-review-desk/deploy#typecheck": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/apps/server/config.json",
+        "$TURBO_ROOT$/packages/test-kit/package.json",
+        "$TURBO_ROOT$/packages/test-kit/config/shared.json",
+        "$TURBO_ROOT$/packages/test-kit/src/config.ts",
+        "$TURBO_ROOT$/packages/test-kit/src/browser/login.ts"
+      ]
+    },
+    "@easter-review-desk/test-kit#typecheck": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/.github/scripts/**",
+        "$TURBO_ROOT$/turbo.json",
+        "$TURBO_ROOT$/scripts/browser/**",
+        "$TURBO_ROOT$/packages/contract/src/**",
+        "$TURBO_ROOT$/packages/contract/config.json",
+        "$TURBO_ROOT$/packages/contract/package.json",
+        "$TURBO_ROOT$/packages/contract/test/mcp/**",
+        "$TURBO_ROOT$/packages/mark-engine/config.json",
+        "$TURBO_ROOT$/packages/i18n/src/**",
+        "$TURBO_ROOT$/packages/i18n/config.json",
+        "$TURBO_ROOT$/packages/i18n/package.json",
+        "$TURBO_ROOT$/packages/i18n/locales/**",
         "$TURBO_ROOT$/packages/theme/src/**",
         "$TURBO_ROOT$/packages/theme/config.json",
         "$TURBO_ROOT$/packages/theme/package.json",
-        "$TURBO_ROOT$/apps/web/build-options.ts",
+        "$TURBO_ROOT$/apps/server/{config,package}.json",
+        "$TURBO_ROOT$/apps/server/src/**",
+        "$TURBO_ROOT$/apps/server/test/mcp/**",
+        "$TURBO_ROOT$/apps/server/test/queries/http.ts",
+        "$TURBO_ROOT$/apps/server/test/reviews/batch/store.ts",
+        "$TURBO_ROOT$/apps/server/test/reviews/intake/{assets,http,requests,state}.ts",
+        "$TURBO_ROOT$/apps/server/test/storage/test-store.ts",
+        "$TURBO_ROOT$/apps/server/test/uploads/archive/{fixtures,zip-writer}.ts",
+        "$TURBO_ROOT$/apps/web/{build-options.ts,config.json,package.json}",
         "$TURBO_ROOT$/apps/web/src/lib/{image-view,review-logic,review-view,types,mark-view-drag}.ts",
         "$TURBO_ROOT$/apps/web/src/config.ts",
-        "$TURBO_ROOT$/apps/server/test/mcp/**"
+        "$TURBO_ROOT$/docs/prototype/src/lib/{sample-html,types}.ts"
       ]
     },
     "@easter-review-desk/web#typecheck": {
       "inputs": [
         "$TURBO_DEFAULT$",
-        "$TURBO_ROOT$/scripts/warnings/vite.mts",
+        "$TURBO_ROOT$/package.json",
         "$TURBO_ROOT$/tsconfig.base.json",
         "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/packages/contract/src/**",
+        "$TURBO_ROOT$/packages/contract/config.json",
         "$TURBO_ROOT$/packages/contract/package.json",
         "$TURBO_ROOT$/packages/mark-engine/src/**",
         "$TURBO_ROOT$/packages/mark-engine/config.json",
-        "$TURBO_ROOT$/packages/mark-engine/package.json"
+        "$TURBO_ROOT$/packages/mark-engine/package.json",
+        "$TURBO_ROOT$/packages/i18n/src/**",
+        "$TURBO_ROOT$/packages/i18n/config.json",
+        "$TURBO_ROOT$/packages/i18n/package.json",
+        "$TURBO_ROOT$/packages/i18n/locales/**",
+        "$TURBO_ROOT$/packages/theme/src/**",
+        "$TURBO_ROOT$/packages/theme/config.json",
+        "$TURBO_ROOT$/packages/theme/package.json"
       ]
     },
     "lint": {
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
         "$TURBO_ROOT$/tsconfig.base.json",
         "$TURBO_ROOT$/scripts/quality/empty.ts",
-        "$TURBO_ROOT$/eslint.config.mjs"
+        "$TURBO_ROOT$/eslint.config.mjs",
+        "$TURBO_ROOT$/packages/i18n/config.json"
+      ]
+    },
+    "@easter-review-desk/i18n#lint": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/eslint.config.mjs",
+        "$TURBO_ROOT$/packages/i18n/config.json",
+        "$TURBO_ROOT$/packages/contract/src/**",
+        "$TURBO_ROOT$/packages/contract/config.json",
+        "$TURBO_ROOT$/packages/contract/package.json",
+        "$TURBO_ROOT$/packages/theme/config.json",
+        "$TURBO_ROOT$/docs/evidence/issue-527/ui-literals.json"
+      ]
+    },
+    "@easter-review-desk/theme#lint": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/eslint.config.mjs",
+        "$TURBO_ROOT$/packages/i18n/config.json",
+        "$TURBO_ROOT$/packages/contract/src/**",
+        "$TURBO_ROOT$/packages/contract/config.json",
+        "$TURBO_ROOT$/packages/contract/package.json",
+        "$TURBO_ROOT$/packages/mark-engine/src/**",
+        "$TURBO_ROOT$/packages/mark-engine/config.json",
+        "$TURBO_ROOT$/packages/mark-engine/package.json"
+      ]
+    },
+    "@easter-review-desk/deploy#lint": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/eslint.config.mjs",
+        "$TURBO_ROOT$/packages/i18n/config.json",
+        "$TURBO_ROOT$/apps/server/config.json",
+        "$TURBO_ROOT$/packages/test-kit/package.json",
+        "$TURBO_ROOT$/packages/test-kit/config/shared.json",
+        "$TURBO_ROOT$/packages/test-kit/src/config.ts",
+        "$TURBO_ROOT$/packages/test-kit/src/browser/login.ts"
       ]
     },
     "@easter-review-desk/web#lint": {
       "inputs": [
         "$TURBO_DEFAULT$",
-        "$TURBO_ROOT$/scripts/warnings/vite.mts",
+        "$TURBO_ROOT$/package.json",
         "$TURBO_ROOT$/tsconfig.base.json",
         "$TURBO_ROOT$/scripts/quality/empty.ts",
         "$TURBO_ROOT$/eslint.config.mjs",
+        "$TURBO_ROOT$/packages/i18n/config.json",
+        "$TURBO_ROOT$/scripts/warnings/vite.mts",
         "$TURBO_ROOT$/packages/contract/src/**",
+        "$TURBO_ROOT$/packages/contract/config.json",
         "$TURBO_ROOT$/packages/contract/package.json",
         "$TURBO_ROOT$/packages/mark-engine/src/**",
         "$TURBO_ROOT$/packages/mark-engine/config.json",
-        "$TURBO_ROOT$/packages/mark-engine/package.json"
+        "$TURBO_ROOT$/packages/mark-engine/package.json",
+        "$TURBO_ROOT$/packages/i18n/src/**",
+        "$TURBO_ROOT$/packages/i18n/package.json",
+        "$TURBO_ROOT$/packages/i18n/locales/**",
+        "$TURBO_ROOT$/packages/theme/src/**",
+        "$TURBO_ROOT$/packages/theme/config.json",
+        "$TURBO_ROOT$/packages/theme/package.json"
       ]
     },
     "@easter-review-desk/test-kit#lint": {
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
         "$TURBO_ROOT$/tsconfig.base.json",
         "$TURBO_ROOT$/scripts/quality/empty.ts",
         "$TURBO_ROOT$/eslint.config.mjs",
+        "$TURBO_ROOT$/packages/i18n/config.json",
+        "$TURBO_ROOT$/.github/scripts/**",
+        "$TURBO_ROOT$/turbo.json",
+        "$TURBO_ROOT$/scripts/browser/**",
         "$TURBO_ROOT$/packages/contract/src/**",
+        "$TURBO_ROOT$/packages/contract/config.json",
         "$TURBO_ROOT$/packages/contract/package.json",
+        "$TURBO_ROOT$/packages/contract/test/mcp/**",
+        "$TURBO_ROOT$/packages/mark-engine/config.json",
+        "$TURBO_ROOT$/packages/i18n/src/**",
+        "$TURBO_ROOT$/packages/i18n/package.json",
+        "$TURBO_ROOT$/packages/i18n/locales/**",
         "$TURBO_ROOT$/packages/theme/src/**",
         "$TURBO_ROOT$/packages/theme/config.json",
         "$TURBO_ROOT$/packages/theme/package.json",
-        "$TURBO_ROOT$/apps/server/src/config.ts",
-        "$TURBO_ROOT$/apps/web/build-options.ts",
+        "$TURBO_ROOT$/apps/server/{config,package}.json",
+        "$TURBO_ROOT$/apps/server/src/**",
+        "$TURBO_ROOT$/apps/server/test/mcp/**",
+        "$TURBO_ROOT$/apps/server/test/queries/http.ts",
+        "$TURBO_ROOT$/apps/server/test/reviews/batch/store.ts",
+        "$TURBO_ROOT$/apps/server/test/reviews/intake/{assets,http,requests,state}.ts",
+        "$TURBO_ROOT$/apps/server/test/storage/test-store.ts",
+        "$TURBO_ROOT$/apps/server/test/uploads/archive/{fixtures,zip-writer}.ts",
+        "$TURBO_ROOT$/apps/web/{build-options.ts,config.json,package.json}",
         "$TURBO_ROOT$/apps/web/src/lib/{image-view,review-logic,review-view,types,mark-view-drag}.ts",
         "$TURBO_ROOT$/apps/web/src/config.ts",
-        "$TURBO_ROOT$/apps/server/test/mcp/**"
+        "$TURBO_ROOT$/docs/prototype/src/lib/{sample-html,types}.ts"
       ]
     },
     "@easter-review-desk/mark-engine#lint": {
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
         "$TURBO_ROOT$/tsconfig.base.json",
         "$TURBO_ROOT$/scripts/quality/empty.ts",
         "$TURBO_ROOT$/eslint.config.mjs",
+        "$TURBO_ROOT$/packages/i18n/config.json",
         "$TURBO_ROOT$/packages/contract/src/**",
-        "$TURBO_ROOT$/packages/contract/package.json"
+        "$TURBO_ROOT$/packages/contract/config.json",
+        "$TURBO_ROOT$/packages/contract/package.json",
+        "$TURBO_ROOT$/docs/prototype/src/lib/{html-marks,mark-colors,types}.ts"
       ]
     },
     "@easter-review-desk/server#lint": {
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
         "$TURBO_ROOT$/tsconfig.base.json",
         "$TURBO_ROOT$/scripts/quality/empty.ts",
         "$TURBO_ROOT$/eslint.config.mjs",
-        "$TURBO_ROOT$/packages/contract/src/**",
-        "$TURBO_ROOT$/packages/contract/package.json",
-        "$TURBO_ROOT$/packages/mark-engine/src/**",
-        "$TURBO_ROOT$/packages/mark-engine/config.json",
-        "$TURBO_ROOT$/packages/mark-engine/package.json",
+        "$TURBO_ROOT$/packages/i18n/config.json",
         "$TURBO_ROOT$/packages/test-kit/src/config.ts",
         "$TURBO_ROOT$/packages/test-kit/config/shared.json",
         "$TURBO_ROOT$/packages/test-kit/src/effect/temp-folder.ts",
@@ -380,41 +656,64 @@
         "$TURBO_ROOT$/packages/test-kit/browser/assembled-mcp/pictures.ts",
         "$TURBO_ROOT$/packages/test-kit/browser/app-routes/zip.ts",
         "$TURBO_ROOT$/packages/test-kit/fixtures/assembled-mcp/**",
-        "$TURBO_ROOT$/packages/test-kit/goldens/assembled-mcp/**"
+        "$TURBO_ROOT$/packages/test-kit/goldens/assembled-mcp/**",
+        "$TURBO_ROOT$/packages/contract/src/**",
+        "$TURBO_ROOT$/packages/contract/config.json",
+        "$TURBO_ROOT$/packages/contract/package.json",
+        "$TURBO_ROOT$/packages/mark-engine/src/**",
+        "$TURBO_ROOT$/packages/mark-engine/config.json",
+        "$TURBO_ROOT$/packages/mark-engine/package.json",
+        "$TURBO_ROOT$/packages/theme/config.json",
+        "$TURBO_ROOT$/packages/theme/package.json",
+        "$TURBO_ROOT$/packages/theme/src/config.ts",
+        "$TURBO_ROOT$/packages/contract/test/http/{events,submissions,tasks}/samples.json",
+        "$TURBO_ROOT$/packages/test-kit/src/browser/{compiler-runtime-alias,fixture-preferences}.ts",
+        "$TURBO_ROOT$/scripts/browser/{assets.ts,receive-page.mts}"
       ]
     },
     "@easter-review-desk/extension#lint": {
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
         "$TURBO_ROOT$/tsconfig.base.json",
         "$TURBO_ROOT$/scripts/quality/empty.ts",
         "$TURBO_ROOT$/eslint.config.mjs",
+        "$TURBO_ROOT$/packages/i18n/config.json",
         "$TURBO_ROOT$/packages/contract/src/**",
+        "$TURBO_ROOT$/packages/contract/config.json",
         "$TURBO_ROOT$/packages/contract/package.json",
         "$TURBO_ROOT$/packages/mark-engine/src/**",
         "$TURBO_ROOT$/packages/mark-engine/config.json",
-        "$TURBO_ROOT$/packages/mark-engine/package.json"
+        "$TURBO_ROOT$/packages/mark-engine/package.json",
+        "$TURBO_ROOT$/packages/i18n/src/**",
+        "$TURBO_ROOT$/packages/i18n/package.json",
+        "$TURBO_ROOT$/packages/i18n/locales/**",
+        "$TURBO_ROOT$/packages/theme/src/**",
+        "$TURBO_ROOT$/packages/theme/config.json",
+        "$TURBO_ROOT$/packages/theme/package.json",
+        "$TURBO_ROOT$/.github/scripts/config.ts",
+        "$TURBO_ROOT$/apps/web/package.json",
+        "$TURBO_ROOT$/apps/web/src/components/{review-desk-logo.tsx,ui/**}"
       ]
     },
     "@easter-review-desk/mark-engine#typecheck": {
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
         "$TURBO_ROOT$/tsconfig.base.json",
         "$TURBO_ROOT$/scripts/quality/empty.ts",
         "$TURBO_ROOT$/packages/contract/src/**",
-        "$TURBO_ROOT$/packages/contract/package.json"
+        "$TURBO_ROOT$/packages/contract/config.json",
+        "$TURBO_ROOT$/packages/contract/package.json",
+        "$TURBO_ROOT$/docs/prototype/src/lib/{html-marks,mark-colors,types}.ts"
       ]
     },
     "@easter-review-desk/server#typecheck": {
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
         "$TURBO_ROOT$/tsconfig.base.json",
         "$TURBO_ROOT$/scripts/quality/empty.ts",
-        "$TURBO_ROOT$/packages/contract/src/**",
-        "$TURBO_ROOT$/packages/contract/package.json",
-        "$TURBO_ROOT$/packages/mark-engine/src/**",
-        "$TURBO_ROOT$/packages/mark-engine/config.json",
-        "$TURBO_ROOT$/packages/mark-engine/package.json",
         "$TURBO_ROOT$/packages/test-kit/src/config.ts",
         "$TURBO_ROOT$/packages/test-kit/config/shared.json",
         "$TURBO_ROOT$/packages/test-kit/src/effect/temp-folder.ts",
@@ -426,19 +725,43 @@
         "$TURBO_ROOT$/packages/test-kit/browser/assembled-mcp/pictures.ts",
         "$TURBO_ROOT$/packages/test-kit/browser/app-routes/zip.ts",
         "$TURBO_ROOT$/packages/test-kit/fixtures/assembled-mcp/**",
-        "$TURBO_ROOT$/packages/test-kit/goldens/assembled-mcp/**"
+        "$TURBO_ROOT$/packages/test-kit/goldens/assembled-mcp/**",
+        "$TURBO_ROOT$/packages/contract/src/**",
+        "$TURBO_ROOT$/packages/contract/config.json",
+        "$TURBO_ROOT$/packages/contract/package.json",
+        "$TURBO_ROOT$/packages/mark-engine/src/**",
+        "$TURBO_ROOT$/packages/mark-engine/config.json",
+        "$TURBO_ROOT$/packages/mark-engine/package.json",
+        "$TURBO_ROOT$/packages/theme/config.json",
+        "$TURBO_ROOT$/packages/theme/package.json",
+        "$TURBO_ROOT$/packages/theme/src/config.ts",
+        "$TURBO_ROOT$/packages/contract/test/http/{events,submissions,tasks}/samples.json",
+        "$TURBO_ROOT$/packages/test-kit/src/browser/{compiler-runtime-alias,fixture-preferences}.ts",
+        "$TURBO_ROOT$/scripts/browser/{assets.ts,receive-page.mts}"
       ]
     },
     "@easter-review-desk/extension#typecheck": {
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
         "$TURBO_ROOT$/tsconfig.base.json",
         "$TURBO_ROOT$/scripts/quality/empty.ts",
         "$TURBO_ROOT$/packages/contract/src/**",
+        "$TURBO_ROOT$/packages/contract/config.json",
         "$TURBO_ROOT$/packages/contract/package.json",
         "$TURBO_ROOT$/packages/mark-engine/src/**",
         "$TURBO_ROOT$/packages/mark-engine/config.json",
-        "$TURBO_ROOT$/packages/mark-engine/package.json"
+        "$TURBO_ROOT$/packages/mark-engine/package.json",
+        "$TURBO_ROOT$/packages/i18n/src/**",
+        "$TURBO_ROOT$/packages/i18n/config.json",
+        "$TURBO_ROOT$/packages/i18n/package.json",
+        "$TURBO_ROOT$/packages/i18n/locales/**",
+        "$TURBO_ROOT$/packages/theme/src/**",
+        "$TURBO_ROOT$/packages/theme/config.json",
+        "$TURBO_ROOT$/packages/theme/package.json",
+        "$TURBO_ROOT$/.github/scripts/config.ts",
+        "$TURBO_ROOT$/apps/web/package.json",
+        "$TURBO_ROOT$/apps/web/src/components/{review-desk-logo.tsx,ui/**}"
       ]
     },
     "@easter-review-desk/test-kit#browser:assembled-mcp": {

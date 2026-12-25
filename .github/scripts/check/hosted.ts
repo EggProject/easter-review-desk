@@ -4,11 +4,14 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { hostedBrowserMatrix } from "../affected/hosted-browser.ts"
 import { browserPlan } from "../affected/browser-plan.ts"
-import { prepareTests } from "../affected/vitest-plan.ts"
-import { readBrowserMatrix, readPlan, readSelection, readSummary, taskKind, verifyTests } from "../commits/local-ci-plan.ts"
+import { prepareTests, testEnvironment, type PreparedTests } from "../affected/vitest-plan.ts"
+import { readBrowserMatrix, readPlan, readSelection, readSummary, taskKind, verifyTests, type ExecutedTask } from "../commits/local-ci-plan.ts"
 import { checks, ci, planner } from "../config.ts"
+import { readEntries, uncoveredFiles } from "./task-inputs.ts"
 
-type Run = (command: string, args: string[], configs: string) => void
+export const cacheLists = { used: ".turbo/cache-used.txt", created: ".turbo/cache-created.txt" } as const
+
+type Run = (command: string, args: string[], environment: Record<string, string>) => void
 
 export function runGates(root: string, selection: ReturnType<typeof readSelection>, run: Run) {
   const { tasks, files } = selection
@@ -17,35 +20,63 @@ export function runGates(root: string, selection: ReturnType<typeof readSelectio
   function summaries() {
     return existsSync(runs) ? readdirSync(runs).filter(name => name.endsWith(".json")) : []
   }
-  function turbo(ids: string[]) {
+  // The workflow hands exactly these files to the next jobs. An uncached task leaves none.
+  function listEntries(list: string, results: readonly ExecutedTask[]) {
+    const folder = ".turbo/cache"
+    const names = existsSync(join(root, folder)) ? readdirSync(join(root, folder)) : []
+    const entries = names.filter(name => results.some(task => name.startsWith(task.hash)))
+    appendFileSync(join(root, list), entries.map(name => folder + "/" + name + "\n").join(""))
+  }
+  // A changed file that selects a test must also change the key of its task, or the cache could answer with an old result.
+  function verifyInputs(summary: string) {
+    const entries = readEntries(summary)
+    for (const task of entries) {
+      const changed = files.filter(item => item.owner === task.taskId).flatMap(item => item.reasons)
+      // Turbo puts the packages that a task resolves from the lockfile into the key itself.
+      const missing = uncoveredFiles(entries, task, changed.filter(path => path !== planner.lockfile && existsSync(join(root, path))))
+      if (missing.length) throw new Error(`Add to the inputs of ${task.taskId} in ${planner.graph}: ${missing.join(" ")}`)
+    }
+  }
+  function turbo(ids: string[], tests: PreparedTests[] = []) {
     if (!ids.length) return
     const before = new Set(summaries())
-    run(ci.bunx, ["turbo", "run", ...ids, planner.onlyFlag, "--cache=local:w", "--summarize"], configs)
+    // Turbo leaves a dependency outside the call out of the key under --only, so its change would return a stale result.
+    run(ci.bunx, ["turbo", "run", ...ids, "--cache=local:rw", "--summarize"], testEnvironment(configs, tests))
     const created = summaries().filter(name => !before.has(name))
     const [summary] = created
     if (!summary || created.length !== 1) throw new Error("Expected one new Turbo summary")
-    const result = readSummary(readFileSync(join(runs, summary), "utf8"), ids)
-    console.log("Verified Turbo tasks", JSON.stringify(result.tasks.map(task => task.taskId)))
+    const output = readFileSync(join(runs, summary), "utf8")
+    const result = readSummary(output, ids)
+    verifyInputs(output)
+    listEntries(cacheLists.used, result.tasks)
+    listEntries(cacheLists.created, result.tasks.filter(task => task.cache === "MISS"))
+    console.log("Verified Turbo tasks", JSON.stringify(result.tasks.map(task => task.taskId + " " + task.cache)))
   }
   function prepare(owner: string) {
     const expected = files.filter(item => item.owner === owner).map(item => item.file)
-    const output = prepareTests(root, configs, expected)
-    return () => {
-      const report: unknown = JSON.parse(readFileSync(output, "utf8"))
-      console.log("Verified Vitest files", owner, JSON.stringify(verifyTests(report, root, expected)))
+    const tests = prepareTests(root, configs, expected)
+    return {
+      tests,
+      verify() {
+        for (const { output, files: planned } of tests.runs) {
+          const report: unknown = JSON.parse(readFileSync(output, "utf8"))
+          console.log("Verified Vitest files", owner, JSON.stringify(verifyTests(report, root, planned)))
+        }
+      },
     }
   }
 
   try {
     turbo(tasks.filter(id => taskKind(id) === "build"))
-    const tests = tasks.filter(id => taskKind(id) === "test").map(prepare)
-    turbo(tasks.filter(id => taskKind(id) !== "build"))
-    for (const verify of tests) verify()
+    const prepared = tasks.filter(id => taskKind(id) === "test").map(prepare)
+    turbo(tasks.filter(id => taskKind(id) !== "build"), prepared.map(({ tests }) => tests))
+    for (const { verify } of prepared) verify()
     // The test-kit package and the planner share a config name, but never a file list.
     if (selection.checks.length) {
-      const verify = selection.checks.includes(checks.affected) ? prepare(checks.affected) : undefined
-      run(ci.root.bun, ["run", ci.controller.scripts + "/check/run.ts", ...selection.checks], configs)
-      verify?.()
+      const planned = selection.checks.includes(checks.affected) ? prepare(checks.affected) : undefined
+      run(ci.root.bun, ["run", ci.controller.scripts + "/check/run.ts", ...selection.checks],
+        testEnvironment(configs, planned ? [planned.tests] : []))
+      planned?.verify()
       console.log("Verified root checks", JSON.stringify(selection.checks))
     }
   } finally {
@@ -85,8 +116,8 @@ if (import.meta.main) {
   if (!base || !head || !initial || !results) throw new Error("Missing GitHub Actions plan")
   const root = realpathSync(process.cwd())
   const path = join(root, ".turbo", "selection.txt")
-  const run: Run = (command, args, configs) => {
-    execFileSync(command, args, { stdio: "inherit", env: { ...process.env, REVIEW_DESK_TEST_CONFIGS: configs } })
+  const run: Run = (command, args, environment) => {
+    execFileSync(command, args, { stdio: "inherit", env: { ...process.env, ...environment } })
   }
   const [operation, index] = process.argv.slice(2)
   if (operation === "build" && matrix) {

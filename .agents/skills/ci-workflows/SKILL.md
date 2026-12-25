@@ -21,6 +21,8 @@ description: "Rules for GitHub Actions CI. Use before writing or changing a file
   on:
     pull_request:
       types: [opened, synchronize, reopened, ready_for_review]
+    push:
+      branches: [main]
     workflow_dispatch:
       inputs:
         base:
@@ -28,7 +30,7 @@ description: "Rules for GitHub Actions CI. Use before writing or changing a file
           type: string
 
   concurrency:
-    group: ${{ github.event.pull_request.draft && format('ci-draft-{0}', github.run_id) || (github.event_name == 'workflow_dispatch' && format('ci-manual-{0}', github.run_id)) || format('ci-{0}', github.event.pull_request.number) }}
+    group: ${{ github.event.pull_request.draft && format('ci-draft-{0}', github.run_id) || (github.event_name == 'push' && format('ci-main-{0}', github.run_id)) || (github.event_name == 'workflow_dispatch' && format('ci-manual-{0}', github.run_id)) || format('ci-{0}', github.event.pull_request.number) }}
     cancel-in-progress: true
 
   jobs:
@@ -39,7 +41,7 @@ description: "Rules for GitHub Actions CI. Use before writing or changing a file
   1. **Draft → no runner.** Every job carries the `if:`. A skipped job starts no runner, so a draft costs no CI minutes however often it is pushed. Keep the draft condition even on the aggregate job that uses `always()` with `needs`.
   2. **`ready_for_review` starts the run.** `pull_request` does not fire on it by default, so it is listed in `types`. After that every push to the ready pull request runs CI, so the final head is always verified.
   3. **A newer push cancels the older run** of the same pull request (`ci-<number>` group, `cancel-in-progress: true`).
-  4. The PR workflow has no `push` trigger. A manual `workflow_dispatch` requires the workflow on the default branch and a base SHA from main history. Give it a separate `ci-manual-<run_id>` group.
+  4. The workflow also runs on every push to `main` and compares the pushed head with `github.event.before`. Give each of these runs its own `ci-main-<run_id>` group, so a newer merge does not cancel it. A manual `workflow_dispatch` requires the workflow on the default branch and a base SHA from main history. Give it a separate `ci-manual-<run_id>` group. Both kinds of run save the task results for later runs. A pull request run only reads them, because a cache that it saves can only be restored by its own reruns. A saved cache never changes, so its key ends with the run id and the restore step looks up the newest one by the key without the id. The save step only warns when it fails, so a lookup of the saved key follows it.
   5. **A draft's skipped run gets a group of its own** (`ci-draft-<run_id>`). A push and "Ready for review" can race: the push's run may still see `draft: true`, and in a shared group it would cancel the ready run, leaving the head unverified. With its own group a draft run can cancel nothing.
   6. Use `plan` to select work on the exact PR head, even for documentation. Use `gates` to validate the plan and prepare the shared build. A manual run cannot authorize a merge.
   7. Require all 36 check names directly on `main`. These include `pull request title`, `plan`, `gates`, `CI complete`, `verify (1)` through `verify (12)`, `browser (1)` through `browser (16)`, `codeql-actions`, `codeql-javascript-typescript`, `codeql-python` and `bun-audit`. Match the job counts to `planner.maxHostedVerificationGroups` and `planner.maxHostedBrowserGroups`. Use a job-level `if` to skip each unassigned number before runner allocation. Evaluate `CI complete` even after dependency failures. Both `CI complete` and `merge-pr.ts` must verify every numbered result against the affected plan. Require `success` for selected jobs and `skipped` for all others. Reject missing or mismatched results.
@@ -51,6 +53,7 @@ description: "Rules for GitHub Actions CI. Use before writing or changing a file
   - `https://docs.github.com/en/actions/writing-workflows/choosing-what-your-workflow-does/control-the-concurrency-of-workflows-and-jobs` (groups, `cancel-in-progress`)
   - `https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/changing-the-stage-of-a-pull-request` (draft pull requests cannot be merged)
   - `https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_dispatch` (a manual run on a chosen branch or tag; the workflow file on the default branch)
+  - `https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching` (cache scope, keys and `restore-keys`)
 - **CI jobs run only on a free Linux runner, never on macOS**: every job in `.github/workflows/`, the release workflow's included, runs on a Linux runner, with no macOS leg and no step or `if:` written only for macOS. Every workflow job sets `timeout-minutes`. Behaviour only macOS shows is tested in a Linux container instead. This binds CI only: the code stays portable and runs on a developer's Mac.
 - **Every `actions/upload-artifact` step sets `overwrite: true`, under a name no other job of the same run uses, never one containing `github.run_attempt`.** Without `overwrite` "the action will fail if an artifact for the given name already exists" (`https://github.com/actions/upload-artifact`); with it "an artifact with a matching name will be deleted before a new one is uploaded". `overwrite` covers one job only: it "simply is a helper to delete the artifact before creating a new one" and "was not for parallel jobs" (`https://github.com/actions/upload-artifact/issues/506`), so parallel jobs uploading under one name race. Each job therefore uploads under a name of its own, a matrix job's carrying its matrix values, and `actions/upload-artifact/merge` joins them. `run_attempt` stays out because "Re-run failed jobs" reruns only the failed jobs: the passing jobs' artifacts keep their first attempt's names, so no single attempt's name would find every artifact.
 

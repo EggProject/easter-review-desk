@@ -15,7 +15,7 @@ permissions:
 jobs:
   release:
     if: (github.event_name != 'pull_request' || !github.event.pull_request.draft) && github.ref == 'refs/heads/main' && github.repository == 'EggProject/easter-review-desk'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
       contents: write
