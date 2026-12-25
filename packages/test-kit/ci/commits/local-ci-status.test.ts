@@ -4,7 +4,7 @@ import { writeFileSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 import { setTimeout } from "node:timers/promises"
 import { vi } from "vitest"
-import { ghJson, publishStatus, readPullRequest } from "../../../../.github/scripts/commits/local-ci-status.ts"
+import { ghJson, isLabels, publishStatus, readPullRequest } from "../../../../.github/scripts/commits/local-ci-status.ts"
 import { localCiFixture, withProcessFixture } from "./process-fixture.ts"
 
 it.effect.each([undefined, ""])("reports the status recipe without credentials for token %#", (token) =>
@@ -36,7 +36,7 @@ it.effect.each([
 
 const request = { head: "a".repeat(40), target: "b".repeat(40), branch: "feature" }
 const eligible = { state: "OPEN", mergeable: "UNKNOWN", isDraft: false, isCrossRepository: false,
-  baseRefName: "main", headRefOid: request.head, baseRefOid: request.target, headRefName: request.branch }
+  baseRefName: "main", headRefOid: request.head, baseRefOid: request.target, headRefName: request.branch, labels: [] }
 const ready = { ...eligible, mergeable: "MERGEABLE" }
 
 function scripted(responses: readonly unknown[]) {
@@ -85,6 +85,40 @@ it.effect.each([
   expect(source.reads()).toBe(1)
   expect(source.sleeps).toEqual([])
 }))
+
+it.effect("accepts a label list and nothing else", () => Effect.sync(() => {
+  for (const value of [[], [{ name: "path-leak" }], [{ id: "1", name: "area/ci", color: "000000" }, { name: "" }]]) {
+    expect(isLabels(value), JSON.stringify(value)).toBe(true)
+  }
+  for (const value of [undefined, null, 1, "path-leak", {}, { name: "path-leak" }, [null], ["path-leak"], [[]], [{}],
+    [{ name: 1 }], [{ name: "area/ci" }, { title: "path-leak" }]]) {
+    expect(isLabels(value), JSON.stringify(value)).toBe(false)
+  }
+}))
+
+it.effect.each(["MERGEABLE", "UNKNOWN"])("refuses a %s pull request with the label path-leak", (mergeable) => Effect.promise(async () => {
+  const source = scripted([{ ...ready, mergeable, labels: [{ name: "area/ci" }, { name: "path-leak" }] }, ready])
+  await expect(readPullRequest("17", source)).rejects.toThrow("PR #17 has the label path-leak")
+  expect(source.reads()).toBe(1)
+  expect(source.sleeps).toEqual([])
+}))
+
+it.effect.each([undefined, null, "path-leak", [null], [{}], [{ name: 1 }]].map((labels) => ({ labels })))(
+  "refuses the unreadable labels value %#", ({ labels }) => Effect.promise(async () => {
+    const source = scripted([{ ...ready, labels }, ready])
+    await expect(readPullRequest("17", source)).rejects.toThrow("PR #17 has no readable list of labels")
+    expect(source.reads()).toBe(1)
+  }))
+
+it.effect.each(["path-leak", "path-leak-later"])("merges no pull request in the %s scenario", (scenario) =>
+  withProcessFixture((root) => {
+    const fixture = localCiFixture(root, scenario)
+    const result = fixture.merge()
+    expect(result.status).toBe(1)
+    expect(result.stderr).toContain("PR #17 has the label path-leak")
+    expect(fixture.calls()).not.toContain('["gh","pr","merge"')
+    expect(fixture.calls()).toContain("headRefName,headRefOid,labels")
+  }))
 
 it.effect("accepts an advancing main during polling and rechecks", () => Effect.promise(async () => {
   const moved = { ...ready, baseRefOid: "c".repeat(40) }

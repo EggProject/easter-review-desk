@@ -111,11 +111,23 @@ interface ReadOptions {
   readonly signal?: AbortSignal
 }
 
+// The workflows that look for the path of a home folder in texts set this label.
+const pathLeakLabel = "path-leak"
+
+export function isLabels(value: unknown): value is readonly { readonly name: string }[] {
+  return Array.isArray(value) && value.every((label) => record(label) && "name" in label && typeof label.name === "string")
+}
+
 function validatePullRequest(pr: string, data: unknown) {
   if (!record(data) || data.state !== "OPEN" ||
       data.isDraft !== false || data.isCrossRepository !== false ||
       data.baseRefName !== policy.branch || typeof data.headRefName !== "string" || data.headRefName === "") {
     throw new Error(`PR #${pr} must be open, non-draft, mergeable and target main in the same repository`)
+  }
+  if (!isLabels(data.labels)) throw new Error(`PR #${pr} has no readable list of labels`)
+  if (data.labels.some((label) => label.name === pathLeakLabel)) {
+    throw new Error(`PR #${pr} has the label ${pathLeakLabel}: remove the path of a home folder and the earlier versions of the text ` +
+      "that contain it, then a member of the organization removes the label")
   }
   const request: PullRequest = {
     head: sha(data.headRefOid, "PR head"), target: sha(data.baseRefOid, "PR target"), branch: data.headRefName,
@@ -125,7 +137,7 @@ function validatePullRequest(pr: string, data: unknown) {
 
 export async function readPullRequest(pr: string, {
   read = () => ghJson(["pr", "view", pr, "--repo", repository, "--json",
-    "state,mergeable,isDraft,isCrossRepository,baseRefName,baseRefOid,headRefName,headRefOid"], process.env, signal),
+    "state,mergeable,isDraft,isCrossRepository,baseRefName,baseRefOid,headRefName,headRefOid,labels"], process.env, signal),
   sleep = (milliseconds, signal) => setTimeout(milliseconds, undefined, { signal }),
   expected, signal,
 }: ReadOptions = {}): Promise<PullRequest & { readonly initialTarget: string }> {

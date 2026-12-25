@@ -16,7 +16,7 @@ jobs:
   title:
     name: pull request title
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -32,15 +32,22 @@ jobs:
         with:
           node-version: '26.13.1'
 
+      # Reads the current texts, because a repeated run keeps those of its first event. It runs before commitlint,
+      # which prints the title it rejects.
+      - name: Check the title and the description for the path of a home folder
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/pulls/$NUMBER" --jq .title > "$RUNNER_TEMP/title.txt"
+          gh api "repos/$GITHUB_REPOSITORY/pulls/$NUMBER" --jq '.body // ""' > "$RUNNER_TEMP/description.txt"
+          node .github/scripts/commits/home-folder.mts text "$RUNNER_TEMP/title.txt" "$RUNNER_TEMP/description.txt"
+
       - name: Install the commit tools
         run: bun install --frozen-lockfile --ignore-scripts --filter @easter-review-desk/test-kit
 
-      # Reads the current title, because a repeated run keeps the title of its first event.
+      # The same title as above, so a rename between the two steps prints nothing unchecked.
       - name: Check the title as a commit message
         env:
-          GH_TOKEN: ${{ github.token }}
           NODE_PATH: packages/test-kit/node_modules
-          NUMBER: ${{ github.event.pull_request.number }}
-        run: |
-          title="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$NUMBER" --jq .title)"
-          packages/test-kit/node_modules/.bin/commitlint --config commitlint.config.mjs --strict <<< "$title"
+        run: packages/test-kit/node_modules/.bin/commitlint --config commitlint.config.mjs --strict < "$RUNNER_TEMP/title.txt"

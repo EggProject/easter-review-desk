@@ -138,7 +138,9 @@ it.effect("accepts an empty range and rejects a missing base commit", () =>
 const person = "jdoe"
 const homeFolders = [["", "Users", person].join("/"), ["", "home", person].join("/"), ["C:", "Users", person].join("\\"),
   ["C:", "Users", person].join("\\\\"), ["c:", "users", person].join("\\"), ["", "Users", person].join("\\/"), ["", "home", person].join("\\/"),
-  ["", "Users", person, "app"].join("-"), ["", "home", person, "app"].join("-")]
+  ["", "Users", person, "app"].join("-"), ["", "home", person, "app"].join("-"),
+  ["c:", "users", person].join("/"), encodeURIComponent(["", "home", person].join("/")),
+  ["..", "..", "home", person].join("/"), ["", "mnt", "c", "Users", person].join("-")]
 const rewrite = "Rewrite the history of the branch and force-push it."
 
 function committer(root: string) {
@@ -256,7 +258,8 @@ it.effect("accepts placeholders, addresses, deleted lines and binary files", () 
   const base = write(`${String(homeFolders[0])}/old\n`)
   write("/Users/<name>/project, /home/$USER, C:\\Users\\<name>, /home/.config, /users/17, /home/runner/work\n" +
     "-Users-<name>-app, -home-runner-work, stay-at-home-office, nav-home-icon, nav--home-icon, --home-icon, &-home-icon\n" +
-    "https://example.com/home/page, https://example.com/Users/17, https:\\/\\/example.com\\/Users\\/17\n")
+    "https://example.com/home/page, https://example.com/Users/17, https:\\/\\/example.com\\/Users\\/17\n" +
+    "../../home/<name>, c:/users/$USER, %2Fhome%2Frunner%2Fwork, https%3A%2F%2Fexample.com%2Fhome%2Fpage, -mnt-c-Users-<name>\n")
   const head = write(Buffer.concat([Buffer.from([0, 255, 254]), Buffer.from(`${String(homeFolders[0])}/binary\n`)]))
   const result = check(root, base, head)
   expect(result.status, result.stderr).toBe(0)
