@@ -276,6 +276,16 @@ describe("one shared event stream", () => {
     expect(second.seen).toEqual(["two", "three reconnected"])
   })
 
+  it("reports a loss that the leader saw when its message arrives after the lock", async () => {
+    const { first, second } = await twoTabs()
+    first.leave()
+    await browser.settle()
+    browser.post({ kind: "lost" })
+    await emit(2, snapshot("three"))
+
+    expect(second.seen).toEqual(["two", "three reconnected"])
+  })
+
   it("reports the loss when the next leader cannot reach the server at first", async () => {
     const { first, second } = await twoTabs()
     first.leave()

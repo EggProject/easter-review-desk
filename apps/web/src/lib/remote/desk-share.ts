@@ -39,9 +39,13 @@ export function shareDeskStream(
         stream.join(message.join)
         return
       }
+      if (message.kind === "lost") {
+        // Also in a new leader: the lock can arrive before the last message of the old one.
+        stream.markLost()
+        return
+      }
       if (leading) return
-      if (message.kind === "lost") stream.markLost()
-      else if (message.kind === "snapshot") {
+      if (message.kind === "snapshot") {
         stream.answered(message.joins)
         // Until a snapshot answers this tab, the channel may still carry an older account's stream.
         if (followed === undefined && !message.joins.includes(tab)) return
