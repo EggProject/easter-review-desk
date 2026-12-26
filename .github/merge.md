@@ -24,7 +24,9 @@ on a branch, commit it as `revert: <subject>` and use the same PR title.
 ## GitHub Actions
 
 1. Open the PR as a draft and keep it a draft until the independent review accepts it; during repairs
-   run only the affected tests. The reviewer repairs every finding itself, at the root cause. Before the
+   run only what the change affects. A build machine that holds the writer token does it after a commit
+   with [the command that shares the results](scripts/check/share-results.ts), before and during the
+   review. The reviewer repairs every finding itself, at the root cause. Before the
    review, before `gh pr ready` and before the merge, merge fetched main into the PR branch, also when
    there is no conflict. Then mark the PR ready to trigger CI. A push to a ready PR replaces its previous
    run. A draft can have an entirely skipped run.
@@ -41,7 +43,8 @@ on a branch, commit it as `revert: <subject>` and use the same PR title.
    [Turbo](https://turborepo.dev/docs/reference/run). Every invocation must produce exactly one summary
    with all planned tasks, each with exit code 0. The summary may add only builds that a planned task
    depends on. A result from the cache counts, because the inputs of the task are the same. Pull request
-   runs and manual runs read the cache of main and never save one. Each Vitest report must contain
+   runs and manual runs read the cache of main and never save one. A result can also come from the remote cache,
+   which a build machine filled with [the affected tasks](scripts/check/share-results.ts). Each Vitest report must contain
    exactly the expected files, also when it comes from the cache. The run fails when a changed file that
    selected a test is not an input of its task, or when a lint or typecheck task reads a file outside its
    inputs. Add the named file to `turbo.json`. The planner tests run separately in the `ci-affected` root
