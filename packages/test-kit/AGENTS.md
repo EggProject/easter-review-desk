@@ -94,7 +94,7 @@ keyboard and pointer to that single controller until it exits.
 
 ## Commands
 
-GitHub Actions runs [CI](../../AGENTS.md#installation-and-ci). Only run a local check when needed to diagnose a specific problem.
+GitHub Actions runs CI, and [the root guide](../../AGENTS.md#installation-and-ci) says which checks run locally.
 The package commands below use `packages/test-kit` as the working directory.
 
 - The whole test suite: `bun run test`.

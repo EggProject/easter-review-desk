@@ -24,7 +24,9 @@ on a branch, commit it as `revert: <subject>` and use the same PR title.
 ## GitHub Actions
 
 1. Open the PR as a draft and keep it a draft until the independent review accepts it; during repairs
-   run only the affected tests. The reviewer repairs every finding itself, at the root cause. Before the
+   run only what the change affects. A build machine that holds the writer token does it after a commit
+   with [the command that shares the results](scripts/check/share-results.ts), before and during the
+   review. The reviewer repairs every finding itself, at the root cause. Before the
    review, before `gh pr ready` and before the merge, merge fetched main into the PR branch, also when
    there is no conflict. Then mark the PR ready to trigger CI. A push to a ready PR replaces its previous
    run. A draft can have an entirely skipped run.
