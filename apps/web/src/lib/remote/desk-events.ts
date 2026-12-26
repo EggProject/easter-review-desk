@@ -35,7 +35,7 @@ export function subscribeDesk(onEvent: (event: DeskEvent, reconnected: boolean) 
   const stream = deskStream((delivery) => {
     share?.publish(delivery)
     apply(delivery.event, delivery.kind === "snapshot" && delivery.lost)
-  })
+  }, () => { share?.reportLoss() })
 
   // A page that is no secure context has no Web Locks. There every tab keeps a stream of its own.
   const canShare = "locks" in navigator

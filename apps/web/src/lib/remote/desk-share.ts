@@ -11,6 +11,7 @@ const Message = Schema.Union([
     joins: Schema.Array(Schema.String), lost: Schema.Boolean,
   }),
   Schema.Struct({ kind: Schema.Literal("event"), stream: Schema.String, data: Schema.Unknown }),
+  Schema.Struct({ kind: Schema.Literal("lost") }),
 ])
 const decodeMessage = Schema.decodeUnknownSync(Message)
 
@@ -39,7 +40,8 @@ export function shareDeskStream(
         return
       }
       if (leading) return
-      if (message.kind === "snapshot") {
+      if (message.kind === "lost") stream.markLost()
+      else if (message.kind === "snapshot") {
         stream.answered(message.joins)
         // Until a snapshot answers this tab, the channel may still carry an older account's stream.
         if (followed === undefined && !message.joins.includes(tab)) return
@@ -70,6 +72,9 @@ export function shareDeskStream(
       channel.postMessage((delivery.kind === "snapshot"
         ? { ...message, kind: "snapshot", joins: delivery.joins, lost: delivery.lost }
         : { ...message, kind: "event" }) satisfies typeof Message.Type)
+    },
+    reportLoss() {
+      channel.postMessage({ kind: "lost" } satisfies typeof Message.Type)
     },
     leave() {
       stream.close()

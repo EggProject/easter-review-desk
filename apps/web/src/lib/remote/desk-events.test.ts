@@ -265,6 +265,49 @@ describe("one shared event stream", () => {
     expect(third.seen).toEqual(["three"])
   })
 
+  it("reports a loss that the leader saw before it went", async () => {
+    const { first, second } = await twoTabs()
+    browser.source(1).drop()
+    await browser.settle()
+    first.leave()
+    await browser.settle()
+    await emit(2, snapshot("three"))
+
+    expect(second.seen).toEqual(["two", "three reconnected"])
+  })
+
+  it("reports the loss when the next leader cannot reach the server at first", async () => {
+    const { first, second } = await twoTabs()
+    first.leave()
+    await browser.settle()
+    browser.source(2).drop()
+    await emit(2, snapshot("three"))
+
+    expect(second.seen).toEqual(["two", "three reconnected"])
+  })
+
+  it("reports the loss when the next leader was refused until a new sign-in", async () => {
+    const { first, second } = await twoTabs()
+    first.leave()
+    await browser.settle()
+    browser.source(2).refuse()
+    const signedIn = await openTab()
+    await emit(3, snapshot("three"))
+
+    expect(second.seen).toEqual(["two", "three reconnected"])
+    expect(signedIn.seen).toEqual(["three"])
+  })
+
+  it("reports no loss when only the stream opened for a joining tab fails at first", async () => {
+    const { first, second } = await twoTabs()
+    await openTab()
+    browser.source(2).drop()
+    await emit(2, snapshot("three"))
+
+    expect(first.seen.at(-1)).toBe("three")
+    expect(second.seen.at(-1)).toBe("three")
+  })
+
   it("closes the stream while offline and reports the loss once online again", async () => {
     const { first, second } = await twoTabs()
     await browser.setOnline(false)

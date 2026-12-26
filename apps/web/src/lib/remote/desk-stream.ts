@@ -11,7 +11,7 @@ export type Delivery = { readonly stream: number; readonly data: unknown; readon
  * Owns the event stream of the tab that leads. Every join is answered by a stream opened after it, so its
  * snapshot is newer than the request and belongs to the account signed in at that moment.
  */
-export function deskStream(deliver: (delivery: Delivery) => void) {
+export function deskStream(deliver: (delivery: Delivery) => void, reportLoss: () => void) {
   const waiting = new Set<string>()
   let current: EventSource | undefined
   let opening: EventSource | undefined
@@ -52,7 +52,11 @@ export function deskStream(deliver: (delivery: Delivery) => void) {
       }
     }
     source.onerror = () => {
-      if (source === current) lost = true
+      // While the stream in use still delivers, a failure of the next one loses nothing.
+      if (source === current || !current) {
+        lost = true
+        reportLoss()
+      }
       // The browser reconnects by itself unless the server refused the stream.
       if (source !== opening || source.readyState !== EventSource.CLOSED) return
       opening = undefined
@@ -79,6 +83,10 @@ export function deskStream(deliver: (delivery: Delivery) => void) {
     },
     answered(joins: readonly string[]) {
       joins.forEach((join) => waiting.delete(join))
+    },
+    /** The leader lost its connection. If it goes before the next snapshot, this tab has to report that. */
+    markLost() {
+      lost = true
     },
     /** Another tab delivered a snapshot, so no loss seen here is left to report. */
     synchronized() {

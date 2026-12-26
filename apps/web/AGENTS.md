@@ -90,7 +90,8 @@ the Desk and one stream request stays open (`packages/test-kit/browser/app-route
   new snapshot arrives. The browser hands the lock on when the leader closes, crashes or enters the back
   and forward cache.
 - A snapshot counts as a reconnect only where a connection was really lost, or in a page restored from the
-  back and forward cache. A join and a change of leader do not count.
+  back and forward cache. A join and a change of leader do not count. The leader tells the other tabs about a
+  loss, so the next leader reports it if the first one goes before the new snapshot.
 - A tab that signs out reloads. If it led, the next leader's request is refused, and the other open tabs
   get no events until a tab signs in and joins. All tabs then follow the stream of that sign-in.
 - Without `navigator.locks`, as on plain HTTP at an address other than localhost, every tab keeps its own
