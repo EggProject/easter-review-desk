@@ -13,7 +13,8 @@ jobs:
       fail-fast: false
       matrix:
         # Both states on one runner, so the runner is the same for them; the two jobs take opposite orders.
-        order: ["with-rule without-rule", "without-rule with-rule"]
+        # "full" is the whole suite alone, with the rule.
+        order: ["with-rule without-rule", "without-rule with-rule", full]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -27,6 +28,7 @@ jobs:
           node-version: 26.13.1
       - run: bun install --frozen-lockfile
       - name: Loaded, four workers and four busy loops, both states
+        if: matrix.order != 'full'
         env:
           ORDER: ${{ matrix.order }}
         run: |
@@ -41,3 +43,6 @@ jobs:
             sudo env "PATH=$PATH" measure/run.sh 4 4 --grep "(klasszikus|eggproject)-(light|dark) jeloles-html-kep" --repeat-each=5 || failed=1
           done
           exit $failed
+      - name: Whole suite, no added load
+        if: matrix.order == 'full'
+        run: sudo env "PATH=$PATH" measure/run.sh 0 4
