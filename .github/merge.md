@@ -44,12 +44,15 @@ on a branch, commit it as `revert: <subject>` and use the same PR title.
    with all planned tasks, each with exit code 0. The summary may add only builds that a planned task
    depends on. A result from the cache counts, because the inputs of the task are the same. Pull request
    runs and manual runs read the cache of main and never save one. A result can also come from the remote cache,
-   which a build machine filled with [the affected tasks](scripts/check/share-results.ts). Each Vitest report must contain
+   which a build machine filled with [the affected tasks, root checks and browser suites](scripts/check/share-results.ts). Each Vitest report must contain
    exactly the expected files, also when it comes from the cache. The run fails when a changed file that
    selected a test is not an input of its task, or when a lint or typecheck task reads a file outside its
    inputs. Add the named file to `turbo.json`. The planner tests run separately in the `ci-affected` root
-   check.
-4. The gates job distributes every selected Playwright file once by test count.
+   check. The root checks are Turbo tasks too, and every tracked file is an input of them.
+4. The gates job takes a selected browser suite over from the remote cache when its key matches and its
+   Playwright report names every file of the suite, each test passed. It logs these suites as
+   `Browser suites from the shared cache`. When none remains, every browser job is skipped.
+   It distributes every file of the remaining suites once by test count.
    Each job checks its file list and test count. The browser groups download the verified build from the same
    run. They check its revisions and digest before starting Playwright
    in Docker on Linux ARM64. Compare the reports with the matrix, including

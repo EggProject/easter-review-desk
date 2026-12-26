@@ -52,7 +52,7 @@ A `cache hit` találat a szerverről jött. Hibás cím vagy token mellett a bui
 
 A gyorsítótárat az író tokennel rendelkező buildgép tölti fel. A GitHubon futó CI csak olvassa, a forkból érkező pull requestek futása nem éri el. A Dependabot futásai sem kapják meg a GitHub Actions titkait.
 
-A közös gyorsítótár eredményei linuxos buildgépről származnak, és a Turbo kulcsában nincs benne az operációs rendszer. Ha egy taskot a saját gépeden kell lefuttatni, add a parancshoz a `--force` kapcsolót.
+A böngészős tesztek és a gyökér ellenőrzéseinek eredménye is ide kerül. A közös gyorsítótár eredményei linuxos buildgépről származnak, és a Turbo kulcsában nincs benne az operációs rendszer. Ha egy taskot a saját gépeden kell lefuttatni, add a parancshoz a `--force` kapcsolót.
 
 ### Forráskód
 

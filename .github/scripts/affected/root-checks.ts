@@ -13,6 +13,11 @@ export function isRootCheckId(value: string): value is RootCheckId {
   return rootCheckIds.includes(value)
 }
 
+// The Turbo task of a root check. Its key holds every tracked file.
+export function rootTask(id: string) {
+  return "//#check:" + id
+}
+
 function under(path: string, folder: string): boolean {
   return path === folder || path.startsWith(`${folder}/`)
 }

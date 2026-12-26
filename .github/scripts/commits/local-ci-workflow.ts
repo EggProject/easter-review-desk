@@ -17,7 +17,7 @@ import {
 export const reviewedWorkflow = {
   path: policy.workflow,
   scripts: policy.scripts,
-  sha256: "aa92b3ce0c380d2a63fdaa64ee93a711e19cf3a546d581d142d467bcda8512d6",
+  sha256: "5136057c3dc69c4f52ca3a5947222c2e50317163fa4c02ce0ad786e142f917f5",
 } as const
 
 const forbiddenWorkflowPath = policy.legacyWorkflow

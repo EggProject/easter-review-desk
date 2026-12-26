@@ -136,6 +136,16 @@ A golden changes only through an explicit update run from the repository root, f
 - Goldens depend on the platform of the browser image, so record them on the platform of the hosted
   browser job, linux/arm64.
 
+### Shared browser results
+
+A build machine runs the affected suites on linux/amd64 and shares them through the remote Turbo cache.
+`REVIEW_DESK_VERIFIED_INSTALL` names the platform and is part of the key. Each task keeps its Playwright report in
+`.turbo/browser-report-<suite>.json`. The comparisons allow no differing pixel, so a suite whose
+picture depends on the processor fails there and runs in its hosted job on linux/arm64.
+With `REVIEW_DESK_BROWSER_REUSE` set, the script of a suite ends at once without a report. The `gates` job
+sets it to ask the cache without running a browser. The `docker-deploy` suite is never shared,
+because it builds an image and starts containers.
+
 GitHub Actions distributes suites from up to four logical browser groups by
 test count. Large suites split at file boundaries. Headed smoke stays together.
 `planner.hostedBrowserTestsPerGroup` sets the target test count. The required

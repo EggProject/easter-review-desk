@@ -150,7 +150,7 @@ it.effect("reports the verified parallel workflow digest in standalone CI", () =
   expect(report).toMatchObject({
     head: fixture.head,
     workflowPath: ".github/workflows/ci.yml",
-    workflowSha256: "aa92b3ce0c380d2a63fdaa64ee93a711e19cf3a546d581d142d467bcda8512d6",
+    workflowSha256: "5136057c3dc69c4f52ca3a5947222c2e50317163fa4c02ce0ad786e142f917f5",
     verdict: "success",
   })
 }))

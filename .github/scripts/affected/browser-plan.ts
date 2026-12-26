@@ -4,7 +4,7 @@ import { join } from "node:path"
 import { validateRange } from "./git-range.mts"
 import { affectedTasks, taskGraph } from "./turbo-tasks.ts"
 
-const taskPrefix = "@easter-review-desk/test-kit#browser:"
+export const taskPrefix = "@easter-review-desk/test-kit#browser:"
 
 interface BrowserGroup {
   readonly id: number

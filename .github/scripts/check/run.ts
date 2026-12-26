@@ -14,6 +14,9 @@ interface CheckStep {
 
 const root = process.cwd()
 
+// Turbo hands its remote cache settings to every task, and no root check needs them.
+const environment = { ...process.env, TURBO_API: "", TURBO_TEAM: "", TURBO_TOKEN: "", TURBO_REMOTE_CACHE_SIGNATURE_KEY: "" }
+
 const settings = ci.root
 const steps: Record<RootCheckId, readonly CheckStep[]> = {
   [checks.typecheck]: [{ command: ci.bunx, args: [...settings.compiler, `${qualityPath}/${settings.project}`], cwd: root }],
@@ -57,7 +60,7 @@ function main(argv: readonly string[]): number {
         return 1
       }
       console.log(`check ${check}: ${step.command} ${step.args.join(" ")}`)
-      const result = spawnSync(step.command, step.args, { cwd: step.cwd, stdio: "inherit" })
+      const result = spawnSync(step.command, step.args, { cwd: step.cwd, stdio: "inherit", env: environment })
       if (result.error !== undefined) {
         console.error(`could not run ${step.command}: ${result.error.message}`)
         return 2

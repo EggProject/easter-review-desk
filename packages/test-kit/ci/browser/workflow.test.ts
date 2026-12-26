@@ -12,6 +12,7 @@ import { Effect } from "effect"
 import { vi } from "vitest"
 import { browserPlan } from "../../../../.github/scripts/affected/browser-plan.ts"
 import { changedFiles } from "../../../../.github/scripts/affected/git-range.mts"
+import { isTurboRootInput } from "../../../../.github/scripts/affected/turbo-inputs.ts"
 import { affectedTasks, selectedTasks, taskGraph } from "../../../../.github/scripts/affected/turbo-tasks.ts"
 import { affected, graph } from "./mock-tasks.ts"
 import { run, select, withFixtureEffect, workspaceRoot, type Fixture } from "../affected/fixture.ts"
@@ -443,7 +444,8 @@ it.effect("names the tool versions of the runners in the manifest that every cac
   expect(versions(/node-version: '(.+)'/gu)).toEqual(new Set([manifest.engines.node]))
   expect(versions(/bun-version: (.+)/gu)).toEqual(new Set([manifest.packageManager.replace("bun@", "")]))
   const definitions: Record<string, { cache?: boolean; inputs?: string[] }> = turbo.tasks
-  const forgotten = Object.entries(definitions).filter(([, task]) => task.cache !== false && !task.inputs?.includes("$TURBO_ROOT$/package.json"))
+  const forgotten = Object.entries(definitions).filter(([, task]) => task.cache !== false &&
+    !isTurboRootInput(planner.manifest, (task.inputs ?? []).map(input => input.replace("$TURBO_ROOT$/", ""))))
   expect(forgotten.map(([id]) => id)).toEqual([])
 }))
 
@@ -469,6 +471,20 @@ it.effect("publishes the hosted job limits even without a build", () => Effect.g
   expect(result.status, result.stderr).toBe(0)
   const limits = { verify: planner.maxHostedVerificationGroups, browser: planner.maxHostedBrowserGroups }
   expect(readFileSync(output, "utf8")).toBe("limits=" + JSON.stringify(limits) + "\n")
+}))
+
+it.effect("accepts a plan whose browser suites all came from the shared cache and no count that differs from the matrix", () => Effect.sync(() => {
+  const check = (BROWSER_GROUPS: string, MATRIX: string, EXPECTED: string) =>
+    run("bash", ["-e", "-c", workflowStep("check_plan")], workspaceRoot, { ...process.env, BROWSER_GROUPS, MATRIX, EXPECTED }).status
+  const one = '{"include":[{"id":1}]}'
+  const none = '{"include":[]}'
+  expect(check("3", one, "1")).toBe(0)
+  expect(check("3", none, "0")).toBe(0)
+  expect(check("0", none, "0")).toBe(0)
+  expect(check("0", "", "")).toBe(0)
+  for (const [groups, matrix, count] of [["3", one, "0"], ["3", none, "1"], ["3", none, ""], ["3", "", "0"], ["0", one, "1"]] as const) {
+    expect(check(groups, matrix, count), [groups, matrix, count].join(" ")).not.toBe(0)
+  }
 }))
 
 it.effect("requires each selected job and skips every other job before runner assignment", () => Effect.sync(() => {

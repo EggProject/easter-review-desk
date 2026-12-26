@@ -8,6 +8,8 @@ import { vi } from "vitest"
 import { browserPlan } from "../../../../.github/scripts/affected/browser-plan.ts"
 import { affectedTasks, taskGraph } from "../../../../.github/scripts/affected/turbo-tasks.ts"
 import { affected, graph } from "./mock-tasks.ts"
+import { browserReport } from "../../../../scripts/browser/shared-results.ts"
+import { record } from "../../../../.github/scripts/commits/local-ci-plan.ts"
 import { launch, playwrightArgs, prepareBrowserImage } from "../../../../scripts/browser/index.ts"
 import { themeConfig } from "@easter-review-desk/theme/config"
 import { importedInputs, styleReferences } from "./inputs.ts"
@@ -114,12 +116,16 @@ function verify(tasks: string, scripts: string): void {
     const script = commands.find(([name]) => name === suite)?.[1]
     const definition: unknown = JSON.parse(task ?? "null")
     const inputs: unknown = expect.arrayContaining(sharedInputs(suite))
-    expect(definition).toMatchObject({ cache: false, inputs })
-    expect(script).toBe(JSON.stringify(`bun --cwd ../.. run browser ${suite} --update-snapshots=none`))
+    // The deployment suite builds an image and starts containers of the host, which no stored result can stand for.
+    expect(definition).toMatchObject(suite === "docker-deploy" ? { cache: false, inputs }
+      : { env: ["REVIEW_DESK_VERIFIED_INSTALL"], outputs: [browserReport(suite).slice("packages/test-kit/".length)], inputs })
+    expect(record(definition) && definition.cache).toBe(suite === "docker-deploy" ? false : undefined)
+    // Bun only prints its help and succeeds when the folder stands before run (oven-sh/bun#10333).
+    expect(script).toBe(JSON.stringify(`bun run --cwd ../.. browser ${suite} --update-snapshots=none`))
   }
 }
 
-it.effect("registers exactly one uncached task and script for each Playwright suite", () => Effect.sync(() => {
+it.effect("registers exactly one task with its report and one script for each Playwright suite", () => Effect.sync(() => {
   verify(readFileSync(config, "utf8"), readFileSync(manifest, "utf8"))
   expect(browserSuites()).toContain("theme-screens")
   expect(browserSuites()).toContain("ci-browser-smoke")

@@ -152,6 +152,8 @@ export async function consume(suites: string[], standalone = false) {
   if (!("digest" in manifest) || manifest.digest !== await digest(selected)) throw new Error("Corrupt browser artifacts")
   const dependencies = prerequisites(suites)
   const target = join(root, "dist/browser")
+  // Suites that run one after another in a checkout each link their own pages.
+  await rm(target, { recursive: true, force: true })
   await mkdir(target, { recursive: true })
   for (const name of await readdir(output)) {
     await symlink(relative(target, join(output, name)), join(target, name))

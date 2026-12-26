@@ -25,8 +25,8 @@ The source packages `contract`, `mark-engine`, `test-kit`, `theme` and `i18n` ar
 GitHub Actions runs CI for every ready PR in this public repository and for every
 push to main. While a pull request is a draft, run the affected tests locally after
 every repair. A build machine that holds the writer token runs the affected build, lint,
-type check and tests before and during the review, and shares their results as described
-below. Apart from that, run a local check only when a specific problem needs focused
+type check, tests, root checks and browser suites before and during the review, and shares
+their results as described below. Apart from that, run a local check only when a specific problem needs focused
 diagnosis. Use the smallest reproduction that answers the question. The checks of the
 GitHub Actions run decide, also when they take a result over from such a machine.
 Apply this rule to every agent brief and to the commands listed in package guides.
@@ -53,13 +53,21 @@ reports `pull request title` again after every rename without a new CI run.
   reads the remote cache of Turborepo and never writes it, and a `cold` run and a run from a fork
   do not read it either. A build machine that holds the writer token fills it: commit, then run
   `mise exec -- bun .github/scripts/check/share-results.ts` before the pull request is marked
-  ready. It installs from the frozen lockfile, runs the affected build, lint, type check and test
-  tasks in the groups of GitHub and uploads the results, and GitHub takes them over instead of
-  running the tasks again. A failed upload shows only as a Turbo warning. GitHub checks the
+  ready. It needs a running Docker engine on Linux x64. It installs from the frozen lockfile, runs
+  the affected build, lint, type check, test and root check tasks in the groups of GitHub, then the
+  affected browser suites one after another, and uploads the results. GitHub takes them over instead
+  of running the tasks again. The key of a root check holds every tracked file. The `gates` job reads
+  the Playwright report of each shared suite, checks it against the files of the suite and assigns
+  only the remaining suites to browser jobs. A suite that fails on the build machine is never shared,
+  so the script names it, ends with an error and GitHub runs it. A change of `ci.yml`, `package.json`,
+  `bun.lock` or the browser scripts selects every suite, which takes most of an hour on four
+  processors. GitHub always runs three tasks itself. `@easter-review-desk/deploy#build` creates the
+  Docker images, the `docker-deploy` suite builds and starts such an image, and the build of the test
+  kit packs the pages for one exact commit. A failed upload shows only as a Turbo warning. GitHub checks the
   inputs of a lint or type check result from the remote cache as it does after its own run. A
   bundle that a build task keeps names no path of its checkout. Every other `turbo run` of such a
   machine uploads too, so start it only through mise. Only the two steps that run Turbo receive
-  the `TURBO_*` secrets, and the root checks get them empty. Turbo passes them on to each task,
+  the `TURBO_*` secrets, and `check/run.ts` starts the root checks without them. Turbo passes them on to each task,
   so a task never prints them: its log is uploaded with the result and replayed in the public log
   of GitHub. A pull request from a fork gets no secrets, and one from Dependabot gets no Actions
   secrets. A push to main also saves a result of the remote cache to the GitHub cache. The key

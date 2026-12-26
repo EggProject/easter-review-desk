@@ -3,7 +3,10 @@ import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readd
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { hostedBrowserMatrix } from "../affected/hosted-browser.ts"
-import { browserPlan } from "../affected/browser-plan.ts"
+import { browserPlan, taskPrefix } from "../affected/browser-plan.ts"
+import { rootTask } from "../affected/root-checks.ts"
+import { verifyBrowser } from "../affected/verify-browser.ts"
+import { browserReport, reuseVariable } from "../../../scripts/browser/shared-results.ts"
 import { turboConfig } from "../affected/turbo-inputs.ts"
 import { prepareTests, testEnvironment, type PreparedTests } from "../affected/vitest-plan.ts"
 import { readBrowserMatrix, readPlan, readSelection, readSummary, record, taskKind, verifyTests, type ExecutedTask } from "../commits/local-ci-plan.ts"
@@ -14,8 +17,24 @@ export const cacheLists = { used: ".turbo/cache-used.txt", created: ".turbo/cach
 
 type Run = (command: string, args: string[], environment: Record<string, string>) => void
 
-// The root checks run no Turbo task of the selection, so the remote cache settings of their step are not for them.
-const noRemoteCache = { TURBO_API: "", TURBO_TEAM: "", TURBO_TOKEN: "", TURBO_REMOTE_CACHE_SIGNATURE_KEY: "" }
+// The build machine shares the browser suites of this platform. The name is part of their key.
+export const sharedPlatform = { REVIEW_DESK_VERIFIED_INSTALL: "linux/amd64" } as const
+
+export function cachedTasks(graph: unknown, ids: readonly string[]) {
+  if (!record(graph) || !record(graph.tasks)) throw new Error(planner.graph + " has no task list")
+  const definitions = graph.tasks
+  return ids.filter(id => {
+    const definition = definitions[id]
+    return !record(definition) || definition.cache !== false
+  })
+}
+
+export function verifySharedSuite(root: string, suite: string) {
+  const report: unknown = JSON.parse(readFileSync(join(root, browserReport(suite)), "utf8"))
+  // The build machine has its own number of processors.
+  const workers = record(report) && record(report.config) ? Number(report.config.workers) : 0
+  verifyBrowser(report, [suite], workers)
+}
 
 // A result from the cache names the files in the checkout where its tests ran.
 export function reportRoot(report: unknown, planned: readonly string[]) {
@@ -26,7 +45,8 @@ export function reportRoot(report: unknown, planned: readonly string[]) {
   return name.slice(0, -file.length - 1)
 }
 
-export function runGates(root: string, selection: ReturnType<typeof readSelection>, run: Run) {
+// Returns the given browser suites whose verified result came from the cache.
+export function runGates(root: string, selection: ReturnType<typeof readSelection>, run: Run, suites: readonly string[] = []): string[] {
   const { tasks, files } = selection
   const configs = mkdtempSync(join(tmpdir(), "review-desk-gates-"))
   const runs = join(root, ".turbo/runs")
@@ -53,24 +73,37 @@ export function runGates(root: string, selection: ReturnType<typeof readSelectio
       if (missing.length) throw new Error(`Add to the inputs of ${task.taskId} in ${planner.graph}: ${missing.join(" ")}`)
     }
   }
-  function turbo(ids: string[], tests: PreparedTests[] = []) {
-    if (!ids.length) return
+  function turbo(ids: string[], tests: PreparedTests[] = [], options: string[] = [], environment: Record<string, string> = {}): readonly ExecutedTask[] {
+    if (!ids.length) return []
     const before = new Set(summaries())
     // The workflow names the caches in TURBO_CACHE, which a --cache option would override.
     // Turbo leaves a dependency outside the call out of the key under --only, so its change would return a stale result.
-    run(ci.bunx, ["turbo", "run", ...ids, "--summarize"], testEnvironment(configs, tests))
+    run(ci.bunx, ["turbo", "run", ...ids, ...options, "--summarize"], { ...testEnvironment(configs, tests), ...environment })
     const created = summaries().filter(name => !before.has(name))
     const [summary] = created
     if (!summary || created.length !== 1) throw new Error("Expected one new Turbo summary")
     const output = readFileSync(join(runs, summary), "utf8")
     const result = readSummary(output, ids)
     verifyInputs(output)
-    listEntries(cacheLists.used, result.tasks)
+    // A suite without a stored result has not run, so no other run may take that entry.
+    const tasks = result.tasks.filter(task => !task.taskId.startsWith(taskPrefix) || task.cache === "HIT")
+    listEntries(cacheLists.used, tasks)
     // The GitHub cache does not hold a result that only the remote cache had, and runs without secrets need it there.
     const remote = new Set(readEntries(output).filter(task => "source" in task.cache && task.cache.source === "REMOTE")
       .map(task => task.taskId))
-    listEntries(cacheLists.created, result.tasks.filter(task => task.cache === "MISS" || remote.has(task.taskId)))
+    listEntries(cacheLists.created, tasks.filter(task => task.cache === "MISS" || remote.has(task.taskId)))
     console.log("Verified Turbo tasks", JSON.stringify(result.tasks.map(task => task.taskId + " " + task.cache)))
+    return result.tasks
+  }
+  function reusable(suite: string, tasks: readonly ExecutedTask[]) {
+    if (tasks.find(task => task.taskId === taskPrefix + suite)?.cache !== "HIT") return false
+    try {
+      verifySharedSuite(root, suite)
+      return true
+    } catch (error) {
+      console.log(`The shared result of ${suite} is not valid, so its own job runs it:`, String(error))
+      return false
+    }
   }
   function prepare(owner: string) {
     const expected = files.filter(item => item.owner === owner).map(item => item.file)
@@ -87,18 +120,20 @@ export function runGates(root: string, selection: ReturnType<typeof readSelectio
   }
 
   try {
-    turbo(tasks.filter(id => taskKind(id) === "build"))
+    const built = turbo([...tasks.filter(id => taskKind(id) === "build"), ...suites.map(suite => taskPrefix + suite)], [], [],
+      suites.length ? { ...sharedPlatform, [reuseVariable]: "1" } : {})
     const prepared = tasks.filter(id => taskKind(id) === "test").map(prepare)
     turbo(tasks.filter(id => taskKind(id) !== "build"), prepared.map(({ tests }) => tests))
     for (const { verify } of prepared) verify()
     // The test-kit package and the planner share a config name, but never a file list.
     if (selection.checks.length) {
       const planned = selection.checks.includes(checks.affected) ? prepare(checks.affected) : undefined
-      run(ci.root.bun, ["run", ci.controller.scripts + "/check/run.ts", ...selection.checks],
-        { ...testEnvironment(configs, planned ? [planned.tests] : []), ...noRemoteCache })
+      // Each of them already uses every processor.
+      turbo(selection.checks.map(rootTask), planned ? [planned.tests] : [], ["--concurrency=1"])
       planned?.verify()
       console.log("Verified root checks", JSON.stringify(selection.checks))
     }
+    return suites.filter(suite => reusable(suite, built))
   } finally {
     rmSync(configs, { recursive: true, force: true })
   }
@@ -147,8 +182,11 @@ if (import.meta.main) {
     const selection = readSelection(output, plan.checks, base, head)
     const { build, groups } = partition(selection)
     console.log("Affected selection", JSON.stringify({ base, head, tasks: selection.tasks, checks: selection.checks, files: selection.files.map(item => item.file) }))
-    runGates(root, build, run)
-    const browser = hostedBrowserMatrix(readBrowserMatrix(matrix).flatMap(group => group.suites))
+    const suites = readBrowserMatrix(matrix).flatMap(group => group.suites)
+    const cached = cachedTasks(turboConfig(root), suites.map(suite => taskPrefix + suite)).map(id => id.slice(taskPrefix.length))
+    const reused = runGates(root, build, run, cached)
+    console.log("Browser suites from the shared cache", JSON.stringify(reused))
+    const browser = hostedBrowserMatrix(suites.filter(suite => !reused.includes(suite)))
     console.log("Hosted browser matrix", JSON.stringify(browser))
     appendFileSync(results, "browser=" + JSON.stringify(browser) + "\nbrowserCount=" + String(browser.include.length) + "\n")
     mkdirSync(join(root, ".turbo"), { recursive: true })
