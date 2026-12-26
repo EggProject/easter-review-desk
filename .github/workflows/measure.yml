@@ -6,15 +6,14 @@ permissions:
   contents: read
 jobs:
   measure:
-    name: ${{ matrix.order }}
+    name: ${{ matrix.part }}
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 30
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        # Both states on one runner, so the runner is the same for them; the two jobs take opposite orders.
-        # "full" is the whole suite alone, with the rule.
-        order: ["with-rule without-rule", "without-rule with-rule", full]
+        # "load" runs both test codes on one runner under load, "full" the whole suite alone.
+        part: [load, full]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -27,22 +26,27 @@ jobs:
         with:
           node-version: 26.13.1
       - run: bun install --frozen-lockfile
-      - name: Loaded, four workers and four busy loops, both states
-        if: matrix.order != 'full'
+      - name: Loaded, four workers and four busy loops, both test codes
+        if: matrix.part == 'load'
         env:
-          ORDER: ${{ matrix.order }}
+          MAIN: cdbc36745d899255155005aff49d88ebf74b7fce
         run: |
+          git fetch -q --depth=1 origin "$MAIN"
+          files="packages/test-kit/browser/theme-screens/html.spec.ts packages/test-kit/browser/theme-screens/scenes/html.ts"
           failed=0
-          for state in $ORDER; do
-            git checkout -q -- apps/web/src/index.css
-            if [ "$state" = without-rule ]; then
-              sed -i '/^\/\* With reduced motion/,$d' apps/web/src/index.css
-              ! grep -q prefers-reduced-motion apps/web/src/index.css
-            fi
+          for state in new main new new; do
+            git checkout -q HEAD -- $files
+            if [ "$state" = main ]; then git checkout -q "$MAIN" -- $files; fi
             echo "STATE $state"
-            sudo env "PATH=$PATH" measure/run.sh 4 4 --grep "(klasszikus|eggproject)-(light|dark) jeloles-html-kep" --repeat-each=5 || failed=1
+            git diff --cached --stat
+            if ! sudo env "PATH=$PATH" measure/run.sh 4 4 --grep "(klasszikus|eggproject)-(light|dark) jeloles-html-kep" --repeat-each=5; then
+              if [ "$state" = new ]; then failed=1; fi
+            fi
           done
           exit $failed
       - name: Whole suite, no added load
-        if: matrix.order == 'full'
+        if: matrix.part == 'full'
         run: sudo env "PATH=$PATH" measure/run.sh 0 4
+      - name: The other suite that uses the changed scene
+        if: matrix.part == 'full' && !cancelled()
+        run: sudo env "PATH=$PATH" bun run browser i18n-screens --grep "jeloles-html-kep" --workers=4
