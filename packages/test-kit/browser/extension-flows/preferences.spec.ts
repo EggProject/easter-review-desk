@@ -89,7 +89,10 @@ test("a snapshot catches up with a Desk edit made while the event stream is disc
     await saveDark(desk, options, key, service.url)
     await options.close()
     const panel = await loaded.context.newPage()
-    await missNotification(panel, panelUrl(loaded), service.url, () => chooseTheme(desk, "EggProject"))
+    await missNotification(panel, panelUrl(loaded), service.url, async () => {
+      await desk.bringToFront()
+      await chooseTheme(desk, "EggProject")
+    })
   })
 
 test("null preferences retain both values cached for the same key", async ({ service, loaded, desk, options }) => {

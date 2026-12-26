@@ -45,6 +45,8 @@ export async function chooseMode(page: Page, label: "Sötét" | "Világos" | "Re
 
 export async function userWithKey(page: Page, desk: { store: string, url: string }) {
   const user = createReader(desk.store, desk.url)
+  // Chrome draws a tab in the background once a second, and a click waits for two frames.
+  await page.bringToFront()
   await page.goto(desk.url)
   await signIn(page, user)
   await page.getByRole("button", { name: "Fiók", exact: true }).click()
