@@ -77,12 +77,14 @@ export const stageUpload = Effect.fnUntraced(function* (
       directory: join(dataFolder, storage.media), prefix: storage.intakePrefix + storage.payload + "-",
     })
     if (zip) {
+      // A disconnect waits for running writes, so nothing is written into the folder after its removal.
       yield* checkAndExtractArchive(file.path, [], folder).pipe(
         Effect.mapError(({ message }) => new UploadRefused({ reason: "archive", message })),
+        Effect.uninterruptible,
       )
       staged = { folder, files: yield* listFiles(folder) }
     } else {
-      yield* fs.copyFile(file.path, join(folder, storage.singleFile))
+      yield* fs.copyFile(file.path, join(folder, storage.singleFile)).pipe(Effect.uninterruptible)
       staged = { folder, files: new Map([[file.name, storage.singleFile]]) }
     }
   }

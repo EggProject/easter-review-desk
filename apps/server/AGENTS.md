@@ -98,6 +98,20 @@ Follow the root type assertion ban and unit test every exported type guard as sp
 - The views and the marks drawing are not implemented here. The owning package is named
   above.
 
+## Page loads and uploads
+
+- The Desk snapshot and the event subscription share one lock with every publishing write. Unpacking,
+  hashing and decoding an upload or a submission runs before that lock, under a second one-permit
+  semaphore of `LiveEvents`, so one is prepared at a time and pages load meanwhile. A disconnect
+  stops the preparation after the running decoder or file write and leaves no staged file. An
+  archive is extracted as one such step. Saving a mark still decodes its picture under the lock.
+- The HTML ticket is kept in the memory of the process, not in the database. It passes once, and a
+  restart refuses the tickets issued before it.
+- The snapshot is read with a plain `BEGIN`, so on SQLite it does not hold the write lock and the
+  authentication connection can write meanwhile. Other transactions of the store start with
+  `BEGIN IMMEDIATE` on SQLite; an authentication write fails with `database is locked` while one of
+  them is open.
+
 ## Server addresses
 
 For local use run `bun src/main.ts --data-dir ./data --host 127.0.0.1 --port 3000` from this package.
@@ -207,7 +221,7 @@ PGlite stands in for the PostgreSQL server: the same dialect inside the test pro
 `test/storage/test-store.ts` opens SQLite, or PGlite when `REVIEW_DESK_TEST_DATABASE` is
 `pglite`. `bun run test` runs selected files on PGlite and then on SQLite.
 GitHub Actions checks the SQLite report against the selection. The PGlite run skips the files in `tests.database.sqliteOnly`:
-the SQLite WAL test and the runtime suite.
+the SQLite WAL test, the SQLite write lock test and the runtime suite.
 Task and submission event tests use a second connection on SQLite and read through the single PGlite client on PostgreSQL. `test/storage/dialects.test.ts` opens both databases in one test
 and requires byte-identical API responses that match `test/storage/goldens/dialects.json`.
 `test/storage/triggers.test.ts` checks each trigger and a foreign key violation, and

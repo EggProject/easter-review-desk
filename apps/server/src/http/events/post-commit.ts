@@ -40,10 +40,11 @@ export const postCommitHandlers = HttpApiBuilder.group(api, "reviews", (group) =
   .handle("snapshot", reviewSnapshotHandler)
   .handleRaw("upload", (input) => Effect.gen(function* () {
     const arrival = yield* Arrival
-    const write = yield* prepareUpload(input)
+    const { prepare } = yield* LiveEvents
+    const write = yield* prepareUpload(input, prepare)
     return yield* publishAfterCommit(write, ({ reviewId }) =>
       reviewEvent(reviewId).pipe(Effect.tap(() => arrival.start(reviewId))))
-  }))
+  }).pipe(Effect.scoped))
   .handle("decide", (input) => publishAfterCommit(savedRecord(decideHandler(input)), publishDecision))
   .handle("comment", (input) => publishAfterCommit(savedRecord(commentHandler(input)), (comment) =>
     Effect.succeed({ kind: "comment", reviewId: input.params.reviewId, comment })))

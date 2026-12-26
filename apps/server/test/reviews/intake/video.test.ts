@@ -5,7 +5,7 @@ import { expect, it } from "@effect/vitest"
 import { Effect, FileSystem, Schema } from "effect"
 import { Multipart } from "effect/http"
 import { SqlClient } from "effect/sql"
-import { saveUpload } from "../../../src/reviews/intake/save.ts"
+import { prepareSave } from "../../../src/reviews/intake/save.ts"
 import { createTrigger } from "../../../src/storage/sql/trigger.ts"
 import { hash, member, readMedia, zipFile } from "./assets.ts"
 import { webIntake } from "./http.ts"
@@ -14,6 +14,7 @@ import { readState } from "./state.ts"
 import { inIntakeStore } from "./store.ts"
 
 const video = { ...base, kind: "video" } as const
+const saveUpload = (...upload: Parameters<typeof prepareSave>) => Effect.scoped(Effect.flatten(prepareSave(...upload)))
 const decodeRefused = Schema.decodeUnknownSync(UploadRefused)
 const decodeObserved = Schema.decodeUnknownSync(Schema.Array(Schema.Struct({
   content: Schema.fromJsonString(Schema.Struct({ src: Schema.String })),
