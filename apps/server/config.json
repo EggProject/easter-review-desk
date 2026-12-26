@@ -91,6 +91,7 @@
       "pgliteDirectory": "pglite",
       "sqliteOnly": [
         "test/storage/wal.test.ts",
+        "test/auth/store-lock.test.ts",
         "test/runtime/**",
         "test/mcp/integration/**",
         "test/mcp/skill/**",

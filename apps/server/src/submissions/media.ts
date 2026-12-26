@@ -17,10 +17,11 @@ export const stagePictures = Effect.fnUntraced(function* (
   })
   const stored = yield* Effect.forEach(marks, ({ picture, ...mark }, index) => Effect.gen(function* () {
     const number = String(index + 1)
+    // A disconnect waits for the running decoder and write, so nothing is written into the folder after its removal.
     const bytes = yield* selectionBytes(picture).pipe(Effect.mapError(() =>
-      new SubmissionRefusal({ reason: "missing-or-invalid-screenshot", message: "Hiányzó jelöléskép" })))
+      new SubmissionRefusal({ reason: "missing-or-invalid-screenshot", message: "Hiányzó jelöléskép" })), Effect.uninterruptible)
     const name = `${number}${storage.pictureExtension}`
-    yield* fs.writeFile(join(staged, name), bytes)
+    yield* fs.writeFile(join(staged, name), bytes).pipe(Effect.uninterruptible)
     return { ...mark, picture: { ...picture, src: `/api/media/${encodeURIComponent(`${id}/${name}`)}` } }
   }))
   return { staged, destination: join(folder, storage.media, id), marks: stored }

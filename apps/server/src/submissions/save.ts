@@ -8,7 +8,8 @@ import { stagePictures } from "./media.ts"
 import { SubmissionRefusal } from "./refusal.ts"
 import { encodeMarks } from "./rows.ts"
 
-export const saveSubmission = Effect.fnUntraced(function* (
+// Decodes and stages the pictures. Only the returned write changes the store.
+export const prepareSubmission = Effect.fnUntraced(function* (
   folder: string, { marks, ...input }: typeof SubmitRequest.Type,
 ) {
   if (input.issueKey === "" || input.sessionId === "") {
@@ -20,7 +21,7 @@ export const saveSubmission = Effect.fnUntraced(function* (
   const pictures = yield* stagePictures(folder, id, marks)
   const sentAt = DateTime.formatIso(yield* DateTime.now)
   const saved: Submission = { ...input, id, sentAt, marks: pictures.marks }
-  return yield* sql.withTransaction(Effect.gen(function* () {
+  return sql.withTransaction(Effect.gen(function* () {
     yield* sql`
       INSERT INTO submission (id, page_url, page_title, sent_at, marks, issue_key, session_id)
       VALUES (${id}, ${saved.pageUrl}, ${saved.pageTitle}, ${sentAt}, ${encodeMarks(saved.marks)},
@@ -30,4 +31,4 @@ export const saveSubmission = Effect.fnUntraced(function* (
     yield* finalizer.finalize(pictures.staged, pictures.destination)
     return saved
   })).pipe(Effect.orDie)
-}, Effect.scoped)
+})

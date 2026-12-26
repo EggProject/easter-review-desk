@@ -32,5 +32,9 @@ export const readDeskSnapshot = Effect.gen(function* () {
       ...submissions.map(({ issueKey }) => issueKey),
     ]).map((key) => ({ key, title: "" }))
     return { reviews, decisions, submissions, sessions, issues } satisfies typeof DeskSnapshot.Type
-  }))
+  })).pipe(
+    // The SQLite client would take the write lock for this read and refuse the session writes of the authentication
+    // connection. A plain BEGIN is already the default of PostgreSQL.
+    Effect.provideService(SqlClient.BeginTransaction, "BEGIN"),
+  )
 })
