@@ -464,6 +464,11 @@ it.effect("checks out the commit of the event in every job and never a revision 
   expect(revisions(save)).toEqual(["ref: ${{ github.sha }}"])
 }))
 
+it.effect("ends a stalled Git transfer in every job, so the checkout can retry it", () => Effect.sync(() => {
+  const [header = ""] = readFileSync(workflow, "utf8").split("\njobs:\n")
+  expect(header).toContain("\nenv:\n  GIT_HTTP_LOW_SPEED_LIMIT: '1000'\n  GIT_HTTP_LOW_SPEED_TIME: '30'\n")
+}))
+
 it.effect("publishes the hosted job limits even without a build", () => Effect.gen(function* () {
   const folder = yield* tempFolder
   const output = join(folder, "limits")
