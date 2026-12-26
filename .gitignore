@@ -7,3 +7,4 @@ dist/
 apps/deploy/docker/.local/
 /.claude/settings.json
 /.codex/config.toml
+**/.impeccable/hook.cache.json
