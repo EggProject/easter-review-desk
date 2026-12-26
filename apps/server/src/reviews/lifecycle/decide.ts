@@ -17,7 +17,7 @@ export const decide = Effect.fnUntraced(function* (reviewId: string, { outcome, 
     if (item.kind === "batch") return yield* new LifecycleRefusal({ reason: "kind" })
     const choice = item.options.find((option) => option.id === optionId)
     if (optionId !== undefined && choice === undefined) return yield* new LifecycleRefusal({ reason: "option" })
-    if (optionId === undefined && item.options.length > 0 && outcome !== "rejected") {
+    if (optionId === undefined && item.options.length > 0 && outcome === "accepted") {
       return yield* new LifecycleRefusal({ reason: "option" })
     }
     if (outcome !== "accepted" && !note.trim()) return yield* new LifecycleRefusal({ reason: "note" })

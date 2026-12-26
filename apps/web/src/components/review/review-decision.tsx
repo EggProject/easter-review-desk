@@ -49,7 +49,7 @@ export function decisionProblem(
   if (
     optionId === undefined &&
     review.options.length > 0 &&
-    outcome !== "rejected"
+    outcome === "accepted"
   )
     return "option"
   if (outcome !== "accepted" && !note.trim()) return "note"
