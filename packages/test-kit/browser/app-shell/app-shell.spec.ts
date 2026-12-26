@@ -196,47 +196,6 @@ test("switches the shared tokens with the system colour preference", async ({ pa
   expect(lightTokens).toEqual(golden.light.tokens)
 })
 
-// Animations held at their first frame stay listed, so a short one cannot end before it is read.
-async function holdAnimations(page: Page): Promise<void> {
-  const protocol = await page.context().newCDPSession(page)
-  await protocol.send("Animation.enable")
-  await protocol.send("Animation.setPlaybackRate", { playbackRate: 0 })
-  // Stand-ins with the classes of the spinners and of the skeleton.
-  await page.evaluate(() => {
-    for (const name of ["animate-spin", "animate-pulse"]) {
-      const indicator = document.createElement("div")
-      indicator.className = name
-      document.body.append(indicator)
-    }
-  })
-}
-
-async function openPalette(page: Page) {
-  await page.keyboard.press("ControlOrMeta+k")
-  await expect(page.getByRole("dialog")).toBeVisible()
-  return page.evaluate(() => document.getAnimations().map((animation) => {
-    const target = animation.effect instanceof KeyframeEffect ? animation.effect.target : null
-    const name = animation instanceof CSSAnimation ? animation.animationName
-      : animation instanceof CSSTransition ? animation.transitionProperty : animation.id
-    return `${target?.getAttribute("data-slot") ?? "indicator"} ${name}`
-  }).sort())
-}
-
-test("animates only the loading indicators when a person asks for less motion", async ({ page }) => {
-  await openDesk(page, suite.lightScheme)
-  await holdAnimations(page)
-  const indicators = ["indicator pulse", "indicator spin"]
-
-  await page.emulateMedia({ reducedMotion: "reduce" })
-  expect(await openPalette(page)).toEqual(indicators)
-  await page.keyboard.press("ControlOrMeta+k")
-  await expect(page.locator('[data-slot="dialog-content"], [data-slot="dialog-overlay"]')).toHaveCount(0)
-
-  await page.emulateMedia({ reducedMotion: "no-preference" })
-  expect(await openPalette(page)).toEqual(expect.arrayContaining(
-    ["dialog-content enter", "dialog-overlay enter", ...indicators]))
-})
-
 function expectThumbRatio(geometry: ScrollGeometry, scene: string): void {
   const { scrollbar: [, trackTop, , trackHeight], thumb: [, thumbTop, , thumbHeight] } = geometry
   const { scrollHeight, clientHeight, scrollTop } = geometry
