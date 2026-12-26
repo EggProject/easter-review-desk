@@ -16,6 +16,8 @@ import { affectedTasks, selectedTasks, taskGraph } from "../../../../.github/scr
 import { affected, graph } from "./mock-tasks.ts"
 import { run, select, withFixtureEffect, workspaceRoot, type Fixture } from "../affected/fixture.ts"
 import { browserSuites } from "./suites.ts"
+import manifest from "../../../../package.json" with { type: "json" }
+import turbo from "../../../../turbo.json" with { type: "json" }
 
 vi.mock(import("../../../../.github/scripts/affected/turbo-tasks.ts"))
 
@@ -420,6 +422,32 @@ it.effect("reads the task cache in every run and saves it only after a complete 
   expect(contents).toContain("  push:\n    branches: [main]\n")
   expect(contents).toContain("(github.event_name == 'push' && format('ci-main-{0}', github.run_id))")
   expect(contents).not.toContain("ubuntu-latest")
+}))
+
+it.effect("gives the remote cache secrets only to the two steps that run Turbo and lets only a push to main fill the cache", () => Effect.sync(() => {
+  const contents = readFileSync(workflow, "utf8")
+  const steps = contents.split(/^ {6}- /mu).filter(step => step.includes("secrets."))
+  expect(steps.map(step => /hosted\.ts (?:build|verify)/u.exec(step)?.[0])).toEqual(["hosted.ts build", "hosted.ts verify"])
+  for (const step of steps) {
+    for (const name of ["TURBO_API", "TURBO_TEAM", "TURBO_TOKEN", "TURBO_REMOTE_CACHE_SIGNATURE_KEY"]) {
+      expect(step).toContain(`          ${name}: \${{ secrets.${name} }}\n`)
+    }
+    expect(step).toContain("TURBO_CACHE: ${{ (inputs.cold || github.event.pull_request.head.repo.fork) && 'local:rw' || " +
+      "github.event_name == 'push' && 'local:rw,remote:rw' || 'local:rw,remote:r' }}\n")
+  }
+}))
+
+// The remote cache has no name of its own for the tools, so a new Node version has to change the key of every task.
+it.effect("names the Node version of the runners in the manifest that every cached task reads", () => Effect.sync(() => {
+  const versions = [...readFileSync(workflow, "utf8").matchAll(/node-version: '(.+)'/gu)].map(match => match[1])
+  expect(new Set(versions)).toEqual(new Set([manifest.engines.node]))
+  const definitions: Record<string, { cache?: boolean; inputs?: string[] }> = turbo.tasks
+  const forgotten = Object.entries(definitions).filter(([, task]) => task.cache !== false && !task.inputs?.includes("$TURBO_ROOT$/package.json"))
+  expect(forgotten.map(([id]) => id)).toEqual([])
+}))
+
+it.effect("keeps a Turbo run that a test starts away from the remote cache", () => Effect.sync(() => {
+  expect(process.env.TURBO_CACHE).toBe("local:rw")
 }))
 
 it.effect("checks out the commit of the event in every job and never a revision that another job names", () => Effect.sync(() => {

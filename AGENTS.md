@@ -41,19 +41,21 @@ reports `pull request title` again after every rename without a new CI run.
 
 - `plan` compares the exact PR head to the common ancestor of that head and the fetched `origin/main`.
   On a push to main it compares the pushed head with the previous tip of main.
-- `gates` validates the plan and, on a pull request, checks commits against the PR
-  target. When needed it installs from the frozen lockfile and builds the selected
-  dependencies once. Before that build it installs the Docker version pinned in the
-  workflow, because the Docker of the runner lacks a flag that the deployment images need.
-  The verification and browser jobs share that build. The runners
-  take the result of a package task from the Turbo cache when its inputs are the same.
-  A task with `cache: false` in `turbo.json` always runs. Only the run of a push to main
-  saves the cache, pull requests and manual runs only read it. Every job checks out the
-  commit of its event, never a revision that another job passes on. Declare every file
-  that a task reads in its inputs in `turbo.json`. Start a manual run with `cold` to
-  ignore the saved results. Compare Turbo summaries,
-  Vitest files, root checks and Playwright reports with the selection, including
-  headed MV3 capture when selected.
+- `gates` validates the plan and, on a pull request, checks commits against the PR target. When
+  needed it installs from the frozen lockfile and builds the selected dependencies once. Before
+  that build it installs the Docker version pinned in the workflow, because the Docker of the
+  runner lacks a flag that the deployment images need. The verification and browser jobs share
+  that build. The runners take the result of a package task from the Turbo cache when its inputs
+  are the same. A task with `cache: false` in `turbo.json` always runs. Only the run of a push
+  to main saves the cache, pull requests and manual runs only read it. This holds for the GitHub
+  cache and for the remote cache of Turborepo, whose `TURBO_*` secrets only the two steps that
+  run Turbo receive. A pull request from a fork gets no secrets. The key of a task contains the
+  Node version through `engines` in `package.json`, and never the runner image, so start a
+  manual `cold` run after a change of the image. Every job checks out the commit of its event,
+  never a revision that another job passes on. Declare every file that a task reads in its
+  inputs in `turbo.json`. Start a manual run with `cold` to ignore the saved results. Compare
+  Turbo summaries, Vitest files, root checks and Playwright reports with the selection,
+  including headed MV3 capture when selected.
 - Declare `verify (1)` through `verify (12)` and `browser (1)` through
   `browser (16)`. Use a job-level `if` to skip each unassigned number before
   GitHub allocates a runner.

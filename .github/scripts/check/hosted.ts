@@ -44,8 +44,9 @@ export function runGates(root: string, selection: ReturnType<typeof readSelectio
   function turbo(ids: string[], tests: PreparedTests[] = []) {
     if (!ids.length) return
     const before = new Set(summaries())
+    // The workflow names the caches in TURBO_CACHE, which a --cache option would override.
     // Turbo leaves a dependency outside the call out of the key under --only, so its change would return a stale result.
-    run(ci.bunx, ["turbo", "run", ...ids, "--cache=local:rw", "--summarize"], testEnvironment(configs, tests))
+    run(ci.bunx, ["turbo", "run", ...ids, "--summarize"], testEnvironment(configs, tests))
     const created = summaries().filter(name => !before.has(name))
     const [summary] = created
     if (!summary || created.length !== 1) throw new Error("Expected one new Turbo summary")

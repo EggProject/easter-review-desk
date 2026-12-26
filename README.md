@@ -23,6 +23,35 @@ Ugyanebben a környezetben nyisd meg Chrome-ban a [Review Desket](http://127.0.0
 
 [Várakozók](https://github.com/EggProject/easter-review-desk/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-87/docs-inbox.png) · [Mentett HTML-oldal](https://github.com/EggProject/easter-review-desk/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-87/docs-html.png) · [Beküldések](https://github.com/EggProject/easter-review-desk/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-87/docs-submissions.png)
 
+## Közös Turborepo-gyorsítótár
+
+A `turbo` parancsok helyi gyorsítótárral minden beállítás nélkül működnek. A saját üzemeltetésű, közös gyorsítótárhoz az olvasó értékek kellenek. Ezeket a projekt tulajdonosától kapod meg. Tárold őket a repositoryn kívül, egy csak általad olvasható fájlban:
+
+| Változó | Érték |
+| --- | --- |
+| `TURBO_API` | a szerver címe, titok |
+| `TURBO_TOKEN` | az olvasó token, titok |
+| `TURBO_REMOTE_CACHE_SIGNATURE_KEY` | az aláíró kulcs, titok |
+| `TURBO_TEAM` | a projekt neve |
+| `TURBO_CACHE` | `local:rw,remote:r`, mert az olvasó token nem tölthet fel |
+
+Build előtt töltsd be a fájlt abba a terminálba, amelyben dolgozol. A `TURBO_ENV_FILE` a fájl útvonala:
+
+```sh
+set -a; . "$TURBO_ENV_FILE"; set +a
+mise exec -- bun run build --filter='!./apps/deploy'
+```
+
+A kimenetben a `Remote caching enabled` sor jelzi, hogy a Turbo a közös gyorsítótárat is használja. A szerver elérését ez a parancs próbálja ki, a helyi gyorsítótár nélkül:
+
+```sh
+mise exec -- bunx turbo run build --filter='!./apps/deploy' --cache=remote:r
+```
+
+A `cache hit` találat a szerverről jött. Hibás cím vagy token mellett a build ugyanúgy lefut, de mindig `cache miss` látszik. Ha a szerver nem érhető el, a `TURBO_CACHE=local:rw` beállítással a build azonnal, helyi gyorsítótárral fut. A `turbo login` és a `turbo link` parancsra nincs szükség.
+
+A gyorsítótárat csak a `main` ág CI-futása tölti fel. A pull requestek futása olvassa, a forkból érkezőké nem éri el.
+
 ### Forráskód
 
 [Build](package.json#L4-L15) · [Indítás](apps/server/src/runtime/config.ts#L40-L47) · [Tételtípusok](packages/contract/src/http/reviews/requests.ts#L9-L19) · [Műveletek](packages/contract/src/mcp/tools.ts#L14-L24)

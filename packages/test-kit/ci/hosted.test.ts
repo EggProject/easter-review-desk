@@ -94,8 +94,8 @@ it.effect("runs just the selected build, package tasks and planner with separate
       } else report(root, configs, "packages/test-kit/ci/affected/files.test.ts")
     })
     expect(calls).toEqual([
-      ["bunx", "turbo", "run", build, "--cache=local:rw", "--summarize"],
-      ["bunx", "turbo", "run", test, lint, "--cache=local:rw", "--summarize"],
+      ["bunx", "turbo", "run", build, "--summarize"],
+      ["bunx", "turbo", "run", test, lint, "--summarize"],
       ["bun", "run", ".github/scripts/check/run.ts", "ci-affected"],
     ])
     expect(selections.every(digest => /^[0-9a-f]{64}$/u.test(String(digest)))).toBe(true)
