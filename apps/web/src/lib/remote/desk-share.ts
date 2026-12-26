@@ -51,9 +51,7 @@ export function shareDeskStream(
       console.error("Could not read the Review Desk event", error)
     }
   }
-  // Listening starts before the request, so no event after the answering snapshot is missed.
   stream.join(tab)
-  channel.postMessage({ kind: "join", join: tab } satisfies typeof Message.Type)
   navigator.locks.request(sharedName, { signal: request.signal }, () => {
     if (request.signal.aborted) return
     leading = true
@@ -62,6 +60,9 @@ export function shareDeskStream(
   }).catch((error: unknown) => {
     if (!request.signal.aborted) console.error("Could not read the Review Desk event stream", error)
   })
+  // Asking comes after listening and after the lock request: the tab has its listener for the answer, and
+  // every tab that can lead before this one is already listening for the question.
+  channel.postMessage({ kind: "join", join: tab } satisfies typeof Message.Type)
 
   return {
     publish(delivery: Delivery) {
