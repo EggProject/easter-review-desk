@@ -29,6 +29,12 @@ export function cachedTasks(graph: unknown, ids: readonly string[]) {
   })
 }
 
+// Every selected suite without a verified shared result gets a browser job.
+export function remainingSuites(suites: readonly string[], reused: readonly string[]) {
+  if (reused.some(suite => !suites.includes(suite))) throw new Error("A shared suite is not selected: " + reused.join(" "))
+  return suites.filter(suite => !reused.includes(suite))
+}
+
 export function verifySharedSuite(root: string, suite: string) {
   const report: unknown = JSON.parse(readFileSync(join(root, browserReport(suite)), "utf8"))
   // The build machine has its own number of processors.
@@ -186,7 +192,7 @@ if (import.meta.main) {
     const cached = cachedTasks(turboConfig(root), suites.map(suite => taskPrefix + suite)).map(id => id.slice(taskPrefix.length))
     const reused = runGates(root, build, run, cached)
     console.log("Browser suites from the shared cache", JSON.stringify(reused))
-    const browser = hostedBrowserMatrix(suites.filter(suite => !reused.includes(suite)))
+    const browser = hostedBrowserMatrix(remainingSuites(suites, reused))
     console.log("Hosted browser matrix", JSON.stringify(browser))
     appendFileSync(results, "browser=" + JSON.stringify(browser) + "\nbrowserCount=" + String(browser.include.length) + "\n")
     mkdirSync(join(root, ".turbo"), { recursive: true })

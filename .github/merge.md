@@ -55,9 +55,9 @@ on a branch, commit it as `revert: <subject>` and use the same PR title.
    It distributes every file of the remaining suites once by test count.
    Each job checks its file list and test count. The browser groups download the verified build from the same
    run. They check its revisions and digest before starting Playwright
-   in Docker on Linux ARM64. Compare the reports with the matrix, including
-   the headed MV3 capture when selected. Include that suite's complete passing
-   output and the exact revisions in the PR. Keep failure traces with their
+   in Docker on Linux ARM64. Compare the shared suites and the reports of the jobs with the plan,
+   including the headed MV3 capture when selected. Include that suite's complete passing
+   output and the exact revisions in the PR. The log of the gates job replays the output of a shared suite. Keep failure traces with their
    corresponding workflow run.
 5. The merge command checks the latest [workflow run and jobs](https://docs.github.com/en/rest/actions/workflow-jobs)
    for the repository, PR, branch, head and CI path. It requires successful

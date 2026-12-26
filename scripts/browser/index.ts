@@ -8,7 +8,7 @@ import { existsSync, lstatSync, statSync, realpathSync, mkdtempSync, rmSync } fr
 import { join, resolve } from "node:path"
 import { keepGoldens } from "./keep-goldens.ts"
 import { snapshotRun } from "./update-snapshots.ts"
-import { browserReport, reuseVariable } from "./shared-results.ts"
+import { ownReport, reuseVariable } from "./shared-results.ts"
 
 export const browserImage =
   "mcr.microsoft.com/playwright:v1.66.1-resolute@sha256:07fc423d482c7c7f6d901f2f0ed3b1c8d091210f10d413a4ea03d8d3a24ec8d7"
@@ -95,8 +95,8 @@ if (import.meta.main) {
     console.error("usage: bun run browser <feature>")
     process.exitCode = 1
   } else if (process.env[reuseVariable] !== undefined) {
-    // Turbo starts this only without a stored result, and it would upload the empty success.
-    if (/remote:r?w/u.test(process.env.TURBO_CACHE ?? "")) throw new Error(reuseVariable + " needs a remote cache that is only read")
+    // Turbo starts this only without a stored result, and it would upload the empty success. Without the variable it uploads too.
+    if (!process.env.TURBO_CACHE || /remote:r?w/u.test(process.env.TURBO_CACHE)) throw new Error(reuseVariable + " needs a remote cache that is only read")
     console.log(`No shared result of ${feature}, so its own job runs it`)
   } else {
     const filters = playwrightArgs(feature, process.argv.slice(3))
@@ -107,10 +107,9 @@ if (import.meta.main) {
       const { consume } = await import("./prebuild.ts")
       await consume(suites)
       interrupted.signal.throwIfAborted()
-      // Turbo keeps the report of a single suite. A job that runs several suites names its own report.
-      const shared = suites.length === 1 && process.env.PLAYWRIGHT_JSON_OUTPUT_FILE === undefined
-      if (shared) process.env.PLAYWRIGHT_JSON_OUTPUT_FILE = "/repo/" + browserReport(feature)
-      process.exitCode = await run([...snapshots.args, ...(shared ? ["--reporter=list,json"] : [])], suites, process.env.REVIEW_DESK_BROWSER_IMAGE_ID)
+      const report = ownReport(suites, process.env)
+      if (report) process.env.PLAYWRIGHT_JSON_OUTPUT_FILE = report
+      process.exitCode = await run([...snapshots.args, ...(report ? ["--reporter=list,json"] : [])], suites, process.env.REVIEW_DESK_BROWSER_IMAGE_ID)
     } else if (process.env.REVIEW_DESK_STANDALONE === repositoryRoot) {
       const { produce, consume } = await import("./prebuild.ts")
       await produce(suites, null)

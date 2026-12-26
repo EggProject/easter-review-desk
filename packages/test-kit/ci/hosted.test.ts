@@ -1,6 +1,6 @@
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
-import { execFileSync } from "node:child_process"
+import { execFileSync, spawnSync } from "node:child_process"
 import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 import { pathToFileURL } from "node:url"
@@ -9,7 +9,7 @@ import { browserFiles } from "../../../.github/scripts/affected/hosted-browser.t
 import { isTurboRootInput } from "../../../.github/scripts/affected/turbo-inputs.ts"
 import { isDatabaseSettings, prepareTests, testEnvironment } from "../../../.github/scripts/affected/vitest-plan.ts"
 import { rootCheckIds, rootTask } from "../../../.github/scripts/affected/root-checks.ts"
-import { cachedTasks, cacheLists, partition, reportRoot, runGates, verifyInstalledPlan } from "../../../.github/scripts/check/hosted.ts"
+import { cachedTasks, cacheLists, partition, remainingSuites, reportRoot, runGates, verifyInstalledPlan } from "../../../.github/scripts/check/hosted.ts"
 import { shareBrowsers, shareResults, shareableGroups } from "../../../.github/scripts/check/share-results.ts"
 import { isTaskEntry, readEntries, uncheckedReaders, uncoveredFiles, undeclaredFiles } from "../../../.github/scripts/check/task-inputs.ts"
 import { record, strings } from "../../../.github/scripts/commits/local-ci-plan.ts"
@@ -17,7 +17,7 @@ import { checks, planner } from "../../../.github/scripts/config.ts"
 import declared from "../../../.github/scripts/test-inputs.json" with { type: "json" }
 import manifest from "../../../package.json" with { type: "json" }
 import turbo from "../../../turbo.json" with { type: "json" }
-import { browserReport } from "../../../scripts/browser/shared-results.ts"
+import { browserReport, ownReport } from "../../../scripts/browser/shared-results.ts"
 import { tempFolder } from "../src/effect/temp-folder.ts"
 
 const build = "@easter-review-desk/web#build"
@@ -207,6 +207,33 @@ it.effect.each([
   expect(readFileSync(join(root, cacheLists.created), "utf8")).toBe(status === "HIT" ? ".turbo/cache/0123456789abcdef.tar.zst\n" : "")
 }))
 
+it.effect("gives every selected suite without a shared result to the browser jobs", () => Effect.sync(() => {
+  expect(remainingSuites(["inbox", suite], [])).toEqual(["inbox", suite])
+  expect(remainingSuites(["inbox", suite], [suite])).toEqual(["inbox"])
+  expect(remainingSuites([suite], [suite])).toEqual([])
+  expect(() => remainingSuites([suite], ["inbox"])).toThrow("not selected")
+}))
+
+it.effect("keeps the report of a single suite and leaves the report of a job alone", () => Effect.sync(() => {
+  expect(ownReport([suite], {})).toBe("/repo/" + browserReport(suite))
+  expect(ownReport([suite, "inbox"], {})).toBeUndefined()
+  expect(ownReport([], {})).toBeUndefined()
+  expect(ownReport([suite], { PLAYWRIGHT_JSON_OUTPUT_FILE: "/repo/browser-results/playwright.json" })).toBeUndefined()
+}))
+
+it.effect("ends a suite without a stored result at once and never where its empty success would be uploaded", () => Effect.sync(() => {
+  const start = (cache: string | undefined) => spawnSync("bun", ["run", "browser", suite], { cwd: join(import.meta.dirname, "../../.."), encoding: "utf8",
+    env: { ...process.env, REVIEW_DESK_BROWSER_REUSE: "1", TURBO_CACHE: cache } })
+  const asked = start("local:rw,remote:r")
+  expect(asked.status, asked.stderr).toBe(0)
+  expect(asked.stdout).toContain(`No shared result of ${suite}, so its own job runs it`)
+  for (const cache of ["remote:rw", "local:rw,remote:w", "", undefined]) {
+    const refused = start(cache)
+    expect(refused.status, String(cache)).not.toBe(0)
+    expect(refused.stderr).toContain("only read")
+  }
+}))
+
 it.effect("shares the passing browser suites one after another and names the failed ones", () => Effect.gen(function* () {
   const root = realpathSync(yield* tempFolder)
   const product = join(root, "packages/test-kit/dist/browser")
@@ -241,6 +268,12 @@ it.effect("shares the passing browser suites one after another and names the fai
     "docker image rm " + image,
   ])
   expect(() => shareBrowsers(root, [suite], read, () => undefined)).toThrow("Expected a new Turbo summary")
+  // A passed suite whose report GitHub would refuse counts as a failed one.
+  expect(shareBrowsers(root, [suite], read, command => {
+    if (command === "docker") return
+    writeSummary(root, "refused", [browserTask])
+    browserResults(root, suite, { skipped: 1 })
+  })).toEqual([suite])
 }))
 
 const database = { variable: "EXAMPLE_DATABASE", pglite: "pglite", sqliteOnly: ["test/runtime/**"] }

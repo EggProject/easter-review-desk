@@ -49,8 +49,13 @@ export function shareBrowsers(root: string, suites: readonly string[], read: Rea
     const passed = passedTasks(JSON.parse(readFileSync(join(runs, summary), "utf8")))
     return suites.filter(suite => {
       if (!passed.has(taskPrefix + suite)) return true
-      verifySharedSuite(root, suite)
-      return false
+      try {
+        verifySharedSuite(root, suite)
+        return false
+      } catch (error) {
+        console.error(`GitHub will not accept the result of ${suite}:`, String(error))
+        return true
+      }
     })
   } finally {
     if (image) run("docker", ["image", "rm", image], {})

@@ -155,7 +155,8 @@ job names range from `verify (1)` through `verify (12)` and `browser (1)` throug
 before a runner starts. Both `CI complete` and `merge-pr.ts` compare the results
 with the plan. Selected jobs must report `success` and all others `skipped`.
 Check that each selected file appears exactly once across
-the Playwright reports. When selected, the browser matrix runs `ci-browser-smoke` including the headed capture.
+the Playwright reports of the jobs and the shared suites, which the `gates` log names and replays. When selected,
+`ci-browser-smoke` runs including the headed capture, on the build machine or in the browser matrix.
 Retain its complete passing output with the headed MV3 result and input revisions in the PR.
 The launcher removes its isolated Buildx builder and cache after each build.
 The standalone owner removes the image after Playwright exits. Each hosted browser job

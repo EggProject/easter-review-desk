@@ -76,8 +76,8 @@ reports `pull request title` again after every rename without a new CI run.
   a change of the runner image. Every job checks out the commit of its event, never a revision
   that another job passes on. Declare every file that a task reads in its inputs in
   `turbo.json`. Start a manual run with `cold` to ignore the saved results. Compare Turbo
-  summaries, Vitest files, root checks and Playwright reports with the selection, including
-  headed MV3 capture when selected.
+  summaries, Vitest files, root checks, shared suites and Playwright reports with the selection,
+  including headed MV3 capture when selected.
 - Declare `verify (1)` through `verify (12)` and `browser (1)` through
   `browser (16)`. Use a job-level `if` to skip each unassigned number before
   GitHub allocates a runner.
