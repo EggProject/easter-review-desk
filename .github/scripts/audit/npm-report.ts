@@ -18,16 +18,13 @@ export interface Vulnerability {
   readonly via: readonly (Advisory | string)[]
 }
 
-function isRepair(value: unknown): value is Repair {
-  return isRecord(value) && typeof value.name === "string" && typeof value.version === "string"
-}
-
 export function isVulnerability(value: unknown): value is Vulnerability {
   return isRecord(value) && typeof value.name === "string" && typeof value.range === "string" &&
     (value.severity === null || typeof value.severity === "string") &&
     Array.isArray(value.nodes) && value.nodes.every((node) => typeof node === "string") &&
     Array.isArray(value.via) && value.via.every((cause) => typeof cause === "string" || isAdvisory(cause)) &&
-    (typeof value.fixAvailable === "boolean" || isRepair(value.fixAvailable))
+    (typeof value.fixAvailable === "boolean" || isRecord(value.fixAvailable) &&
+      typeof value.fixAvailable.name === "string" && typeof value.fixAvailable.version === "string")
 }
 
 // Without an answer of the registry npm audit prints another object, or no JSON.
