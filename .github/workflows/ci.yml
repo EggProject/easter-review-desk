@@ -244,8 +244,8 @@ jobs:
           TURBO_SCM_HEAD: ${{ needs.plan.outputs.head }}
           AFFECTED_PLAN: ${{ needs.plan.outputs.plan }}
           BROWSER_MATRIX: ${{ needs.plan.outputs.browser }}
-          # The shared remote cache of Turborepo. Only a push to main fills it. A run without secrets has no access to it.
-          TURBO_CACHE: ${{ (inputs.cold || github.event.pull_request.head.repo.fork) && 'local:rw' || github.event_name == 'push' && 'local:rw,remote:rw' || 'local:rw,remote:r' }}
+          # The shared remote cache of Turborepo. GitHub only reads it, and a build machine fills it. A run without secrets has no access to it.
+          TURBO_CACHE: ${{ (inputs.cold || github.event.pull_request.head.repo.fork) && 'local:rw' || 'local:rw,remote:r' }}
           TURBO_API: ${{ secrets.TURBO_API }}
           TURBO_TEAM: ${{ secrets.TURBO_TEAM }}
           TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
@@ -363,8 +363,8 @@ jobs:
           TURBO_SCM_BASE: ${{ needs.plan.outputs.base }}
           TURBO_SCM_HEAD: ${{ needs.plan.outputs.head }}
           AFFECTED_PLAN: ${{ needs.plan.outputs.plan }}
-          # The shared remote cache of Turborepo. Only a push to main fills it. A run without secrets has no access to it.
-          TURBO_CACHE: ${{ (inputs.cold || github.event.pull_request.head.repo.fork) && 'local:rw' || github.event_name == 'push' && 'local:rw,remote:rw' || 'local:rw,remote:r' }}
+          # The shared remote cache of Turborepo. GitHub only reads it, and a build machine fills it. A run without secrets has no access to it.
+          TURBO_CACHE: ${{ (inputs.cold || github.event.pull_request.head.repo.fork) && 'local:rw' || 'local:rw,remote:r' }}
           TURBO_API: ${{ secrets.TURBO_API }}
           TURBO_TEAM: ${{ secrets.TURBO_TEAM }}
           TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}

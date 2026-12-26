@@ -47,19 +47,23 @@ reports `pull request title` again after every rename without a new CI run.
   runner lacks a flag that the deployment images need. The verification and browser jobs share
   that build. The runners take the result of a package task from the Turbo cache when its inputs
   are the same. A task with `cache: false` in `turbo.json` always runs. Only the run of a push
-  to main saves the cache, pull requests and manual runs only read it. This holds for the GitHub
-  cache and for the remote cache of Turborepo. Only the two steps that run Turbo receive the
-  `TURBO_*` secrets, Turbo passes them on to each task, and the root checks get them empty. A pull
-  request from a fork gets no secrets, and one from Dependabot gets no Actions secrets. Any other
-  pull request of a branch of this repository holds the same token as a push to main, so
-  `TURBO_CACHE` alone keeps it from saving to the remote cache. A push to main also saves a result
-  of the remote cache to the GitHub cache. The key of a task contains the Node version through
-  `engines` and the Bun version through `packageManager` in `package.json`, and never the runner
-  image, so start a manual `cold` run after a change of the image. Every job checks out the commit
-  of its event, never a revision that another job passes on. Declare every file that a task reads
-  in its inputs in `turbo.json`. Start a manual run with `cold` to ignore the saved results.
-  Compare Turbo summaries, Vitest files, root checks and Playwright reports with the selection,
-  including headed MV3 capture when selected.
+  to main saves the GitHub cache, pull requests and manual runs only read it. The remote cache
+  of Turborepo is read by every run on GitHub and never written there. A build machine that
+  holds the writer token fills it: commit, then run `mise exec -- bun
+  .github/scripts/check/share-results.ts` before the pull request is marked ready. It runs the
+  affected build, lint, type check and test tasks in the groups of GitHub, uploads the results,
+  and GitHub takes them over instead of running the tasks again. Every other `turbo run` of such
+  a machine uploads too, so start it only through mise. Only the two steps that run Turbo
+  receive the `TURBO_*` secrets, Turbo passes them on to each task, and the root checks get them
+  empty. A pull request from a fork gets no secrets, and one from Dependabot gets no Actions
+  secrets. A push to main also saves a result of the remote cache to the GitHub cache. The key
+  of a task contains the Node version through `engines` and the Bun version through
+  `packageManager` in `package.json`, and never the machine, so start a manual `cold` run after
+  a change of the runner image. Every job checks out the commit of its event, never a revision
+  that another job passes on. Declare every file that a task reads in its inputs in
+  `turbo.json`. Start a manual run with `cold` to ignore the saved results. Compare Turbo
+  summaries, Vitest files, root checks and Playwright reports with the selection, including
+  headed MV3 capture when selected.
 - Declare `verify (1)` through `verify (12)` and `browser (1)` through
   `browser (16)`. Use a job-level `if` to skip each unassigned number before
   GitHub allocates a runner.

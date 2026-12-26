@@ -6,7 +6,7 @@ import { hostedBrowserMatrix } from "../affected/hosted-browser.ts"
 import { browserPlan } from "../affected/browser-plan.ts"
 import { turboConfig } from "../affected/turbo-inputs.ts"
 import { prepareTests, testEnvironment, type PreparedTests } from "../affected/vitest-plan.ts"
-import { readBrowserMatrix, readPlan, readSelection, readSummary, taskKind, verifyTests, type ExecutedTask } from "../commits/local-ci-plan.ts"
+import { readBrowserMatrix, readPlan, readSelection, readSummary, record, taskKind, verifyTests, type ExecutedTask } from "../commits/local-ci-plan.ts"
 import { checks, ci, planner } from "../config.ts"
 import { readEntries, uncoveredFiles, undeclaredFiles } from "./task-inputs.ts"
 
@@ -16,6 +16,15 @@ type Run = (command: string, args: string[], environment: Record<string, string>
 
 // The root checks run no Turbo task of the selection, so the remote cache settings of their step are not for them.
 const noRemoteCache = { TURBO_API: "", TURBO_TEAM: "", TURBO_TOKEN: "", TURBO_REMOTE_CACHE_SIGNATURE_KEY: "" }
+
+// A result from the cache names the files in the checkout where its tests ran.
+export function reportRoot(report: unknown, planned: readonly string[]) {
+  const first: unknown = record(report) && Array.isArray(report.testResults) ? report.testResults[0] : undefined
+  const name = record(first) && typeof first.name === "string" ? first.name : ""
+  const file = planned.find(path => name.endsWith("/" + path))
+  if (!file) throw new Error("The Vitest report names no planned file first: " + name)
+  return name.slice(0, -file.length - 1)
+}
 
 export function runGates(root: string, selection: ReturnType<typeof readSelection>, run: Run) {
   const { tasks, files } = selection
@@ -71,7 +80,7 @@ export function runGates(root: string, selection: ReturnType<typeof readSelectio
       verify() {
         for (const { output, files: planned } of tests.runs) {
           const report: unknown = JSON.parse(readFileSync(output, "utf8"))
-          console.log("Verified Vitest files", owner, JSON.stringify(verifyTests(report, root, planned)))
+          console.log("Verified Vitest files", owner, JSON.stringify(verifyTests(report, reportRoot(report, planned), planned)))
         }
       },
     }

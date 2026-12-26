@@ -41,7 +41,8 @@ on a branch, commit it as `revert: <subject>` and use the same PR title.
    [Turbo](https://turborepo.dev/docs/reference/run). Every invocation must produce exactly one summary
    with all planned tasks, each with exit code 0. The summary may add only builds that a planned task
    depends on. A result from the cache counts, because the inputs of the task are the same. Pull request
-   runs and manual runs read the cache of main and never save one. Each Vitest report must contain
+   runs and manual runs read the cache of main and never save one. A result can also come from the remote cache,
+   which a build machine filled with [the affected tasks](scripts/check/share-results.ts). Each Vitest report must contain
    exactly the expected files, also when it comes from the cache. The run fails when a changed file that
    selected a test is not an input of its task, or when a lint or typecheck task reads a file outside its
    inputs. Add the named file to `turbo.json`. The planner tests run separately in the `ci-affected` root

@@ -424,7 +424,7 @@ it.effect("reads the task cache in every run and saves it only after a complete 
   expect(contents).not.toContain("ubuntu-latest")
 }))
 
-it.effect("gives the remote cache secrets only to the two steps that run Turbo and lets only a push to main fill the cache", () => Effect.sync(() => {
+it.effect("gives the remote cache secrets only to the two steps that run Turbo and never uploads from GitHub", () => Effect.sync(() => {
   const contents = readFileSync(workflow, "utf8")
   const steps = contents.split(/^ {6}- /mu).filter(step => step.includes("secrets."))
   expect(steps.map(step => /hosted\.ts (?:build|verify)/u.exec(step)?.[0])).toEqual(["hosted.ts build", "hosted.ts verify"])
@@ -432,8 +432,7 @@ it.effect("gives the remote cache secrets only to the two steps that run Turbo a
     for (const name of ["TURBO_API", "TURBO_TEAM", "TURBO_TOKEN", "TURBO_REMOTE_CACHE_SIGNATURE_KEY"]) {
       expect(step).toContain(`          ${name}: \${{ secrets.${name} }}\n`)
     }
-    expect(step).toContain("TURBO_CACHE: ${{ (inputs.cold || github.event.pull_request.head.repo.fork) && 'local:rw' || " +
-      "github.event_name == 'push' && 'local:rw,remote:rw' || 'local:rw,remote:r' }}\n")
+    expect(step).toContain("TURBO_CACHE: ${{ (inputs.cold || github.event.pull_request.head.repo.fork) && 'local:rw' || 'local:rw,remote:r' }}\n")
   }
 }))
 

@@ -50,9 +50,9 @@ mise exec -- bunx turbo run build --filter='!./apps/deploy' --cache=remote:r
 
 A `cache hit` találat a szerverről jött. Hibás cím vagy token mellett a build ugyanúgy lefut, de mindig `cache miss` látszik. Ha a szerver nem érhető el, a `TURBO_CACHE=local:rw` beállítással a build azonnal, helyi gyorsítótárral fut. A `turbo login` és a `turbo link` parancsra nincs szükség.
 
-A gyorsítótárat csak a `main` ág CI-futása tölti fel. A pull requestek futása olvassa, a forkból érkezőké nem éri el. A Dependabot futásai sem kapják meg a GitHub Actions titkait.
+A gyorsítótárat az író tokennel rendelkező buildgép tölti fel. A GitHubon futó CI csak olvassa, a forkból érkező pull requestek futása nem éri el. A Dependabot futásai sem kapják meg a GitHub Actions titkait.
 
-A közös gyorsítótár eredményei a CI linuxos futásaiból származnak, és a Turbo kulcsában nincs benne az operációs rendszer. Ha egy taskot a saját gépeden kell lefuttatni, add a parancshoz a `--force` kapcsolót.
+A közös gyorsítótár eredményei linuxos buildgépről származnak, és a Turbo kulcsában nincs benne az operációs rendszer. Ha egy taskot a saját gépeden kell lefuttatni, add a parancshoz a `--force` kapcsolót.
 
 ### Forráskód
 

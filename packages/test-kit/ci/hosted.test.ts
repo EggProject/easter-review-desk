@@ -7,7 +7,8 @@ import { pathToFileURL } from "node:url"
 import { vi } from "vitest"
 import { isTurboRootInput } from "../../../.github/scripts/affected/turbo-inputs.ts"
 import { isDatabaseSettings, prepareTests, testEnvironment } from "../../../.github/scripts/affected/vitest-plan.ts"
-import { cacheLists, partition, runGates, verifyInstalledPlan } from "../../../.github/scripts/check/hosted.ts"
+import { cacheLists, partition, reportRoot, runGates, verifyInstalledPlan } from "../../../.github/scripts/check/hosted.ts"
+import { shareableGroups } from "../../../.github/scripts/check/share-results.ts"
 import { executedReaders, isTaskEntry, readEntries, uncoveredFiles, undeclaredFiles } from "../../../.github/scripts/check/task-inputs.ts"
 import { record, strings } from "../../../.github/scripts/commits/local-ci-plan.ts"
 import { checks, planner } from "../../../.github/scripts/config.ts"
@@ -192,7 +193,7 @@ it.effect("keeps one report for each database a package tests", () => Effect.gen
   expect(prepareTests(root, configs, both.slice(1)).runs).toEqual([{ output: plain, files: both.slice(1) }])
 }))
 
-it.effect("gives the same key to the same files and checkout, and another one to every other selection", () => Effect.gen(function* () {
+it.effect("gives the same key to the same files in every checkout, and another one to every other selection", () => Effect.gen(function* () {
   const root = realpathSync(yield* tempFolder)
   const both = example(root)
   const key = (configs: string, selected: string[], checkout = root) =>
@@ -200,7 +201,29 @@ it.effect("gives the same key to the same files and checkout, and another one to
   const first = key("first", both)
   expect(key("second", [...both].reverse())).toBe(first)
   expect(key("first", both.slice(0, 1))).not.toBe(first)
-  expect(key("first", both, join(root, "elsewhere"))).not.toBe(first)
+  expect(key("first", both, join(root, "elsewhere"))).toBe(first)
+}))
+
+it.effect("finds the checkout of a report only through a planned file", () => Effect.sync(() => {
+  const planned = ["packages/beta/test/one.test.ts", "packages/beta/test/two.test.ts"]
+  const named = (name: unknown) => ({ testResults: [{ name }] })
+  expect(reportRoot(named("/other/checkout/packages/beta/test/two.test.ts"), planned)).toBe("/other/checkout")
+  for (const invalid of [undefined, null, {}, { testResults: [] }, { testResults: [null] }, named(1), named("/other/packages/beta/test/three.test.ts"),
+    named("packages/beta/test/one.test.ts")]) {
+    expect(() => reportRoot(invalid, planned), JSON.stringify(invalid)).toThrow("names no planned file")
+  }
+}))
+
+it.effect("shares each cached task in the groups of GitHub and no root check", () => Effect.sync(() => {
+  const uncached = "@easter-review-desk/deploy#build"
+  const selected = { ...selection, tasks: [build, uncached, test, lint] }
+  const graph = { tasks: { [uncached]: { cache: false }, [test]: { inputs: [] } } }
+  expect(shareableGroups(selected, graph)).toEqual([
+    { tasks: [build], checks: [], files: [] },
+    { tasks: [test], checks: [], files: [files[0]] },
+    { tasks: [lint], checks: [], files: [] },
+  ])
+  for (const invalid of [undefined, null, {}, { tasks: [] }]) expect(() => shareableGroups(selected, invalid)).toThrow("has no task list")
 }))
 
 it.effect("recognizes only complete database settings", () => Effect.sync(() => {
