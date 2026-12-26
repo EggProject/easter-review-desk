@@ -57,12 +57,12 @@ it.effect("assigns each task and test file to exactly one runner after the share
   expect(partition({ tasks: [], checks: [], files: [] }).groups).toEqual([])
 }))
 
-function writeSummary(root: string, name: string, ids: string[], status = "MISS") {
+function writeSummary(root: string, name: string, ids: string[], status = "MISS", source?: string) {
   const runs = join(root, ".turbo/runs")
   mkdirSync(runs, { recursive: true })
   const tasks = ids.map(taskId => ({
     taskId, hash: "0123456789abcdef", directory: "packages/test-kit", outputs: [], dependencies: [], inputs: {},
-    execution: { exitCode: 0 }, cache: { status },
+    execution: { exitCode: 0 }, cache: { status, source },
   }))
   writeFileSync(join(runs, name + ".json"), JSON.stringify({ tasks, turboVersion: "2" }))
 }
@@ -82,7 +82,10 @@ it.effect("runs just the selected build, package tasks and planner with separate
     const calls: string[][] = []
     let folder = ""
     const selections: (string | undefined)[] = []
+    const overrides: string[][] = []
     runGates(root, selection, (command, args, environment) => {
+      overrides.push(Object.entries(environment).filter(([name]) => name.startsWith("TURBO_"))
+        .map(([name, value]) => name + "=" + value).sort())
       const configs = String(environment.REVIEW_DESK_TEST_CONFIGS)
       folder = configs
       selections.push(environment.REVIEW_DESK_TEST_SELECTION)
@@ -98,10 +101,27 @@ it.effect("runs just the selected build, package tasks and planner with separate
       ["bunx", "turbo", "run", test, lint, "--summarize"],
       ["bun", "run", ".github/scripts/check/run.ts", "ci-affected"],
     ])
+    // The root checks run no Turbo task of the selection, and their processes get no access to the remote cache.
+    expect(overrides).toEqual([[], [], ["TURBO_API=", "TURBO_REMOTE_CACHE_SIGNATURE_KEY=", "TURBO_TEAM=", "TURBO_TOKEN="]])
     expect(selections.every(digest => /^[0-9a-f]{64}$/u.test(String(digest)))).toBe(true)
     expect(new Set(selections).size).toBe(3)
     expect(existsSync(folder)).toBe(false)
   }))
+
+// A push to main saves the listed new entries, so a result that only the remote cache holds has to be one of them.
+it.effect.each([
+  { status: "MISS", source: undefined, saved: true },
+  { status: "HIT", source: "REMOTE", saved: true },
+  { status: "HIT", source: "LOCAL", saved: false },
+])("lists a $status result of source $source as new: $saved", ({ status, source, saved }) => Effect.gen(function* () {
+  const root = realpathSync(yield* tempFolder)
+  mkdirSync(join(root, ".turbo/cache"), { recursive: true })
+  writeFileSync(join(root, ".turbo/cache/0123456789abcdef.tar.zst"), "")
+  runGates(root, { tasks: [build], checks: [], files: [] }, () => { writeSummary(root, "build", [build], status, source) })
+  const listed = (list: string) => readFileSync(join(root, list), "utf8")
+  expect(listed(cacheLists.used)).toBe(".turbo/cache/0123456789abcdef.tar.zst\n")
+  expect(listed(cacheLists.created)).toBe(saved ? ".turbo/cache/0123456789abcdef.tar.zst\n" : "")
+}))
 
 it.effect.each(["missing", "extra", "wrong task"])("rejects a %s Turbo result and removes temporary settings", problem =>
   Effect.gen(function* () {

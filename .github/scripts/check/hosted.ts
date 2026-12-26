@@ -14,6 +14,9 @@ export const cacheLists = { used: ".turbo/cache-used.txt", created: ".turbo/cach
 
 type Run = (command: string, args: string[], environment: Record<string, string>) => void
 
+// The root checks run no Turbo task of the selection, so the remote cache settings of their step are not for them.
+const noRemoteCache = { TURBO_API: "", TURBO_TEAM: "", TURBO_TOKEN: "", TURBO_REMOTE_CACHE_SIGNATURE_KEY: "" }
+
 export function runGates(root: string, selection: ReturnType<typeof readSelection>, run: Run) {
   const { tasks, files } = selection
   const configs = mkdtempSync(join(tmpdir(), "review-desk-gates-"))
@@ -54,7 +57,10 @@ export function runGates(root: string, selection: ReturnType<typeof readSelectio
     const result = readSummary(output, ids)
     verifyInputs(output)
     listEntries(cacheLists.used, result.tasks)
-    listEntries(cacheLists.created, result.tasks.filter(task => task.cache === "MISS"))
+    // The GitHub cache does not hold a result that only the remote cache had, and runs without secrets need it there.
+    const remote = new Set(readEntries(output).filter(task => "source" in task.cache && task.cache.source === "REMOTE")
+      .map(task => task.taskId))
+    listEntries(cacheLists.created, result.tasks.filter(task => task.cache === "MISS" || remote.has(task.taskId)))
     console.log("Verified Turbo tasks", JSON.stringify(result.tasks.map(task => task.taskId + " " + task.cache)))
   }
   function prepare(owner: string) {
@@ -80,7 +86,7 @@ export function runGates(root: string, selection: ReturnType<typeof readSelectio
     if (selection.checks.length) {
       const planned = selection.checks.includes(checks.affected) ? prepare(checks.affected) : undefined
       run(ci.root.bun, ["run", ci.controller.scripts + "/check/run.ts", ...selection.checks],
-        testEnvironment(configs, planned ? [planned.tests] : []))
+        { ...testEnvironment(configs, planned ? [planned.tests] : []), ...noRemoteCache })
       planned?.verify()
       console.log("Verified root checks", JSON.stringify(selection.checks))
     }

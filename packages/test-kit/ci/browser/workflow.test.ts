@@ -437,10 +437,12 @@ it.effect("gives the remote cache secrets only to the two steps that run Turbo a
   }
 }))
 
-// The remote cache has no name of its own for the tools, so a new Node version has to change the key of every task.
-it.effect("names the Node version of the runners in the manifest that every cached task reads", () => Effect.sync(() => {
-  const versions = [...readFileSync(workflow, "utf8").matchAll(/node-version: '(.+)'/gu)].map(match => match[1])
-  expect(new Set(versions)).toEqual(new Set([manifest.engines.node]))
+// The remote cache has no name of its own for the tools, so a new Node or Bun version has to change the key of every task.
+it.effect("names the tool versions of the runners in the manifest that every cached task reads", () => Effect.sync(() => {
+  const contents = readFileSync(workflow, "utf8")
+  const versions = (pattern: RegExp) => new Set([...contents.matchAll(pattern)].map(match => match[1]))
+  expect(versions(/node-version: '(.+)'/gu)).toEqual(new Set([manifest.engines.node]))
+  expect(versions(/bun-version: (.+)/gu)).toEqual(new Set([manifest.packageManager.replace("bun@", "")]))
   const definitions: Record<string, { cache?: boolean; inputs?: string[] }> = turbo.tasks
   const forgotten = Object.entries(definitions).filter(([, task]) => task.cache !== false && !task.inputs?.includes("$TURBO_ROOT$/package.json"))
   expect(forgotten.map(([id]) => id)).toEqual([])
