@@ -76,6 +76,27 @@ Chrome browser.
 Follow [cleanup and recovery](../../.github/merge.md#cleanup-and-recovery) for browser
 images, build caches, evidence copies and temporary worktrees.
 
+## Live event stream
+
+All open Desk tabs of one browser share one `EventSource`, so tabs do not use up the six connections that
+Chrome opens to one host over HTTP/1.1. Measured in Chrome with seven tabs of one browser: every tab shows
+the Desk and one stream request stays open (`packages/test-kit/browser/app-routes/shared-stream.spec.ts`).
+
+- `src/lib/remote/desk-events.ts` is what a screen subscribes to, `desk-stream.ts` owns the `EventSource`
+  objects of one tab, and `desk-share.ts` holds the Web Lock and the `BroadcastChannel`, both named after the
+  built module, so tabs of two builds never exchange messages.
+- The tab that holds the lock leads. A joining tab listens, asks, and follows only from the snapshot that
+  answers it. The leader opens a new stream for it with the current cookie, and keeps the old one until the
+  new snapshot arrives. The browser hands the lock on when the leader closes, crashes or enters the back
+  and forward cache.
+- A snapshot counts as a reconnect only where a connection was really lost, or in a page restored from the
+  back and forward cache. A join and a change of leader do not count. The leader tells the other tabs about a
+  loss, so the next leader reports it if the first one goes before the new snapshot.
+- A tab that signs out reloads. If it led, the next leader's request is refused, and the other open tabs
+  get no events until a tab signs in and joins. All tabs then follow the stream of that sign-in.
+- Without `navigator.locks`, as on plain HTTP at an address other than localhost, every tab keeps its own
+  stream, and the six tab limit of HTTP/1.1 stays there.
+
 ## Public application settings
 
 Edit [config.json](config.json) and rebuild with `bun run build`. Vite bundles these

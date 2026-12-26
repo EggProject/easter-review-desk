@@ -29,8 +29,10 @@ export const measureUpload = Effect.fnUntraced(function* (
         const name = staged.files.get(path)
         if (name === undefined) return yield* Effect.die(new Error(`Missing validated picture: ${path}`))
         const bytes = yield* fs.readFile(join(staged.folder, name))
+        // The decoder cannot be stopped. Waiting for it keeps one picture in memory at a time.
         const size = yield* images.measure(bytes).pipe(
           Effect.mapError(({ message }) => new UploadRefused({ reason: "archive", message: `${path}: ${message}` })),
+          Effect.uninterruptible,
         )
         picture = { path, measuredWidth: size.width, height: size.height }
         pictures.set(path, picture)
