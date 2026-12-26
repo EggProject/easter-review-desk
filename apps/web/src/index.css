@@ -6,7 +6,8 @@
 @import "@easter-review-desk/theme/themes.css";
 /* The splash runs before this stylesheet loads and has no utility class. */
 @source not "./splash";
-/* With reduced motion the page shows its resting state at once. A loading indicator keeps moving. */
+/* With reduced motion no animation runs, but a loading indicator keeps moving. Transitions stay: without them
+   the pointer cannot press the button over a text selection. */
 @media (prefers-reduced-motion: reduce) {
-  :not(.animate-spin, .animate-pulse), ::before, ::after { animation: none !important; transition: none !important; }
+  :not(.animate-spin, .animate-pulse), ::before, ::after { animation: none !important; }
 }
