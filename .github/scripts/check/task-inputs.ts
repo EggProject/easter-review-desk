@@ -25,9 +25,11 @@ export function readEntries(summary: string): readonly TaskEntry[] {
   return parsed.tasks
 }
 
-// A cached result ran with the same inputs before, so only an executed task can read something new.
-export function executedReaders(tasks: readonly TaskEntry[]) {
-  return tasks.filter(task => task.cache.status !== "HIT" && ["lint", "typecheck"].includes(taskKind(task.taskId)))
+// A local or GitHub cache hit ran with the same inputs under this check before. A build machine uploads
+// a result of the remote cache before any check can refuse it, so such a hit is checked like an executed task.
+export function uncheckedReaders(tasks: readonly TaskEntry[]) {
+  return tasks.filter(task => (task.cache.status !== "HIT" || task.cache.source === "REMOTE")
+    && ["lint", "typecheck"].includes(taskKind(task.taskId)))
 }
 
 function coveredFiles(tasks: readonly TaskEntry[], task: TaskEntry, covered = new Set<string>()) {
@@ -82,7 +84,7 @@ if (import.meta.main) {
     .map(name => readEntries(readFileSync(join(runs, name), "utf8"))) : []
   const { stdout } = await run("git", ["ls-files", "-z"], { maxBuffer: planner.maxBufferBytes })
   const tracked = new Set(stdout.split("\0"))
-  const results = await Promise.all(summaries.flatMap(tasks => executedReaders(tasks).map(async task => {
+  const results = await Promise.all(summaries.flatMap(tasks => uncheckedReaders(tasks).map(async task => {
     const listing = await run(ci.bunx, ["tsc", "--project", "tsconfig.json", "--listFilesOnly"],
       { cwd: join(root, task.directory), maxBuffer: planner.maxBufferBytes })
     const program = listing.stdout.split("\n").filter(file => file.startsWith(root + "/")).map(file => file.slice(root.length + 1))

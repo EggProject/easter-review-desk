@@ -7,8 +7,9 @@ import { pathToFileURL } from "node:url"
 import { vi } from "vitest"
 import { isTurboRootInput } from "../../../.github/scripts/affected/turbo-inputs.ts"
 import { isDatabaseSettings, prepareTests, testEnvironment } from "../../../.github/scripts/affected/vitest-plan.ts"
-import { cacheLists, partition, runGates, verifyInstalledPlan } from "../../../.github/scripts/check/hosted.ts"
-import { executedReaders, isTaskEntry, readEntries, uncoveredFiles, undeclaredFiles } from "../../../.github/scripts/check/task-inputs.ts"
+import { cacheLists, partition, reportRoot, runGates, verifyInstalledPlan } from "../../../.github/scripts/check/hosted.ts"
+import { shareResults, shareableGroups } from "../../../.github/scripts/check/share-results.ts"
+import { isTaskEntry, readEntries, uncheckedReaders, uncoveredFiles, undeclaredFiles } from "../../../.github/scripts/check/task-inputs.ts"
 import { record, strings } from "../../../.github/scripts/commits/local-ci-plan.ts"
 import { checks, planner } from "../../../.github/scripts/config.ts"
 import declared from "../../../.github/scripts/test-inputs.json" with { type: "json" }
@@ -57,12 +58,12 @@ it.effect("assigns each task and test file to exactly one runner after the share
   expect(partition({ tasks: [], checks: [], files: [] }).groups).toEqual([])
 }))
 
-function writeSummary(root: string, name: string, ids: string[], status = "MISS") {
+function writeSummary(root: string, name: string, ids: string[], status = "MISS", source?: string) {
   const runs = join(root, ".turbo/runs")
   mkdirSync(runs, { recursive: true })
   const tasks = ids.map(taskId => ({
     taskId, hash: "0123456789abcdef", directory: "packages/test-kit", outputs: [], dependencies: [], inputs: {},
-    execution: { exitCode: 0 }, cache: { status },
+    execution: { exitCode: 0 }, cache: { status, source },
   }))
   writeFileSync(join(runs, name + ".json"), JSON.stringify({ tasks, turboVersion: "2" }))
 }
@@ -82,7 +83,10 @@ it.effect("runs just the selected build, package tasks and planner with separate
     const calls: string[][] = []
     let folder = ""
     const selections: (string | undefined)[] = []
+    const overrides: string[][] = []
     runGates(root, selection, (command, args, environment) => {
+      overrides.push(Object.entries(environment).filter(([name]) => name.startsWith("TURBO_"))
+        .map(([name, value]) => name + "=" + value).sort())
       const configs = String(environment.REVIEW_DESK_TEST_CONFIGS)
       folder = configs
       selections.push(environment.REVIEW_DESK_TEST_SELECTION)
@@ -94,14 +98,31 @@ it.effect("runs just the selected build, package tasks and planner with separate
       } else report(root, configs, "packages/test-kit/ci/affected/files.test.ts")
     })
     expect(calls).toEqual([
-      ["bunx", "turbo", "run", build, "--cache=local:rw", "--summarize"],
-      ["bunx", "turbo", "run", test, lint, "--cache=local:rw", "--summarize"],
+      ["bunx", "turbo", "run", build, "--summarize"],
+      ["bunx", "turbo", "run", test, lint, "--summarize"],
       ["bun", "run", ".github/scripts/check/run.ts", "ci-affected"],
     ])
+    // The root checks run no Turbo task of the selection, and their processes get no access to the remote cache.
+    expect(overrides).toEqual([[], [], ["TURBO_API=", "TURBO_REMOTE_CACHE_SIGNATURE_KEY=", "TURBO_TEAM=", "TURBO_TOKEN="]])
     expect(selections.every(digest => /^[0-9a-f]{64}$/u.test(String(digest)))).toBe(true)
     expect(new Set(selections).size).toBe(3)
     expect(existsSync(folder)).toBe(false)
   }))
+
+// A push to main saves the listed new entries, so a result that only the remote cache holds has to be one of them.
+it.effect.each([
+  { status: "MISS", source: undefined, saved: true },
+  { status: "HIT", source: "REMOTE", saved: true },
+  { status: "HIT", source: "LOCAL", saved: false },
+])("lists a $status result of source $source as new: $saved", ({ status, source, saved }) => Effect.gen(function* () {
+  const root = realpathSync(yield* tempFolder)
+  mkdirSync(join(root, ".turbo/cache"), { recursive: true })
+  writeFileSync(join(root, ".turbo/cache/0123456789abcdef.tar.zst"), "")
+  runGates(root, { tasks: [build], checks: [], files: [] }, () => { writeSummary(root, "build", [build], status, source) })
+  const listed = (list: string) => readFileSync(join(root, list), "utf8")
+  expect(listed(cacheLists.used)).toBe(".turbo/cache/0123456789abcdef.tar.zst\n")
+  expect(listed(cacheLists.created)).toBe(saved ? ".turbo/cache/0123456789abcdef.tar.zst\n" : "")
+}))
 
 it.effect.each(["missing", "extra", "wrong task"])("rejects a %s Turbo result and removes temporary settings", problem =>
   Effect.gen(function* () {
@@ -172,7 +193,7 @@ it.effect("keeps one report for each database a package tests", () => Effect.gen
   expect(prepareTests(root, configs, both.slice(1)).runs).toEqual([{ output: plain, files: both.slice(1) }])
 }))
 
-it.effect("gives the same key to the same files and checkout, and another one to every other selection", () => Effect.gen(function* () {
+it.effect("gives the same key to the same files in every checkout, and another one to every other selection", () => Effect.gen(function* () {
   const root = realpathSync(yield* tempFolder)
   const both = example(root)
   const key = (configs: string, selected: string[], checkout = root) =>
@@ -180,7 +201,77 @@ it.effect("gives the same key to the same files and checkout, and another one to
   const first = key("first", both)
   expect(key("second", [...both].reverse())).toBe(first)
   expect(key("first", both.slice(0, 1))).not.toBe(first)
-  expect(key("first", both, join(root, "elsewhere"))).not.toBe(first)
+  expect(key("first", both, join(root, "elsewhere"))).toBe(first)
+}))
+
+it.effect("finds the checkout of a report only through a planned file", () => Effect.sync(() => {
+  const planned = ["packages/beta/test/one.test.ts", "packages/beta/test/two.test.ts"]
+  const named = (name: unknown) => ({ testResults: [{ name }] })
+  expect(reportRoot(named("/other/checkout/packages/beta/test/two.test.ts"), planned)).toBe("/other/checkout")
+  for (const invalid of [undefined, null, {}, { testResults: [] }, { testResults: [null] }, named(1), named("/other/packages/beta/test/three.test.ts"),
+    named("packages/beta/test/one.test.ts")]) {
+    expect(() => reportRoot(invalid, planned), JSON.stringify(invalid)).toThrow("names no planned file")
+  }
+}))
+
+it.effect("shares each cached task in the groups of GitHub and no root check", () => Effect.sync(() => {
+  const uncached = "@easter-review-desk/deploy#build"
+  const selected = { ...selection, tasks: [build, uncached, test, lint] }
+  const graph = { tasks: { [uncached]: { cache: false }, [test]: { inputs: [] } } }
+  expect(shareableGroups(selected, graph)).toEqual([
+    { tasks: [build], checks: [], files: [] },
+    { tasks: [test], checks: [], files: [files[0]] },
+    { tasks: [lint], checks: [], files: [] },
+  ])
+  for (const invalid of [undefined, null, {}, { tasks: [] }]) expect(() => shareableGroups(selected, invalid)).toThrow("has no task list")
+}))
+
+const remoteSettings = { TURBO_API: "http://cache.invalid", TURBO_TEAM: "team", TURBO_TOKEN: "token", TURBO_REMOTE_CACHE_SIGNATURE_KEY: "key" }
+
+function buildMachine(root: string, versions: { node?: string; bun?: string; status?: string; install?: boolean } = {}) {
+  writeFileSync(join(root, planner.manifest), JSON.stringify({ engines: { node: "1.0.0" }, packageManager: "bun@2.0.0" }))
+  writeFileSync(join(root, planner.graph), JSON.stringify({ tasks: {} }))
+  const calls: string[] = []
+  const read = (command: string, ...args: string[]) => {
+    if (args[0] === "--version") return command === "node" ? versions.node ?? "v1.0.0" : versions.bun ?? "2.0.0"
+    if (command === "git") return args[0] === "status" ? versions.status ?? "" : args[0] === "merge-base" ? "base" : "head"
+    calls.push(args.includes(planner.planFlag) ? "plan" : "selection")
+    if (args.includes(planner.planFlag)) return "install " + String(versions.install ?? true)
+    return 'selection {"base":"base","head":"head","files":[]}'
+  }
+  const run = (command: string, args: string[]) => {
+    calls.push([command, ...args].join(" "))
+    // The inputs check must see only the summaries of this run.
+    if (args.at(-1)?.endsWith("task-inputs.ts")) calls.push("old summaries " + String(existsSync(join(root, ".turbo/runs/old.json"))))
+  }
+  writeSummary(root, "old", [lint])
+  return { calls, read, run }
+}
+
+it.effect("installs from the lockfile before the selection and checks only the summaries of its own run", () => Effect.gen(function* () {
+  const root = realpathSync(yield* tempFolder)
+  const { calls, read, run } = buildMachine(root)
+  shareResults(root, remoteSettings, read, run)
+  expect(calls).toEqual(["plan", "bun install --frozen-lockfile", "selection", "bun run .github/scripts/check/task-inputs.ts", "old summaries false"])
+}))
+
+it.effect("installs and runs nothing when the change needs no installation", () => Effect.gen(function* () {
+  const root = realpathSync(yield* tempFolder)
+  const { calls, read, run } = buildMachine(root, { install: false })
+  shareResults(root, remoteSettings, read, run)
+  expect(calls).toEqual(["plan"])
+}))
+
+it.effect.each([
+  { problem: "another Node", versions: { node: "v1.0.1" }, settings: remoteSettings, message: "Node 1.0.0" },
+  { problem: "another Bun", versions: { bun: "2.0.1" }, settings: remoteSettings, message: "Bun 2.0.0" },
+  { problem: "a dirty tree", versions: { status: " M file" }, settings: remoteSettings, message: "Commit the changes" },
+  ...Object.keys(remoteSettings).map(name => ({ problem: "no " + name, versions: {}, settings: { ...remoteSettings, [name]: "" }, message: name })),
+])("shares nothing with $problem", ({ versions, settings, message }) => Effect.gen(function* () {
+  const root = realpathSync(yield* tempFolder)
+  const { calls, read, run } = buildMachine(root, versions)
+  expect(() => { shareResults(root, settings, read, run) }).toThrow(message)
+  expect(calls).toEqual([])
 }))
 
 it.effect("recognizes only complete database settings", () => Effect.sync(() => {
@@ -329,10 +420,12 @@ it.effect("finds a deleted file only in the patterns of a task and of its depend
   expect(() => undeclaredFiles(graph, [reader], reader, named)).toThrow("Missing Turbo dependency lib#build")
 }))
 
-it.effect("checks the executed readers and trusts the inputs of a cached result", () => Effect.sync(() => {
+it.effect("checks the executed readers and the results of a build machine, and trusts the other cached results", () => Effect.sync(() => {
   const cached = entry("app#typecheck", [], [], "HIT")
+  const local = { ...cached, cache: { status: "HIT", source: "LOCAL" } }
+  const remote = { ...cached, cache: { status: "HIT", source: "REMOTE" } }
   const run = ["app#lint", "app#typecheck", "app#test", "app#build"].map(id => entry(id, []))
-  expect(executedReaders([...run, cached])).toEqual(run.slice(0, 2))
+  expect(uncheckedReaders([...run, cached, local, remote])).toEqual([...run.slice(0, 2), remote])
   expect(readEntries(JSON.stringify({ tasks: run }))).toEqual(run)
   for (const summary of ["null", "[]", "{}", '{"tasks":1}', '{"tasks":[{}]}']) expect(() => readEntries(summary)).toThrow("Invalid Turbo summary")
   expect(isTaskEntry(cached)).toBe(true)

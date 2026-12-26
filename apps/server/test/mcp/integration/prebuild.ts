@@ -1,4 +1,4 @@
-import { bundleAssets } from "../../runtime/bundle-assets.ts"
+import { bundleExternals } from "../../runtime/bundle-assets.ts"
 import { config } from "../../../src/config.ts"
 import { fileURLToPath } from "node:url"
 import { paneFixture } from "./settings.ts"
@@ -13,7 +13,8 @@ async function build(name: string, settings = { minify: config.tests.minifyMcp }
     target: "bun",
     minify: settings.minify,
     naming: "[name].[ext]",
-    plugins: [...plugins, bundleAssets, {
+    external: bundleExternals,
+    plugins: [...plugins, {
       name: "observe-test-clock",
       setup(build) {
         build.onResolve({ filter: /^effect\/testing$/ }, ({ importer }) =>
@@ -35,6 +36,5 @@ await Bun.build({
   entrypoints: [fileURLToPath(new URL("../tools/follow/server-entry.ts", import.meta.url))],
   outdir: fileURLToPath(new URL("../../../dist/integration/worker/", import.meta.url)),
   target: "bun",
-  external: ["@electric-sql/pglite", "@electric-sql/pglite-prepopulatedfs"],
-  plugins: [bundleAssets],
+  external: [...bundleExternals, "@electric-sql/pglite", "@electric-sql/pglite-prepopulatedfs"],
 })

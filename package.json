@@ -2,6 +2,7 @@
   "private": true,
   "version": "0.0.0-development",
   "packageManager": "bun@1.4.5",
+  "engines": { "node": "26.13.1" },
   "workspaces": [
     "apps/web",
     "apps/server",

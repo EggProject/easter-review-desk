@@ -6,13 +6,25 @@ import { hostedBrowserMatrix } from "../affected/hosted-browser.ts"
 import { browserPlan } from "../affected/browser-plan.ts"
 import { turboConfig } from "../affected/turbo-inputs.ts"
 import { prepareTests, testEnvironment, type PreparedTests } from "../affected/vitest-plan.ts"
-import { readBrowserMatrix, readPlan, readSelection, readSummary, taskKind, verifyTests, type ExecutedTask } from "../commits/local-ci-plan.ts"
+import { readBrowserMatrix, readPlan, readSelection, readSummary, record, taskKind, verifyTests, type ExecutedTask } from "../commits/local-ci-plan.ts"
 import { checks, ci, planner } from "../config.ts"
 import { readEntries, uncoveredFiles, undeclaredFiles } from "./task-inputs.ts"
 
 export const cacheLists = { used: ".turbo/cache-used.txt", created: ".turbo/cache-created.txt" } as const
 
 type Run = (command: string, args: string[], environment: Record<string, string>) => void
+
+// The root checks run no Turbo task of the selection, so the remote cache settings of their step are not for them.
+const noRemoteCache = { TURBO_API: "", TURBO_TEAM: "", TURBO_TOKEN: "", TURBO_REMOTE_CACHE_SIGNATURE_KEY: "" }
+
+// A result from the cache names the files in the checkout where its tests ran.
+export function reportRoot(report: unknown, planned: readonly string[]) {
+  const first: unknown = record(report) && Array.isArray(report.testResults) ? report.testResults[0] : undefined
+  const name = record(first) && typeof first.name === "string" ? first.name : ""
+  const file = planned.find(path => name.endsWith("/" + path))
+  if (!file) throw new Error("The Vitest report names no planned file first: " + name)
+  return name.slice(0, -file.length - 1)
+}
 
 export function runGates(root: string, selection: ReturnType<typeof readSelection>, run: Run) {
   const { tasks, files } = selection
@@ -44,8 +56,9 @@ export function runGates(root: string, selection: ReturnType<typeof readSelectio
   function turbo(ids: string[], tests: PreparedTests[] = []) {
     if (!ids.length) return
     const before = new Set(summaries())
+    // The workflow names the caches in TURBO_CACHE, which a --cache option would override.
     // Turbo leaves a dependency outside the call out of the key under --only, so its change would return a stale result.
-    run(ci.bunx, ["turbo", "run", ...ids, "--cache=local:rw", "--summarize"], testEnvironment(configs, tests))
+    run(ci.bunx, ["turbo", "run", ...ids, "--summarize"], testEnvironment(configs, tests))
     const created = summaries().filter(name => !before.has(name))
     const [summary] = created
     if (!summary || created.length !== 1) throw new Error("Expected one new Turbo summary")
@@ -53,7 +66,10 @@ export function runGates(root: string, selection: ReturnType<typeof readSelectio
     const result = readSummary(output, ids)
     verifyInputs(output)
     listEntries(cacheLists.used, result.tasks)
-    listEntries(cacheLists.created, result.tasks.filter(task => task.cache === "MISS"))
+    // The GitHub cache does not hold a result that only the remote cache had, and runs without secrets need it there.
+    const remote = new Set(readEntries(output).filter(task => "source" in task.cache && task.cache.source === "REMOTE")
+      .map(task => task.taskId))
+    listEntries(cacheLists.created, result.tasks.filter(task => task.cache === "MISS" || remote.has(task.taskId)))
     console.log("Verified Turbo tasks", JSON.stringify(result.tasks.map(task => task.taskId + " " + task.cache)))
   }
   function prepare(owner: string) {
@@ -64,7 +80,7 @@ export function runGates(root: string, selection: ReturnType<typeof readSelectio
       verify() {
         for (const { output, files: planned } of tests.runs) {
           const report: unknown = JSON.parse(readFileSync(output, "utf8"))
-          console.log("Verified Vitest files", owner, JSON.stringify(verifyTests(report, root, planned)))
+          console.log("Verified Vitest files", owner, JSON.stringify(verifyTests(report, reportRoot(report, planned), planned)))
         }
       },
     }
@@ -79,7 +95,7 @@ export function runGates(root: string, selection: ReturnType<typeof readSelectio
     if (selection.checks.length) {
       const planned = selection.checks.includes(checks.affected) ? prepare(checks.affected) : undefined
       run(ci.root.bun, ["run", ci.controller.scripts + "/check/run.ts", ...selection.checks],
-        testEnvironment(configs, planned ? [planned.tests] : []))
+        { ...testEnvironment(configs, planned ? [planned.tests] : []), ...noRemoteCache })
       planned?.verify()
       console.log("Verified root checks", JSON.stringify(selection.checks))
     }
