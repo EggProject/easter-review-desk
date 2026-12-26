@@ -2,13 +2,13 @@ import { once } from "node:events"
 import { randomUUID } from "node:crypto"
 import { buildImage, removeContainers, removeImage, Resources, temporaryImage } from "./docker-resources.ts"
 import { retainEvidence, standaloneResults } from "./retain-evidence.ts"
-import { tmpdir } from "node:os"
+import { availableParallelism, tmpdir } from "node:os"
 import { execFileSync, spawn, spawnSync } from "node:child_process"
 import { existsSync, lstatSync, statSync, realpathSync, mkdtempSync, rmSync } from "node:fs"
 import { join, resolve } from "node:path"
 import { keepGoldens } from "./keep-goldens.ts"
 import { snapshotRun } from "./update-snapshots.ts"
-import { ownReport, reuseVariable } from "./shared-results.ts"
+import { ownReport, reuseVariable, sharedOptions } from "./shared-results.ts"
 
 export const browserImage =
   "mcr.microsoft.com/playwright:v1.66.1-resolute@sha256:07fc423d482c7c7f6d901f2f0ed3b1c8d091210f10d413a4ea03d8d3a24ec8d7"
@@ -109,7 +109,7 @@ if (import.meta.main) {
       interrupted.signal.throwIfAborted()
       const report = ownReport(suites, process.env)
       if (report) process.env.PLAYWRIGHT_JSON_OUTPUT_FILE = report
-      process.exitCode = await run([...snapshots.args, ...(report ? ["--reporter=list,json"] : [])], suites, process.env.REVIEW_DESK_BROWSER_IMAGE_ID)
+      process.exitCode = await run([...snapshots.args, ...(report ? sharedOptions(availableParallelism()) : [])], suites, process.env.REVIEW_DESK_BROWSER_IMAGE_ID)
     } else if (process.env.REVIEW_DESK_STANDALONE === repositoryRoot) {
       const { produce, consume } = await import("./prebuild.ts")
       await produce(suites, null)
