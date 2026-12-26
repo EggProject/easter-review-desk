@@ -4,7 +4,6 @@ import { UploadRefused } from "@easter-review-desk/contract/http/reviews/respons
 import { Effect, identity, Option, Schema } from "effect"
 import { Multipart } from "effect/http"
 import { HttpApiError, type HttpApiEndpoint } from "effect/http-api"
-import type { LiveEvents } from "../../events/live.ts"
 import { prepareSave } from "../../reviews/intake/save.ts"
 import { MissingReview } from "../../reviews/lifecycle/errors.ts"
 
@@ -38,7 +37,7 @@ const answerFailure = (error: unknown): Effect.Effect<never, UploadRefused | Htt
 
 // The scope of the caller holds the staged files until the returned write has published them.
 export const prepareUpload = Effect.fnUntraced(function* (
-  { request }: UploadInput, prepare: LiveEvents["Service"]["prepare"],
+  { request }: UploadInput, prepare: <A, E, R>(step: Effect.Effect<A, E, R>) => Effect.Effect<A, E, R>,
 ) {
   const parts = yield* request.multipart.pipe(
     Effect.mapError((error) => new HttpApiError.BadRequestProblem({ detail: error.message })),
