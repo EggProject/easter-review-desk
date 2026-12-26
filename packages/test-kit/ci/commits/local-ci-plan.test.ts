@@ -115,7 +115,8 @@ it("checks the task wire format and collection shapes", () => {
   }
   expect(isTaskId("a#test")).toBe(true)
   expect(isTaskId("@a/b#test:x")).toBe(true)
-  for (const id of ["", "a", "#test", "a#", "A#test", "a#b#c"]) expect(isTaskId(id)).toBe(false)
+  expect(isTaskId("//#check:quality")).toBe(true)
+  for (const id of ["", "a", "#test", "a#", "A#test", "a#b#c", "//", "///#test", "//a#test"]) expect(isTaskId(id)).toBe(false)
   expect(record({})).toBe(true)
   expect(record([])).toBe(false)
   expect(strings([])).toBe(true)

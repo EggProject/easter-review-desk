@@ -136,6 +136,17 @@ A golden changes only through an explicit update run from the repository root, f
 - Goldens depend on the platform of the browser image, so record them on the platform of the hosted
   browser job, linux/arm64.
 
+### Shared browser results
+
+A build machine runs the affected suites on linux/amd64 and shares them through the remote Turbo cache.
+`REVIEW_DESK_VERIFIED_INSTALL` names the platform and is part of the key. Each task keeps its Playwright report in
+`.turbo/browser-report-<suite>.json`. The comparisons allow no differing pixel, so a suite whose
+picture depends on the processor fails there and runs in its hosted job on linux/arm64.
+With `REVIEW_DESK_BROWSER_REUSE` set, the script of a suite ends at once without a report. The `gates` job
+sets it to ask the cache without running a browser. Three suites are never shared and have `cache: false`:
+`docker-deploy` builds an image and starts containers, `theme-screens` requires linux-arm64, and three tests of
+`review-flows` compare digests of pictures recorded on linux/arm64.
+
 GitHub Actions distributes suites from up to four logical browser groups by
 test count. Large suites split at file boundaries. Headed smoke stays together.
 `planner.hostedBrowserTestsPerGroup` sets the target test count. The required
@@ -145,7 +156,8 @@ job names range from `verify (1)` through `verify (12)` and `browser (1)` throug
 before a runner starts. Both `CI complete` and `merge-pr.ts` compare the results
 with the plan. Selected jobs must report `success` and all others `skipped`.
 Check that each selected file appears exactly once across
-the Playwright reports. When selected, the browser matrix runs `ci-browser-smoke` including the headed capture.
+the Playwright reports of the jobs and the shared suites, which the `gates` log names and replays. When selected,
+`ci-browser-smoke` runs including the headed capture, on the build machine or in the browser matrix.
 Retain its complete passing output with the headed MV3 result and input revisions in the PR.
 The launcher removes its isolated Buildx builder and cache after each build.
 The standalone owner removes the image after Playwright exits. Each hosted browser job

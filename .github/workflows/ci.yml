@@ -304,6 +304,7 @@ jobs:
         run: rm -f "$RUNNER_TEMP/verified-build.tar" "$RUNNER_TEMP/turbo-cache-$GITHUB_JOB.tar"
 
       - name: Verified plan (${{ needs.plan.outputs.install }}, ${{ steps.build.outputs.browserCount || '0' }})
+        id: check_plan
         env:
           BROWSER_GROUPS: ${{ steps.verify_plan.outputs.groups }}
           MATRIX: ${{ steps.build.outputs.browser }}
@@ -312,7 +313,8 @@ jobs:
           if [[ "$BROWSER_GROUPS" == 0 ]]; then
             [[ "${EXPECTED:-0}" == 0 && ( -z "$MATRIX" || "$MATRIX" == '{"include":[]}' ) ]]
           else
-            [[ "$EXPECTED" =~ ^[1-9][0-9]*$ ]]
+            # No group remains when the shared cache holds every selected suite.
+            [[ "$EXPECTED" =~ ^[0-9]+$ ]]
             jq -e --argjson n "$EXPECTED" '[.include[].id] == [range(1; $n + 1)]' <<< "$MATRIX"
           fi
 

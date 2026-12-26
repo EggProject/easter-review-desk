@@ -2,7 +2,7 @@ import { checks as ids, planner, plannerTest } from "../config.ts"
 import { isObject } from "effect/Predicate"
 import { isRootCheckId, type RootCheckId } from "../affected/root-checks.ts"
 
-const taskId = /^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*#[a-zA-Z0-9_][a-zA-Z0-9_:-]*$/u
+const taskId = /^(?:\/\/|(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*)#[a-zA-Z0-9_][a-zA-Z0-9_:-]*$/u
 const suiteName = /^[a-z0-9][a-z0-9-]*$/u
 export const { maxBrowserGroups } = planner
 

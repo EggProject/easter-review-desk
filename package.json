@@ -24,7 +24,13 @@
     "browser": "bun run scripts/browser/index.ts",
     "typecheck": "turbo run typecheck && tsc -p scripts/quality/tsconfig.json",
     "lint": "turbo run lint && eslint scripts --ignore-pattern scripts/quality/fixtures/",
-    "test:quality": "bun run scripts/quality/run.ts"
+    "test:quality": "bun run scripts/quality/run.ts",
+    "check:root-typecheck": "bun run .github/scripts/check/run.ts root-typecheck",
+    "check:root-lint": "bun run .github/scripts/check/run.ts root-lint",
+    "check:quality": "bun run .github/scripts/check/run.ts quality",
+    "check:ci-affected": "bun run .github/scripts/check/run.ts ci-affected",
+    "check:prototype": "bun run .github/scripts/check/run.ts prototype",
+    "check:skill-tests": "bun run .github/scripts/check/run.ts skill-tests"
   },
   "devDependencies": {
     "effect": "4.2.2",

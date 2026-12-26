@@ -27,7 +27,7 @@ function render(parameters: boolean) {
     process.stdout.isTTY && process.env.NO_COLOR === undefined ? styleText(style, value, { validateStream: false }) : value
   const lines = [paint(["bold", "cyan"], "◆  Review Desk  /  " + text.title), "   " + text.usage, ""]
   function row(name: string, description: string, ...flags: string[]) {
-    const prefix = "   " + name.padEnd("deploy:synology".length) + "  "
+    const prefix = "   " + name.padEnd("check:root-typecheck".length) + "  "
     const wrap = process.stdout.columns < prefix.length + description.length
     lines.push(paint(["green", "bold"], prefix) + (wrap ? "\n     " : "") + description)
     if (parameters) lines.push(...flags.map((flag) => "     " + paint("cyan", "│ ") + flag), "")
@@ -41,6 +41,9 @@ function render(parameters: boolean) {
   row("test:quality", text.quality, text.none)
   row("typecheck", text.typecheck, text.compiler)
   row("lint", text.lint, text.eslint)
+  for (const check of ["root-typecheck", "root-lint", "quality", "ci-affected", "prototype", "skill-tests"]) {
+    row("check:" + check, text.check, text.none)
+  }
   row("help", text.help, ...options(help))
   lines.push(paint("yellow", "   " + text.missing + " · verify:release-candidate · " + text.reason))
   const command = "bun run help" + (language === "hu" ? " --lang hu" : "")
