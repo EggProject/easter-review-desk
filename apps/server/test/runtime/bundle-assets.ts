@@ -19,13 +19,6 @@ export async function bundleDirectory(folder: string) {
   return outdir
 }
 
-// These modules resolve native bindings and product assets relative to
-// their own location. Leave resolution to Bun without transforming source.
-export const bundleAssets: Bun.BunPlugin = {
-  name: "source-relative-assets",
-  setup(build) {
-    build.onResolve({ filter: /^(sharp|.*\/html\/frame-document\.ts)$/ }, ({ path, importer }) => ({
-      path: Bun.resolveSync(path, dirname(importer)), external: true,
-    }))
-  },
-}
+// Sharp resolves its native binding from its own place, so a bundle leaves it to Bun at run time.
+// No bundle may name a path of its checkout, because another machine takes it from the remote cache.
+export const bundleExternals = ["sharp"]

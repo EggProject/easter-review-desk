@@ -1,4 +1,4 @@
-import { contains, rendered, matches } from "../../src/browser/rendered.ts"
+import { contains, hoverTarget, rendered, matches } from "../../src/browser/rendered.ts"
 import { reviewsRoutes } from "@easter-review-desk/contract/http/reviews/group"
 import { options } from "./config.ts"
 import { expect, type Locator, type Page } from "@playwright/test"
@@ -61,8 +61,7 @@ async function markEnlargedHeading(page: Page) {
   // The drawing hint moves the iframe. Confirm Chrome is targeting the heading.
   const heading = frame.locator("h1")
   await enlarged.locator("iframe").scrollIntoViewIfNeeded()
-  await heading.hover()
-  await expect(frame.locator("h1:hover")).toBeVisible()
+  await hoverTarget(heading)
   await heading.click()
   await expect(enlarged.locator("form").getByRole("img", { name: "A megjelölt HTML-oldal" })).toBeVisible()
   const anchor = await page.evaluate(() => {

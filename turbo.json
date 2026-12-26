@@ -5,6 +5,7 @@
   },
   "cacheMaxAge": "7d",
   "cacheMaxSize": "2GB",
+  "remoteCache": { "signature": true, "timeout": 240, "uploadTimeout": 240 },
   "tasks": {
     "@easter-review-desk/deploy#deploy:synology": {
       "dependsOn": [],

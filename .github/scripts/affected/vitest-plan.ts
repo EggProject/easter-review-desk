@@ -64,8 +64,8 @@ export default async env => {
   const pglite = database
     ? expected.filter(file => !database.sqliteOnly.some(pattern => matchesGlob(file.slice(folder.length + 1), pattern))) : []
   return {
-    // The settings name every selected file and the checkout, whose path the reports repeat.
-    digest: createHash("sha256").update(text).digest("hex"),
+    // The settings name every selected file. The place of the checkout is left out, so another machine can use the result.
+    digest: createHash("sha256").update(text.replaceAll(root + "/", "")).digest("hex"),
     runs: [{ output, files: expected }, ...(pglite.length ? [{ output: pgliteOutput, files: pglite }] : [])],
   }
 }

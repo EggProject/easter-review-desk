@@ -182,6 +182,7 @@
         "@types/bun": "1.5.0",
         "@types/node": "26.6.12",
         "semantic-release": "26.0.3",
+        "sharp": "0.35.6",
         "vitest": "5.1.2",
       },
     },
