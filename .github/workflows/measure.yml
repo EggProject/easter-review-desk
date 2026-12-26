@@ -6,14 +6,14 @@ permissions:
   contents: read
 jobs:
   measure:
-    name: ${{ matrix.variant }}
+    name: ${{ matrix.order }}
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        # The loaded variants run 20 tests with four workers beside four busy loops. "full" is the whole suite alone.
-        variant: [loaded-final-first, loaded-final-second, loaded-without-reduced-motion, full]
+        # Both states on one runner, so the runner is the same for them; the two jobs take opposite orders.
+        order: ["with-rule without-rule", "without-rule with-rule"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -26,15 +26,18 @@ jobs:
         with:
           node-version: 26.13.1
       - run: bun install --frozen-lockfile
-      - name: Take the reduced motion rule out
-        if: matrix.variant == 'loaded-without-reduced-motion'
+      - name: Loaded, four workers and four busy loops, both states
+        env:
+          ORDER: ${{ matrix.order }}
         run: |
-          sed -i '/^\/\* With reduced motion/,$d' apps/web/src/index.css
-          ! grep -q prefers-reduced-motion apps/web/src/index.css
-          git diff --stat
-      - name: Loaded, four workers and four busy loops
-        if: matrix.variant != 'full'
-        run: sudo env "PATH=$PATH" measure/run.sh 4 4 --grep "(klasszikus|eggproject)-(light|dark) jeloles-html-kep" --repeat-each=5
-      - name: Whole suite, no added load
-        if: matrix.variant == 'full'
-        run: sudo env "PATH=$PATH" measure/run.sh 0 4
+          failed=0
+          for state in $ORDER; do
+            git checkout -q -- apps/web/src/index.css
+            if [ "$state" = without-rule ]; then
+              sed -i '/^\/\* With reduced motion/,$d' apps/web/src/index.css
+              ! grep -q prefers-reduced-motion apps/web/src/index.css
+            fi
+            echo "STATE $state"
+            sudo env "PATH=$PATH" measure/run.sh 4 4 --grep "(klasszikus|eggproject)-(light|dark) jeloles-html-kep" --repeat-each=5 || failed=1
+          done
+          exit $failed
