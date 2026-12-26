@@ -15,7 +15,7 @@
     "@easter-review-desk/mark-engine": "workspace:*",
     "@easter-review-desk/theme": "workspace:*",
     "@easter-review-desk/web": "workspace:*",
-    "@fontsource-variable/geist": "5.3.1",
+    "@fontsource-variable/geist": "6.0.0",
     "lucide-react": "1.96.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
