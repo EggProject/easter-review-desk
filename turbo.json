@@ -6236,9 +6236,7 @@
         "@easter-review-desk/test-kit#build",
         "@easter-review-desk/web#build"
       ],
-      "env": ["REVIEW_DESK_VERIFIED_INSTALL"],
-      "passThroughEnv": ["REVIEW_DESK_BROWSER_IMAGE_ID", "REVIEW_DESK_BROWSER_REUSE", "DOCKER_HOST", "DOCKER_CONTEXT", "DOCKER_CONFIG"],
-      "outputs": [".turbo/browser-report-review-flows.json"],
+      "cache": false,
       "inputs": [
         "$TURBO_ROOT$/.github/workflows/ci.yml",
         "$TURBO_ROOT$/apps/server/build-frame.ts",
@@ -7971,9 +7969,7 @@
         "@easter-review-desk/test-kit#build",
         "@easter-review-desk/web#build"
       ],
-      "env": ["REVIEW_DESK_VERIFIED_INSTALL"],
-      "passThroughEnv": ["REVIEW_DESK_BROWSER_IMAGE_ID", "REVIEW_DESK_BROWSER_REUSE", "DOCKER_HOST", "DOCKER_CONTEXT", "DOCKER_CONFIG"],
-      "outputs": [".turbo/browser-report-theme-screens.json"],
+      "cache": false,
       "inputs": [
         "$TURBO_ROOT$/.github/workflows/ci.yml",
         "$TURBO_ROOT$/apps/extension/config.json",

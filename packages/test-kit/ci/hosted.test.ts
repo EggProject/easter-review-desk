@@ -227,7 +227,7 @@ it.effect("ends a suite without a stored result at once and never where its empt
   const asked = start("local:rw,remote:r")
   expect(asked.status, asked.stderr).toBe(0)
   expect(asked.stdout).toContain(`No shared result of ${suite}, so its own job runs it`)
-  for (const cache of ["remote:rw", "local:rw,remote:w", "", undefined]) {
+  for (const cache of ["remote:rw", "remote:wr", "local:rw,remote:w", "", undefined]) {
     const refused = start(cache)
     expect(refused.status, String(cache)).not.toBe(0)
     expect(refused.stderr).toContain("only read")

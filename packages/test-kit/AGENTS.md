@@ -143,8 +143,9 @@ A build machine runs the affected suites on linux/amd64 and shares them through 
 `.turbo/browser-report-<suite>.json`. The comparisons allow no differing pixel, so a suite whose
 picture depends on the processor fails there and runs in its hosted job on linux/arm64.
 With `REVIEW_DESK_BROWSER_REUSE` set, the script of a suite ends at once without a report. The `gates` job
-sets it to ask the cache without running a browser. The `docker-deploy` suite is never shared,
-because it builds an image and starts containers.
+sets it to ask the cache without running a browser. Three suites are never shared and have `cache: false`:
+`docker-deploy` builds an image and starts containers, `theme-screens` requires linux-arm64, and three tests of
+`review-flows` compare digests of pictures recorded on linux/arm64.
 
 GitHub Actions distributes suites from up to four logical browser groups by
 test count. Large suites split at file boundaries. Headed smoke stays together.

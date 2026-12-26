@@ -96,7 +96,7 @@ if (import.meta.main) {
     process.exitCode = 1
   } else if (process.env[reuseVariable] !== undefined) {
     // Turbo starts this only without a stored result, and it would upload the empty success. Without the variable it uploads too.
-    if (!process.env.TURBO_CACHE || /remote:r?w/u.test(process.env.TURBO_CACHE)) throw new Error(reuseVariable + " needs a remote cache that is only read")
+    if (!process.env.TURBO_CACHE || /remote:r*w/u.test(process.env.TURBO_CACHE)) throw new Error(reuseVariable + " needs a remote cache that is only read")
     console.log(`No shared result of ${feature}, so its own job runs it`)
   } else {
     const filters = playwrightArgs(feature, process.argv.slice(3))

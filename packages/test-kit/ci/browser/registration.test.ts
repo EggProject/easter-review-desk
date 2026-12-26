@@ -104,6 +104,10 @@ function browserEntries(text: string, key: string, prefix: string): readonly (re
   })
 }
 
+// The deployment suite builds an image and starts containers of the host, which no stored result can stand for.
+// The theme screens require linux-arm64, and review-flows compares digests of pictures recorded there.
+const hostedOnly = ["docker-deploy", "review-flows", "theme-screens"]
+
 function verify(tasks: string, scripts: string): void {
   const suites = browserSuites()
   const registrations = browserEntries(tasks, "tasks", "@easter-review-desk/test-kit#browser:")
@@ -116,10 +120,9 @@ function verify(tasks: string, scripts: string): void {
     const script = commands.find(([name]) => name === suite)?.[1]
     const definition: unknown = JSON.parse(task ?? "null")
     const inputs: unknown = expect.arrayContaining(sharedInputs(suite))
-    // The deployment suite builds an image and starts containers of the host, which no stored result can stand for.
-    expect(definition).toMatchObject(suite === "docker-deploy" ? { cache: false, inputs }
+    expect(definition).toMatchObject(hostedOnly.includes(suite) ? { cache: false, inputs }
       : { env: ["REVIEW_DESK_VERIFIED_INSTALL"], outputs: [browserReport(suite).slice("packages/test-kit/".length)], inputs })
-    expect(record(definition) && definition.cache).toBe(suite === "docker-deploy" ? false : undefined)
+    expect(record(definition) && definition.cache).toBe(hostedOnly.includes(suite) ? false : undefined)
     // Bun only prints its help and succeeds when the folder stands before run (oven-sh/bun#10333).
     expect(script).toBe(JSON.stringify(`bun run --cwd ../.. browser ${suite} --update-snapshots=none`))
   }
