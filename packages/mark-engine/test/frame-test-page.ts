@@ -14,7 +14,8 @@ export class StubNode {
   textContent = ""
   parentElement: StubNode | null = null
   children: StubNode[] = []
-  style = { cssText: "", touchAction: "", opacity: "" }
+  style = { cssText: "", touchAction: "", opacity: "", setProperty: vi.fn() }
+  setAttribute = vi.fn()
   computedStyle = {
     position: "static",
     overflowX: "visible",
@@ -37,6 +38,12 @@ export class StubNode {
     child.parentElement = this
     this.children.push(child)
     return child
+  }
+
+  remove() {
+    const parent = this.parentElement
+    if (parent) parent.children = parent.children.filter((child) => child !== this)
+    this.parentElement = null
   }
 
   replaceChildren() {
@@ -115,6 +122,10 @@ export function pageWithoutFrames() {
   return page
 }
 
+function noPresentation(element?: StubNode) {
+  throw new Error(`No presentation is set up for ${element?.tagName ?? "the page"}`)
+}
+
 function makePageShape(
   html: StubNode,
   body: StubNode,
@@ -155,6 +166,8 @@ function makePageShape(
     draw: () => vi.advanceTimersByTime(markConfig.timing.redrawMs),
     frameRequests: 0,
     runFrame: () => {},
+    // Without an element, presents the ones that wait for their presentation.
+    present: noPresentation,
     resize: () => {},
     mutate: () => {},
   }
@@ -191,6 +204,7 @@ function setupGlobals(page: ReturnType<typeof makePageShape>) {
   vi.stubGlobal("KeyboardEvent", StubKey)
   vi.stubGlobal("PointerEvent", StubPointer)
   setupFrames(page)
+  setupPresentation(page)
   vi.stubGlobal(
     "ResizeObserver",
     class {
@@ -235,5 +249,22 @@ function setupFrames(page: ReturnType<typeof makePageShape>) {
     callbacks.forEach((callback) => {
       callback(0)
     })
+  }
+}
+
+function setupPresentation(page: ReturnType<typeof makePageShape>) {
+  const observers = new Set<() => void>()
+  let entries: { element: StubNode }[] = []
+  vi.stubGlobal("PerformanceObserver", class {
+    notify: () => void
+    constructor(callback: (list: { getEntries(): typeof entries }) => void) {
+      this.notify = () => { callback({ getEntries: () => entries }) }
+    }
+    observe() { observers.add(this.notify) }
+    disconnect() { observers.delete(this.notify) }
+  })
+  page.present = (element) => {
+    entries = (element ? [element] : page.html.children).map((node) => ({ element: node }))
+    for (const notify of [...observers]) notify()
   }
 }

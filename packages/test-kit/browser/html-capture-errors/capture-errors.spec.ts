@@ -158,10 +158,8 @@ for (const gesture of ["outside release and buttonless return", "browser pointer
         await session.detach()
       }
     }
-    // Let the frame finish its deferred paint and deliver any queued draft before checking its absence.
-    await root.evaluate(() => new Promise<void>((resolve) => {
-      requestAnimationFrame(() => { requestAnimationFrame(() => { resolve() }) })
-    }))
+    // The engine removes its presentation signal when it posts a draft. Let the page receive any draft before checking its absence.
+    await expect(root.locator("desk-marks-presented")).toHaveCount(0)
     await page.evaluate(() => new Promise<void>((resolve) => { requestAnimationFrame(() => { resolve() }) }))
     const drafts = await page.evaluate(() => window.deskTrace?.filter(({ data }) =>
       typeof data === "object" && data !== null && "desk" in data && data.desk === "draft"))

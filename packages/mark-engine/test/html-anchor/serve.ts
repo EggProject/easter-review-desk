@@ -7,6 +7,7 @@ import { markConfig, record } from "../../src/config.ts"
 import { anchorCore } from "../../src/anchor.ts"
 import { frameMarks, incoming, rect } from "../../src/frame-marks.ts"
 import { pageMarks } from "../../src/page-marks.ts"
+import { afterPresentation } from "../../src/presented.ts"
 import { isColor, palette } from "../../src/palette.ts"
 
 const folder = dirname(fileURLToPath(import.meta.url))
@@ -24,6 +25,7 @@ function framedDocument(page: string, origin: string): string {
     const record = ${record.toString()};
     const rect = ${rect.toString()};
     const incoming = ${incoming.toString()};
+    const afterPresentation = ${afterPresentation.toString()};
     const pageMarks = ${pageMarks.toString()};
     (${frameMarks.toString()})((${anchorCore.toString()})(), ${JSON.stringify(token)}, ${JSON.stringify(origin)});
   })();`

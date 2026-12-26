@@ -30,6 +30,7 @@ the live-page part of the extension.
 - `src/frame-marks.ts`
 - `src/page-marks.ts`
 - `src/palette.ts`: the mark colours, decoded from `config.json` `palette`.
+- `src/presented.ts`: calls back once a page change is on the screen, so a picture taken then shows it.
 - `src/width.ts`
 - `test/`
 
@@ -81,8 +82,7 @@ conditions throw at load time. All numeric values are safe integers. Pixel dista
 
 | Key | Default | Meaning and allowed values |
 | --- | --- | --- |
-| timing.redrawMs | 250 | Redraw without an animation frame after 0 through 2147483647 ms. |
-| timing.draftMs | 250 | Deliver a draft if two frames have not completed after 0 through 2147483647 ms. Independent of redraw. Zero schedules either timer on the next timer turn. |
+| timing.redrawMs | 250 | Redraw without an animation frame after 0 through 2147483647 ms. Zero schedules the timer on the next timer turn. |
 | geometry.dragPx | 6 | Nonnegative minimum pointer travel for an area. At zero any movement qualifies. A stationary click still selects an element. |
 | geometry.widthTolerancePx | 1 | Nonnegative inclusive difference for width matching. Zero requires equality. |
 | geometry.edgeTolerancePx | 1 | Nonnegative allowance on each edge when finding an enclosing ancestor. Zero requires containment. |
