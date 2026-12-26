@@ -9,10 +9,5 @@ export function ownReport(suites: readonly string[], environment: Readonly<Recor
   return suite !== undefined && suites.length === 1 && environment.PLAYWRIGHT_JSON_OUTPUT_FILE === undefined ? "/repo/" + browserReport(suite) : undefined
 }
 
-// A shared suite uses every processor, as a hosted job does.
-export function sharedOptions(processors: number) {
-  return ["--reporter=list,json", "--workers=" + String(processors)]
-}
-
 // Set while GitHub asks the cache: a suite that the cache does not hold ends at once without a report and runs in its own job.
 export const reuseVariable = "REVIEW_DESK_BROWSER_REUSE"

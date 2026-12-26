@@ -17,7 +17,7 @@ import { checks, planner } from "../../../.github/scripts/config.ts"
 import declared from "../../../.github/scripts/test-inputs.json" with { type: "json" }
 import manifest from "../../../package.json" with { type: "json" }
 import turbo from "../../../turbo.json" with { type: "json" }
-import { browserReport, ownReport, sharedOptions } from "../../../scripts/browser/shared-results.ts"
+import { browserReport, ownReport } from "../../../scripts/browser/shared-results.ts"
 import { tempFolder } from "../src/effect/temp-folder.ts"
 
 const build = "@easter-review-desk/web#build"
@@ -218,7 +218,6 @@ it.effect("keeps the report of a single suite and leaves the report of a job alo
   expect(ownReport([suite], {})).toBe("/repo/" + browserReport(suite))
   expect(ownReport([suite, "inbox"], {})).toBeUndefined()
   expect(ownReport([], {})).toBeUndefined()
-  expect(sharedOptions(4)).toEqual(["--reporter=list,json", "--workers=4"])
   expect(ownReport([suite], { PLAYWRIGHT_JSON_OUTPUT_FILE: "/repo/browser-results/playwright.json" })).toBeUndefined()
 }))
 
