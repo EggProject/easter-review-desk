@@ -78,6 +78,13 @@ async function subscribe(target: Page | Frame | Locator | Panel) {
   }
 }
 
+// Chrome routes input by the frame on screen, and a missed pointer stays missed until it moves again.
+export async function hoverTarget(target: Locator) {
+  do {
+    await target.hover()
+  } while (!await target.evaluate((element) => element.matches(":hover")))
+}
+
 // Subscribe before reading so a change during an asynchronous read is retained.
 export async function rendered<T>(
   target: Page | Frame | Locator | Panel,
