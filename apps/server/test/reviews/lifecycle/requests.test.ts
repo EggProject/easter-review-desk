@@ -19,7 +19,8 @@ it.effect("keeps stored state unchanged for invalid choices, notes, transitions 
     })
     const before = yield* snapshot
     const requests = [
-      { id: "variants", endpoint: "decisions", payload: { outcome: "accepted-with-changes", note: "" }, reason: "option" },
+      { id: "variants", endpoint: "decisions", payload: { outcome: "accepted", note: "Looks good." }, reason: "option" },
+      { id: "variants", endpoint: "decisions", payload: { outcome: "accepted-with-changes", note: " \n" }, reason: "note" },
       { id: "variants", endpoint: "decisions", payload: { outcome: "rejected", optionId: "unknown", note: "Try again." }, reason: "option" },
       { id: "variants", endpoint: "decisions", payload: { outcome: "accepted-with-changes", optionId: "upper", note: " \n" }, reason: "note" },
       { id: "variants", endpoint: "decisions", payload: { outcome: "rejected", note: "" }, reason: "note" },

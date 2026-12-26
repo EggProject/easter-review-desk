@@ -128,6 +128,10 @@ it.effect("stores a neutral label and searches supplied words only for an option
       },
       { reviewId: "review-accepted", options: [], payload: { outcome: "accepted", note: "" }, label: "" },
       { reviewId: "review-changes", options: [], payload: { outcome: "accepted-with-changes", note: "Nagyobb betű kell." }, label: "" },
+      {
+        reviewId: "review-changes-unselected", options: [blankOption],
+        payload: { outcome: "accepted-with-changes", note: "Nagyobb kép kell." }, label: "",
+      },
       { reviewId: "review-explicit", options: [], payload: { outcome: "rejected", note: "Saját címkét kap." }, label: noOptionLabel },
     ] satisfies ReadonlyArray<{ reviewId: string; options: ReadonlyArray<typeof blankOption>; payload: DecisionRequest; label: string }>
     const saved: Decision[] = []
@@ -144,7 +148,7 @@ it.effect("stores a neutral label and searches supplied words only for an option
       }])
       saved.push(decision)
     }
-    const [rejected, blank, , , explicit] = saved
+    const [rejected, blank, , , , explicit] = saved
     if (!rejected || !blank || !explicit) throw new Error("Missing saved decisions")
     const sql = yield* SqlClient.SqlClient
     yield* sql`UPDATE review_decision SET option_label = 'Saját elutasítás' WHERE id = ${explicit.id}`

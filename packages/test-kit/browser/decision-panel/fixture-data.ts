@@ -149,6 +149,23 @@ export const ITEMS: ReadonlyArray<FixtureItem> = [
     meta: text("Szállítási sáv", "Jó a szállítási sáv szövege?", "Kosár"),
   },
   {
+    name: "r-modify-unselected",
+    createdAt: "2026-05-14T10:22:00.000Z",
+    meta: {
+      sessionId: SESSION,
+      title: "Ár a kártyán",
+      question: "Hova kerüljön az ár?",
+      kind: "variants",
+      issueKey: ISSUE.key,
+      page: "Terméklista",
+      tags: ["kosár"],
+      options: options(
+        { id: "top", label: "Ár felül", description: "A cím fölött." },
+        { id: "bottom", label: "Ár alul", description: "A gomb fölött." }
+      ),
+    },
+  },
+  {
     name: "r-reject",
     createdAt: "2026-05-14T10:30:00.000Z",
     meta: {
@@ -231,6 +248,7 @@ export const SETS: Readonly<Record<string, ReadonlyArray<string>>> = {
   plain: ["r-plain"],
   accept: ["r-change", "r-change-next"],
   changes: ["r-modify", "r-modify-next"],
+  changesUnselected: ["r-modify-unselected"],
   reject: ["r-reject", "r-reject-next"],
   comments: ["r-comment"],
   rounds: ["r-rounds"],

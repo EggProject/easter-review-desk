@@ -157,7 +157,7 @@ test("shows the four tabs, the options with the recommended badge and the note f
   await page.screenshot({ path: join(evidenceFolder, "decision-controls.png") })
 })
 
-test("disables both accept buttons without a choice and the note buttons with a blank note", async ({ page }) => {
+test("disables the accept button without a choice and the note buttons with a blank note", async ({ page }) => {
   await open(page, "r-price", "controls")
 
   await expect(acceptButton(page)).toBeDisabled()
@@ -166,6 +166,9 @@ test("disables both accept buttons without a choice and the note buttons with a 
   await attempt(acceptButton(page))
   await attempt(changesButton(page))
   await attempt(rejectButton(page))
+  await noteField(page).fill("   ")
+  await expect(changesButton(page)).toBeDisabled()
+  await noteField(page).fill("")
 
   await page.getByRole("radio", { name: /Felső gomb/ }).click()
   await expect(acceptButton(page)).toBeEnabled()
@@ -196,14 +199,14 @@ test("names the missing choice and the missing note as two separate hints and re
   const missingChoice = page.getByText("Az elfogadáshoz válassz egy lehetőséget.", { exact: true })
   const missingNote = page.getByText("A változtatáshoz vagy az elutasításhoz írj megjegyzést.", { exact: true })
 
-  // The note is filled, so the choice is the only thing an acceptance misses.
+  // The note is filled, so the choice is the only thing a plain acceptance misses.
   await noteField(page).fill("A kártya alja lecsúszik.")
   await expect(missingChoice).toBeVisible()
   await expect(missingNote).toHaveCount(0)
   await expect(acceptButton(page)).toBeDisabled()
-  await expect(changesButton(page)).toBeDisabled()
+  await expect(changesButton(page)).toBeEnabled()
+  await expect(rejectButton(page)).toBeEnabled()
   await attempt(acceptButton(page))
-  await attempt(changesButton(page))
 
   // The choice is made, so the empty note is the only thing a change and a rejection miss.
   await page.getByRole("radio", { name: /Felső gomb/ }).click()
@@ -267,6 +270,22 @@ test("records an acceptance with changes, its note and its option, then opens th
   expect(readString(decision, "reviewId")).toBe(id("r-modify"))
   expect(readString(decision, "note")).toBe("A jelvény kerüljön a cím alá, kisebb betűvel.")
   expect(readOptionalString(decision, "optionId")).toBe("row")
+})
+
+test("records an acceptance with changes from the note alone, without a chosen option", async ({ page }) => {
+  await open(page, "r-modify-unselected", "changesUnselected")
+  await noteField(page).fill("Az ár legyen nagyobb.")
+  await changesButton(page).click()
+
+  await expect(page.getByTestId("fixture-screen")).toHaveAttribute("data-screen", "inbox")
+  const state = await storedState("r-modify-unselected")
+  expect(readString(state, "status")).toBe("waiting-agent")
+  const decisions = readArray(state, "decisions")
+  expect(decisions).toHaveLength(1)
+  const [decision] = decisions
+  expect(readString(decision, "outcome")).toBe("accepted-with-changes")
+  expect(readString(decision, "note")).toBe("Az ár legyen nagyobb.")
+  expect(readOptionalString(decision, "optionId")).toBeUndefined()
 })
 
 test("records a rejection with its note and without the chosen option, then opens the next waiting item", async ({ page }) => {
