@@ -35,8 +35,9 @@ if (import.meta.main) {
   const plan = readPlan(read(ci.root.bun, "run", select, planner.planFlag, base, head))
   if (plan.install) {
     const selection = readSelection(read(ci.root.bun, "run", select, planner.selectionFlag, base, head), plan.checks, base, head)
+    // Turbo does not upload a result that it finds in the local cache, so only the remote cache is asked.
     const run = (command: string, args: string[], environment: Record<string, string>) => {
-      execFileSync(command, args, { stdio: "inherit", env: { ...process.env, CI: "true",
+      execFileSync(command, args, { stdio: "inherit", env: { ...process.env, CI: "true", TURBO_CACHE: "remote:rw",
         [planner.baseVariable]: base, [planner.headVariable]: head, ...environment } })
     }
     for (const group of shareableGroups(selection, JSON.parse(readFileSync(join(root, planner.graph), "utf8")))) runGates(root, group, run)
