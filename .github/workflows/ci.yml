@@ -23,6 +23,12 @@ concurrency:
 permissions:
   contents: read
 
+# actions/checkout retries a fetch that fails, but a stalled one only ends with the job (actions/checkout#2441).
+# Git gives a transfer up that stays below 1000 bytes per second for 30 seconds, so the retry can start.
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: '1000'
+  GIT_HTTP_LOW_SPEED_TIME: '30'
+
 jobs:
   plan:
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft

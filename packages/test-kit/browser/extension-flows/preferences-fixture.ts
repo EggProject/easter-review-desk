@@ -41,6 +41,7 @@ export function panelUrl({ extensionId }: ChromeWithExtension) {
 }
 
 export async function connect(options: Page, url: string, key: string) {
+  await options.bringToFront()
   await options.getByLabel("A Desk szerver címe").fill(url)
   await options.getByLabel("API-kulcs").fill(key)
   await options.getByRole("button", { name: "Mentés", exact: true }).click()

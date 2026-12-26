@@ -72,6 +72,8 @@ async function openDesk(page: Page, colorScheme: "light" | "dark"): Promise<void
   await page.clock.install({ time: instant })
   await page.goto(deskUrl)
   await page.waitForSelector('section[aria-label="Várakozók"] [data-slot="item-title"]')
+  // The rows render under the splash, which keeps every key from the Desk until it closes.
+  await page.locator("#splash").waitFor({ state: "detached" })
 }
 
 test("loads the waiting queue from the fixture server without bundled sample data", async ({ page }) => {
