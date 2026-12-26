@@ -60,8 +60,6 @@ test("times out after 3000 ms, drops the late picture, and crops a new picture w
   await holdCaptureReply(page)
   await page.clock.pauseAt(new Date("2026-01-01T00:05:00Z"))
   await review.row.click()
-  // The mark engine posts the draft on the second animation frame.
-  await page.clock.runFor(32)
   await waitForHeldCapture(page)
   expect(await page.evaluate(() => window.releaseHeldCapture !== undefined)).toBe(true)
   await page.clock.runFor(2999)

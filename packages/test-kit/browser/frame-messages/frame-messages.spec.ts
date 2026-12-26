@@ -258,7 +258,6 @@ const rect = { x: 0.25, y: 0.75, w: 0.5, h: 1 }
 const anchor = { selector: "#target", text: "Érvényes szöveg" }
 
 test("restores the saved overlay once when Escape precedes draft delivery", async ({ page, fixture }) => {
-  await page.clock.install({ time: new Date("2026-01-01T00:00:00Z") })
   await observeFrames(page)
   const before = await fixture.state()
   await fixture.open()
@@ -270,8 +269,15 @@ test("restores the saved overlay once when Escape precedes draft delivery", asyn
   expect(initial).toHaveLength(1)
   await toggle.click()
   await expect(doc).toHaveCSS("touch-action", "none")
-  // Hold both the drawing frames and the engine's background timer through Escape.
-  await page.clock.pauseAt(new Date("2026-01-01T01:00:00Z"))
+  // Hold the presentation that the engine waits for through Escape.
+  await doc.evaluate(() => {
+    const released = new Promise((resolve) => { document.documentElement.addEventListener("fixture-present", resolve, { once: true }) })
+    window.PerformanceObserver = class extends PerformanceObserver {
+      constructor(callback: PerformanceObserverCallback) {
+        super((...report) => { void released.then(() => { callback(...report) }) })
+      }
+    }
+  })
   const target = frame.locator("#target")
   await target.click()
   const opacity = () => doc.evaluate(() => {
@@ -282,7 +288,7 @@ test("restores the saved overlay once when Escape precedes draft delivery", asyn
   await target.press("Escape")
   await expect(toggle).toHaveAttribute("aria-pressed", "false")
   expect(await draftCount(page)).toBe(0)
-  await page.clock.resume()
+  await doc.dispatchEvent("fixture-present")
   expect(await rendered(page, () => draftCount(page), sameValue(1))).toBe(1)
   await commit(page)
   expect(await rendered(doc, () => sentMarks(doc), sameValue([...initial, ...initial]))).toEqual([...initial, ...initial])
@@ -760,10 +766,8 @@ async function draftCount(page: Page) {
 }
 
 async function finishGesture(page: Page, document: Locator) {
-  // The engine draws across two frames, then posts its draft to the desk.
-  await document.evaluate(() => new Promise<void>((resolve) => {
-    requestAnimationFrame(() => { requestAnimationFrame(() => { resolve() }) })
-  }))
+  // The engine removes its presentation signal in the task that posts the draft to the desk.
+  await expect(document.locator("desk-marks-presented")).toHaveCount(0)
   await sendFrameMessage(page, document, { desk: "marker" }, 1)
   await commit(page)
 }

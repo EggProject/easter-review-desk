@@ -24,8 +24,8 @@ export function widths(value: unknown): value is [number, ...number[]] {
 
 export function decodeConfig(value: unknown) {
   const root = fields(value, "timing", "geometry", "overlay", "cancel", "palette", "test")
-  const { redrawMs, draftMs } = fields(root.timing, "redrawMs", "draftMs")
-  if (!integer(redrawMs, 0, 0x7fffffff) || !integer(draftMs, 0, 0x7fffffff))
+  const { redrawMs } = fields(root.timing, "redrawMs")
+  if (!integer(redrawMs, 0, 0x7fffffff))
     throw new RangeError("Invalid mark-engine timing")
 
   const { dragPx, widthTolerancePx, edgeTolerancePx } =
@@ -55,7 +55,7 @@ export function decodeConfig(value: unknown) {
     throw new RangeError("Invalid mark-engine test conditions")
 
   return Object.freeze({
-    timing: Object.freeze({ redrawMs, draftMs }),
+    timing: Object.freeze({ redrawMs }),
     geometry: Object.freeze({ dragPx, widthTolerancePx, edgeTolerancePx }),
     overlay: Object.freeze({ zIndex, shadowMode, visible, picking, revealBlock } as const),
     cancel: Object.freeze({ key, event } as const),

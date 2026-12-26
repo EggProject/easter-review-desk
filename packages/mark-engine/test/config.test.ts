@@ -34,7 +34,7 @@ it.effect("rejects unsupported DOM values, invalid measurements and conflicting 
     const { timing, geometry, overlay, cancel, test } = markConfig
     for (const patch of [
       { timing: { ...timing, redrawMs: -1 } },
-      { timing: { ...timing, draftMs: 2 ** 31 } },
+      { timing: { ...timing, redrawMs: 2 ** 31 } },
       { geometry: { ...geometry, edgeTolerancePx: NaN } },
       { geometry: { ...geometry, dragPx: -1 } },
       { geometry: { ...geometry, widthTolerancePx: Infinity } },
@@ -57,7 +57,7 @@ it.effect("accepts the timer and stacking limits and rejects a match at the tole
   Effect.sync(() => {
     const input = {
       ...markConfig,
-      timing: { redrawMs: 0x7fffffff, draftMs: 0x7fffffff },
+      timing: { redrawMs: 0x7fffffff },
       geometry: { ...markConfig.geometry, widthTolerancePx: 2 },
       test: { ...markConfig.test, offeredWidthsPx: [4, 9], unmatchedWidthPx: 12 },
     }
@@ -70,10 +70,10 @@ it.effect("accepts zero and freezes all configuration groups", () =>
   Effect.sync(() => {
     const zero = decodeConfig({
       ...markConfig,
-      timing: { redrawMs: 0, draftMs: 0 },
+      timing: { redrawMs: 0 },
       geometry: { dragPx: 0, widthTolerancePx: 0, edgeTolerancePx: 0 },
     })
-    expect(zero.timing.draftMs).toBe(0)
+    expect(zero.timing.redrawMs).toBe(0)
     for (const part of [zero, ...Object.values(zero), ...Object.values(zero.palette), zero.test.offeredWidthsPx])
       expect(Object.isFrozen(part)).toBe(true)
   }))
@@ -86,10 +86,10 @@ afterEach(() => {
   vi.resetModules()
 })
 
-it("applies an alternate JSON file to the frame, geometry and independent deadlines", async () => {
+it("applies an alternate JSON file to the frame, geometry and redraw deadline", async () => {
   vi.resetModules()
   vi.doMock("../config.json", () => ({ default: {
-    timing: { redrawMs: 7, draftMs: 13 },
+    timing: { redrawMs: 7 },
     geometry: { dragPx: 3, widthTolerancePx: 2, edgeTolerancePx: 0 },
     overlay: { visible: false, picking: true, shadowMode: "open", zIndex: 0, revealBlock: "end" },
     cancel: { key: "Enter", event: "keyup" },
@@ -135,11 +135,8 @@ it("applies an alternate JSON file to the frame, geometry and independent deadli
   expect(messages()).toEqual(["ready", "draft-cancel"])
   vi.advanceTimersByTime(1)
   expect(messages()).toEqual(["ready", "draft-cancel", "status"])
-  vi.advanceTimersByTime(5)
   expect(messages()).not.toContain("draft")
-  vi.advanceTimersByTime(1)
-  page.runFrame()
-  page.runFrame()
+  page.present()
   expect(messages().filter((kind) => kind === "draft")).toHaveLength(1)
   const draft = page.posted.at(-1)
   expect(draft?.desk).toBe("draft")
@@ -173,11 +170,11 @@ it("reads initial visibility while the list is empty", async () => {
   expect(page.shadow.children).toHaveLength(0)
 })
 
-it("keeps a stationary click and schedules zero-delay fallbacks asynchronously", async () => {
+it("keeps a stationary click and schedules a zero-delay redraw asynchronously", async () => {
   vi.resetModules()
   vi.doMock("../config.json", () => ({ default: {
     ...markConfig,
-    timing: { redrawMs: 0, draftMs: 0 },
+    timing: { redrawMs: 0 },
     geometry: { dragPx: 0, edgeTolerancePx: 0, widthTolerancePx: 0 },
   } }))
   const { anchorCore } = await import("../src/anchor.ts")
@@ -196,10 +193,12 @@ it("keeps a stationary click and schedules zero-delay fallbacks asynchronously",
   page.pointer("pointerup")
   expect(events).toEqual([])
   vi.advanceTimersByTime(0)
+  expect(events).toEqual(["status"])
+  page.present()
   expect(events).toEqual(["status", "element"])
   page.pointer("pointerdown")
   page.pointer("pointerup", { clientX: 16 })
-  vi.advanceTimersByTime(0)
+  page.present()
   expect(events).toEqual(["status", "element", "area"])
 })
 
