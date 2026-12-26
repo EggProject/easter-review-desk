@@ -40,7 +40,7 @@ test("change 2 alters only the approved alert border in each mode", { tag }, asy
   for (const { screen, before, after, pixels } of changes.alert.screens) {
     const from = await approved(beforeAlertChange(screen), before)
     const to = await approved(beforeFeedback(screen), after)
-    expect(changedPixels(from, to), `${screen} ${changes.alert.element}`)
+    expect(await changedPixels(from, to), `${screen} ${changes.alert.element}`)
       .toEqual({ pixels, box: changes.alert.box })
   }
 })
@@ -83,7 +83,7 @@ for (const folder of folders) {
       if (!screen.startsWith(`${folder}/`)) continue
       const from = await approved(original(screen), before)
       const to = await approved(beforeFeedback(screen), after)
-      expect(changedPixels(from, to), `${screen} ${changes.html.element}`).toEqual({ pixels, box })
+      expect(await changedPixels(from, to), `${screen} ${changes.html.element}`).toEqual({ pixels, box })
     }
   })
 }
@@ -134,7 +134,7 @@ for (const folder of folders) {
       expect(available.delete(screen), `Duplicate or unknown screen ${screen}`).toBe(true)
       const from = await approved(beforeLanguage(screen), before)
       const to = await approved(screen, after)
-      expect(changedPixels(from, to), screen).toEqual({ pixels, box })
+      expect(await changedPixels(from, to), screen).toEqual({ pixels, box })
     }
   })
 }

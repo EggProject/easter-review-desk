@@ -1,6 +1,6 @@
 import { basename } from "node:path"
 import { Schema } from "effect"
-import { pixels } from "../review-flows/shared/compare.ts"
+import sharp from "sharp"
 import input from "../../config/theme-screens-klasszikus-changes.json" with { type: "json" }
 
 const digest = Schema.String.check(Schema.isPattern(/^[a-f0-9]{64}$/))
@@ -90,9 +90,15 @@ export function archivedPictures(current: readonly { path: string, size: { width
   return archived
 }
 
-export function changedPixels(before: Buffer, after: Buffer) {
-  const first = pixels(before)
-  const last = pixels(after)
+// Decoding in this process keeps libvips loaded for every picture of a test.
+async function raster(png: Buffer) {
+  const { data, info } = await sharp(png).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
+  if (info.channels !== Uint32Array.BYTES_PER_ELEMENT) throw new Error("Unexpected RGBA length")
+  return { width: info.width, height: info.height, data: new Uint32Array(data.buffer, data.byteOffset, info.width * info.height) }
+}
+
+export async function changedPixels(before: Buffer, after: Buffer) {
+  const [first, last] = await Promise.all([raster(before), raster(after)])
   if (first.width !== last.width || first.height !== last.height) throw new Error("Image dimensions differ")
   let x = first.width, y = first.height, maxX = -1, maxY = -1, count = 0
   for (let i = 0; i < first.data.length; i++) {
