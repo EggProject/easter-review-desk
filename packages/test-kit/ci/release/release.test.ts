@@ -3,6 +3,7 @@ import { delimiter, join } from "node:path"
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { tempFolder } from "../../src/effect/temp-folder.ts"
+import { workspaceRoot } from "../affected/workspace.ts"
 import { githubApi } from "./github-api.ts"
 import { releaseHistory, repositoryUrl, workspace } from "./history.ts"
 import { runStep, workflow } from "./workflow.ts"
@@ -210,4 +211,11 @@ it.effect("repairs before it publishes and serializes the runs on main", () => E
   expect(workflow).toContain(`name: ${publishNext}\n        env:\n          GITHUB_TOKEN: \${{ github.token }}\n        run: `)
   expect(workflow).toContain("run: bun install --frozen-lockfile --ignore-scripts --filter ./ --filter @easter-review-desk/test-kit --filter @easter-review-desk/extension\n")
   expect(workflow.indexOf(publishMissing)).toBeLessThan(workflow.indexOf(publishNext))
+}))
+
+// Turbo hides an undeclared variable from a task, and the archive would silently keep the default version.
+it.effect("passes the version of the release through Turbo to the archive", () => Effect.sync(() => {
+  expect(JSON.parse(readFileSync(join(workspaceRoot, "turbo.json"), "utf8"))).toMatchObject({
+    tasks: { "@easter-review-desk/extension#zip": { env: ["REVIEW_DESK_EXTENSION_VERSION"] } },
+  })
 }))
