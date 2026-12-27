@@ -4,22 +4,26 @@ import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { tempFolder } from "../../src/effect/temp-folder.ts"
 import { githubApi } from "./github-api.ts"
-import { releaseHistory, repositoryUrl } from "./history.ts"
+import { releaseHistory, repositoryUrl, workspace } from "./history.ts"
 import { runStep, workflow } from "./workflow.ts"
 
 const publishNext = "Tag and publish the next version"
 const publishMissing = "Publish the missing release of the latest tag"
 
-// Keeps its releases in a file and refuses a second one for a tag, like GitHub.
+// Keeps its releases in a file and refuses a second one for a tag, like GitHub. GH_DRAFT names the tag of a draft.
 const gh = `#!/bin/sh
 echo "$*" >> "$GH_CALLS"
 touch "$GH_RELEASES"
 case "$1 $2" in
   "release view")
     if [ -n "$GH_OUTAGE" ]; then echo "HTTP 503" >&2; exit 1; fi
-    if ! grep -Fx "$3" "$GH_RELEASES"; then echo "release not found" >&2; exit 1; fi ;;
+    if [ "$3" = "$GH_DRAFT" ] && ! grep -q "^release delete" "$GH_CALLS"; then echo true; exit 0; fi
+    if ! grep -Fxq "$3" "$GH_RELEASES"; then echo "release not found" >&2; exit 1; fi
+    echo false ;;
+  "release delete") ;;
   "release create")
     if grep -Fxq "$3" "$GH_RELEASES"; then echo "HTTP 422: Release.tag_name already exists" >&2; exit 1; fi
+    cp "$4" "$GH_ARCHIVE"
     cat > "$GH_NOTES"
     echo "$3" >> "$GH_RELEASES" ;;
   *) exit 64 ;;
@@ -34,13 +38,14 @@ const scenario = (version: string, messages: readonly string[], next?: string) =
   const releases = join(folder, "releases")
   const calls = join(folder, "calls")
   const notes = join(folder, "notes")
+  const archive = join(folder, "archive")
   mkdirSync(tools)
   writeFileSync(join(tools, "gh"), gh, { mode: 0o755 })
   writeFileSync(calls, "")
   const env = {
     ...history.env, PATH: [tools, history.env.PATH].join(delimiter),
     GITHUB_ACTIONS: "true", GITHUB_ACTION: "release", GITHUB_REF: "refs/heads/main", GITHUB_REPOSITORY: "EggProject/easter-review-desk",
-    GITHUB_API_URL: api.url, GITHUB_TOKEN: "fake-token", GH_RELEASES: releases, GH_CALLS: calls, GH_NOTES: notes,
+    GITHUB_API_URL: api.url, GITHUB_TOKEN: "fake-token", GH_RELEASES: releases, GH_CALLS: calls, GH_NOTES: notes, GH_ARCHIVE: archive,
   }
   const main = history.git(["rev-parse", "main"])
   const step = (name: string, extra: NodeJS.ProcessEnv = {}) =>
@@ -51,6 +56,7 @@ const scenario = (version: string, messages: readonly string[], next?: string) =
     publishedByRepair: () => readFileSync(releases, "utf8"),
     repairCalls: () => readFileSync(calls, "utf8"),
     repairedNotes: () => readFileSync(notes, "utf8"),
+    repairedArchive: () => readFileSync(archive, "utf8"),
   }
 })
 
@@ -83,7 +89,26 @@ it.live.each(cases)("releases $from as $to for $name", ({ from, to, messages, no
   expect(JSON.parse(release)).toMatchObject({ tag_name: `v${to}`, name: `v${to}`, prerelease: false })
   expect(release).toContain(`${repositoryUrl}/compare/v${from}...v${to}`)
   for (const note of notes) expect(release).toContain(note)
-  expect(api.requests.filter(request => !request.startsWith("GET "))).toHaveLength(1)
+  // The release becomes visible only after its archive is there.
+  expect(JSON.parse(release)).toMatchObject({ draft: true })
+  expect(api.archives).toEqual([`${to} token= tagged files\n`])
+  expect(api.published).toHaveLength(1)
+  expect(JSON.parse(api.published.join(""))).toMatchObject({ draft: false })
+  expect(api.requests.filter(request => !request.startsWith("GET "))).toHaveLength(3)
+})))
+
+it.live.each([
+  { name: "fails", script: "exit 7", message: "exited with code 7" },
+  { name: "leaves no archive", script: "true", message: "Missing apps/extension/.output/review-desk-chrome-extension.zip" },
+])("pushes no tag when the build of the extension $name", ({ script, message }) => Effect.scoped(Effect.gen(function* () {
+  const { step, tags, api, land, git, checkout } = yield* scenario("0.61.1", [])
+  land(["fix: preserve review marks"], { "package.json": workspace(script) })
+  git(["-C", checkout, "pull", "--quiet"])
+  const { status, output } = yield* step(publishNext)
+  expect(status).toBe(1)
+  expect(output).toContain(message)
+  expect(tags()).toEqual(["v0.61.1"])
+  expect(api.releases).toEqual([])
 })))
 
 it.live("publishes nothing without a releasable commit", () => Effect.scoped(Effect.gen(function* () {
@@ -127,9 +152,34 @@ it.live("publishes a missing release once and nothing more in a repeated run", (
     expect(status, output).toBe(0)
   }
   expect(publishedByRepair()).toBe("v0.62.0\n")
-  expect(repairCalls().match(/^release create .*$/gmu)).toEqual(["release create v0.62.0 --verify-tag --title v0.62.0 --notes-file -"])
+  expect(repairCalls().match(/^release create .*$/gmu)).toEqual([
+    expect.stringMatching(/^release create v0\.62\.0 \/.*\/review-desk-chrome-extension\.zip --verify-tag --title v0\.62\.0 --notes-file -$/u),
+  ])
   expect(api.releases).toEqual([])
   expect(tags()).toEqual(["v0.61.1", "v0.62.0"])
+})))
+
+it.live("replaces the draft of a run that stopped during the upload", () => Effect.scoped(Effect.gen(function* () {
+  const { step, tags, api, publishedByRepair, repairCalls } = yield* scenario("0.9.0", stopped)
+  api.state.refuseUploads = true
+  const failed = yield* step(publishNext)
+  expect(failed.status).toBe(1)
+  expect(tags()).toEqual(["v0.10.0", "v0.9.0"])
+  expect(api.published).toEqual([])
+  const repair = yield* step(publishMissing, { GH_DRAFT: "v0.10.0" })
+  expect(repair.status, repair.output).toBe(0)
+  expect(repairCalls()).toContain("release delete v0.10.0 --yes\nrelease create v0.10.0 ")
+  expect(publishedByRepair()).toBe("v0.10.0\n")
+})))
+
+it.live("packs the files of the tag when main is ahead of it", () => Effect.scoped(Effect.gen(function* () {
+  const { step, git, land, checkout, repairedArchive } = yield* scenario("0.61.1", stopped, "0.62.0")
+  land(["docs: describe the marks"], { source: "newer files" })
+  git(["-C", checkout, "pull", "--quiet"])
+  const { status, output } = yield* step(publishMissing)
+  expect(status, output).toBe(0)
+  expect(repairedArchive()).toBe("0.62.0 token= tagged files\n")
+  expect(git(["-C", checkout, "worktree", "list"]).split("\n")).toHaveLength(1)
 })))
 
 it.live("ignores newer tags that are not versions", () => Effect.scoped(Effect.gen(function* () {
@@ -147,7 +197,7 @@ it.live("fails instead of publishing when GitHub cannot answer", () => Effect.sc
   const { status, output } = yield* step(publishMissing, { GH_OUTAGE: "1" })
   expect(status).toBe(1)
   expect(output).toContain("Cannot read the release of v0.62.0: HTTP 503")
-  expect(repairCalls()).toBe("release view v0.62.0\n")
+  expect(repairCalls()).toBe("release view v0.62.0 --json isDraft --jq .isDraft\n")
 })))
 
 it.effect("repairs before it publishes and serializes the runs on main", () => Effect.sync(() => {
@@ -158,6 +208,6 @@ it.effect("repairs before it publishes and serializes the runs on main", () => E
   expect(workflow).toContain("fetch-depth: 0\n          persist-credentials: false")
   expect(workflow).toContain(`name: ${publishMissing}\n        env:\n          GH_TOKEN: \${{ github.token }}\n        run: `)
   expect(workflow).toContain(`name: ${publishNext}\n        env:\n          GITHUB_TOKEN: \${{ github.token }}\n        run: `)
-  expect(workflow).toContain("run: bun install --frozen-lockfile --ignore-scripts --filter @easter-review-desk/test-kit\n")
+  expect(workflow).toContain("run: bun install --frozen-lockfile --ignore-scripts --filter ./ --filter @easter-review-desk/test-kit --filter @easter-review-desk/extension\n")
   expect(workflow.indexOf(publishMissing)).toBeLessThan(workflow.indexOf(publishNext))
 }))

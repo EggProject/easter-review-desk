@@ -21,12 +21,14 @@ export default defineConfig({
   manifestVersion: 3,
   manifest: {
     name: "Review Desk",
-    version: "0.1.0",
+    // A release passes its own version. Every other build keeps this one.
+    version: process.env["REVIEW_DESK_EXTENSION_VERSION"] ?? "0.1.0",
     host_permissions: [...config.hostPermissions],
     permissions: [...config.permissions],
     icons,
     action: { default_title: "Review Desk", default_icon: icons },
   },
+  zip: { artifactTemplate: "review-desk-chrome-extension.zip" },
   vite: () => ({
     define: { __LIVE_HOLD_INPUT_WHILE_DRAFT__: config.holdInputWhileDraft },
     plugins: [

@@ -99,7 +99,7 @@ Az azonos címkével indított csomagolások ütközését a Dockerben egy üres
    ```
 
 3. Chrome-ban nyisd meg a Desk címét, például `https://review-desk.example.ts.net`. Jelentkezz be, küldj be egy HTML-oldalt, jelölj meg rajta egy részletet, majd hozz döntést. Ellenőrizd a külön HTML-cím betöltését és az értesítés engedélyezését. Nyilvános elérésnél a saját hálózatodon kívülről is próbáld ki, hogy a Desk a bejelentkezési oldalt mutatja.
-4. A Chrome-bővítményhez a Fiók ablakban készíts kulcsot. A bővítmény beállításaiba a Desk címét és az egyszer megjelenő értéket másold. A kulcsot a Fiók ablakban vonhatod vissza.
+4. A Chrome-bővítményhez a Fiók ablakban készíts kulcsot. A bővítmény beállításaiba a Desk címét és az egyszer megjelenő értéket másold. A kulcsot a Fiók ablakban vonhatod vissza. A bővítmény ZIP-jét a [legújabb kiadásból](https://github.com/EggProject/easter-review-desk/releases/latest/download/review-desk-chrome-extension.zip) töltheted le, a betöltését és a frissítését [az útmutató](../product/quickstart.md#chrome) írja le.
 
 ### MCP-próba Codexszel
 

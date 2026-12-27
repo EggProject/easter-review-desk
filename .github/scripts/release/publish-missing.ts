@@ -1,7 +1,9 @@
 import { ci, controller, planner } from "../config.ts"
 import { execFileSync, spawnSync } from "node:child_process"
-import { readFileSync } from "node:fs"
+import { mkdtempSync, readFileSync, rmSync } from "node:fs"
+import { tmpdir } from "node:os"
 import { join } from "node:path"
+import { buildExtensionArchive } from "./extension-archive.mts"
 
 const generator = "@semantic-release/release-notes-generator"
 
@@ -14,9 +16,14 @@ function latestTag(revision: string): string {
   return tag
 }
 
+// A run that stopped during the upload of the archive leaves a draft, which nobody can download.
 function hasRelease(tag: string): boolean {
-  const { status, stderr } = spawnSync("gh", ["release", "view", tag], { encoding: "utf8" })
-  if (status === 0) return true
+  const { status, stdout, stderr } = spawnSync("gh", ["release", "view", tag, "--json", "isDraft", "--jq", ".isDraft"], { encoding: "utf8" })
+  if (status === 0 && stdout.trim() === "false") return true
+  if (status === 0 && stdout.trim() === "true") {
+    execFileSync("gh", ["release", "delete", tag, "--yes"], { stdio: "inherit" })
+    return false
+  }
   if (status === 1 && stderr.trim() === "release not found") return false
   throw new Error(`Cannot read the release of ${tag}: ${stderr}`)
 }
@@ -50,8 +57,21 @@ async function releaseNotes(tag: string): Promise<string> {
   return notes
 }
 
-const tag = latestTag("HEAD")
-if (!hasRelease(tag)) {
+// The archive comes from the files of the tag, because main can already be ahead of it.
+async function publish(tag: string): Promise<void> {
   const input = await releaseNotes(tag)
-  execFileSync("gh", ["release", "create", tag, "--verify-tag", "--title", tag, "--notes-file", "-"], { input, stdio: ["pipe", "inherit", "inherit"] })
+  const folder = mkdtempSync(join(tmpdir(), "release-"))
+  const checkout = join(folder, "checkout")
+  try {
+    git("worktree", "add", "--detach", checkout, tag)
+    execFileSync("bun", ["install", "--frozen-lockfile", "--ignore-scripts", "--filter", "./", "--filter", "@easter-review-desk/extension"], { cwd: checkout, stdio: "inherit" })
+    const archive = buildExtensionArchive(checkout, tag.slice(1))
+    execFileSync("gh", ["release", "create", tag, archive, "--verify-tag", "--title", tag, "--notes-file", "-"], { input, stdio: ["pipe", "inherit", "inherit"] })
+  } finally {
+    rmSync(folder, { recursive: true, force: true })
+    git("worktree", "prune")
+  }
 }
+
+const tag = latestTag("HEAD")
+if (!hasRelease(tag)) await publish(tag)

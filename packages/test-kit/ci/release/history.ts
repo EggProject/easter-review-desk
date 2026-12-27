@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process"
 import { readFileSync, mkdirSync, symlinkSync, writeFileSync } from "node:fs"
-import { join } from "node:path"
+import { dirname, join } from "node:path"
+import { extensionArchive } from "../../../../.github/scripts/release/extension-archive.mts"
 import { workspaceRoot } from "../affected/workspace.ts"
 
 export const repositoryUrl = "https://github.com/EggProject/easter-review-desk"
@@ -8,6 +9,11 @@ export const repositoryUrl = "https://github.com/EggProject/easter-review-desk"
 // The commits are older than the tag, like work that was written before the previous release.
 const released = "1735776000 +0000"
 const written = "1735689600 +0000"
+
+// Stands in for the build of the extension. The archive holds only what the build was given.
+const pack = `mkdir -p ${dirname(extensionArchive)} && echo "$REVIEW_DESK_EXTENSION_VERSION token=$GITHUB_TOKEN$GH_TOKEN $(cat source)" > ${extensionArchive}`
+
+export const workspace = (script = pack) => JSON.stringify({ private: true, scripts: { "zip:extension": script } })
 
 // A bare remote that refuses every push to main, like the ruleset, and a checkout of its main branch.
 export function releaseHistory(folder: string, version: string, messages: readonly string[], next?: string) {
@@ -34,7 +40,9 @@ export function releaseHistory(folder: string, version: string, messages: readon
 
   mkdirSync(remote)
   git(["init", "--quiet", "--bare", "--template=", "--initial-branch=main"])
-  land([`chore: seed ${version}`], { ".releaserc.json": readFileSync(join(workspaceRoot, ".releaserc.json"), "utf8") }, released)
+  land([`chore: seed ${version}`], {
+    ".releaserc.json": readFileSync(join(workspaceRoot, ".releaserc.json"), "utf8"), "package.json": workspace(), source: "tagged files",
+  }, released)
   git(["tag", `v${version}`, "main"])
   if (messages.length) land(messages)
   if (next !== undefined) git(["tag", `v${next}`, "main"])

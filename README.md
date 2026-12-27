@@ -14,7 +14,7 @@ bun apps/server/src/main.ts --data-dir ./data --host 127.0.0.1 --port 3000
 
 Ugyanebben a környezetben nyisd meg Chrome-ban a [Review Desket](http://127.0.0.1:3000/). A **Várakozók** listán keresd majd a feltöltött tételt.
 
-- A [fejlesztői útmutató](docs/product/quickstart.md) egy HTML-csomag feltöltésén és visszaolvasásán keresztül mutatja be a HTTP- és az MCP-hívásokat, a projekt beállítását és a Chrome-bővítmény két betöltési módját.
+- A [fejlesztői útmutató](docs/product/quickstart.md) egy HTML-csomag feltöltésén és visszaolvasásán keresztül mutatja be a HTTP- és az MCP-hívásokat, a projekt beállítását és a Chrome-bővítmény letöltését és betöltését.
 - A [rendszerábrák](docs/product/system.md) a kérések, események és mentett adatok útját mutatják.
 - A [tailnet-telepítési útmutató](docs/deployment/tailnet.md) a szerver tartós futtatását a Tailscale Serve mögött és a korábbi telepítés eredményeit írja le.
 - A [Docker-útmutató](docs/deployment/docker.md) a helyi, Dockerből futó változatot, a mentést és a visszaállítást, a [Synology-útmutató](docs/deployment/synology.md) a NAS-telepítést írja le.

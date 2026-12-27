@@ -11,17 +11,19 @@ bun install --frozen-lockfile
 bun run build --filter='!./apps/deploy'
 ```
 
-A szűrő a kiadott Docker image-ek próbaépítését hagyja ki. A szűrő nélküli `bun run build` ezt is lefuttatja, és ahhoz futó Docker kell. A [gyökérből indított build](../../package.json#L4-L15) a [webalkalmazást](../../apps/web/package.json#L6) és a [bővítményt](../../apps/extension/package.json#L6) is elkészíti. A szerver az [apps/web/dist](../../apps/server/src/runtime/static.ts#L6-L7) tartalmát szolgálja ki. A szerver a Desk címén, a `/mcp` útvonalon fogadja az eszközhívásokat.
+A szűrő a kiadott Docker image-ek próbaépítését hagyja ki. A szűrő nélküli `bun run build` ezt is lefuttatja, és ahhoz futó Docker kell. Csak a bővítményt a `bun run build:extension` fordítja le, a `bun run zip:extension` pedig ZIP-be is csomagolja. A [gyökérből indított build](../../package.json#L4-L15) a [webalkalmazást](../../apps/web/package.json#L6) és a [bővítményt](../../apps/extension/package.json#L6) is elkészíti. A szerver az [apps/web/dist](../../apps/server/src/runtime/static.ts#L6-L7) tartalmát szolgálja ki. A szerver a Desk címén, a `/mcp` útvonalon fogadja az eszközhívásokat.
 
 
 ## Chrome
 
 **Egyszeri telepítés a mindennap használt Chrome-ban.** Ha HTML-t jelölnél vagy élő oldalról küldenél be, a szerver indítása előtt végezd el az első két lépést.
 
-1. A mindennap használt Chrome-ban nyisd meg a `chrome://extensions` lapot. Kapcsold be a **Developer mode** kapcsolót, majd a **Load unpacked** gombbal válaszd ki a `apps/extension/.output/chrome-mv3` könyvtárat.
+1. Töltsd le a [legújabb kiadás bővítményét](https://github.com/EggProject/easter-review-desk/releases/latest/download/review-desk-chrome-extension.zip), és csomagold ki egy olyan mappába, amelyet megtartasz. A Chrome innen futtatja a bővítményt. Ha a forrásból dolgozol, letöltés helyett a saját build `apps/extension/.output/chrome-mv3` könyvtárát használd. A mindennap használt Chrome-ban nyisd meg a `chrome://extensions` lapot. Kapcsold be a **Developer mode** kapcsolót, majd a **Load unpacked** gombbal válaszd ki azt a mappát, amelyben közvetlenül a `manifest.json` áll.
 2. A bővítmények menüjében rögzítsd az ikonját az eszköztárra.
 3. A bővítmény beállításaiban **A Desk szerver címe** mezőbe írd be a `http://127.0.0.1:3000` címet, majd kattints a **Mentés** gombra.
 4. Nyiss meg egy jelölhető HTTP- vagy HTTPS-oldalt. Kattints a rögzített ikonra. A megnyíló oldalpanelen keresd a **Jelölés rajzolása** gombot.
+
+**Frissítés.** Az így betöltött bővítmény nem frissül magától. Töltsd le az új ZIP-et, cseréld le a fájlokat ugyanabban a mappában, majd a `chrome://extensions` lapon kattints a bővítmény kártyáján az újratöltés gombra. A mappa helye ne változzon: a Chrome [az útvonalából képzi a bővítmény azonosítóját](https://www.youtube.com/watch?v=cHzsNU84u6g), ezért más mappából betöltve a mentett Desk-cím és kulcs nem látszik. A telepített verzió ugyanezen a kártyán, a **Details** gomb mögött olvasható, és egyezik a kiadás számával.
 
 A [Chrome útmutatójában](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world#load-unpacked) leírt betöltést a build után macOS-en a `apps/extension` könyvtárból ellenőrizheted. A [`bun run extension:install-check`](../../apps/extension/package.json#L8) a test-kit [telepítési próbáját](../../packages/test-kit/src/browser/extension-install/cli/check.ts#L60-L108) indítja ideiglenes profilban. Az [alapbeállítás](../../packages/test-kit/src/browser/extension-install/cli/config.ts#L13-L26) Chrome for Testinget és cua-drivert használ. A próba megnyitja az [oldalpanelt](../../packages/test-kit/src/browser/extension-install/checks/side-panel.ts#L5-L17), menti a Desk címét a [beállításokban](../../apps/extension/src/screens/options/options.tsx#L11-L38), majd három eredeten ellenőrzi a képkéréseket.
 
