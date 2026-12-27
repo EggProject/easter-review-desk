@@ -35,6 +35,8 @@ function render(parameters: boolean) {
   const installer = synologyCommand(language)
   row("deploy:synology", installer.description(), ...options(installer))
   row("build", text.build, text.turbo)
+  row("build:extension", text.extension, text.turbo)
+  row("zip:extension", text.archive, text.turbo)
   row("test", text.test, text.turbo)
   row("test:sessions", text.sessions, text.turbo)
   row("browser", text.browser, text.suite)

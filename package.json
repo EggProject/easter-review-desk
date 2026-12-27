@@ -18,6 +18,8 @@
     "help": "bun apps/deploy/src/cli/help.ts",
     "deploy:synology": "bun apps/deploy/src/main.ts deploy:synology",
     "build": "turbo run build",
+    "build:extension": "turbo run build --filter=@easter-review-desk/extension",
+    "zip:extension": "turbo run zip --filter=@easter-review-desk/extension",
     "test": "turbo run test",
     "test:sessions": "turbo run test:sessions",
     "verify:release-candidate": "bun run scripts/verify-release-candidate.ts",

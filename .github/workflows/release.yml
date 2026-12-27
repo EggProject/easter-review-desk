@@ -34,8 +34,8 @@ jobs:
         with:
           node-version: '26.13.1'
 
-      - name: Install the release tools
-        run: bun install --frozen-lockfile --ignore-scripts --filter @easter-review-desk/test-kit
+      - name: Install the release tools and the extension
+        run: bun install --frozen-lockfile --ignore-scripts --filter ./ --filter @easter-review-desk/test-kit --filter @easter-review-desk/extension
 
       # A tag without a release means that an earlier run stopped between the two.
       - name: Publish the missing release of the latest tag

@@ -65,7 +65,12 @@ The package commands below use `apps/extension` as the working directory.
   [the macOS picker procedure](../../packages/test-kit/AGENTS.md#macos-folder-picker).
 - Typecheck: `bun run typecheck`.
 - Lint: `bun run lint`.
-- Build: `bun run build`.
+- Build: `bun run build`, or `bun run build:extension` from the repository root.
+- ZIP: `bun run zip`, or `bun run zip:extension` from the repository root. [WXT](https://wxt.dev/guide/essentials/publishing)
+  builds the extension and packs `.output/chrome-mv3` into `.output/review-desk-chrome-extension.zip`.
+  The [release](../../.github/merge.md#releases) sets `REVIEW_DESK_EXTENSION_VERSION`, which becomes the version of the
+  manifest. Without it the version is 0.1.0. Keep the file name the same in every version, because the
+  download link of the manual names it.
 
 A single test script, when the manifest has one, runs from the package folder,
 `apps/extension`. `bun run browser <feature>` runs from the repository root and starts a

@@ -6,7 +6,7 @@ Ez az útmutató a Review Desk helyi, Dockerből futó változatát írja le: az
 
 Nyiss interaktív terminált a futó `app` konténerben. A szerver az adatkönyvtárban hozza létre az `auth.env` fájlt 600-as móddal. A benne lévő véletlen `BETTER_AUTH_SECRET` frissítéskor megmarad. Lépj a `/app/apps/server` könyvtárba, majd futtasd a `bun run seed:admin <email>` parancsot a fiók e-mail-címével. A jelszót a rejtett beviteli mezőben add meg. A parancs a futó alkalmazás adatbázisát használja. A már létező címhez tartozó jelszót nem módosítja.
 
-Nyisd meg a Desket és lépj be. Nyilvános regisztráció nincs. A **Fiók** ablakban hozz létre kulcsot a bővítménynek. Másold át az egyszer megjelenő értéket a bővítmény beállításaiba a Desk címe mellé, majd mentsd el. A kulcsot ugyanabban az ablakban vonhatod vissza, ahol létrehoztad.
+Nyisd meg a Desket és lépj be. Nyilvános regisztráció nincs. A **Fiók** ablakban hozz létre kulcsot a bővítménynek. Másold át az egyszer megjelenő értéket a bővítmény beállításaiba a Desk címe mellé, majd mentsd el. A kulcsot ugyanabban az ablakban vonhatod vissza, ahol létrehoztad. A bővítmény ZIP-jét a [legújabb kiadásból](https://github.com/EggProject/easter-review-desk/releases/latest/download/review-desk-chrome-extension.zip) töltheted le, a betöltését és a frissítését [az útmutató](../product/quickstart.md#chrome) írja le.
 
 ## Felépítés
 

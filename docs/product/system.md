@@ -350,7 +350,7 @@ A terv ábrája: `docs/artifact/site-src/diagrams.md:399`.
 ```mermaid
 flowchart TD
     A["Egyszeri telepítés a mindennap használt Google Chrome-ban"] --> E["chrome://extensions: Fejlesztői mód be, Kicsomagolt bővítmény betöltése"]
-    E --> F["A mappa: apps/extension/.output/chrome-mv3"]
+    E --> F["A mappa: a kiadás kicsomagolt ZIP-je, vagy saját buildnél az apps/extension/.output/chrome-mv3"]
     F --> S["Kitűzés, a Desk címének mentése"]
     S --> G["Kattintás az ikonra, az oldalpanel megnyílik és lekéri a célokat: GET /api/events"]
     G --> I(["Élő oldalon jelölsz, a beküldés POST /api/submissions/"])
@@ -360,6 +360,7 @@ Kötés:
 
 | Lépés | Hely |
 |---|---|
+| A kiadás ZIP-je | `review-desk-chrome-extension.zip` minden GitHub-kiadásnál, `.github/scripts/release/extension-archive.mts` |
 | Kicsomagolt bővítmény | `apps/extension/.output/chrome-mv3` |
 | Az eszköztár művelete megnyitja az oldalpanelt | `apps/extension/src/entrypoints/background.ts:24`, `openPanelOnActionClick: true` |
 | A művelet neve | `apps/extension/wxt.config.ts:14`, `Review Desk` |

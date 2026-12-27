@@ -123,7 +123,24 @@
         "^build"
       ],
       "outputs": [
-        ".output/**"
+        ".output/chrome-mv3/**"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/.gitignore"
+      ]
+    },
+    "@easter-review-desk/extension#zip": {
+      "dependsOn": [
+        "@easter-review-desk/extension#build"
+      ],
+      "env": [
+        "REVIEW_DESK_EXTENSION_VERSION"
+      ],
+      "outputs": [
+        ".output/*.zip"
       ],
       "inputs": [
         "$TURBO_DEFAULT$",

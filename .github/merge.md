@@ -143,6 +143,27 @@ reads the commits since the latest tag, pushes one tag for all of them and publi
 the GitHub release with its notes. It commits nothing, so main and `package.json`
 stay unchanged. The rules are in [.releaserc.json](../.releaserc.json).
 
+Every release carries the Chrome extension as `review-desk-chrome-extension.zip`, and the
+version in its manifest is the version of the release.
+[A plugin of our own](scripts/release/extension-archive.mts) builds it with `bun run zip:extension`.
+
+```mermaid
+flowchart TD
+    A["Push to main"] --> B{"Does the latest tag have a published release?"}
+    B -->|"no, or only a draft"| C["Delete the draft, build the extension from the tag, publish the release with the ZIP"]
+    B -->|yes| D{"Is there a releasable commit?"}
+    C --> D
+    D -->|no| E(["No release"])
+    D -->|yes| F["Build and pack the extension with the new version"]
+    F --> G{"Is the ZIP there?"}
+    G -->|no| H(["The run fails, no tag is pushed"])
+    G -->|yes| I["Push the tag, create a draft, upload the ZIP"]
+    I --> J(["Publish the release"])
+```
+
+When the run fails before the tag, open its log, repair the build of the extension in a pull request
+and merge it. The run of that push releases all commits since the latest tag.
+
 | Squash title | Next version after v0.61.1 |
 | --- | --- |
 | `feat:`, or any type with `!` or a `BREAKING CHANGE:` footer | v0.62.0 |
@@ -155,7 +176,8 @@ To publish 1.0.0, remove the `breaking` rule in the PR that carries the breaking
   releases both commits.
 - A run that stopped between the tag and the release is repaired by its rerun or by the
   next push. The step before semantic-release publishes the missing release of the latest
-  tag with the same notes. Never delete the tag.
+  tag with the same notes and the ZIP built from the files of the tag. It replaces a draft that
+  a stopped upload left. Never delete the tag.
 - A run that passes its time limit is cancelled. Rerun it when it belongs to the tip of main.
 - semantic-release also pushes a small `refs/notes/semantic-release-<tag>` ref for each tag.
 - A skip marker such as `[skip ci]` in a squash message suppresses the run. Start Release

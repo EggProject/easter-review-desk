@@ -6,6 +6,7 @@
     "build": "wxt build",
     "test": "if [ \"$CI\" = true ] && [ -z \"$REVIEW_DESK_TEST_CONFIGS\" ]; then REVIEW_DESK_TEST_CONFIGS=../../.turbo/selection; fi; if [ -n \"$REVIEW_DESK_TEST_CONFIGS\" ]; then vitest run --pool=threads --config \"$REVIEW_DESK_TEST_CONFIGS/extension.mjs\"; else vitest run --pool=threads --reporter=verbose; fi",
     "extension:install-check": "bun run ../../packages/test-kit/src/browser/extension-install/cli/index.ts",
+    "zip": "wxt zip",
     "typecheck": "tsc --project tsconfig.json",
     "lint": "eslint \"**/*.{ts,tsx,mts,cts}\" --no-error-on-unmatched-pattern"
   },
