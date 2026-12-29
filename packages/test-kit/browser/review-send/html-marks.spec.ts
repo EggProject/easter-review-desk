@@ -64,7 +64,9 @@ test("frames the whole element of an agent mark that review_send gives only a se
       elements: ["#heading", "#pay"].map((selector) => area(document.querySelector(selector))),
     }
   })
-  const { drawn, elements } = await rendered(root, measure, (areas) => matches(areas.elements)(areas.drawn))
+  // Before the prototype is parsed there is neither element nor box, and two lists of nothing would match.
+  const { drawn, elements } = await rendered(root, measure, (areas) =>
+    areas.elements.every((element) => element !== null) && matches(areas.elements)(areas.drawn))
   expect(drawn).toEqual(elements)
   await info.attach("marked-prototype", { body: await page.screenshot(), contentType: "image/png" })
 })
