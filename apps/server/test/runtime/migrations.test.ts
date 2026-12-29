@@ -58,6 +58,7 @@ it.live("upgrades both previous production schemas and reopens without replay or
       { migration_id: 7, name: "submissions" }, { migration_id: 8, name: "task-updated-at" },
       { migration_id: 9, name: "sessions" }, { migration_id: 10, name: "no-option-label" },
       { migration_id: 11, name: "batch-summary" },
+      { migration_id: 12, name: "whole-element-marks" },
     ]
     expect(history(fresh)).toMatchObject(expectedHistory)
     yield* Effect.forEach([7, 8], (prefix) => Effect.gen(function* () {

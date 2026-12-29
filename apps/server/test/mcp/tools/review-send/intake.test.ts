@@ -122,7 +122,7 @@ it.live("keeps reversed HTML panes and their marks associated by id through stdi
     expect(nextMedia.bytes).toEqual(Buffer.from(next))
     const snapshot = decodeSnapshot(yield* json(yield* web.request(reviewsRoutes.snapshot.replace(":reviewId", encodeURIComponent(saved.id)))))
     expect(snapshot).toMatchObject({
-      markers,
+      markers: markers.map((mark) => ({ ...mark, x: 0, y: 0, w: 1, h: 1 })),
       panes: [
         { id: "a", label: "Current", bundle: { entry: "index.html", files: { "index.html": `/api/media/${encodeURIComponent(currentMedia.name)}` } } },
         { id: "b", label: "Next", bundle: { entry: "start.html", files: { "start.html": `/api/media/${encodeURIComponent(nextMedia.name)}` } } },
