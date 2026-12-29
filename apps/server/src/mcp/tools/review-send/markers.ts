@@ -4,7 +4,8 @@ import type { ReviewSendInput } from "@easter-review-desk/contract/mcp/review-se
 export function uploadMarkers(input: ReviewSendInput): UploadMeta["markers"] {
   return input.markers?.map(({ n, ...mark }) => {
     const region = { n, x: 0, y: 0, w: 0, h: 0, author: "agent" as const }
-    if ("anchor" in mark) return { ...region, ...mark, anchor: { ...mark.anchor, text: "" } }
+    // A selector without an area marks the whole element, as in review_annotate.
+    if ("anchor" in mark) return { ...region, w: 1, h: 1, ...mark, anchor: { ...mark.anchor, text: "" } }
     if ("passage" in mark && input.kind === "text") {
       const { side, quote } = mark.passage
       const start = input[side].text.indexOf(quote)

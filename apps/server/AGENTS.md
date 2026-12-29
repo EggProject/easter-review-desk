@@ -187,6 +187,9 @@ user marks. It checks the original decision, round and task text before replacin
 it with counts and ordered notes. Any mismatch rolls back the migration.
 The `follow_decision` view and the shared decision reader omit absent optional fields.
 
+Migration 12 gives a stored element mark with a zero area the whole element, as `review_send`
+and `review_annotate` do when a mark names only a selector. Marks with an area stay as sent.
+
 The optional `labels` query parameter on `GET /api/decisions` supplies the caller's
 validated wording for that search. Without it, the response exposes the stored
 batch structure. With it, searches match the rendered labels and the response

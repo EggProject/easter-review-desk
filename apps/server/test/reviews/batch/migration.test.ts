@@ -23,6 +23,8 @@ import { inHistoricalBatchStore, openBatchStore, openHistoricalBatchStore } from
 const decodeResult = Schema.decodeUnknownSync(Schema.fromJsonString(FollowResult))
 const readResult = Schema.decodeUnknownSync(Schema.Struct({ result: Schema.String }))
 
+const afterTen = [{ migration_id: 11, name: "batch-summary" }, { migration_id: 12, name: "whole-element-marks" }]
+
 const stored = Effect.fnUntraced(function* (folder: string) {
   const sql = yield* SqlClient.SqlClient
   return {
@@ -58,7 +60,7 @@ it.effect("upgrades two batches from migration ten, preserves ordinary decisions
     const after = yield* openBatchStore(folder, Effect.gen(function* () {
       expect(yield* stored(folder)).toStrictEqual({
         ...before,
-        history: [...before.history, { migration_id: 11, name: "batch-summary" }],
+        history: [...before.history, ...afterTen],
         decisions: [
           { ...original, option_label: "", note: "", batch: JSON.stringify(originalBatch) },
           { ...clear, option_label: "", note: "", batch: JSON.stringify(clearedBatch) },
@@ -101,7 +103,7 @@ it.effect("reuses each archived result for every occurrence in upload order with
     yield* migrate(migrations)
     expect(yield* stored(folder)).toStrictEqual({
       ...before,
-      history: [...before.history, { migration_id: 11, name: "batch-summary" }],
+      history: [...before.history, ...afterTen],
       decisions: [{ ...before.decisions[0], option_label: "", note: "", batch: JSON.stringify(repeatedSummary) }],
       rounds: [{ ...before.rounds[0], note: "" }],
       tasks: [{ ...before.tasks[0], result: updatedTask(before.tasks[0], repeatedSummary) }],
