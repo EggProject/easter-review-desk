@@ -38,7 +38,7 @@ export const prepareDecisions = Effect.fnUntraced(function* (folder: string, wir
   })
 
   for (const id of existing) yield* prepare(id)
-  expect(yield* migrate(migrations)).toStrictEqual([[10, "no-option-label"], [11, "batch-summary"]])
+  expect(yield* migrate(migrations)).toStrictEqual([[10, "no-option-label"], [11, "batch-summary"], [12, "whole-element-marks"]])
   expect(yield* sql`SELECT option_label, CASE WHEN batch IS NULL THEN 0 ELSE 1 END AS "hasBatch" FROM review_decision ORDER BY id`).toStrictEqual([
     { option_label: "", hasBatch: 0 }, { option_label: "no-option", hasBatch: 0 }, { option_label: "", hasBatch: 1 },
   ])
