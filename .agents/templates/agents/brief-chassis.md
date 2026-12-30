@@ -7,7 +7,6 @@ Minden subagentnek ebből a vázból írd a briefet, külső és Claude-modellne
 1. A subagent semmit nem lát a beszélgetésből. Ami kell neki, az mind a briefbe kerül.
 2. Töltsd ki a `{{…}}` mezőket. Ami nem vonatkozik a feladatra, azt a sorával együtt hagyd ki.
 3. A visszakapott jelentést ellenőrizd: a fájl:sor hivatkozásokat, az idézeteket, a számokat és a gate-kimeneteket nézd meg magad, mielőtt elfogadod.
-4. A `clauder-worker` skill indító parancsa a brief elé beírja a `.agents/skills/clauder-worker/references/worker-rules.md` szabályait. A váz ezekkel egyezik, a kitöltött brief sem mondhat nekik ellent.
 
 ## Váz
 

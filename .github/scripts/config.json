@@ -52,6 +52,8 @@
       ".agents/skills/clauder-worker/SKILL.md",
       ".agents/skills/clauder-worker/worker-settings.json",
       ".agents/skills/clauder-worker/references/permissions.md",
+      ".agents/skills/clauder-worker/references/worker-rules.md",
+      ".agents/skills/clauder-worker/worker-config.json",
       ".agents/skills/model-routing/SKILL.md",
       ".agents/skills/model-routing/references/routing-diagram.md",
       ".agents/skills/multi-page-artifact/SKILL.md",
@@ -1447,8 +1449,6 @@
       "pattern": "test/*.test.mjs",
       "inputs": [
         ".agents/config/models.json",
-        ".agents/skills/clauder-worker/references/worker-rules.md",
-        ".agents/skills/clauder-worker/worker-config.json",
         ".agents/skills/engineering-principles",
         ".agents/skills/model-routing/references/models.md"
       ],

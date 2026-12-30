@@ -60,8 +60,6 @@ it.effect("selects the skill tests for each file outside the scripts folders tha
     for (const path of [
       ".agents/config/models.json",
       ".agents/skills/model-routing/references/models.md",
-      ".agents/skills/clauder-worker/worker-config.json",
-      ".agents/skills/clauder-worker/references/worker-rules.md",
       ".agents/skills/engineering-principles/SKILL.md",
       ".agents/skills/engineering-principles/source/principles.hu.json",
     ]) {
