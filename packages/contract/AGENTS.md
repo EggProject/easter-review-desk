@@ -101,7 +101,7 @@ closed unit interval. Views can clamp with the same bounds.
    A full response includes every key, with `null` for an unset choice. A patch contains only changed keys
    and requires at least one value. Use `isPreferences` and `isPreferencesPatch` to reject extra fields.
 2. Keep the cache key in the owning package's configuration. Theme and mode use
-   [theme/config.json](../theme/config.json). The [language schema](../domain-schemas/src/domain/language.ts) defines the accepted codes.
+   [theme-registry/config.json](../theme-registry/config.json). The [language schema](../domain-schemas/src/domain/language.ts) defines the accepted codes.
    [i18n/config.json](../i18n/config.json) sets the language cache key and default.
    Use [resolvePreference](../http-contract/src/http/preferences/resolve.ts) to choose the first valid value from the server, cache and default.
 3. Register the value handler and its cache clearing function with [webPreferences](../../apps/web/src/lib/preferences/handlers.ts)

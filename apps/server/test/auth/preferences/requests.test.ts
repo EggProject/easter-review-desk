@@ -10,7 +10,7 @@ import { savedRecord, write } from "../../submissions/requests.ts"
 import { createAccount, openPreferencesServer, readPreferences } from "./server.ts"
 
 const defaults = { theme: null, mode: null, language: null }
-const saved = { theme: "klasszikus", mode: "dark", language: "en" }
+const saved = { theme: "eggproject", mode: "dark", language: "en" }
 const extension = "chrome-extension://abcdefghijklmnopabcdefghijklmnop"
 
 it.live("keeps partial updates through a server and database restart", () => Effect.scoped(Effect.gen(function* () {
@@ -60,7 +60,7 @@ it.live("rejects malformed or untrusted writes without changing preferences or p
       "{", {}, { theme: "nincs-ilyen" }, { theme: "" }, { theme: 1 }, { theme: null },
       ...["de", "", 1, false, {}, ["en"], null].map(language => ({ language })),
       { language: "de", mode: "light" },
-      { mode: "auto" }, { theme: "klasszikus", x: 1 }, { mode: "light", theme: "nincs-ilyen" },
+      { mode: "auto" }, { theme: "klasszikus" }, { theme: "eggproject", x: 1 }, { mode: "light", theme: "nincs-ilyen" },
     ]) {
       expect((yield* patch(invalid, session, url)).status).toBe(400)
       expect(yield* readPreferences(yield* get(session))).toStrictEqual(saved)

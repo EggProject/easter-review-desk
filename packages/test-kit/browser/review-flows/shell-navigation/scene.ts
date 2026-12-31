@@ -64,10 +64,6 @@ const withLabels = (tasks: Awaited<ReturnType<typeof readTasks>>, labels: readon
   return tasks.map(({ count }) => count)
 }
 
-// The longer grouping label wraps the controls onto a second row. Only the
-// queue badges move down one row. The last badge is in the preview.
-export const groupingRowHeight = 36
-
 export async function checkSessionLayout(
   page: Page, cells: Locator, filename: keyof typeof scenes | "varakozok.png",
   checkOriginalLayout?: () => Promise<void>,
@@ -77,12 +73,10 @@ export async function checkSessionLayout(
     ? page.locator('section[aria-label="Döntések"] table thead th:nth-child(5)')
     : page.locator('[aria-label="Csoportosítás"]').getByText("Munkamenet", { exact: true })
   await expect(label).toHaveText("Munkamenet")
-  const translated = sessionLabels[filename].map((cell, index, cells) => {
-    // The longer Hungarian heading redistributes the auto-sized table columns.
-    if (decisions) return { ...cell, left: 984.21875, box: { ...cell.box, x: 976.21875, width: 112.65625 } }
-    if (index === cells.length - 1) return cell
-    return { ...cell, baseline: cell.baseline + groupingRowHeight, box: { ...cell.box, y: cell.box.y + groupingRowHeight } }
-  })
+  // Both grouping labels fit one row in Roboto. The longer table heading still redistributes the columns.
+  const translated = sessionLabels[filename].map(cell => decisions
+    ? { ...cell, left: 980.34375, box: { ...cell.box, x: 972.34375, width: 111.046875 } }
+    : cell)
   await checkLabels(cells, { [filename]: translated }, filename)
   const restore = await label.evaluateHandle(element => {
     const children = [...element.childNodes]

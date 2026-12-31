@@ -1,0 +1,33 @@
+{
+  "name": "@easter-review-desk/theme-boot",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun -e \"import './package.json'\"",
+    "test": "if [ \"$CI\" = true ] && [ -z \"$REVIEW_DESK_TEST_CONFIGS\" ]; then REVIEW_DESK_TEST_CONFIGS=../../.turbo/selection; fi; if [ -n \"$REVIEW_DESK_TEST_CONFIGS\" ]; then set -- --config \"$REVIEW_DESK_TEST_CONFIGS/theme-boot.mjs\"; else set -- --passWithNoTests; fi; vitest run --pool=threads \"$@\"",
+    "typecheck": "tsc --project tsconfig.json",
+    "lint": "eslint \"**/*.{ts,tsx,mts,cts}\" --no-error-on-unmatched-pattern"
+  },
+  "dependencies": {
+    "@easter-review-desk/domain-schemas": "workspace:*",
+    "@easter-review-desk/http-contract": "workspace:*",
+    "@easter-review-desk/i18n": "workspace:*",
+    "@easter-review-desk/theme-preferences": "workspace:*",
+    "@easter-review-desk/theme-registry": "workspace:*",
+    "@easter-review-desk/theme-styles": "workspace:*",
+    "effect": "4.2.3",
+    "vite": "8.4.6"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "vitest": "5.1.2"
+  },
+  "exports": {
+    "./assets/logo-inverse.svg": "./src/assets/logo-inverse.svg",
+    "./assets/logo.svg": "./src/assets/logo.svg",
+    "./assets/mark.svg": "./src/assets/mark.svg",
+    "./theme-boot": "./src/theme-boot.ts",
+    "./vite/boot": "./src/vite/boot.ts",
+    "./vite/plugin": "./src/vite/plugin.ts"
+  }
+}

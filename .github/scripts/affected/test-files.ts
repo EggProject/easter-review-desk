@@ -60,8 +60,13 @@ function snapshot(root: string, revision: string, historical: boolean) {
   const tracked = (path: string) => historical && !paths.has(path) ? legacyRoot + path.slice(ciRoot.length) : path
   const settings = tracked(ci.controller.scripts + "/config.json")
   const inputPath = tracked(ledger)
+  const oldRegistry = "packages/theme/config.json"
+  const legacyThemes = historical && !paths.has(themeRegistry) && paths.has(oldRegistry)
+  const registryPath = legacyThemes ? oldRegistry : themeRegistry
+  const stylesheetRoot = legacyThemes ? dirname(oldRegistry) : "packages/theme-styles"
+  const themeImport = legacyThemes ? "@easter-review-desk/theme/themes.css" : themeList
   const sources = [...paths].filter(path => path === settings || path === inputPath || historical && path === planner.lockfile
-    || path === themeRegistry || /^(apps|packages)\/.*\.css$/u.test(path)
+    || path === registryPath || /^(apps|packages)\/.*\.css$/u.test(path)
     || /^(apps|packages|vendor|scripts|[._]github)\/.*\.[cm]?[jt]sx?$/.test(path)
     || historical && path.startsWith(formerPackage + "/") && /\.[cm]?[jt]sx?$/u.test(path)
     || /^(apps|packages|vendor)\/[^/]+\/package\.json$/.test(path))
@@ -77,7 +82,7 @@ function snapshot(root: string, revision: string, historical: boolean) {
   }
   const lock = code.get(planner.lockfile)
   code.delete(planner.lockfile)
-  return { paths, code, configuration: code.get(settings), inputPath, lock }
+  return { paths, code, configuration: code.get(settings), inputPath, lock, registryPath, stylesheetRoot, themeImport }
 }
 
 // Vite resolves against a private tree containing only tracked module names.
@@ -167,7 +172,7 @@ function movedDependency(path: string, folder: string, prior: Dependencies, curr
 async function graph(root: string, revision: string, directory: string, current?: Dependencies) {
   const hyperWorkspaces = await readHyperWorkspaces()
   const historical = current !== undefined
-  const { paths, code, configuration, inputPath, lock } = snapshot(root, revision, historical)
+  const { paths, code, configuration, inputPath, lock, registryPath, stylesheetRoot, themeImport } = snapshot(root, revision, historical)
   const rules = configuration === undefined ? planner : historical
     ? { ...planner, discovery: decodeDiscovery(configuration) }
     : decodeConfig(configuration).planner
@@ -270,17 +275,17 @@ async function graph(root: string, revision: string, directory: string, current?
         ? styleImports(source, path => paths.has(join(dirname(file), path))).map(path => ({ path }))
         : (file.endsWith("x") ? jsx : scanner).scan(source).imports
       for (const { path } of imports) {
-        if (path === themeList) {
-          const registry: unknown = JSON.parse(code.get(themeRegistry) ?? "{}")
+        if (path === themeImport) {
+          const registry: unknown = JSON.parse(code.get(registryPath) ?? "{}")
           const themes = field(registry, "themes")
           if (!Array.isArray(themes) || !themes.length) throw new Error("Missing theme registry at " + revision)
-          add(themeRegistry)
+          add(registryPath)
           for (const theme of themes) {
             const sheet = field(theme, "file")
-            if (typeof sheet !== "string" || !paths.has(join(dirname(themeRegistry), sheet))) {
-              throw new Error("Invalid theme stylesheet in " + themeRegistry + " at " + revision)
+            if (typeof sheet !== "string" || !paths.has(join(stylesheetRoot, sheet))) {
+              throw new Error("Invalid theme stylesheet in " + registryPath + " at " + revision)
             }
-            add(join(dirname(themeRegistry), sheet))
+            add(join(stylesheetRoot, sheet))
           }
           continue
         }

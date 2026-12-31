@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it } from "@effect/vitest"
-import { themeConfig } from "@easter-review-desk/theme/config"
+import { themeConfig } from "@easter-review-desk/theme-registry/theme-registry"
 import { vi } from "vitest"
 import { launchChromeWithExtension } from "../../src/browser/extension-loader.ts"
 import { emulateMode, selectTheme, writeExtensionTheme } from "../../src/browser/theme.ts"

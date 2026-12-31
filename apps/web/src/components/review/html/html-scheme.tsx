@@ -1,7 +1,7 @@
 import { useTranslation } from "@easter-review-desk/i18n/react"
 import { createContext, use, useState, type ReactNode } from "react"
 import { Moon, Sun } from "lucide-react"
-import type { Mode } from "@easter-review-desk/theme/config"
+import type { Mode } from "@easter-review-desk/theme-registry/theme-registry"
 import { config } from "@/config"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 

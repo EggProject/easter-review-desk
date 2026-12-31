@@ -42,7 +42,7 @@ COPY --from=deps /src/packages/mcp-contract/node_modules ./packages/mcp-contract
 COPY --from=deps /src/packages/mark-anchor/node_modules ./packages/mark-anchor/node_modules
 COPY --from=deps /src/packages/mark-drawing/node_modules ./packages/mark-drawing/node_modules
 COPY --from=deps /src/packages/mark-target/node_modules ./packages/mark-target/node_modules
-COPY --from=deps /src/packages/theme/node_modules ./packages/theme/node_modules
+COPY --from=deps /src/packages/theme-registry/node_modules ./packages/theme-registry/node_modules
 COPY --from=deps /src/apps/server/package.json /src/apps/server/config.json ./apps/server/
 COPY --from=deps /src/apps/server/src ./apps/server/src
 COPY --from=build /src/apps/server/dist/html ./apps/server/dist/html
@@ -64,8 +64,8 @@ COPY --from=deps /src/packages/mark-drawing/package.json /src/packages/mark-draw
 COPY --from=deps /src/packages/mark-drawing/src ./packages/mark-drawing/src
 COPY --from=deps /src/packages/mark-target/package.json ./packages/mark-target/
 COPY --from=deps /src/packages/mark-target/src ./packages/mark-target/src
-COPY --from=deps /src/packages/theme/package.json /src/packages/theme/config.json ./packages/theme/
-COPY --from=deps /src/packages/theme/src ./packages/theme/src
+COPY --from=deps /src/packages/theme-registry/package.json /src/packages/theme-registry/config.json ./packages/theme-registry/
+COPY --from=deps /src/packages/theme-registry/src ./packages/theme-registry/src
 # The image never runs as root. Compose replaces this user with PUID:PGID.
 USER bun
 CMD ["bun", "apps/server/src/main.ts"]

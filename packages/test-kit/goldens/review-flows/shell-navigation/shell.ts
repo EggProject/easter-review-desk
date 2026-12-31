@@ -36,11 +36,12 @@ export const theme = {
     selected: 'section[aria-label="Várakozók"] [id^="inbox-row-"][aria-current="true"]',
     preview: 'section[aria-label="Előnézet"]',
   },
+  // EggProject at DPR 2 with the same four controls as the original queue.
   dark: {
-    background: { backgroundColor: "oklch(0.145 0 0)", borderColor: "oklch(1 0 0 / 0.1)", color: "oklch(0.985 0 0)" },
-    preview: { backgroundColor: "rgba(0, 0, 0, 0)", borderColor: "oklch(1 0 0 / 0.1)", color: "oklch(0.985 0 0)" },
-    selected: { backgroundColor: "oklab(0.269 0 0 / 0.5)", borderColor: "rgba(0, 0, 0, 0)", color: "oklch(0.985 0 0)" },
-    sidebar: { backgroundColor: "oklch(0.205 0 0)", borderColor: "oklch(1 0 0 / 0.1)", color: "oklch(0.985 0 0)" },
+    background: { backgroundColor: "oklab(0.178981 0.0012032 -0.00497189)", borderColor: "rgb(42, 46, 56)", color: "rgb(236, 231, 218)" },
+    preview: { backgroundColor: "rgba(0, 0, 0, 0)", borderColor: "rgb(42, 46, 56)", color: "rgb(236, 231, 218)" },
+    selected: { backgroundColor: "oklab(0.999994 0.0000455678 0.0000200868 / 0.0254902)", borderColor: "rgba(0, 0, 0, 0)", color: "rgb(236, 231, 218)" },
+    sidebar: { backgroundColor: "oklab(0.158556 0.000253895 -0.0110481)", borderColor: "rgb(42, 46, 56)", color: "rgb(236, 231, 218)" },
   },
 }
 

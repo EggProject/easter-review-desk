@@ -173,7 +173,8 @@ At startup, `getMigrations` adds new columns to PostgreSQL. Existing users start
 
 In the released API, `GET /api/preferences` returns the session user's or API key owner's values with `Cache-Control: no-store`.
 Only a Desk session can send a same-origin `PATCH`. The [handler](src/auth/preferences/handler.ts) validates
-the submitted keys, checks theme registration and calls `auth.api.updateUser`. Keep the Better Auth
+the submitted keys, checks theme membership through `@easter-review-desk/theme-registry/theme-registry`
+and calls `auth.api.updateUser`. Keep the Better Auth
 update endpoint private. After a successful write, each listener receives a `preferences` event
 without identity or value fields. Readers use their own credentials to fetch the latest values.
 

@@ -23,7 +23,7 @@ import {
   expandSidebar,
   focusMenuButtonByKeyboard,
   hoverTooltip,
-  klasszikusRules,
+  eggProjectRules,
   menuButtons,
   readCollapsedSidebar,
   readGroupLabels,
@@ -252,14 +252,13 @@ async function checkQueueScroll(page: Page, sessionLabel: "Munkamenet" | "Sessio
       offset: second.top - first.top,
     }
   }, sessionLabel)
-  // At the reference width the translated group wraps by one 28px row and its 8px gap.
-  const extraHeight = sessionLabel === "Munkamenet" ? 28 + 8 : 0
-  expect(rows).toEqual({ heights: [28, 28], gap: "8px", offset: extraHeight })
+  // Both labels fit on one row with the released EggProject fonts.
+  expect(rows).toEqual({ heights: [28, 28], gap: "8px", offset: 0 })
 
   const list = await readViewportOverflow(page, listViewport)
   // Session ids can wrap differently from the recorded names inside the scrolling content.
   expect(list.scrollHeight).toBeGreaterThan(list.clientHeight)
-  expect(list.clientHeight).toBe(golden.scroll.list.clientHeight - extraHeight)
+  expect(list.clientHeight).toBe(golden.scroll.list.clientHeight)
   const preview = await readViewportOverflow(page, previewViewport)
   expect(preview.clientHeight).toBe(golden.scroll.preview.clientHeight)
   // The app scroller carries the shadcn scrollbar view and hides its own native scrollbar.
@@ -297,10 +296,8 @@ async function checkQueueScroll(page: Page, sessionLabel: "Munkamenet" | "Sessio
   expect(await thumb.evaluate((element) => element.checkVisibility({ checkOpacity: true }))).toBe(true)
   const scrolled = await readScrollGeometry(page, listViewport)
   const reference = golden.scroll.geometry
-  const belowToolbar = ([x, y, width, height]: ScrollGeometry["viewport"]) =>
-    [x, y + extraHeight, width, height - extraHeight]
-  expect(scrolled.viewport).toEqual(belowToolbar(reference.viewport))
-  expect(scrolled.scrollbar).toEqual(belowToolbar(reference.scrollbar))
+  expect(scrolled.viewport).toEqual(reference.viewport)
+  expect(scrolled.scrollbar).toEqual(reference.scrollbar)
   expect([scrolled.thumb[0], scrolled.thumb[2]]).toEqual([reference.thumb[0], reference.thumb[2]])
   expectThumbRatio(scrolled, "product")
   expectThumbRatio(reference, "prototype")
@@ -357,10 +354,10 @@ test("scrolls the framed html natively inside the frame", async ({ page }) => {
   expect(hostScrollTop).toBe(0)
 })
 
-test("binds the ui sources to the shadcn registries with one token set for both themes", async ({ page }) => {
+test("binds the ui sources to the shadcn registries with one token set for both modes", async ({ page }) => {
   const provenSources = await verifyProvenance()
 
-  const { light, dark } = await klasszikusRules(page)
+  const { light, dark } = await eggProjectRules(page)
   const rootNames = light.names
   const darkNames = dark.names
   // The dark theme redefines the shared tokens; it adds no name of its own.
@@ -374,7 +371,7 @@ test("binds the ui sources to the shadcn registries with one token set for both 
   const sharedCount = new Set(darkNames).size
   for (const description of [
     ...provenSources,
-    `Klasszikus defines ${String(sharedCount)} shared token names in light and dark mode`,
+    `EggProject defines ${String(sharedCount)} shared token names in light and dark mode`,
   ]) {
     test.info().annotations.push({ type: "source", description })
     console.log(`source: ${description}`)

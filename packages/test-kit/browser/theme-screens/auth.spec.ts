@@ -1,5 +1,5 @@
 import { preferencesPath } from "@easter-review-desk/http-contract/preferences/preferences"
-import { themeConfig } from "@easter-review-desk/theme/config"
+import { themeConfig } from "@easter-review-desk/theme-registry/theme-registry"
 import { expect, test as base } from "@playwright/test"
 import { authenticate } from "../../src/browser/login.ts"
 import { startProductionDesk } from "../live-page-submit/service.ts"

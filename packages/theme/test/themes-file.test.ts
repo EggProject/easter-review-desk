@@ -2,8 +2,9 @@ import { expect, it } from "@effect/vitest"
 import { mkdtemp, readFile, readdir, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { themeConfig } from "../src/config.ts"
-import { themeSheets, writeThemesFile } from "../src/vite/themes-file.ts"
+import { themeConfig } from "@easter-review-desk/theme-registry/theme-registry"
+import { themeSheets } from "@easter-review-desk/theme-styles/theme-styles"
+import { writeThemesFile } from "@easter-review-desk/theme-registry/vite/themes-file"
 
 it("writes complete, ordered imports and shares only identical lists in one cache", async () => {
   const root = await mkdtemp(join(tmpdir(), "theme-files-"))
@@ -19,7 +20,7 @@ it("writes complete, ordered imports and shares only identical lists in one cach
     expect(two).not.toBe(one)
     expect(await readdir(cache)).toHaveLength(2)
     const imports = themeConfig.themes.map(({ file }) =>
-      `@import ${JSON.stringify(join(import.meta.dirname, "..", file))};\n`
+      `@import ${JSON.stringify(join(import.meta.dirname, "../../theme-styles", file))};\n`
     ).join("")
     expect(await readFile(one, "utf8")).toBe(imports)
     expect(await readFile(two, "utf8")).toBe(`${imports}@import ${JSON.stringify(extra.file)};\n`)

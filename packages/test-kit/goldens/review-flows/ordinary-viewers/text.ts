@@ -1,6 +1,6 @@
 export const sessions = { "s-coord": "koordinátor" }
 
-/** Computed styles of the struck deletions and unmarked additions in the prototype, with their counts. */
+/** Computed styles of the struck deletions and unmarked additions in the prototype, with the EggProject foreground measured for #127. */
 export const diff = {
   removed: {
     count: 5, inside: true, line: ["line-through"], decoration: ["solid"],
@@ -8,6 +8,6 @@ export const diff = {
   },
   added: {
     count: 7, inside: true, line: ["none"], decoration: ["solid"],
-    color: ["oklch(0.145 0 0)"], background: ["oklab(0.627 -0.166662 0.0992956 / 0.3)"],
+    color: ["rgb(10, 18, 48)"], background: ["oklab(0.627 -0.166662 0.0992956 / 0.3)"],
   },
 }

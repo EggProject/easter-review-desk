@@ -3,8 +3,7 @@
   "testPackages": ["packages/test-kit"],
   "wildcards": {
     "apps/web": "./ui/*",
-    "packages/test-kit": "./*",
-    "packages/theme": "./*"
+    "packages/test-kit": "./*"
   },
   "legacyCycles": [["apps/server", "packages/test-kit", "apps/server"]],
   "legacy": {

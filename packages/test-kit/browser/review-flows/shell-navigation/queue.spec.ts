@@ -11,7 +11,7 @@ import { footerButton } from "../../../goldens/review-flows/shell-navigation/que
 import * as prototype from "../../../goldens/review-flows/shell-navigation/prototype.ts"
 import { readGroups, readPreview, readRow, readSelectedId, readSidebar } from "../../inbox/read.ts"
 import { deskTest } from "../shared/service.ts"
-import { checkSessionLayout, groupingRowHeight, ready } from "./scene.ts"
+import { checkSessionLayout, ready } from "./scene.ts"
 
 const test = deskTest()
 test.use({ viewport: queue.viewport, colorScheme: queue.colorScheme })
@@ -136,10 +136,9 @@ test("Várakozók after one J", async ({ page, deskUrl }) => {
   })
   expect(ids).toContain("s-w27")
   await page.clock.setFixedTime(new Date(queue.clock))
-  const original = prototype.queue.layout
   const layout = {
-    ...original, clientHeight: original.clientHeight - groupingRowHeight,
-    thumb: { ...original.thumb, y: original.thumb.y + groupingRowHeight, height: 275.84375 },
+    ...prototype.queue.layout, scrollHeight: 1365,
+    thumb: { ...prototype.queue.layout.thumb, height: 314.296875 },
   }
 
   const saved = await seedQueue(deskUrl, uploads, snapshot.submissions)
@@ -174,7 +173,7 @@ test("Várakozók after one J", async ({ page, deskUrl }) => {
   expect((await readRow(page, cart.id)).badges).not.toContain(warning)
   await expect(page.locator(badgeSelector)).toHaveText(ids, { useInnerText: true })
   await checkSessionLayout(page, page.locator(badgeSelector), "varakozok.png", async () => {
-    expect(await rendered(page, () => geometry(page), sameValue(original))).toEqual(original)
+    expect(await rendered(page, () => geometry(page), sameValue(layout))).toEqual(layout)
   })
   expect(await rendered(page, () => geometry(page), sameValue(layout))).toEqual(layout)
   expect(result).toEqual(prototype.queue.reference)

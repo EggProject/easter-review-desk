@@ -44,7 +44,7 @@ export const panelScene = {
   markSelector: "#cart-count",
   unset: "Nincs megadva",
   submit: "Beküldés",
-  // The family the prototype sets for every text of the panel (apps/web/src/index.css line 22).
+  // The family of the historical control drawn against the mockup.
   family: "Geist Variable",
 } as const
 
@@ -102,7 +102,20 @@ export const referenceBands: readonly Band[] = [
 //   mockup from its anchor, so the rows differ only by the glyph ink of the mockup.
 // button: the pressed Button's padding-box ink and the gaps to the URL control and the pinned card.
 // color-select: the small trigger sets the header height in place of the snug title line.
-export const mockupDifferences: Readonly<Record<string, "glyph" | "glyph-gap" | "button" | "color-select" | "submit">> = {
+export const mockupDifferences: Readonly<Record<string, "glyph" | "glyph-gap" | "button" | "color-select" | "submit" | "palette">> = {
+  "title ink": "glyph",
+  "url ink": "glyph",
+  "heading ink": "glyph",
+  "heading gap": "glyph-gap",
+  "heading left": "glyph",
+  "heading width": "glyph",
+  "description-1 ink": "glyph",
+  "description-2 ink": "glyph",
+  "session-label ink": "glyph",
+  "issue-label ink": "glyph",
+  "separator ink": "palette",
+  "session-select ink": "palette",
+  "issue-select ink": "palette",
   "title gap": "glyph",
   "title height": "glyph",
   "title left": "glyph",
@@ -139,8 +152,36 @@ export const mockupDifferences: Readonly<Record<string, "glyph" | "glyph-gap" | 
   "submit gap": "submit",
 }
 
-// The panel must serve the recorded @fontsource-variable/geist 5.3.1 files byte for byte.
+// Keep the @fontsource-variable/geist 5.3.1 controls of the mockup independent of the release.
 export const geistFaces = settings.geistFaces
+
+// The 12 Roboto files in the approved design, including the latin-ext faces used by ő and ű.
+export const robotoFaces = {
+  "roboto-latin-300-normal": "299f10a52fe1423dd5579ff7e83db8dbea312f1e924f3e06e55839286b4d1c1d",
+  "roboto-latin-400-italic": "5d0e978b6560631da2504e1612e91ee1ff959c04adae245eb320ac90cad2ba2f",
+  "roboto-latin-400-normal": "425c0713a8176f92273d378599c7eac57de7fafabd4bd0ed457b70eb8f80d371",
+  "roboto-latin-500-normal": "5bcc3aa180e7f26f643cd5b2621cd7c2de193d0661d913a94afd3d4881a7a34b",
+  "roboto-latin-700-normal": "b9d66d1708156f765ada51939bc24ed259dafa69eb631b36e443680fe9e15879",
+  "roboto-latin-900-normal": "7523c0cc7f5c088ab663be51e111b9429a4f15681802a7e027eb658f497a26a8",
+  "roboto-latin-ext-300-normal": "ccd24ea4a6eb7d7f2ad3d48078f64ffceb623faad8b4a52943bd7569d995dbec",
+  "roboto-latin-ext-400-italic": "ad66d13b1a82df14c8937a7c547809471a3a42e67b0fc06c0aa7955f37b6ece9",
+  "roboto-latin-ext-400-normal": "5725eacca97303d8bce26f76cfcaee4393295bbf93c1eb6c3e5e4f260b2da189",
+  "roboto-latin-ext-500-normal": "1e597a6e3b163200475089698be3427ab1bb01553493d5b7d53694429948d8ec",
+  "roboto-latin-ext-700-normal": "7673803a2d402018b1f726dded5bf2dbf2be4307039e8718f4bea654d6eca249",
+  "roboto-latin-ext-900-normal": "5b432d767f3d5f8ff225506caf67bfea71da46f0219c054b43914fbefd11556f",
+} as const
+
+// The EggProject light tokens and the ink of the title with the approved mark at scale 2.
+export const releasedPanel = {
+  family: "Roboto",
+  background: 0xfffbf7f5,
+  foreground: "0a1230",
+  titleInk: "091130",
+  muted: "5c6981",
+  separator: "dcd5c3",
+  primary: "rgb(227, 181, 99)",
+  onPrimary: "#16130c",
+} as const
 
 export interface TextStyle {
   readonly size: string

@@ -1,4 +1,4 @@
-import { themeConfig } from "@easter-review-desk/theme/config"
+import { themeConfig } from "@easter-review-desk/theme-registry/theme-registry"
 import { Schema } from "effect"
 import input from "../../config/theme-screens.json" with { type: "json" }
 

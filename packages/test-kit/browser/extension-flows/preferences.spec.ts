@@ -1,8 +1,8 @@
 import { preferencesPath } from "@easter-review-desk/http-contract/preferences/preferences"
-import { modes } from "@easter-review-desk/theme/config"
+import { modes } from "@easter-review-desk/theme-registry/theme-registry"
 import { expect, type Page } from "@playwright/test"
 import {
-  chooseMode, chooseTheme, preferenceResponse, userWithKey, waitForTheme,
+  chooseMode, preferenceResponse, saveRegisteredTheme, userWithKey, waitForTheme,
 } from "../../src/browser/preferences.ts"
 import { withRelease } from "../../src/browser/rendered.ts"
 import { cacheKeys, connect, expectAppearance, panelUrl, test } from "./preferences-fixture.ts"
@@ -12,32 +12,32 @@ import { missNotification, reopenBeforeMain } from "./preferences-network.ts"
 test("the docked panel and options connect in place, then follow Desk edits without panel interaction",
   async ({ service, loaded, desk, options }) => {
     const { key } = await userWithKey(desk, service)
-    await chooseTheme(desk, "Klasszikus")
+    await saveRegisteredTheme(desk)
     await chooseMode(desk, "Világos")
     await dockedPanel(loaded, options, service.url, async (panel, reads) => {
       await expectLive(panel, options, "eggproject", "dark", "disconnected")
       // One GET on the connection change and one on the first snapshot.
       const [initial] = await Promise.all([reads(2), connect(options, service.url, key)])
       expect(initial).toEqual([200, 200])
-      await expectLive(panel, options, "klasszikus", "light")
+      await expectLive(panel, options, "eggproject", "light")
       await desk.bringToFront()
       for (const [choose, theme, mode, evidence] of [
-        [() => chooseMode(desk, "Sötét"), "klasszikus", "dark", "klasszikus-dark"],
-        [() => chooseTheme(desk, "EggProject"), "eggproject", "dark", undefined],
+        [() => chooseMode(desk, "Sötét"), "eggproject", "dark", "eggproject-dark"],
+        [() => chooseMode(desk, "Rendszer"), "eggproject", "light", undefined],
         [() => chooseMode(desk, "Világos"), "eggproject", "light", "eggproject-light"],
       ] as const) {
         const [response] = await Promise.all([reads(1), choose()])
         expect(response).toEqual([200])
-        await expectLive(panel, options, theme, mode, evidence)
+        await expectLive(panel, options, theme, mode, evidence, evidence === undefined ? "system" : mode)
       }
     })
   })
 
 async function saveDark(desk: Page, options: Page, key: string, url: string) {
-  await chooseTheme(desk, "Klasszikus")
+  await saveRegisteredTheme(desk)
   await chooseMode(desk, "Sötét")
   await connect(options, url, key)
-  await expectAppearance(options, "klasszikus", "dark", ["klasszikus", "dark"])
+  await expectAppearance(options, "eggproject", "dark", ["eggproject", "dark"])
 }
 
 for (const system of modes) {
@@ -50,7 +50,7 @@ for (const system of modes) {
       await Promise.all([panel, options].map(page => page.emulateMedia({ colorScheme: system })))
       const [initial] = await Promise.all([preferenceResponse(panel, "GET"), panel.goto(panelUrl(loaded))])
       expect(initial.status()).toBe(200)
-      await expectAppearance(panel, "klasszikus", "dark", ["klasszikus", "dark"])
+      await expectAppearance(panel, "eggproject", "dark", ["eggproject", "dark"])
       const [fresh] = await Promise.all([
         panel.waitForResponse(response => response.url().endsWith(preferencesPath) &&
           response.request().headers()["x-api-key"] === next.key),
@@ -63,9 +63,9 @@ for (const system of modes) {
         await expectAppearance(page, "eggproject", system, [null, "system"])
       }
       const manual = system === "light" ? "dark" : "light"
-      await chooseTheme(second, "Klasszikus")
+      await saveRegisteredTheme(second)
       await chooseMode(second, manual === "light" ? "Világos" : "Sötét")
-      for (const page of [panel, options]) await expectAppearance(page, "klasszikus", manual, ["klasszikus", manual])
+      for (const page of [panel, options]) await expectAppearance(page, "eggproject", manual, ["eggproject", manual])
     })
 }
 
@@ -77,7 +77,7 @@ test("reopening a synchronized panel uses the cache before the main script runs"
     const address = panelUrl(loaded)
     const [response] = await Promise.all([preferenceResponse(panel, "GET"), panel.goto(address)])
     expect(response.status()).toBe(200)
-    await expectAppearance(panel, "klasszikus", "dark", ["klasszikus", "dark"])
+    await expectAppearance(panel, "eggproject", "dark", ["eggproject", "dark"])
     const background = await panel.evaluate(() => getComputedStyle(document.body).backgroundColor)
     await panel.close()
     await reopenBeforeMain(await loaded.context.newPage(), address, background)
@@ -91,11 +91,11 @@ test("a snapshot catches up with a Desk edit made while the event stream is disc
     const panel = await loaded.context.newPage()
     await missNotification(panel, panelUrl(loaded), service.url, async () => {
       await desk.bringToFront()
-      await chooseTheme(desk, "EggProject")
+      await chooseMode(desk, "Világos")
     })
   })
 
-test("null preferences retain both values cached for the same key", async ({ service, loaded, desk, options }) => {
+test("null preferences preserve the cache and use EggProject for a retired theme", async ({ service, loaded, desk, options }) => {
   const { key } = await userWithKey(desk, service)
   await connect(options, service.url, key)
   await waitForTheme(options, "eggproject", "light")
@@ -104,7 +104,7 @@ test("null preferences retain both values cached for the same key", async ({ ser
   const panel = await loaded.context.newPage()
   const [response] = await Promise.all([preferenceResponse(panel, "GET"), panel.goto(panelUrl(loaded))])
   expect(await response.json()).toEqual({ theme: null, mode: null, language: null })
-  await expectAppearance(panel, "klasszikus", "dark", ["klasszikus", "dark"])
+  await expectAppearance(panel, "eggproject", "dark", ["klasszikus", "dark"])
 })
 
 async function writeCache(page: Page, cached: boolean) {
@@ -155,7 +155,7 @@ for (const failure of ["missing key", "revoked key", "stopped server"]) {
             await expect(panel.locator("[data-choices-status=error]")).toContainText(message)
             await expect(options.getByLabel("A Desk szerver címe")).toHaveValue(service.url)
             for (const page of [panel, options]) {
-              await expectAppearance(page, cached ? "klasszikus" : "eggproject", "dark",
+              await expectAppearance(page, "eggproject", "dark",
                 cached ? ["klasszikus", "dark"] : [null, null])
             }
             await panel.locator("#session-select").click()

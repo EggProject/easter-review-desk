@@ -1,16 +1,16 @@
 import { Authorize } from "@/screens/authorize"
 import { SessionError } from "@/screens/session-error"
 import { SignIn } from "@/screens/sign-in"
-import { readPreferences } from "@/lib/preferences"
-import { watchPreferenceChanges, webPreferences } from "@/lib/preferences/handlers"
-import { languagePreference } from "@/lib/preferences/language"
+import { readPreferences } from "@easter-review-desk/theme-preferences/lib/preferences"
+import { watchPreferenceChanges } from "@easter-review-desk/theme-preferences/lib/preferences/handlers"
+import { languagePreference } from "@easter-review-desk/theme-preferences/lib/preferences/language"
 import { prepareSession } from "@easter-review-desk/review-state/lib/session"
 import { StrictMode, type ComponentType } from "react"
 import { createRoot } from "react-dom/client"
 
 import "./index.css"
 import { AppReady } from "@/components/app-ready"
-import { ThemeProvider } from "@/components/theme-provider.tsx"
+import { ThemeProvider, webPreferences } from "@/components/theme-provider.tsx"
 
 const root = document.getElementById("root")
 if (!root) throw new Error("Missing application root")

@@ -79,7 +79,7 @@
     "packages/i18n/{config,i18next-lint-baseline}.json",
     "packages/translation-catalogues/src/locales/**/*.json",
     "packages/i18n/src/**/*.{ts,tsx}",
-    "packages/{desk-navigation,review-state}/src/**/*.{ts,tsx}",
+    "packages/{desk-navigation,review-state,theme-boot,theme-preferences}/src/**/*.{ts,tsx}",
     "packages/translations/src/**/*.{ts,tsx}",
     "packages/translation-catalogues/src/{i18next,resources}.d.ts",
     "apps/web/src/**/*.{ts,tsx}",
@@ -88,30 +88,38 @@
   "packages/i18n/test/inventory.test.ts": ["docs/evidence/issue-527/ui-literals.json"],
   "packages/i18n/test/literal-gate.test.ts": ["eslint.config.mjs", "packages/i18n/config.json"],
   "packages/i18n/test/runtime.test.ts": ["packages/translation-catalogues/src/{i18next,resources}.d.ts"],
+  "packages/theme-registry/test/**/*.test.ts": ["packages/theme-registry/tsconfig.json"],
+  "packages/theme-styles/test/**/*.test.ts": ["packages/theme-styles/tsconfig.json"],
+  "packages/theme-styles/test/theme-styles.test.ts": [
+    "packages/theme-styles/src/themes/eggproject/mapping.css",
+    "packages/theme-styles/src/themes/eggproject/assets/fonts/OFL-*.txt"
+  ],
+  "packages/theme-boot/test/**/*.test.ts": ["packages/theme-boot/tsconfig.json"],
+  "packages/theme-preferences/test/**/*.test.ts": ["packages/theme-preferences/tsconfig.json"],
   "packages/theme/test/**/*.test.ts": ["packages/theme/tsconfig.json"],
   "packages/theme/test/eggproject-layer.test.ts": [
     ".agents/skills/eggproject-design/colors_and_type.css",
     ".agents/skills/eggproject-design/tokens/*.css",
     ".agents/skills/eggproject-design/assets/fonts/*",
-    "packages/theme/src/themes/eggproject/mapping.css",
-    "packages/theme/src/themes/eggproject/colors_and_type.css",
-    "packages/theme/src/themes/eggproject/tokens/*.css",
-    "packages/theme/src/themes/eggproject/assets/fonts/*"
+    "packages/theme-styles/src/themes/eggproject/mapping.css",
+    "packages/theme-styles/src/themes/eggproject/colors_and_type.css",
+    "packages/theme-styles/src/themes/eggproject/tokens/*.css",
+    "packages/theme-styles/src/themes/eggproject/assets/fonts/*"
   ],
   "packages/theme/test/literals.test.ts": [
-    "packages/{desk-navigation,review-state}/src/**/*.{ts,tsx,css,html}",
+    "packages/{desk-navigation,review-state,theme-boot,theme-preferences,theme-registry,theme-styles}/src/**/*.{ts,tsx,css,html}",
     "apps/web/index.html",
     "apps/web/src/**/*.{ts,tsx,css,html}",
     "apps/extension/src/**/*.{ts,tsx,css,html}"
   ],
   "packages/theme/test/plugin.test.ts": [
-    "packages/theme/src/themes/eggproject/mapping.css",
-    "packages/theme/src/themes/eggproject/colors_and_type.css",
-    "packages/theme/src/themes/eggproject/tokens/*.css",
-    "packages/theme/src/themes/eggproject/assets/fonts/*",
-    "packages/theme/src/base.css",
-    "packages/theme/src/themes/*.css",
-    "packages/theme/src/marks-plugin.ts",
+    "packages/theme-styles/src/themes/eggproject/mapping.css",
+    "packages/theme-styles/src/themes/eggproject/colors_and_type.css",
+    "packages/theme-styles/src/themes/eggproject/tokens/*.css",
+    "packages/theme-styles/src/themes/eggproject/assets/fonts/*",
+    "packages/theme-styles/src/base.css",
+    "packages/theme-styles/src/index.css",
+    "packages/theme-styles/src/marks-plugin.ts",
     "packages/mark-drawing/src/palette.ts",
     "packages/mark-drawing/config.json"
   ],
@@ -145,6 +153,10 @@
     "scripts/browser/theme-build.ts"
   ],
   "packages/test-kit/ci/browser/registration.test.ts": [
+    "packages/theme-registry/{src/theme-registry.ts,test/theme-registry.test.ts}",
+    "packages/theme-styles/{src/theme-styles.ts,test/theme-styles.test.ts}",
+    "packages/theme-boot/{src/theme-boot.ts,test/theme-boot.test.ts}",
+    "packages/theme-preferences/{src/theme-preferences.ts,test/theme-preferences.test.ts}",
     "packages/desk-navigation/{src/desk-navigation.ts,test/desk-navigation.test.ts}",
     "packages/review-state/{src/review-state.ts,test/review-state.test.ts}",
     "packages/deployment-settings/{src/deployment-settings.ts,src/locales/messages.json,src/cli/catalog.json,test/deployment-settings.test.ts}",

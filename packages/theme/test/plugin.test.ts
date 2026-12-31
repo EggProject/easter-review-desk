@@ -5,20 +5,19 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { runInNewContext } from "node:vm"
 import { build, createLogger } from "vite"
-import { themeConfig } from "../src/config.ts"
-import { themePlugin, type ThemeOptions } from "../src/vite/plugin.ts"
+import { themeConfig } from "@easter-review-desk/theme-registry/theme-registry"
+import { themePlugin, type ThemeOptions } from "@easter-review-desk/theme-boot/vite/plugin"
 
 async function fixture(root: string, cacheDir: string, options: ThemeOptions, head: string) {
   const logger = createLogger("warn")
   const modules = join(root, "node_modules", "@easter-review-desk")
   await mkdir(modules, { recursive: true })
-  await symlink(join(import.meta.dirname, ".."), join(modules, "theme"))
+  await symlink(join(import.meta.dirname, "../../theme-styles"), join(modules, "theme-styles"))
   await writeFile(join(root, "index.html"), `<!doctype html><html>${head}<body>
     <script type="module" src="/main.js"></script></body></html>`)
   await writeFile(join(root, "main.js"), 'import "./entry.css"; document.body.id = "loaded";')
   await writeFile(join(root, "entry.css"), '@import "./nested.css";')
-  await writeFile(join(root, "nested.css"), `@import "@easter-review-desk/theme/base.css";
-@import "@easter-review-desk/theme/themes.css";`)
+  await writeFile(join(root, "nested.css"), `@import "@easter-review-desk/theme-styles/index.css";`)
   await build({
     root, cacheDir, configFile: false, customLogger: logger,
     plugins: [themePlugin(options), tailwindcss()],
@@ -35,7 +34,7 @@ async function fixture(root: string, cacheDir: string, options: ThemeOptions, he
   expect(css).toContain("--mark-red:")
   for (const family of ["Roboto", "JetBrainsMono"]) {
     const name = `OFL-${family}.txt`
-    const notice = await readFile(join(import.meta.dirname, "../src/themes/eggproject/assets/fonts", name))
+    const notice = await readFile(join(import.meta.dirname, "../../theme-styles/src/themes/eggproject/assets/fonts", name))
     expect(await readFile(join(dist, "licenses/eggproject", name))).toEqual(notice)
   }
   return { dist, html, css }

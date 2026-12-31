@@ -1,7 +1,6 @@
 import { preferencesPath } from "@easter-review-desk/http-contract/preferences/preferences"
-import type { Mode } from "@easter-review-desk/theme/config"
-import { expect, type Page } from "@playwright/test"
-import { mkdir, writeFile } from "node:fs/promises"
+import { themeConfig, type Mode } from "@easter-review-desk/theme-registry/theme-registry"
+import { expect, test, type Page } from "@playwright/test"
 import { config } from "../config.ts"
 import { createReader, signIn } from "./login.ts"
 
@@ -20,7 +19,8 @@ export function waitForTheme(page: Page, theme: string, mode: Mode) {
   }), { theme, mode })
 }
 
-export const themeControl = (page: Page) => page.getByRole("combobox", { name: "Téma", exact: true })
+export const themeControl = (page: Page) => page.getByRole("combobox", { name: /^(Téma|Theme)$/, includeHidden: true })
+export const languageSelector = (page: Page) => page.getByRole("combobox", { name: /^(Nyelv|Language)$/ })
 export const modeControl = (page: Page) => page.getByRole("group", { name: "Mód", exact: true })
 
 export function preferenceResponse(page: Page, method: "GET" | "PATCH") {
@@ -31,12 +31,33 @@ export function preferenceResponse(page: Page, method: "GET" | "PATCH") {
 async function save(page: Page, choose: () => Promise<void>) {
   const [response] = await Promise.all([preferenceResponse(page, "PATCH"), choose()])
   expect(response.status()).toBe(200)
-  await expect(themeControl(page)).toBeEnabled()
+  await expect(languageSelector(page)).toBeEnabled()
 }
 
-export async function chooseTheme(page: Page, label: string) {
-  await themeControl(page).click()
-  await save(page, () => page.getByRole("option", { name: label, exact: true }).click())
+// Seed a previously saved account through the real preferences API.
+export async function saveRegisteredTheme(page: Page) {
+  const { storageKey, default: theme } = themeConfig
+  const response = await page.request.patch(new URL(preferencesPath, page.url()).href, {
+    headers: { origin: new URL(page.url()).origin }, data: { theme },
+  })
+  expect(response.status()).toBe(200)
+  expect(await response.json()).toMatchObject({ theme })
+  await page.evaluate(({ storageKey, theme }) => { localStorage.setItem(storageKey, theme) }, { storageKey, theme })
+}
+
+export async function expectNoThemeSelector(page: Page) {
+  await expect(themeControl(page)).toHaveCount(0)
+  const footer = page.locator('[data-slot="sidebar-footer"]')
+  await expect(footer.getByRole("combobox", { includeHidden: true })).toHaveCount(1)
+  await expect(footer.locator("select")).toHaveCount(0)
+  await expect(footer.getByText(/^(Téma|Theme|Klasszikus|Classic|EggProject)$/)).toHaveCount(0)
+  expect(await footer.ariaSnapshot()).not.toMatch(/Téma|Theme|Klasszikus|Classic|EggProject/)
+  const mode = footer.getByRole("button", { pressed: true })
+  await mode.focus()
+  await page.keyboard.press("Tab")
+  await expect(languageSelector(page)).toBeFocused()
+  await page.keyboard.press("Shift+Tab")
+  await expect(mode).toBeFocused()
 }
 
 export async function chooseMode(page: Page, label: "Sötét" | "Világos" | "Rendszer") {
@@ -61,7 +82,5 @@ export async function userWithKey(page: Page, desk: { store: string, url: string
 }
 
 export async function preferenceEvidence(name: string, image: Buffer) {
-  const directory = new URL(`../../../../docs/evidence/${config.preferencesEvidence}/`, import.meta.url)
-  await mkdir(directory, { recursive: true })
-  await writeFile(new URL(name + ".png", directory), image)
+  await test.info().attach(config.preferencesEvidence + "-" + name, { body: image, contentType: "image/png" })
 }

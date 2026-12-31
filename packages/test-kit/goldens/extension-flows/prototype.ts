@@ -164,6 +164,7 @@ export const exercises = {
       }
     ],
     "layouts": [],
+    // In EggProject the entire decision button is visible after the first wheel step (#127).
     "scrolls": {
       "toDecision": {
         "before": {
@@ -171,17 +172,17 @@ export const exercises = {
           "lower": 0
         },
         "after": {
-          "top": 80,
+          "top": 40,
           "lower": 0
         }
       },
       "toList": {
         "before": {
-          "top": 75,
+          "top": 40,
           "lower": 0
         },
         "after": {
-          "top": 75,
+          "top": 40,
           "lower": 40
         }
       }
@@ -1005,31 +1006,32 @@ export const markCapture = {
   "title": "3. jelölés képe"
 } as const
 
+// The badge and its containers measured in EggProject with Roboto at DPR 2 for #127.
 export const variantPill = {
   "text": "s-w22",
   "boxes": [
     {
       "tag": "SPAN",
       "slot": "badge",
-      "x": 531.203125,
+      "x": 524.859375,
       "y": 104,
-      "width": 54.4140625,
+      "width": 50.8046875,
       "height": 20
     },
     {
       "tag": "DIV",
       "slot": null,
-      "x": 368.7265625,
+      "x": 367.609375,
       "y": 104,
-      "width": 878.203125,
+      "width": 878.875,
       "height": 20
     },
     {
       "tag": "DIV",
       "slot": null,
-      "x": 368.7265625,
+      "x": 367.609375,
       "y": 72,
-      "width": 878.203125,
+      "width": 878.875,
       "height": 52
     },
     {
@@ -1059,14 +1061,14 @@ export const variantPill = {
   ],
   "style": {
     "display": "flex",
-    "width": "54.4141px",
+    "width": "50.8047px",
     "height": "20px",
     "padding": "2px 8px",
-    "border": "1px solid oklch(0.922 0 0)",
-    "border-radius": "26px",
+    "border": "1px solid rgb(220, 213, 195)",
+    "border-radius": "36px",
     "background-color": "rgba(0, 0, 0, 0)",
-    "color": "oklch(0.145 0 0)",
-    "font-family": "\"Geist Variable\", sans-serif",
+    "color": "rgb(10, 18, 48)",
+    "font-family": "Roboto, -apple-system, BlinkMacSystemFont, system-ui, sans-serif",
     "font-size": "12px",
     "font-weight": "500",
     "line-height": "16px",
@@ -1076,6 +1078,6 @@ export const variantPill = {
     "will-change": "auto",
     "opacity": "1",
     "box-shadow": "none",
-    "outline": "3px none oklab(0.708 0 0 / 0.5)"
+    "outline": "3px none oklab(0.195447 -0.00114017 -0.0608096 / 0.5)"
   }
 } as const

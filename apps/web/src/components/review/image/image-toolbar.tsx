@@ -14,7 +14,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import { viewShowsMarks, type ImageView } from "@easter-review-desk/review-state/lib/image-view"
-import { useIsMobile } from "@/hooks/use-mobile"
+import { useIsMobile } from "@easter-review-desk/theme-preferences/hooks/use-mobile"
 import { MobileImageToolbar } from "./mobile-image-toolbar"
 import type { ImageSize, ToolbarProps } from "@easter-review-desk/review-state/image-toolbar-model"
 

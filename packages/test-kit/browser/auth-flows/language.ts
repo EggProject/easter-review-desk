@@ -24,7 +24,7 @@ export async function expectLanguage(page: Page, language: Language) {
   await expect(page.locator("html")).toHaveAttribute("lang", language)
   await expect(page.locator("#splash")).toHaveCount(0)
   await expect(languageControl(page, language)).toHaveText(names[language])
-  await expect(themeChoice(page, language)).toBeVisible()
+  await expect(themeChoice(page, language)).toHaveCount(0)
   await expect(modeChoice(page, language)).toBeVisible()
 }
 

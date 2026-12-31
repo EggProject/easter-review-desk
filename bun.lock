@@ -42,10 +42,12 @@
         "@easter-review-desk/mark-anchor": "workspace:*",
         "@easter-review-desk/mark-drawing": "workspace:*",
         "@easter-review-desk/mark-target": "workspace:*",
-        "@easter-review-desk/theme": "workspace:*",
+        "@easter-review-desk/theme-boot": "workspace:*",
+        "@easter-review-desk/theme-preferences": "workspace:*",
+        "@easter-review-desk/theme-registry": "workspace:*",
+        "@easter-review-desk/theme-styles": "workspace:*",
         "@easter-review-desk/translations": "workspace:*",
         "@easter-review-desk/web": "workspace:*",
-        "@fontsource-variable/geist": "5.3.1",
         "lucide-react": "1.96.0",
         "react": "19.3.1",
         "react-dom": "19.3.1",
@@ -79,7 +81,7 @@
         "@easter-review-desk/mark-anchor": "workspace:*",
         "@easter-review-desk/mark-target": "workspace:*",
         "@easter-review-desk/mcp-contract": "workspace:*",
-        "@easter-review-desk/theme": "workspace:*",
+        "@easter-review-desk/theme-registry": "workspace:*",
         "@effect/platform-bun": "4.2.3",
         "@effect/sql-pg": "4.2.3",
         "@hyper/core": "workspace:*",
@@ -121,9 +123,11 @@
         "@easter-review-desk/http-contract": "workspace:*",
         "@easter-review-desk/i18n": "workspace:*",
         "@easter-review-desk/review-state": "workspace:*",
-        "@easter-review-desk/theme": "workspace:*",
+        "@easter-review-desk/theme-boot": "workspace:*",
+        "@easter-review-desk/theme-preferences": "workspace:*",
+        "@easter-review-desk/theme-registry": "workspace:*",
+        "@easter-review-desk/theme-styles": "workspace:*",
         "@easter-review-desk/translations": "workspace:*",
-        "@fontsource-variable/geist": "5.3.1",
         "@videojs/react": "10.10.0",
         "class-variance-authority": "0.7.1",
         "cmdk": "1.1.1",
@@ -266,7 +270,6 @@
       "devDependencies": {
         "@easter-review-desk/catalogue-checks": "workspace:*",
         "@easter-review-desk/http-contract": "workspace:*",
-        "@easter-review-desk/theme": "workspace:*",
         "@easter-review-desk/translation-catalogues": "workspace:*",
         "@effect/vitest": "4.2.3",
         "@types/node": "26.6.12",
@@ -386,9 +389,13 @@
         "@easter-review-desk/mark-drawing": "workspace:*",
         "@easter-review-desk/mcp-contract": "workspace:*",
         "@easter-review-desk/review-state": "workspace:*",
-        "@easter-review-desk/theme": "workspace:*",
+        "@easter-review-desk/theme-boot": "workspace:*",
+        "@easter-review-desk/theme-preferences": "workspace:*",
+        "@easter-review-desk/theme-registry": "workspace:*",
+        "@easter-review-desk/theme-styles": "workspace:*",
         "@easter-review-desk/translation-catalogues": "workspace:*",
         "@effect/vitest": "4.2.3",
+        "@fontsource-variable/geist": "5.3.1",
         "@modelcontextprotocol/client": "2.6.0",
         "@playwright/test": "1.66.1",
         "@semantic-release/release-notes-generator": "15.0.1",
@@ -401,16 +408,76 @@
     },
     "packages/theme": {
       "name": "@easter-review-desk/theme",
-      "dependencies": {
+      "devDependencies": {
         "@easter-review-desk/http-contract": "workspace:*",
         "@easter-review-desk/mark-drawing": "workspace:*",
-        "tailwindcss": "4.3.5",
-      },
-      "devDependencies": {
+        "@easter-review-desk/theme-boot": "workspace:*",
+        "@easter-review-desk/theme-preferences": "workspace:*",
+        "@easter-review-desk/theme-registry": "workspace:*",
+        "@easter-review-desk/theme-styles": "workspace:*",
         "@effect/vitest": "4.2.3",
         "@tailwindcss/vite": "4.3.5",
         "@types/node": "26.6.12",
+        "tailwindcss": "4.3.5",
         "vite": "8.4.6",
+        "vitest": "5.1.2",
+      },
+    },
+    "packages/theme-boot": {
+      "name": "@easter-review-desk/theme-boot",
+      "dependencies": {
+        "@easter-review-desk/domain-schemas": "workspace:*",
+        "@easter-review-desk/http-contract": "workspace:*",
+        "@easter-review-desk/i18n": "workspace:*",
+        "@easter-review-desk/theme-preferences": "workspace:*",
+        "@easter-review-desk/theme-registry": "workspace:*",
+        "@easter-review-desk/theme-styles": "workspace:*",
+        "effect": "4.2.3",
+        "vite": "8.4.6",
+      },
+      "devDependencies": {
+        "@types/node": "26.6.12",
+        "vitest": "5.1.2",
+      },
+    },
+    "packages/theme-preferences": {
+      "name": "@easter-review-desk/theme-preferences",
+      "dependencies": {
+        "@easter-review-desk/domain-schemas": "workspace:*",
+        "@easter-review-desk/http-contract": "workspace:*",
+        "@easter-review-desk/i18n": "workspace:*",
+        "@easter-review-desk/theme-registry": "workspace:*",
+        "effect": "4.2.3",
+        "react": "19.3.1",
+      },
+      "devDependencies": {
+        "@easter-review-desk/review-state": "workspace:*",
+        "@types/node": "26.6.12",
+        "@types/react": "19.3.4",
+        "vitest": "5.1.2",
+      },
+    },
+    "packages/theme-registry": {
+      "name": "@easter-review-desk/theme-registry",
+      "dependencies": {
+        "@easter-review-desk/mark-drawing": "workspace:*",
+        "tailwindcss": "4.3.5",
+        "typescript": "6.0.3",
+      },
+      "devDependencies": {
+        "@types/node": "26.6.12",
+        "vitest": "5.1.2",
+      },
+    },
+    "packages/theme-styles": {
+      "name": "@easter-review-desk/theme-styles",
+      "dependencies": {
+        "@easter-review-desk/mark-drawing": "workspace:*",
+        "@easter-review-desk/theme-registry": "workspace:*",
+        "tailwindcss": "4.3.5",
+      },
+      "devDependencies": {
+        "@types/node": "26.6.12",
         "vitest": "5.1.2",
       },
     },
@@ -684,6 +751,14 @@
     "@easter-review-desk/test-kit": ["@easter-review-desk/test-kit@workspace:packages/test-kit"],
 
     "@easter-review-desk/theme": ["@easter-review-desk/theme@workspace:packages/theme"],
+
+    "@easter-review-desk/theme-boot": ["@easter-review-desk/theme-boot@workspace:packages/theme-boot"],
+
+    "@easter-review-desk/theme-preferences": ["@easter-review-desk/theme-preferences@workspace:packages/theme-preferences"],
+
+    "@easter-review-desk/theme-registry": ["@easter-review-desk/theme-registry@workspace:packages/theme-registry"],
+
+    "@easter-review-desk/theme-styles": ["@easter-review-desk/theme-styles@workspace:packages/theme-styles"],
 
     "@easter-review-desk/translation-catalogues": ["@easter-review-desk/translation-catalogues@workspace:packages/translation-catalogues"],
 

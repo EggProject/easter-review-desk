@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
 import { chromium, expect, type Page, type Worker } from "@playwright/test"
-import { themeConfig } from "@easter-review-desk/theme/config"
+import { themeConfig } from "@easter-review-desk/theme-registry/theme-registry"
 import type { ChromeWithExtension } from "../../src/browser/extension-loader.ts"
 import { matches, rendered, withRelease } from "../../src/browser/rendered.ts"
 import { writeExtensionTheme } from "../../src/browser/theme.ts"

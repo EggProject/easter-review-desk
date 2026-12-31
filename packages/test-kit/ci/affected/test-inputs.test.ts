@@ -15,6 +15,10 @@ it.effect.each(["ci", "integration", "test"])("keeps test-kit %s changes out of 
   }))
 
 const testOwners = {
+  "packages/theme-registry": "theme-registry",
+  "packages/theme-styles": "theme-styles",
+  "packages/theme-boot": "theme-boot",
+  "packages/theme-preferences": "theme-preferences",
   "packages/deployment-settings": "deployment-settings",
   "packages/image-build": "image-build",
   "packages/upgrade-checks": "upgrade-checks",

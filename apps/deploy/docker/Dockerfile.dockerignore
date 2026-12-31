@@ -29,6 +29,10 @@
 !packages/review-state/**
 !packages/test-kit/package.json
 !packages/theme/**
+!packages/theme-registry/**
+!packages/theme-styles/**
+!packages/theme-boot/**
+!packages/theme-preferences/**
 !vendor/hyper-core/**
 !vendor/hyper-effect/**
 !vendor/hyper-openapi/**

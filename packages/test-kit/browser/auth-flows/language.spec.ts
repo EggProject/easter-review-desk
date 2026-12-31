@@ -1,9 +1,8 @@
 import { preferencesPath } from "@easter-review-desk/http-contract/preferences/preferences"
-import { themeConfig } from "@easter-review-desk/theme/config"
 import { expect, type Page, type Route } from "@playwright/test"
 import settings from "@easter-review-desk/i18n/config.json" with { type: "json" }
 import { authenticate, createReader, signIn } from "../../src/browser/login.ts"
-import { chooseMode, chooseTheme, preferenceResponse } from "../../src/browser/preferences.ts"
+import { chooseMode, expectNoThemeSelector, preferenceResponse, saveRegisteredTheme } from "../../src/browser/preferences.ts"
 import { withRelease } from "../../src/browser/rendered.ts"
 import { expectEnglishStartup, recordLanguageStartup } from "./language-startup.ts"
 import { cachedLanguage, expectLanguage, languageControl, modeChoice, saveLanguage, selectLanguage, themeChoice } from "./language.ts"
@@ -36,7 +35,7 @@ test("login and consent use Hungarian or the cached language without requesting 
 test("both tabs switch in place without changing the saved theme or mode", async ({ signedIn: page, desk }) => {
   await expectLanguage(page, "hu")
   expect(await saved(page)).toEqual(empty)
-  await chooseTheme(page, "Klasszikus")
+  await saveRegisteredTheme(page)
   await chooseMode(page, "Sötét")
   const other = await page.context().newPage()
   await withRelease(async () => {
@@ -48,13 +47,12 @@ test("both tabs switch in place without changing the saved theme or mode", async
         if (frame === tab.mainFrame()) navigations.push(frame.url())
       })
     }
-    const choice = { theme: "klasszikus", mode: "dark" }
+    const choice = { theme: "eggproject", mode: "dark" }
     for (const language of ["en", "hu"] as const) {
       await saveLanguage(page, language)
-      const classic = language === "en" ? "Classic" : "Klasszikus"
       for (const tab of [page, other]) {
         await expectLanguage(tab, language)
-        await expect(themeChoice(tab, language)).toHaveText(classic)
+        await expectNoThemeSelector(tab)
         await expect(modeChoice(tab, language).getByRole("button", { pressed: true }))
           .toHaveText(language === "en" ? "Dark" : "Sötét")
         await expect(tab.locator("html")).toHaveAttribute("data-theme", choice.theme)
@@ -62,9 +60,6 @@ test("both tabs switch in place without changing the saved theme or mode", async
         expect(await cached(tab)).toEqual(choice)
         expect(await cachedLanguage(tab)).toBe(language)
       }
-      await themeChoice(page, language).click()
-      await expect(page.getByRole("option")).toHaveText(themeConfig.themes.map(item => item.id === "klasszikus" ? classic : item.label))
-      await page.keyboard.press("Escape")
       expect(await saved(page)).toEqual({ ...choice, language })
     }
     expect(navigations).toEqual([])
@@ -141,8 +136,7 @@ for (const [field, hungarian, english] of [
       if (field === "language") {
         await selectLanguage(page, "en")
       } else {
-        await themeChoice(page, "hu").click()
-        await page.getByRole("option", { name: "Klasszikus", exact: true }).click()
+        await modeChoice(page, "hu").getByRole("button", { name: "Sötét", exact: true }).click()
       }
       const title = page.locator('[data-slot="toast-title"]')
       await expect(title).toHaveText(hungarian)
@@ -177,7 +171,7 @@ for (const failure of ["500", "abort"] as const) {
       await expectLanguage(page, next)
       expect(await cachedLanguage(page)).toBe(next)
       await expect(languageControl(page, next)).toBeDisabled()
-      await expect(themeChoice(page, next)).toBeDisabled()
+      await expect(themeChoice(page, next)).toHaveCount(0)
       const modes = modeChoice(page, next).getByRole("button")
       await expect(modes).toHaveCount(3)
       for (const button of await modes.all()) await expect(button).toBeDisabled()

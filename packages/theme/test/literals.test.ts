@@ -2,8 +2,8 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os"
 import { dirname, join, resolve } from "node:path"
 import { expect, it } from "vitest"
-import { applicationLiterals, scanLiterals } from "../src/check/literals.ts"
-import { themeConfig } from "../src/config.ts"
+import { applicationLiterals, scanLiterals } from "@easter-review-desk/theme-registry/check/literals"
+import { themeConfig } from "@easter-review-desk/theme-registry/theme-registry"
 
 const strip = "apps/web/src/components/review/image/image-views.tsx"
 const { exceptions } = themeConfig.literalGate
@@ -142,10 +142,13 @@ it("scans client and package sources and the web entry point, including repeated
     const paths = [
       "apps/web/index.html", strip, "apps/web/src/index.css", "apps/web/src/config.test.ts",
       "packages/review-state/src/lib/mark-colors.ts", "packages/review-state/src/mark-colors.css",
-      "packages/desk-navigation/src/history.ts",
+      "packages/desk-navigation/src/history.ts", "packages/theme-boot/src/splash.html",
+      "packages/theme-boot/src/splash/main.ts", "packages/theme-preferences/src/components/theme-provider.tsx",
+      "packages/theme-registry/src/config.ts", "packages/theme-styles/src/base.css",
       "apps/extension/src/entrypoints/options/index.html", "apps/extension/src/panel.tsx",
     ]
-    for (const path of [...paths, "apps/web/public/index.html", "apps/extension/src/data.json", "packages/review-state/test/config.test.ts"]) {
+    const palettes = ["packages/theme-styles/src/themes/example.css", "packages/theme-boot/src/splash.css"]
+    for (const path of [...paths, ...palettes, "apps/web/public/index.html", "apps/extension/src/data.json", "packages/review-state/test/config.test.ts"]) {
       mkdirSync(dirname(join(root, path)), { recursive: true })
       const text = path === strip ? '"bg-white bg-white"' : '"bg-white"'
       writeFileSync(join(root, path), text)

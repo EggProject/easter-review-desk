@@ -1,4 +1,4 @@
-import { themePlugin } from "@easter-review-desk/theme/vite/plugin"
+import { themePlugin } from "@easter-review-desk/theme-boot/vite/plugin"
 import { sourceDirectory } from "./src/config/source.ts"
 import { config } from "./src/config/settings.ts"
 import tailwindcss from "@tailwindcss/vite"

@@ -31,7 +31,7 @@ const literals = [
     reported: 'title: "Nem sikerült menteni"',
   },
   {
-    path: "apps/web/src/hooks/use-mobile.ts",
+    path: "packages/theme-preferences/src/hooks/use-mobile.ts",
     source: 'throw new Error("Hibás képernyőméret")',
     reported: 'new Error("Hibás képernyőméret")',
   },

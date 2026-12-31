@@ -1,5 +1,5 @@
 import type { Preferences } from "@easter-review-desk/http-contract/preferences/preferences"
-import { createThemePreference } from "@easter-review-desk/theme/runtime/theme-preference"
+import { createThemePreference } from "@easter-review-desk/theme-preferences/theme-preferences"
 import { readPreferences } from "../config/preferences.ts"
 import type { ServerAddressStorage } from "../config/server-address.ts"
 import { config } from "../config/settings.ts"

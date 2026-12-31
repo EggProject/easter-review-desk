@@ -1,5 +1,5 @@
 import { preferencesPath } from "@easter-review-desk/http-contract/preferences/preferences"
-import type { Mode } from "@easter-review-desk/theme/config"
+import type { Mode } from "@easter-review-desk/theme-registry/theme-registry"
 import { expect, type CDPSession, type Page } from "@playwright/test"
 import { Option, Schema } from "effect"
 import type { ChromeWithExtension } from "../../src/browser/extension-loader.ts"
@@ -76,9 +76,9 @@ export async function dockedPanel(
 }
 
 export async function expectLive(
-  panel: Panel, options: Page, theme: string, mode: Mode, evidence?: string,
+  panel: Panel, options: Page, theme: string, mode: Mode, evidence?: string, savedMode: Mode | "system" = mode,
 ) {
-  const cache = evidence === "disconnected" ? [null, null] : [theme, mode]
+  const cache = evidence === "disconnected" ? [null, null] : [theme, savedMode]
   const read = () => panel.evaluate(`({
     theme: document.documentElement.dataset.theme,
     mode: document.documentElement.dataset.mode,

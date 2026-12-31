@@ -1,14 +1,13 @@
 import { preferencesPath } from "@easter-review-desk/http-contract/preferences/preferences"
-import { themeConfig } from "@easter-review-desk/theme/config"
+import { themeConfig } from "@easter-review-desk/theme-registry/theme-registry"
 import { expect, type Page, type Route } from "@playwright/test"
 import { authenticate, createReader, signIn } from "../../src/browser/login.ts"
-import { chooseMode, chooseTheme, modeControl, preferenceResponse, themeControl, waitForTheme } from "../../src/browser/preferences.ts"
+import { chooseMode, languageSelector, modeControl, preferenceResponse, saveRegisteredTheme, waitForTheme } from "../../src/browser/preferences.ts"
 import { withRelease } from "../../src/browser/rendered.ts"
 import { cached, capture, interactive, saved, setCache, signOut, test } from "./preferences.ts"
 
 test.use({ colorScheme: "light", reducedMotion: "reduce" })
 
-const classic = { theme: "klasszikus", mode: "dark" } as const
 const server = { theme: "eggproject", mode: "dark" } as const
 const keys = { storageKey: themeConfig.storageKey, modeStorageKey: themeConfig.modeStorageKey }
 
@@ -19,9 +18,9 @@ async function hold(page: Page, url: string) {
 }
 
 test("the cached theme and mode paint under the splash before the main module loads", async ({ signedIn: page }) => {
-  await chooseTheme(page, "Klasszikus")
+  await saveRegisteredTheme(page)
   await chooseMode(page, "Sötét")
-  expect(await cached(page)).toEqual(classic)
+  expect(await cached(page)).toEqual(server)
   const main = await page.locator('script[type="module"][src]').evaluate((script: HTMLScriptElement) => script.src)
   const held = await hold(page, main)
   await page.reload({ waitUntil: "commit" })
@@ -30,13 +29,24 @@ test("the cached theme and mode paint under the splash before the main module lo
     await expect(page.locator("#splash")).toBeVisible()
     await expect(page.locator("#splash")).toHaveCSS("background-color", "rgb(17, 17, 20)")
     await expect(page.locator("#root")).toBeEmpty()
-    await expect(page.locator("html")).toHaveAttribute("data-theme", classic.theme)
-    await expect(page.locator("html")).toHaveAttribute("data-mode", classic.mode)
-    await expect(page.locator("body")).toHaveCSS("background-color", "oklch(0.145 0 0)")
+    await expect(page.locator("html")).toHaveAttribute("data-theme", server.theme)
+    await expect(page.locator("html")).toHaveAttribute("data-mode", server.mode)
+    const graphite = await page.evaluate(() => {
+      const probe = document.createElement("span")
+      probe.style.color = "var(--ep-bg)"
+      document.body.append(probe)
+      try {
+        return getComputedStyle(probe).color
+      } finally {
+        probe.remove()
+      }
+    })
+    expect(graphite).toMatch(/^oklab\(/)
+    await expect(page.locator("body")).toHaveCSS("background-color", graphite)
   }, () => route.continue())
   await interactive(page)
-  await waitForTheme(page, classic.theme, classic.mode)
-  await capture(page, "web-cached-klasszikus-dark")
+  await waitForTheme(page, server.theme, server.mode)
+  await capture(page, "web-cached-eggproject-dark")
 })
 
 interface StartupEvent {
@@ -78,8 +88,7 @@ function recordStartup({ storageKey, modeStorageKey }: typeof keys) {
 test("a fresh context applies the server choice before app-ready and splash removal", async ({
   signedIn: original, browser, desk,
 }) => {
-  await chooseTheme(original, "Klasszikus")
-  await chooseTheme(original, "EggProject")
+  await saveRegisteredTheme(original)
   await chooseMode(original, "Sötét")
   expect(await saved(original)).toEqual({ ...server, language: null })
   const fresh = await browser.newContext({ colorScheme: "light", reducedMotion: "reduce" })
@@ -90,14 +99,15 @@ test("a fresh context applies the server choice before app-ready and splash remo
     const held = await hold(page, new URL(preferencesPath, desk.url).href)
     await page.goto(desk.url, { waitUntil: "commit" })
     const route = await held.promise
-    const initial = { theme: "klasszikus", mode: "light" }
+    const initial = { theme: "eggproject", mode: "light" }
+    const stale = { theme: "klasszikus", mode: "light" }
     const response = preferenceResponse(page, "GET")
     await withRelease(async () => {
       expect(route.request().method()).toBe("GET")
       await expect(page.locator("#splash")).toBeVisible()
       await expect(page.locator("#root")).toBeEmpty()
       expect(await page.evaluate(() => window.preferenceStartup)).toEqual([
-        { event: "attributes", ...initial, cache: initial },
+        { event: "attributes", ...initial, cache: stale },
       ])
     }, () => route.continue())
     expect(await (await response).json()).toEqual({ ...server, language: null })
@@ -105,7 +115,7 @@ test("a fresh context applies the server choice before app-ready and splash remo
     expect(await cached(page)).toEqual(server)
     const events = await page.evaluate(() => window.preferenceStartup)
     expect(events).toEqual([
-      { event: "attributes", ...initial, cache: initial },
+      { event: "attributes", ...initial, cache: stale },
       { event: "attributes", ...server, cache: server },
       { event: "ready", ...server, cache: server },
       { event: "removed", ...server, cache: server },
@@ -122,17 +132,19 @@ for (const { action, remove, expected, beforeRelease } of [
   { action: "saves both fields", remove: [], expected: newer, beforeRelease: newer },
   {
     action: "saves only the theme", remove: [keys.modeStorageKey],
-    expected: { ...classic, theme: newer.theme }, beforeRelease: { theme: newer.theme, mode: null },
+    expected: { ...server, theme: newer.theme }, beforeRelease: { theme: newer.theme, mode: null },
   },
   {
     action: "saves only the mode", remove: [keys.storageKey],
-    expected: { ...classic, mode: newer.mode }, beforeRelease: { theme: null, mode: newer.mode },
+    expected: { ...server, mode: newer.mode }, beforeRelease: { theme: null, mode: newer.mode },
   },
 ]) {
   test(`a delayed startup response cannot restore old preferences after another tab ${action}`, async ({
     signedIn: page, desk,
   }) => {
-    await chooseTheme(page, "Klasszikus")
+    const writesTheme = action === "saves only the theme" || action === "saves both fields"
+    const initial = { ...server, theme: writesTheme ? null : server.theme }
+    if (!writesTheme) await saveRegisteredTheme(page)
     await chooseMode(page, "Sötét")
     await page.evaluate(names => { for (const name of names) localStorage.removeItem(name) }, remove)
     const opening = await page.context().newPage()
@@ -144,14 +156,14 @@ for (const { action, remove, expected, beforeRelease } of [
       const previous = await route.fetch()
       await withRelease(async () => {
         expect((await ticket).status()).toBe(204)
-        expect(await previous.json()).toEqual({ ...classic, language: null })
+        expect(await previous.json()).toEqual({ ...initial, language: null })
         if (expected.theme === null) {
           await signOut(page)
           await signIn(page, createReader(desk.store, desk.url))
           await interactive(page)
         } else {
-          if (expected.theme !== classic.theme) await chooseTheme(page, "EggProject")
-          if (expected.mode !== classic.mode) await chooseMode(page, "Világos")
+          if (writesTheme) await saveRegisteredTheme(page)
+          if (expected.mode !== server.mode) await chooseMode(page, "Világos")
         }
         expect(await saved(page)).toEqual({ ...expected, language: null })
         expect(await cached(page)).toEqual(beforeRelease)
@@ -191,7 +203,7 @@ for (const timing of ["before", "after"]) {
       if (timing === "before") await finishRead()
       await patch.continue()
       expect((await response).status()).toBe(200)
-      await expect(themeControl(page)).toBeEnabled()
+      await expect(languageSelector(page)).toBeEnabled()
       if (timing === "after") await finishRead()
       const expected = { theme: null, mode: "light" }
       expect(await saved(page)).toEqual({ ...expected, language: null })
@@ -237,7 +249,7 @@ test("login and consent skip the read and a signed-out 401 leaves the cache inta
   })
   await page.goto(desk.url + "/login")
   await expect(page.getByLabel("Jelszó")).toBeVisible()
-  await setCache(page, classic)
+  await setCache(page, server)
   await page.goto(desk.url + "/consent")
   await expect(page.getByRole("button", { name: "Engedélyezés" })).toBeVisible()
   await expect(page.locator("#splash")).toHaveCount(0)
@@ -246,8 +258,8 @@ test("login and consent skip the read and a signed-out 401 leaves the cache inta
   expect(response.status()).toBe(401)
   await expect(page.getByLabel("Jelszó")).toBeVisible()
   await expect(page.locator("#splash")).toHaveCount(0)
-  await waitForTheme(page, classic.theme, classic.mode)
-  expect(await cached(page)).toEqual(classic)
+  await waitForTheme(page, server.theme, server.mode)
+  expect(await cached(page)).toEqual(server)
   expect(requests).toEqual(["GET"])
   expect(errors).toEqual([])
 })
@@ -257,7 +269,7 @@ for (const state of ["empty", "cached"] as const) {
     await authenticate(page.context(), desk.url)
     if (state === "cached") {
       await page.goto(desk.url + "/login")
-      await setCache(page, classic)
+      await setCache(page, server)
     }
     const preferences = new URL(preferencesPath, desk.url).href
     await page.route(preferences, route => route.abort("internetdisconnected"))
@@ -267,8 +279,8 @@ for (const state of ["empty", "cached"] as const) {
     ])
     expect(failure.method()).toBe("GET")
     await interactive(page)
-    if (state === "cached") await waitForTheme(page, classic.theme, classic.mode)
+    if (state === "cached") await waitForTheme(page, server.theme, server.mode)
     else await waitForTheme(page, "eggproject", "light")
-    expect(await cached(page)).toEqual(state === "cached" ? classic : { theme: null, mode: null })
+    expect(await cached(page)).toEqual(state === "cached" ? server : { theme: null, mode: null })
   })
 }

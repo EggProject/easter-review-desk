@@ -1,9 +1,9 @@
 import { afterEach, expect, it } from "@effect/vitest"
 import { runInNewContext } from "node:vm"
 import { vi } from "vitest"
-import { themeConfig } from "../src/config.ts"
-import { darkQuery, followSystemMode } from "../src/mode.ts"
-import { themeBoot, type InitialMode } from "../src/vite/boot.ts"
+import { themeConfig } from "@easter-review-desk/theme-registry/theme-registry"
+import { darkQuery, followSystemMode } from "@easter-review-desk/theme-preferences/mode"
+import { themeBoot, type InitialMode } from "@easter-review-desk/theme-boot/vite/boot"
 
 afterEach(() => {
   vi.unstubAllGlobals()
