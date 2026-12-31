@@ -38,6 +38,7 @@
   "apps/server/test/runtime/{bundle-assets.ts,static.test.ts}": ["apps/web/src/main.tsx", "apps/web/index.html", "apps/web/public/**", "apps/web/vite.config.ts", "packages/contract/openapi.json", "apps/server/build-frame.ts"],
   "apps/server/test/runtime/{restart,process}.test.ts": ["apps/server/test/runtime/clock-entry.ts"],
   "apps/server/test/storage/dialects.test.ts": ["apps/server/test/storage/goldens/dialects.json"],
+  "apps/server/test/storage/release-baseline.test.ts": ["packages/test-kit/fixtures/upgrade-v0-61-0/*.json"],
   "apps/server/test/submissions/cart.ts": ["packages/test-kit/fixtures/prototype/media/picture-55.png"],
   "apps/server/test/tasks/process.ts": ["apps/server/test/tasks/restart-entry.ts"],
   "apps/web/src/lib/desk-snapshot.test.ts": ["packages/test-kit/fixtures/prototype/media/**"],

@@ -8,13 +8,25 @@ A reviewer walks a pull request in this order. Each step names what to check and
 - Two issues that run at the same time may write the same file. A pull request that writes the same function, or makes the same decision, as the pull request of such a parallel issue fails: a blocked-by edge has to order the two issues. The pull request that merges second has merged main and passed its tests on the result.
 - Read the issue text before the diff. Its acceptance criteria are the contract.
 - The issue starts only after every issue it is blocked by is closed. A pull request for an issue with an open dependency fails.
-- The change serves the plan pages and the owner's decisions recorded in the issue. A behaviour that neither the plan, the issue nor the developed application shows fails.
+- Check the change against the approved [OpenSpec](openspec/changes/modernize-review-desk/), [product documentation](docs/product/), recorded owner decisions and developed application. Reject unsupported behaviour.
 
 ## 2. Packages and their guides
 
 - For every changed package, name the `AGENTS.md` in its root, and its `REVIEW.md` where one exists, and check the change against them. They are binding where they exist.
 - The package roots are the ones in the package table of `AGENTS.md`.
 - The review names each changed package and the guide that applies to it.
+- Identify which screens and access paths have migrated. The released clients
+  retain React, shared shadcn controls, two themes and the extension API key
+  flow until their replacements land. Preserve the original pictures and
+  decisions. Check each migrated control in its own shared Effect UI package.
+  At final cutover reject React, shadcn, their adapters or plugins in either
+  client, translations or build. Check EggProject from first paint in both
+  modes and languages, including the installed Desk. Keep the language and
+  mode controls. Reject a visible, focusable or accessible theme picker.
+- Check the [extension access rules](apps/server/AGENTS.md#extension-access-after-migration)
+  before implementation. Reject a separate language scope, silently expanded
+  permissions, general preferences access or a fallback to an old key.
+  Verify that updating preserves the saved address and other clients' keys.
 
 ## 3. Files and their responsibilities
 

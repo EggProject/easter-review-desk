@@ -132,9 +132,40 @@ port for the web app and API. The second accepts only the published HTML Host fo
 and frame binding. Both listeners share one process and data folder. See the
 [tailnet deployment guide](../../docs/deployment/tailnet.md) for the complete command.
 
-An extension with a valid API key can read `GET /api/events` and `GET /api/preferences`.
+The released extension with a valid API key can read `GET /api/events` and `GET /api/preferences`.
 For writes, the origin check allows `chrome-extension://` with a 32-letter (a–p) ID
 only on `POST /api/submissions/`. No flag names the extension.
+
+## Extension access after migration
+
+Review the [access policy](../../openspec/changes/modernize-review-desk/specs/extension-access/spec.md)
+and [language disclosure](../../openspec/changes/modernize-review-desk/specs/extension-language/spec.md)
+before implementing OAuth. Authenticate the user before consent. Check the
+client, resource, account and required permission on every request. Deny a
+mismatch without returning data or changing state. Keep Desk sessions and
+MCP grants separate. Never fall back to a legacy extension key.
+
+Disclose the three base permissions separately from the optional limit change.
+
+1. Submit marked material and select its target.
+2. Receive the events needed by the extension.
+3. Read the connected account's theme and colour mode.
+
+Disclose automatic language following on the options page and side panel
+before consent. For the first and every later `GET /api/extension/language`,
+require all three base permissions plus valid consent covering that disclosure
+for the same client, resource and account. A successful response is
+`application/json` containing only `"hu"` or `"en"`. Reject a separate language
+scope, silent expansion of an existing grant, language values in events or
+general access to `/api/preferences`. The limit permission is neither required
+nor sufficient for a language read.
+
+Request `extension:draft-image-limit` separately and check it on every change
+to that account's per-draft image limit. Accept integers from 1 to 100 inclusive
+(default 20), with saving on or off, without a new web confirmation. Reject
+invalid input without changing the last accepted value. This grant cannot
+enable saving, confirm deletion or change other settings. Extension grants
+never authorize decisions, account or key management, or MCP access.
 
 ## Store a user preference
 
@@ -143,7 +174,7 @@ Add the key and its string value schema to [the contract fields](../../packages/
 At startup, `getMigrations` adds new columns to SQLite or PostgreSQL. Existing users start with
 `null` until they choose a value. Run `test/auth/preferences` on both database drivers.
 
-`GET /api/preferences` returns the session user's or API key owner's values with `Cache-Control: no-store`.
+In the released API, `GET /api/preferences` returns the session user's or API key owner's values with `Cache-Control: no-store`.
 Only a Desk session can send a same-origin `PATCH`. The [handler](src/auth/preferences/handler.ts) validates
 the submitted keys, checks theme registration and calls `auth.api.updateUser`. Keep the Better Auth
 update endpoint private. After a successful write, each listener receives a `preferences` event

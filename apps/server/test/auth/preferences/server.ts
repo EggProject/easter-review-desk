@@ -33,14 +33,16 @@ export const createAccount = Effect.fnUntraced(function* (auth: Identity) {
   return { id: user.id, session: { cookie }, key: { "x-api-key": key.key }, keyId: key.id }
 })
 
-export const openPreferencesServer = Effect.fnUntraced(function* (folder: string, secret: string = randomUUID()) {
+export const openPreferencesServer = Effect.fnUntraced(function* (
+  folder: string, secret: string = randomUUID(), afterAuthorization?: (request: Request) => Promise<Response>,
+) {
   const clock = yield* Clock.Clock
   const now = () => clock.currentTimeMillisUnsafe()
   const database = yield* authDatabase(folder)
   const { url, events, request } = yield* makeEventHttp((incoming, _, forward) => Effect.promise(async () => {
     const path = check(incoming)
     if (path instanceof Response) return path
-    return await authorize(incoming, path) ?? forward(incoming)
+    return await authorize(incoming, path) ?? (afterAuthorization ?? forward)(incoming)
   }))
   const { hostname, port } = new URL(url)
   const trust = requestTrust({ host: hostname, port: Number(port), dataFolder: folder }, Number(port))
