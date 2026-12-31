@@ -75,7 +75,7 @@
     "@commitlint/config-conventional": "21.3.0",
     "@easter-review-desk/contract": "workspace:*",
     "@easter-review-desk/theme": "workspace:*",
-    "@effect/vitest": "4.2.2",
+    "@effect/vitest": "4.2.3",
     "@modelcontextprotocol/client": "2.6.0",
     "@playwright/test": "1.66.1",
     "@semantic-release/release-notes-generator": "15.0.1",
