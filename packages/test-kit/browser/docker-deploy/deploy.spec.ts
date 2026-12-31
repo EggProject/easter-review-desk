@@ -1,7 +1,4 @@
-import { spawn } from "node:child_process"
-import { once } from "node:events"
-import { createInterface } from "node:readline"
-import { createReader, deskFetch, login, signIn } from "../../src/browser/login.ts"
+import { createReader, login, signIn } from "../../src/browser/login.ts"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { expect, test as base, type Page } from "@playwright/test"
@@ -16,6 +13,7 @@ import { decodeTarget, deploy, evidence } from "./config.ts"
 import { createApp, databaseConnection, runUntilHealthy } from "./engine.ts"
 import { decisionNote, htmlReview, markNote, option } from "./item.ts"
 import { forward } from "./proxy.ts"
+import { checkConcurrentSession } from "./session.ts"
 
 const product = fileURLToPath(new URL("../../../../apps/extension/", import.meta.url))
 const frame = (page: Page) => page.frameLocator("iframe")
@@ -74,23 +72,6 @@ async function start(host: string, origin: string, desk: number, html: number) {
   return container
 }
 
-async function checkConcurrentSession(host: string, origin: string) {
-  const script = fileURLToPath(new URL("./session.ts", import.meta.url))
-  const writer = spawn("bun", [script, host], { stdio: ["pipe", "pipe", "inherit"] })
-  const finished = once(writer, "close")
-  const replies = createInterface({ input: writer.stdout })
-  try {
-    expect((await replies[Symbol.asyncIterator]().next()).value).toBe("locked")
-    const ticket = await deskFetch(new URL("/api/html-ticket", origin), { method: "POST", headers: { origin } })
-    expect(ticket.status).toBe(200)
-    expect(await ticket.text()).not.toBe("")
-  } finally {
-    writer.stdin.end()
-    replies.close()
-    expect(await finished).toEqual([0, null])
-  }
-}
-
 // The proxies, database and browser all belong to one deployment, including its restart.
 async function deployDesk(separate: boolean, use: (deployment: Deployment) => Promise<void>) {
   const host = `${deploy.service}-${crypto.randomUUID()}`
@@ -106,10 +87,11 @@ async function deployDesk(separate: boolean, use: (deployment: Deployment) => Pr
       try {
         if (app.status === "rejected") throw new Error("Container startup failed", { cause: app.reason })
         const folder = join(target().data, host)
-        const user = createReader(folder, origin, databaseConnection(target(), host))
+        const database = databaseConnection(target(), host)
+        const user = createReader(folder, origin, database)
         const release = await login(folder, origin, user)
         try {
-          await checkConcurrentSession(host, origin)
+          await checkConcurrentSession(folder, database, origin, html.origin)
           const { reviewId } = await uploadReview(origin, htmlReview.meta, htmlReview.files)
           await use({ desk: origin, html: html.origin, container: app.value, chrome, user, reviewId })
         } finally {

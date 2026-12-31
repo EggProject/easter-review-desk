@@ -43,6 +43,10 @@ export const openIdentity = Effect.fnUntraced(function* ({ database, dataFolder 
   // pg removes an idle client before raising its pool error. Never log the client or its credentials.
   const report = Effect.runSyncWith(yield* Effect.context())
   connection.on("error", () => { report(Effect.logWarning("PostgreSQL closed an idle authentication connection")) })
+  // pg removes its idle error listener while Kysely holds the client. The query still rejects.
+  const interrupted = () => { report(Effect.logWarning("PostgreSQL closed an active authentication connection")) }
+  connection.on("acquire", (client) => { client.on("error", interrupted) })
+  connection.on("release", (_error, client) => { client.removeListener("error", interrupted) })
   const auth = yield* Effect.promise(() => identity(connection, desk.origin, secret, () => clock.currentTimeMillisUnsafe()))
   return { auth, secret }
 })

@@ -1,12 +1,41 @@
-import { login } from "@easter-review-desk/test-kit/browser/login"
-import { execFileSync } from "node:child_process"
+import { deskFetch, login } from "@easter-review-desk/test-kit/browser/login"
+import { execFileSync, spawn } from "node:child_process"
+import { once } from "node:events"
+import { createInterface } from "node:readline"
 import { existsSync, readFileSync, writeFileSync } from "node:fs"
 import { describe, expect, it } from "@effect/vitest"
 import { onTestFinished } from "vitest"
 import { Effect, Schema } from "effect"
-import { checkConcurrentSession, dataFolder, seedReader } from "./postgres.ts"
+import { compose, dataFolder, seedReader } from "./postgres.ts"
 import { decide, item, readItem, sendItem } from "./desk.ts"
-import { makeStack } from "./stack.ts"
+import { makeStack, type Stack } from "./stack.ts"
+
+const query = ["exec", "-T", "postgres", "psql", "-XAtq", "-v", "ON_ERROR_STOP=1", "-U", "review_desk", "-d", "review_desk"]
+
+// PGlite serializes its transactions. Here the identity pool and the writer share a real PostgreSQL server.
+async function checkConcurrentSession(stack: Stack, signal: AbortSignal) {
+  const expiry = () => stack.compose(...query, "-c", 'SELECT extract(epoch FROM "expiresAt") FROM desk_auth_session').trim()
+  stack.compose(...query, "-c", `UPDATE desk_auth_session SET "expiresAt" = "expiresAt" - interval '2 days'`)
+  const before = Number(expiry())
+  const writer = spawn("docker", [...compose(stack), ...query], { env: stack.environment, stdio: ["pipe", "pipe", "inherit"] })
+  const finished = once(writer, "close")
+  const replies = createInterface({ input: writer.stdout })
+  try {
+    writer.stdin.write("BEGIN; LOCK TABLE submission IN ACCESS EXCLUSIVE MODE; SELECT 'locked';\n")
+    const first = await replies[Symbol.asyncIterator]().next()
+    expect(first.value).toBe("locked")
+    const ticket = await deskFetch(stack.desk + "/api/html-ticket", {
+      method: "POST", headers: { origin: stack.desk }, signal,
+    })
+    expect(ticket.status).toBe(200)
+    expect(await ticket.text()).not.toBe("")
+    expect(Number(expiry())).toBeGreaterThan(before)
+  } finally {
+    writer.stdin.end("ROLLBACK;\n")
+    replies.close()
+    expect(await finished).toEqual([0, null])
+  }
+}
 
 const decodeConfig = Schema.decodeUnknownSync(Schema.Struct({
   services: Schema.Record(Schema.String, Schema.Struct({
