@@ -186,7 +186,7 @@ function initialize(root: string) {
     writeFile(root, `${definition.path}/src/index.ts`, "export {}\n")
   }
 
-  writeFile(root, `${ci.root.prototype}/src/assets/samples/skeleton-load.mp4`, "sample\n")
+  writeFile(root, "packages/test-kit/fixtures/prototype/media/recording.mp4", "sample\n")
   writeFile(root, "docs/evidence/issue-1/shot.png", "picture\n")
   writeFile(root, `${ci.root.scripts}/${ci.root.qualityDir}/empty.ts`, "export {}\n")
   writeFile(root, `${ci.root.scripts}/${ci.root.qualityDir}/run.ts`, "export {}\n")

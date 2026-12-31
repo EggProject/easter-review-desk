@@ -25,10 +25,6 @@
       "outputs": ["packages/test-kit/.turbo/vitest-report*.json"],
       "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/package.json"]
     },
-    "//#check:prototype": {
-      "env": ["CI"],
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/package.json"]
-    },
     "//#check:skill-tests": {
       "env": ["CI"],
       "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/package.json"]
@@ -269,7 +265,6 @@
         "$TURBO_ROOT$/package.json",
         "$TURBO_ROOT$/tsconfig.base.json",
         "$TURBO_ROOT$/scripts/warnings/vite.mts",
-        "$TURBO_ROOT$/docs/prototype/src/lib/sample-data.ts",
         "$TURBO_ROOT$/packages/test-kit/fixtures/prototype/**"
       ],
       "outputs": [
@@ -325,7 +320,6 @@
         "$TURBO_ROOT$/bun.lock",
         "$TURBO_ROOT$/packages/test-kit/config/shared.json",
         "$TURBO_ROOT$/packages/test-kit/src/config.ts",
-        "$TURBO_ROOT$/docs/prototype/src/assets/samples/**",
         "$TURBO_ROOT$/packages/{domain-schemas,extension-messages,frame-messages,http-contract,mcp-contract}/src/**",
         "$TURBO_ROOT$/packages/{domain-schemas,extension-messages,frame-messages,http-contract,mcp-contract}/package.json",
         "$TURBO_ROOT$/packages/domain-schemas/config.json",
@@ -565,9 +559,6 @@
         "$TURBO_ROOT$/{apps/{extension,server,web},packages/*}/{src,test}/**",
         "$TURBO_ROOT$/apps/*/public/**",
         "$TURBO_ROOT$/apps/web/index.html",
-        "$TURBO_ROOT$/docs/prototype/{package,tsconfig}.json",
-        "$TURBO_ROOT$/docs/prototype/src/{components,lib}/**",
-        "$TURBO_ROOT$/docs/prototype/src/assets/samples/skeleton-load.mp4",
         "$TURBO_ROOT$/packages/test-kit/goldens/extension-flows/bovitmeny-elo-oldal.png",
         "$TURBO_ROOT$/docs/design/logo/opus/2/*.{svg,png}",
         "$TURBO_ROOT$/docs/security/audit-exceptions.md",
@@ -593,9 +584,7 @@
       "inputs": [
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/package.json",
-        "$TURBO_ROOT$/tsconfig.base.json",
-        "$TURBO_ROOT$/docs/prototype/src/lib/{html-marks,mark-colors,types}.ts",
-        "$TURBO_ROOT$/docs/prototype/{package,tsconfig,tsconfig.app,tsconfig.node}.json"
+        "$TURBO_ROOT$/tsconfig.base.json"
       ],
       "outputs": [
         ".turbo/vitest-report*.json"
@@ -799,8 +788,7 @@
         "$TURBO_ROOT$/apps/server/test/uploads/archive/{fixtures,zip-writer}.ts",
         "$TURBO_ROOT$/apps/web/{build-options.ts,config.json,package.json}",
         "$TURBO_ROOT$/apps/web/src/lib/{image-view,review-logic,review-view,types,mark-view-drag}.ts",
-        "$TURBO_ROOT$/apps/web/src/config.ts",
-        "$TURBO_ROOT$/docs/prototype/src/lib/{sample-html,types}.ts"
+        "$TURBO_ROOT$/apps/web/src/config.ts"
       ]
     },
     "@easter-review-desk/web#typecheck": {
@@ -1049,8 +1037,7 @@
         "$TURBO_ROOT$/apps/server/test/uploads/archive/{fixtures,zip-writer}.ts",
         "$TURBO_ROOT$/apps/web/{build-options.ts,config.json,package.json}",
         "$TURBO_ROOT$/apps/web/src/lib/{image-view,review-logic,review-view,types,mark-view-drag}.ts",
-        "$TURBO_ROOT$/apps/web/src/config.ts",
-        "$TURBO_ROOT$/docs/prototype/src/lib/{sample-html,types}.ts"
+        "$TURBO_ROOT$/apps/web/src/config.ts"
       ]
     },
     "@easter-review-desk/mark-engine#lint": {
@@ -1064,8 +1051,7 @@
         "$TURBO_ROOT$/packages/i18n/config.json",
         "$TURBO_ROOT$/packages/{domain-schemas,extension-messages,frame-messages}/src/**",
         "$TURBO_ROOT$/packages/{domain-schemas,extension-messages,frame-messages}/package.json",
-        "$TURBO_ROOT$/packages/domain-schemas/config.json",
-        "$TURBO_ROOT$/docs/prototype/src/lib/{html-marks,mark-colors,types}.ts"
+        "$TURBO_ROOT$/packages/domain-schemas/config.json"
       ]
     },
     "@easter-review-desk/server#lint": {
@@ -1141,8 +1127,7 @@
         "$TURBO_ROOT$/scripts/quality/empty.ts",
         "$TURBO_ROOT$/packages/{domain-schemas,extension-messages,frame-messages}/src/**",
         "$TURBO_ROOT$/packages/{domain-schemas,extension-messages,frame-messages}/package.json",
-        "$TURBO_ROOT$/packages/domain-schemas/config.json",
-        "$TURBO_ROOT$/docs/prototype/src/lib/{html-marks,mark-colors,types}.ts"
+        "$TURBO_ROOT$/packages/domain-schemas/config.json"
       ]
     },
     "@easter-review-desk/server#typecheck": {
@@ -1670,8 +1655,6 @@
         "$TURBO_ROOT$/apps/web/src/splash/paper/{cells.ts,contacts.ts,crease-pattern.ts,crumpled-sheet.ts,folds.ts,hand.ts,mesh.ts,occlusion.ts,plates.ts,simulate.ts}",
         "$TURBO_ROOT$/apps/web/src/splash/renderer/{crinkle.ts,graphics.ts,renderer.ts,sheet-geometry.ts,webgl-constants.ts}",
         "$TURBO_ROOT$/apps/web/src/splash/renderer/shaders/{compose-fragment.glsl,crinkle-fragment.glsl,crinkle-vertex.glsl,depth-fragment.glsl,drop-fragment.glsl,drop-vertex.glsl,screen-vertex.glsl,sheet-fragment.glsl,sheet-vertex.glsl}",
-        "$TURBO_ROOT$/docs/prototype/src/components/account.tsx",
-        "$TURBO_ROOT$/docs/prototype/src/lib/sign-out.ts",
         "$TURBO_ROOT$/packages/domain-schemas/{config.json,package.json}",
         "$TURBO_ROOT$/packages/domain-schemas/src/{config.ts,domain-schemas.ts}",
         "$TURBO_ROOT$/packages/domain-schemas/src/domain/{batch-summary.ts,decision-labels.ts,decision-query.ts,decision.ts,language.ts,mark.ts,media.ts,review-list.ts,review.ts,session.ts,submission.ts,timestamp.ts}",
@@ -1732,13 +1715,7 @@
         "$TURBO_ROOT$/apps/web/src/screens/{batch.tsx,decisions.tsx,inbox.tsx,review-html.tsx,review-image.tsx,review-text.tsx,review-variants.tsx,review-video.tsx,review.tsx,submissions.tsx}",
         "$TURBO_ROOT$/apps/web/src/{App.tsx,index.css,main.tsx}",
         "$TURBO_ROOT$/apps/web/{index.html,package.json,tsconfig.json,vite.config.ts}",
-        "$TURBO_ROOT$/docs/prototype/components.json",
-        "$TURBO_ROOT$/docs/prototype/src/App.tsx",
-        "$TURBO_ROOT$/docs/prototype/src/components/app-header.tsx",
-        "$TURBO_ROOT$/docs/prototype/src/components/app-sidebar.tsx",
-        "$TURBO_ROOT$/docs/prototype/src/components/review/batch/batch-detail.tsx",
-        "$TURBO_ROOT$/docs/prototype/src/components/ui/{alert-dialog.tsx,alert.tsx,avatar.tsx,badge.tsx,breadcrumb.tsx,button-group.tsx,button.tsx,card.tsx,command.tsx,compare-slider.tsx,dialog.tsx,direction.tsx,dropdown-menu.tsx,empty.tsx,field.tsx,input-group.tsx,input.tsx,item.tsx,kbd.tsx,label.tsx,media-player.tsx,progress.tsx,radio-group.tsx,resizable.tsx,scroll-area.tsx,select.tsx,separator.tsx,sheet.tsx,sidebar.tsx,skeleton.tsx,slider.tsx,switch.tsx,table.tsx,tabs.tsx,textarea.tsx,toast.tsx,toggle-group.tsx,toggle.tsx,tooltip.tsx}",
-        "$TURBO_ROOT$/docs/prototype/src/hooks/use-mobile.ts",
+
         "scripts/browser/**",
         "$TURBO_ROOT$/packages/theme/src/splash.css",
         "$TURBO_ROOT$/scripts/browser/**",
@@ -1770,8 +1747,8 @@
         "$TURBO_ROOT$/packages/theme/src/themes/klasszikus.css",
         "$TURBO_ROOT$/packages/theme/src/mode.ts",
         "$TURBO_ROOT$/packages/theme/src/vite/{boot.ts,plugin.ts,splash.ts,themes-file.ts}",
+        "$TURBO_ROOT$/apps/web/src/components/ui/spinner.tsx",
         "$TURBO_ROOT$/apps/web/src/components/ui/checkbox.tsx",
-        "$TURBO_ROOT$/docs/prototype/src/components/ui/checkbox.tsx",
         "$TURBO_ROOT$/apps/web/src/components/review/html/html-scheme.tsx",
         "$TURBO_ROOT$/packages/theme/src/themes/eggproject/assets/fonts/{fonts.css,jetbrains-mono-latin-400-italic.woff2,jetbrains-mono-latin-400-normal.woff2,jetbrains-mono-latin-500-normal.woff2,jetbrains-mono-latin-600-normal.woff2,jetbrains-mono-latin-ext-400-italic.woff2,jetbrains-mono-latin-ext-400-normal.woff2,jetbrains-mono-latin-ext-500-normal.woff2,jetbrains-mono-latin-ext-600-normal.woff2,roboto-latin-300-normal.woff2,roboto-latin-400-italic.woff2,roboto-latin-400-normal.woff2,roboto-latin-500-normal.woff2,roboto-latin-700-normal.woff2,roboto-latin-900-normal.woff2,roboto-latin-ext-300-normal.woff2,roboto-latin-ext-400-italic.woff2,roboto-latin-ext-400-normal.woff2,roboto-latin-ext-500-normal.woff2,roboto-latin-ext-700-normal.woff2,roboto-latin-ext-900-normal.woff2}",
         "$TURBO_ROOT$/packages/theme/src/themes/eggproject/{colors_and_type.css,mapping.css}",
@@ -2693,7 +2670,8 @@
       "outputs": [".turbo/browser-report-chrome-driver.json"],
       "inputs": [
         "$TURBO_ROOT$/.github/workflows/ci.yml",
-        "$TURBO_ROOT$/docs/prototype/src/lib/{sample-html.ts,types.ts}",
+        "fixtures/cart-bundle.ts",
+        "fixtures/prototype/snapshot.json",
         "scripts/browser/**",
         "$TURBO_ROOT$/scripts/browser/**",
         "$TURBO_ROOT$/{bun.lock,package.json}",
@@ -2717,7 +2695,8 @@
       "outputs": [".turbo/browser-report-ci-browser-smoke.json"],
       "inputs": [
         "$TURBO_ROOT$/.github/workflows/ci.yml",
-        "$TURBO_ROOT$/docs/prototype/src/lib/{sample-html.ts,types.ts}",
+        "fixtures/cart-bundle.ts",
+        "fixtures/prototype/snapshot.json",
         "scripts/browser/**",
         "$TURBO_ROOT$/scripts/browser/**",
         "$TURBO_ROOT$/{bun.lock,package.json}",
@@ -3946,7 +3925,7 @@
         "$TURBO_ROOT$/apps/web/tsconfig.json",
         "$TURBO_ROOT$/apps/web/vite.config.ts",
         "$TURBO_ROOT$/docs/design/logo/opus/2/mark.svg",
-        "$TURBO_ROOT$/docs/prototype/src/lib/{sample-html.ts,types.ts}",
+        "fixtures/cart-bundle.ts",
         "$TURBO_ROOT$/packages/contract/openapi.json",
         "$TURBO_ROOT$/packages/domain-schemas/{config.json,package.json}",
         "$TURBO_ROOT$/packages/domain-schemas/src/{config.ts,domain-schemas.ts}",
@@ -4348,7 +4327,8 @@
         "$TURBO_ROOT$/apps/extension/src/screens/options/{options.tsx,style.css}",
         "$TURBO_ROOT$/apps/extension/src/screens/sidepanel/{mark-card.tsx,observe-tabs.ts,panel.tsx,style.css,submit-feedback.tsx,tab-draft.ts,target-select.tsx}",
         "$TURBO_ROOT$/apps/extension/{package.json,tsconfig.json,wxt.config.ts}",
-        "$TURBO_ROOT$/docs/prototype/src/lib/{sample-html.ts,types.ts}",
+        "fixtures/cart-bundle.ts",
+        "fixtures/prototype/snapshot.json",
         "$TURBO_ROOT$/packages/domain-schemas/{config.json,package.json}",
         "$TURBO_ROOT$/packages/domain-schemas/src/{config.ts,domain-schemas.ts}",
         "$TURBO_ROOT$/packages/domain-schemas/src/domain/{batch-summary.ts,decision-labels.ts,decision-query.ts,decision.ts,language.ts,mark.ts,media.ts,review-list.ts,review.ts,session.ts,submission.ts,timestamp.ts}",
@@ -4536,7 +4516,8 @@
         "$TURBO_ROOT$/apps/extension/src/screens/options/{options.tsx,style.css}",
         "$TURBO_ROOT$/apps/extension/src/screens/sidepanel/{mark-card.tsx,observe-tabs.ts,panel.tsx,style.css,submit-feedback.tsx,tab-draft.ts,target-select.tsx}",
         "$TURBO_ROOT$/apps/extension/{package.json,tsconfig.json,wxt.config.ts}",
-        "$TURBO_ROOT$/docs/prototype/src/lib/{sample-html.ts,types.ts}",
+        "fixtures/cart-bundle.ts",
+        "fixtures/prototype/snapshot.json",
         "$TURBO_ROOT$/packages/domain-schemas/{config.json,package.json}",
         "$TURBO_ROOT$/packages/domain-schemas/src/{config.ts,domain-schemas.ts}",
         "$TURBO_ROOT$/packages/domain-schemas/src/domain/{batch-summary.ts,decision-labels.ts,decision-query.ts,decision.ts,language.ts,mark.ts,media.ts,review-list.ts,review.ts,session.ts,submission.ts,timestamp.ts}",
@@ -4788,7 +4769,7 @@
         "$TURBO_ROOT$/apps/web/src/splash/paper/{cells.ts,contacts.ts,crease-pattern.ts,crumpled-sheet.ts,folds.ts,hand.ts,mesh.ts,occlusion.ts,plates.ts,simulate.ts}",
         "$TURBO_ROOT$/apps/web/src/splash/renderer/{crinkle.ts,graphics.ts,renderer.ts,sheet-geometry.ts,webgl-constants.ts}",
         "$TURBO_ROOT$/apps/web/src/splash/renderer/shaders/{compose-fragment.glsl,crinkle-fragment.glsl,crinkle-vertex.glsl,depth-fragment.glsl,drop-fragment.glsl,drop-vertex.glsl,screen-vertex.glsl,sheet-fragment.glsl,sheet-vertex.glsl}",
-        "$TURBO_ROOT$/docs/prototype/src/lib/{sample-html.ts,types.ts}",
+        "fixtures/cart-bundle.ts",
         "$TURBO_ROOT$/packages/domain-schemas/{config.json,package.json}",
         "$TURBO_ROOT$/packages/domain-schemas/src/{config.ts,domain-schemas.ts}",
         "$TURBO_ROOT$/packages/domain-schemas/src/domain/{batch-summary.ts,decision-labels.ts,decision-query.ts,decision.ts,language.ts,mark.ts,media.ts,review-list.ts,review.ts,session.ts,submission.ts,timestamp.ts}",
@@ -6556,7 +6537,7 @@
         "$TURBO_ROOT$/apps/server/test/storage/test-store.ts",
         "$TURBO_ROOT$/apps/server/test/http/media/{fixtures.ts,serve.ts}",
         "$TURBO_ROOT$/apps/server/test/storage/fixtures.ts",
-        "$TURBO_ROOT$/docs/prototype/src/assets/samples/skeleton-load.mp4",
+        "fixtures/prototype/media/recording.mp4",
         "$TURBO_ROOT$/packages/http-contract/package.json",
         "$TURBO_ROOT$/packages/http-contract/src/http/media/{group.ts,responses.ts}",
         "package.json",

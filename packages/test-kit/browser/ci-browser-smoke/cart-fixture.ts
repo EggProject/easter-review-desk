@@ -2,12 +2,12 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { test as base } from "@playwright/test"
-import { sampleBundle } from "../../../../docs/prototype/src/lib/sample-html.ts"
+import { cartBundle } from "../../fixtures/cart-bundle.ts"
 import { startStaticServer } from "../../src/browser/static-server.ts"
 
 export const test = base.extend<{ cartUrl: string }>({
   cartUrl: async ({}, use) => {
-    const bundle = sampleBundle({ id: "chrome-driver", flavor: "prototype", layout: "summary-right" })
+    const bundle = cartBundle("summary-right")
     const folder = await mkdtemp(join(tmpdir(), "browser-smoke-cart-"))
     try {
       for (const [name, content] of Object.entries(bundle.files)) {

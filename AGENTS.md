@@ -36,7 +36,7 @@ Run the project checks on their consumers.
 Import the public paths declared in each package's `exports` map. The five contract packages list
 these paths explicitly. `packages/contract` holds their integration tests and OpenAPI document.
 
-`docs/prototype` and the root of `docs/extension` are npm reference packages, not workspaces.
+The npm reference package in `docs/extension` lives outside the workspaces.
 
 ## Installation and CI
 
@@ -157,8 +157,7 @@ each segment. Paths cannot start with a hyphen. A file cannot also serve as a
 directory or contain another configured path. Commands and check names start with a lowercase letter and use
 lowercase letters, digits and hyphens. Script names also permit colons. Argument lists
 contain separate tokens made of letters, digits, underscores, dots, colons or hyphens.
-The first token of `compiler` and each `prototypeSteps` entry must be a command
-name. An npm `run` step requires a script name. The trusted controller validates
+The first token of `compiler` must be a command name. The trusted controller validates
 check names using its own checkout's settings. Keep secrets out of this file.
 
 - In `planner`, `maxBrowserGroups` limits the logical browser groups to four.
@@ -182,17 +181,16 @@ check names using its own checkout's settings. Keep secrets out of this file.
   to direct matches. They must be Turbo's affected and only options. `cloneFlags`
   accepts Git's shared-object and deferred-checkout options once each. Checkout
   always detaches HEAD.
-- `checks` gives distinct CLI names for `typecheck`, `lint`, `quality`, `affected`,
-  `prototype` and `skillTests`, in execution order. In `root`, `scripts` selects typecheck and
+- `checks` gives distinct CLI names for `typecheck`, `lint`, `quality`, `affected`
+  and `skillTests`, in execution order. In `root`, `scripts` selects typecheck and
   lint. Its `qualityDir` subtree, the manifest, the distinct `qualityFiles`
   and every workspace change select quality. Each changed file still needs
   a known consumer or an explicit exemption. The distinct `ciDirs`, graph and `warningPolicy` under `scripts`
-  select affected tests. The `prototype` subtree selects its own checks.
+  select affected tests.
 - `bunx` runs `root.compiler` with `project` under the quality directory and
   `root.linter` on the scripts tree with ESLint's `excludeFlag` for the quality
   directory's `fixtures` subtree. `root.bun` runs `qualityScript` at the repository
-  root and `affectedScript` in `testKit`. `root.npm` runs the ordered argument
-  lists in `prototypeSteps` from `prototype`.
+  root and `affectedScript` in `testKit`. The lockfile audit uses `root.npm`.
 - `root.skillTests` runs the tests of the skill scripts: `command` and `arguments` get
   the pattern `<folder>/*/<scripts>/<pattern>`, and Node expands it. A changed or deleted
   file under a skill's `scripts` folder selects the check, and so does a file under
@@ -327,7 +325,7 @@ Keep the GitHub evidence and independent code review required below.
 
 - Use the approved [OpenSpec](openspec/changes/modernize-review-desk/), [product documentation](docs/product/) and recorded owner decisions to determine product requirements.
 - The developed application is the visual and functional reference. A change to its look or its behaviour is decided by the owner and recorded in its issue, and the application's approved screenshots prove it.
-- The prototype in `docs/prototype` and `docs/extension` is an earlier reference. It no longer decides the look or the behaviour.
+- The extension in `docs/extension` is an earlier reference. It no longer decides the look or the behaviour.
 - Keep changes within those requirements and the behaviour of the developed application.
 
 ## Failed gate
@@ -400,7 +398,7 @@ When the guide does not answer a question about an API or a concept, read the so
 ## A tulajdonos szabályai a munkára (2026-12-19)
 
 - **A tulajdonos üzenete soha nem kerül szó szerint sehova.** Issue, komment, PR, commit üzenet, dokumentáció és brief a tulajdonos döntésének tartalmát semleges, saját megfogalmazásban rögzíti. Idézet, beillesztett üzenet, blockquote és a tulajdonos szavaira hivatkozó zárójel tilos.
-- **Időzítő nem takarhat el hibát.** Időzítő a `setTimeout`, a `setInterval`, a sleep és az `Effect.sleep`, a `waitForTimeout`, a Schedule-alapú késleltetés, a polling-intervallum, a valós órára épülő határidő (`performance.now()`, `Date.now()`) és a megemelt timeout. Időzítő a kódban és a tesztben csak ott lehet, ahol forrással igazoltan indokolt: a terv vagy a prototípus magát az időzített viselkedést írja elő, vagy a #470 Javaslata „Marad” jelöléssel megtartja, vagy az eszköz hivatalos dokumentációja pont erre az esetre ajánlja, és két független közösségi forrás megerősíti. A döntés előtt webes keresés kötelező, és a forrás a PR-ba kerül. Minden más időzítő helyett arra az eseményre, jelzésre vagy kimenetre kell várni, amelyre a kód valójában vár, és ha a várakozás a termék hibáját takarja, a termék javul. A kiváltott időzítő nem kerül vissza.
+- **Időzítő nem takarhat el hibát.** Időzítő a `setTimeout`, a `setInterval`, a sleep és az `Effect.sleep`, a `waitForTimeout`, a Schedule-alapú késleltetés, a polling-intervallum, a valós órára épülő határidő (`performance.now()`, `Date.now()`) és a megemelt timeout. Időzítő a kódban és a tesztben csak ott lehet, ahol forrással igazoltan indokolt: a terv magát az időzített viselkedést írja elő, vagy a #470 Javaslata „Marad” jelöléssel megtartja, vagy az eszköz hivatalos dokumentációja pont erre az esetre ajánlja, és két független közösségi forrás megerősíti. A döntés előtt webes keresés kötelező, és a forrás a PR-ba kerül. Minden más időzítő helyett arra az eseményre, jelzésre vagy kimenetre kell várni, amelyre a kód valójában vár, és ha a várakozás a termék hibáját takarja, a termék javul. A kiváltott időzítő nem kerül vissza.
 - **Beállítható érték nincs a kódban.** Minden beállítható érték a kódon kívüli konfigurációban van, területenként egy helyen, ahol nem kell keresni. A test-kit konfigurációja a `packages/test-kit/config/` mappa: a közös értékek a `shared.json`-ban, a próbák saját értékei a `<suite>.json`-ban. A #470 Javaslatában „Marad” és „Nem törlődik” jelölésű tételek változatlanok maradnak.
 - **A terhelés alatt bukó teszt hibás.** Ha egy teszt elbukik, mert mellette más munka fut, az hiba, és a gyökérokánál javul. A vizsgálat a termékkódra is kiterjed: ha a hiba a termékben van, például versenyhelyzet vagy hiányzó jelzés, a termék javul, a teszt soha nem gyengül. Párhuzamos Docker-futást vagy párhuzamos `merge-pr.ts`-futást semmilyen szabály nem korlátoz.
 - **Minden teszt hamisítja a külső függőségeit.** Valódi klaszter, adatbázis-szerver, hálózati vagy külső szolgáltatás és modell helyett hamisítvány áll: stub parancs a `PATH`-on, fake kliens vagy a rögzített verzióból felvett válasz. A tesztfuttatók, a valódi Chrome, amelyet a böngészős tesztek előírnak, és a csak ideiglenes mappát érintő helyi eszközök nem függőségek.
