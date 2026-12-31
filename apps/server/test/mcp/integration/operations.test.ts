@@ -3,7 +3,7 @@ import samples from "../../../../../packages/contract/test/mcp/tools.json" with 
 import { openSession } from "../session.ts"
 import { SqlClient } from "effect/sql"
 import { services } from "../../../src/runtime/services.ts"
-import { storeLayer } from "../../../src/storage/store.ts"
+import { storeLayer } from "@easter-review-desk/storage/storage"
 import { testDatabase } from "../../runtime/postgres.ts"
 import { snapshot } from "../../reviews/batch/snapshot.ts"
 import { tools } from "@easter-review-desk/mcp-contract/mcp-contract"

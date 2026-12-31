@@ -1,8 +1,8 @@
 import { expect, it } from "@effect/vitest"
 import { Effect, Schema } from "effect"
 import { SqlClient } from "effect/sql"
-import { migrations } from "../../../src/runtime/migrations.ts"
-import { migrate } from "../../../src/storage/migrator.ts"
+import { migrations } from "../../../src/runtime/store.ts"
+import { migrate } from "@easter-review-desk/storage/storage"
 import { textItem } from "@easter-review-desk/test-fixtures/server/reviews/intake/requests"
 import { inIntakeStore } from "./store.ts"
 

@@ -1,0 +1,44 @@
+{
+  "name": "@easter-review-desk/review-operations",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun -e \"import './package.json'\"",
+    "test": "if [ \"$CI\" = true ] && [ -z \"$REVIEW_DESK_TEST_CONFIGS\" ]; then REVIEW_DESK_TEST_CONFIGS=../../.turbo/selection; fi; if [ -n \"$REVIEW_DESK_TEST_CONFIGS\" ]; then set -- --config \"$REVIEW_DESK_TEST_CONFIGS/review-operations.mjs\"; else set --; fi; bun run --bun vitest run --pool=forks \"$@\"",
+    "typecheck": "tsc --project tsconfig.json",
+    "lint": "eslint \"**/*.{ts,tsx,mts,cts}\" --no-error-on-unmatched-pattern"
+  },
+  "dependencies": {
+    "@easter-review-desk/domain-schemas": "workspace:*",
+    "@easter-review-desk/http-contract": "workspace:*",
+    "@easter-review-desk/storage": "workspace:*",
+    "@easter-review-desk/submission-access": "workspace:*",
+    "effect": "4.2.3",
+    "sharp": "0.35.6",
+    "yauzl": "3.4.0"
+  },
+  "devDependencies": {
+    "@effect/platform-bun": "4.2.3",
+    "@effect/sql-pglite": "4.2.3",
+    "@effect/vitest": "4.2.3",
+    "@electric-sql/pglite-prepopulatedfs": "0.5.17",
+    "@types/bun": "1.5.0",
+    "@types/node": "26.6.12",
+    "@types/yauzl": "3.4.0",
+    "vitest": "5.1.2"
+  },
+  "exports": {
+    "./review-operations": "./src/review-operations.ts",
+    "./batch-results": "./src/reviews/batch/results.ts",
+    "./marks": "./src/reviews/marks/rows.ts",
+    "./submissions": "./src/submissions/read.ts",
+    "./archive": "./src/uploads/archive/index.ts",
+    "./extract": "./src/uploads/archive/extract.ts",
+    "./areas": "./src/media/images/area.ts",
+    "./images": "./src/media/images/service.ts",
+    "./submission-pictures": "./src/submissions/media.ts",
+    "./submission-rows": "./src/submissions/rows.ts",
+    "./queries": "./src/queries/desk-snapshot.ts",
+    "./batch-archive": "./src/reviews/batch/archive.ts"
+  }
+}

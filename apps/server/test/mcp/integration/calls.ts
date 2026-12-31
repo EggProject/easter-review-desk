@@ -2,7 +2,7 @@ import { serverMeta } from "../tools/follow/wire.ts"
 import { expect } from "@effect/vitest"
 import { Predicate } from "effect"
 import tasks from "../../../../../packages/contract/test/mcp/tasks.json" with { type: "json" }
-import { arrivalDeadlineMs } from "../../../src/events/arrival.ts"
+import { arrivalDeadlineMs } from "@easter-review-desk/event-delivery/arrival"
 import { instant, option } from "../tools/follow/stimuli.ts"
 import { text } from "@easter-review-desk/test-fixtures/server/mcp/tools/review-send/samples"
 import { body, type Frame, type Rpc } from "@easter-review-desk/test-fixtures/server/mcp/integration/wire"

@@ -1,7 +1,7 @@
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { SqlClient } from "effect/sql"
-import { readLifecycle } from "../../../src/reviews/lifecycle/read.ts"
+import { readLifecycle } from "@easter-review-desk/review-operations/review-operations"
 import { inFixtureStore, seedRound } from "./fixtures.ts"
 import { webLifecycle } from "./http.ts"
 

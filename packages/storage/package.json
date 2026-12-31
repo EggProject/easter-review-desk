@@ -1,0 +1,38 @@
+{
+  "name": "@easter-review-desk/storage",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun -e \"import './package.json'\"",
+    "test": "if [ \"$CI\" = true ] && [ -z \"$REVIEW_DESK_TEST_CONFIGS\" ]; then REVIEW_DESK_TEST_CONFIGS=../../.turbo/selection; fi; if [ -n \"$REVIEW_DESK_TEST_CONFIGS\" ]; then set -- --config \"$REVIEW_DESK_TEST_CONFIGS/storage.mjs\"; else set --; fi; bun run --bun vitest run --pool=forks \"$@\"",
+    "typecheck": "tsc --project tsconfig.json",
+    "lint": "eslint \"**/*.{ts,tsx,mts,cts}\" --no-error-on-unmatched-pattern"
+  },
+  "dependencies": {
+    "@easter-review-desk/domain-schemas": "workspace:*",
+    "@easter-review-desk/http-contract": "workspace:*",
+    "@effect/platform-bun": "4.2.3",
+    "@effect/sql-pg": "4.2.3",
+    "effect": "4.2.3"
+  },
+  "devDependencies": {
+    "@effect/sql-pglite": "4.2.3",
+    "@effect/vitest": "4.2.3",
+    "@electric-sql/pglite-prepopulatedfs": "0.5.17",
+    "@types/bun": "1.5.0",
+    "@types/node": "26.6.12",
+    "vitest": "5.1.2"
+  },
+  "exports": {
+    "./storage": "./src/storage.ts",
+    "./review": "./src/storage/migrations/review.ts",
+    "./migrations": "./src/runtime/migrations.ts",
+    "./batch": "./src/reviews/batch/migrations/batch-summary.ts",
+    "./settings": "./src/settings.ts",
+    "./sql-json": "./src/storage/sql/json.ts",
+    "./sql-columns": "./src/storage/sql/columns.ts",
+    "./sql-trigger": "./src/storage/sql/trigger.ts",
+    "./media": "./src/storage/media.ts",
+    "./files": "./src/media/files/read.ts"
+  }
+}

@@ -5,7 +5,7 @@ import { SnapshotResponse } from "@easter-review-desk/http-contract/reviews/resp
 import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
 import { expect, it } from "@effect/vitest"
 import { DateTime, Effect, Schema } from "effect"
-import { arrivalRetentionMs } from "../../src/events/arrival.ts"
+import { arrivalRetentionMs } from "@easter-review-desk/event-delivery/arrival"
 import { base, decide, form, json, textItem, upload } from "@easter-review-desk/test-fixtures/server/reviews/intake/requests"
 import { openProcess, start } from "./process.ts"
 

@@ -1,7 +1,7 @@
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { afterAll, vi } from "vitest"
-import { hasColumn } from "../../../src/storage/sql/columns.ts"
+import { hasColumn } from "@easter-review-desk/storage/sql-columns"
 import { inBatchStore } from "../../reviews/batch/store.ts"
 import { createAccount, openPreferencesServer, readPreferences } from "./server.ts"
 

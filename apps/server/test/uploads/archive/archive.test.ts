@@ -1,4 +1,4 @@
-import { config } from "../../../src/config.ts"
+import { config, storageLayer } from "../../../src/config.ts"
 import { availableParallelism } from "node:os"
 import { memfs } from "memfs"
 import { assertGoldenHash } from "@easter-review-desk/browser-harness/effect/golden-hash"
@@ -7,7 +7,7 @@ import { Effect, FileSystem, Result, Schema, Stream } from "effect"
 import { createHash } from "node:crypto"
 import { join } from "node:path"
 import { crc32 } from "node:zlib"
-import { checkAndExtractArchive } from "../../../src/uploads/archive/index.ts"
+import { checkAndExtractArchive } from "@easter-review-desk/review-operations/archive"
 import { member, upload, withArchiveFolder } from "@easter-review-desk/test-fixtures/server/uploads/archive/fixtures"
 import { writeZip, type ZipMember } from "@easter-review-desk/test-fixtures/server/uploads/archive/zip-writer"
 
@@ -36,7 +36,7 @@ it.effect("extracts both upload sides, a zero-byte member and a large deflated m
       expect(Buffer.from(actual).equals(bytes), name).toBe(true)
       assertGoldenHash(actual, hash)
     }
-  })))
+  })).pipe(Effect.provide(storageLayer)))
 
 interface RejectedSample {
   readonly entry: ZipMember
@@ -63,7 +63,7 @@ const rejects = (title: string, sample: (folder: string) => RejectedSample) => {
       }
       expect(yield* fs.readDirectory(target)).toEqual([])
       expect((yield* fs.readDirectory(folder)).sort()).toEqual(["extracted", "upload.zip"])
-    })))
+    })).pipe(Effect.provide(storageLayer)))
 }
 
 rejects("names the absolute path and path rule", (folder) => {
@@ -138,7 +138,7 @@ it.effect(`extracts exactly one ${String(config.tests.recordingBytes)}-byte stor
     const actual = createHash("sha256")
     yield* Stream.runForEach(fs.stream(path, { chunkSize: config.tests.archiveReadBytes }), (bytes) => Effect.sync(() => { actual.update(bytes) }))
     expect(actual.digest("hex")).toBe(expected)
-  })))
+  })).pipe(Effect.provide(storageLayer)))
 
 // Keep the ZIP reader on disk. A fresh volume isolates high-cardinality output
 // from unrelated package installs while still enforcing exclusive creates and rename.
@@ -198,7 +198,7 @@ function verifyMembers(count: number, output: "native" | "volume") {
       expect(bytes, name).toHaveLength(size)
       assertGoldenHash(bytes, digest)
     }
-  }))
+  })).pipe(Effect.provide(storageLayer))
 }
 
 it.effect("extracts exactly the 4096 named members with their source sizes and SHA-256 values", () =>

@@ -4,12 +4,10 @@ import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-fold
 import { expect, it } from "@effect/vitest"
 import { Effect, Schema } from "effect"
 import { SqlClient } from "effect/sql"
-import { readLifecycle } from "../../../src/reviews/lifecycle/read.ts"
-import { migrations } from "../../../src/runtime/migrations.ts"
-import { migrate } from "../../../src/storage/migrator.ts"
-import { hasColumn } from "../../../src/storage/sql/columns.ts"
-import { follow } from "../../../src/tasks/follow.ts"
-import { readTask } from "../../../src/tasks/read.ts"
+import { follow, readLifecycle, readTask } from "@easter-review-desk/review-operations/review-operations"
+import { migrations } from "../../../src/runtime/store.ts"
+import { migrate } from "@easter-review-desk/storage/storage"
+import { hasColumn } from "@easter-review-desk/storage/sql-columns"
 import { upload } from "@easter-review-desk/test-fixtures/server/reviews/intake/requests"
 import {
   archiveNextRound, archiveOriginal, archiveOtherDecisions, archiveRepeatedFrames, clearedBatch, migrateThroughTen, originalBatch,

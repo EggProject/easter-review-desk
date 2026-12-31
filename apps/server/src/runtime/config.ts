@@ -3,8 +3,7 @@ import { BunServices } from "@effect/platform-bun"
 import { Effect, Schema } from "effect"
 import { CliConfig, Command, Flag } from "effect/cli"
 import { compatible, hostName, portNumber, publishedOrigin, config as settings } from "../config.ts"
-import { databaseFlags, type DatabaseConfig } from "../storage/database.ts"
-import { decodeDatabase } from "./database-config.ts"
+import { databaseFlags, decodeDatabase, type DatabaseConfig } from "@easter-review-desk/storage/storage"
 
 const published = Schema.UndefinedOr(publishedOrigin(settings.protocols, settings.wildcards))
 const port = Schema.String.check(Schema.isPattern(/^\d+$/)).pipe(

@@ -1,5 +1,5 @@
 import { expect, it } from "@effect/vitest"
-import { isKnownValue } from "../src/queries/desk-snapshot.ts"
+import { isKnownValue } from "@easter-review-desk/submission-access/targets"
 
 it("omits only absent and empty snapshot labels", () => {
   expect(isKnownValue(undefined)).toBe(false)

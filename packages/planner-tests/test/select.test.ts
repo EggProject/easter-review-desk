@@ -34,6 +34,8 @@ const packages = [
   "@easter-review-desk/desk-navigation", "@easter-review-desk/review-state",
   "@easter-review-desk/deployment-settings", "@easter-review-desk/image-build", "@easter-review-desk/upgrade-checks",
   "@easter-review-desk/translation-catalogues", "@easter-review-desk/translations", "@easter-review-desk/catalogue-checks",
+  "@easter-review-desk/storage", "@easter-review-desk/identity", "@easter-review-desk/submission-access",
+  "@easter-review-desk/review-operations", "@easter-review-desk/event-delivery",
   "@easter-review-desk/mark-anchor", "@easter-review-desk/mark-drawing", "@easter-review-desk/mark-target",
 ]
 
@@ -414,8 +416,9 @@ it.effect("selects the local Compose command test when only its entry point chan
 
 it.effect("retains migration, save, bundled smoke, dialect golden and backup readers together", () =>
   withFixtureEffect(async fixture => {
-    const migration = "apps/server/src/storage/migrations/review.ts"
-    const save = "apps/server/src/reviews/intake/save.ts"
+    const migration = "packages/storage/src/storage/migrations/review.ts"
+    const store = "apps/server/src/runtime/store.ts"
+    const save = "packages/review-operations/src/reviews/intake/save.ts"
     const settings = "apps/server/config.json"
     const bundle = "apps/server/test/runtime/bundle-assets.test.ts"
     const backup = "apps/deploy/test/compose/nas-model.test.ts"
@@ -423,19 +426,25 @@ it.effect("retains migration, save, bundled smoke, dialect golden and backup rea
     fixture.write(migration, "export const version = 1")
     fixture.write(save, "export const media = 'review'")
     fixture.write(settings, '{"media":"media"}')
-    fixture.write("apps/server/src/main.ts", 'import "./storage/migrations/review.ts"\nimport "./reviews/intake/save.ts"')
+    for (const input of ["packages/storage/package.json", "packages/review-operations/package.json", store]) {
+      fixture.write(input, readFileSync(join(workspaceRoot, input), "utf8"))
+    }
+    fixture.write("packages/storage/src/runtime/migrations.ts", 'import "../storage/migrations/review.ts"')
+    fixture.write("packages/review-operations/src/reviews/batch/archive.ts", "export {}")
+    fixture.write("packages/review-operations/src/review-operations.ts", 'import "./reviews/intake/save.ts"')
+    fixture.write("apps/server/src/main.ts", 'import "./runtime/store.ts"\nimport "@easter-review-desk/review-operations/review-operations"')
     fixture.write("apps/server/vitest.config.ts", 'import "./config.json"')
     fixture.write(".github/scripts/test-inputs.json", JSON.stringify(ledger))
     for (const reader of readers) {
-      const path = reader === "reviews/intake/video" ? save : migration
-      fixture.write("apps/server/test/" + reader + ".test.ts", 'import "' + (reader.startsWith("reviews/") ? "../../../" : "../../")
-        + path.slice("apps/server/".length) + '"')
+      const entry = reader === "reviews/intake/video" ? "@easter-review-desk/review-operations/review-operations"
+        : reader === "runtime/migrations" ? "../../src/runtime/store.ts" : "@easter-review-desk/storage/review"
+      fixture.write("apps/server/test/" + reader + ".test.ts", 'import "' + entry + '"')
     }
     fixture.write(bundle, "export {}")
     fixture.write(backup, 'import "../../../server/config.json"')
     fixture.write("apps/deploy/test/compose/local-model.test.ts", "export {}")
     const base = fixture.commit("consumer controls for the review store")
-    for (const input of [migration, save, settings]) fixture.append(input, "\n")
+    for (const input of [migration, save, settings, store]) fixture.append(input, "\n")
     const head = fixture.commit("migrate and save to the configured storage")
     const result = await selectAsync(fixture.root, base, head)
     expect(result.status, result.stderr).toBe(0)
@@ -446,8 +455,10 @@ it.effect("retains migration, save, bundled smoke, dialect golden and backup rea
       ...readers.map(reader => ({ file: "apps/server/test/" + reader + ".test.ts", owner: server + "#test" })),
     ]
     expect(selection.files.map(({ file, owner }) => ({ file, owner }))).toEqual(required.sort((a, b) => a.file.localeCompare(b.file)))
-    expect(selection.files.find(item => item.file === bundle)?.reasons).toEqual([migration, save, settings].sort())
+    expect(selection.files.find(item => item.file === bundle)?.reasons).toEqual([migration, save, settings, store].sort())
     expect(selection.files.find(item => item.file === backup)?.reasons).toEqual([settings])
+    expect(selection.files.find(item => item.file === "apps/server/test/runtime/migrations.test.ts")?.reasons)
+      .toEqual([store, migration, settings].sort())
     const missing = selection.files.filter(item => item.file !== backup)
     expect(() => { compareCoverage(required, missing, missing) }).toThrow("plan missing " + deploy + "#test " + backup)
   }))

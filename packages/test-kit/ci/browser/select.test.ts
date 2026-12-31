@@ -44,7 +44,7 @@ const cases = [
   { path: "apps/web/src/screens/review.tsx", expected: [
     "app-routes", "app-shell", "assembled-mcp", "auth-flows", "docker-deploy", "extension-flows", "i18n-screens",
     "inbox", "live-page-marks", "live-page-submit", "review-flows", "review-send", "server-mark-reload",
-    "server-restart", "session-announcement", "text-diff", "theme-screens",
+    "server-restart", "session-announcement", "submissions", "text-diff", "theme-screens",
   ] },
   { path: "packages/test-kit/goldens/app-shell/sources.json", expected: ["app-shell"] },
   { path: `${suiteRoot}/app-routes/bundle.ts`, expected: ["app-routes", "extension-flows", "i18n-screens", "review-flows", "review-send", "server-mark-reload", "text-diff", "theme-screens"] },
@@ -68,8 +68,8 @@ const cases = [
   { path: "docs/evidence/issue-81/ci-browser-smoke.png", expected: ["ci-browser-smoke"] },
   { path: "packages/test-kit/ci/browser/select.test.ts", expected: [] },
   { path: "apps/server/src/mcp/index.ts", expected: [] },
-  { path: "apps/server/src/mcp/registration/register.ts", expected: ["assembled-mcp", "auth-flows", "docker-deploy", "extension-flows", "i18n-screens", "live-page-submit", "server-restart", "theme-screens"] },
-  { path: "apps/server/src/mcp/tasks/receiver.ts", expected: ["assembled-mcp", "auth-flows", "docker-deploy", "extension-flows", "i18n-screens", "live-page-submit", "server-restart", "theme-screens"] },
+  { path: "apps/server/src/mcp/registration/register.ts", expected: ["assembled-mcp", "auth-flows", "docker-deploy", "extension-flows", "i18n-screens", "live-page-submit", "server-restart", "submissions", "theme-screens"] },
+  { path: "apps/server/src/mcp/tasks/receiver.ts", expected: ["assembled-mcp", "auth-flows", "docker-deploy", "extension-flows", "i18n-screens", "live-page-submit", "server-restart", "submissions", "theme-screens"] },
   { path: "packages/test-kit/fixtures/assembled-mcp/pair.json", expected: ["assembled-mcp"] },
   { path: "packages/test-kit/goldens/assembled-mcp/decision.json", expected: ["assembled-mcp"] },
   { path: "docs/evidence/issue-78/assembled-mcp/assembled-mcp-decision.png", expected: [] },
@@ -89,7 +89,7 @@ const cases = [
   { path: "apps/web/src/screens/review-image.tsx", expected: [
     "app-routes", "app-shell", "assembled-mcp", "auth-flows", "docker-deploy", "extension-flows", "i18n-screens", "image-pair", "inbox", "live-page-marks", "live-page-submit",
     "review-changes", "review-flows", "review-send", "server-mark-reload", "server-restart", "session-announcement",
-    "text-diff", "theme-screens",
+    "submissions", "text-diff", "theme-screens",
   ] },
   { path: "packages/browser-harness/src/browser/extension-loader.ts", expected: [
     "auth-flows", "chrome-driver", "ci-browser-smoke", "docker-deploy", "extension-capture", "extension-flows", "html-anchor", "html-capture-errors",
@@ -130,7 +130,7 @@ const cases = [
     "auth-flows", "docker-deploy", "extension-capture", "extension-flows", "html-capture-errors", "html-mark-capture",
     "i18n-screens", "live-page-marks", "live-page-submit", "theme-screens",
   ] },
-  { path: "apps/server/src/mcp/session/register.ts", expected: ["assembled-mcp", "auth-flows", "docker-deploy", "extension-flows", "i18n-screens", "live-page-submit", "review-send", "server-restart", "theme-screens"] },
+  { path: "apps/server/src/mcp/session/register.ts", expected: ["assembled-mcp", "auth-flows", "docker-deploy", "extension-flows", "i18n-screens", "live-page-submit", "review-send", "server-restart", "submissions", "theme-screens"] },
   { path: "apps/server/test/reviews/batch/store.ts", expected: [
     "app-routes", "arrival-notification", "arrival-report", "batch-marking", "batch-results",
     "batch-storage", "decision-history", "extension-flows", "html-capture-errors", "html-mark-capture", "html-variants",
@@ -183,7 +183,7 @@ const cases = [
     "app-routes", "app-shell", "assembled-mcp", "auth-flows", "docker-deploy", "extension-flows", "frame-messages",
     "html-capture-errors", "html-mark-capture", "html-variants", "html-viewer", "i18n-screens", "inbox",
     "live-page-marks", "live-page-submit", "review-flows", "review-send", "server-mark-reload",
-    "server-restart", "session-announcement", "text-diff", "theme-screens",
+    "server-restart", "session-announcement", "submissions", "text-diff", "theme-screens",
   ] },
   { path: "apps/server/test/queries/seed.ts", expected: ["decision-history", "query-observation"] },
   { path: "apps/server/test/storage/fixtures.ts", expected: ["media-http"] },
@@ -206,7 +206,7 @@ const cases = [
     "auth-flows", "extension-flows", "i18n-screens", "live-page-submit", "session-announcement", "submission-storage", "submission-tools", "submissions", "theme-screens",
   ] },
   { path: "apps/server/test/runtime/prebuild.ts", expected: ["assembled-mcp", "server-restart", "session-announcement"] },
-  { path: "apps/server/src/runtime/request-trust.ts", expected: ["assembled-mcp", "auth-flows", "docker-deploy", "extension-flows", "i18n-screens", "live-page-submit", "server-restart", "theme-screens"] },
+  { path: "apps/server/src/runtime/request-trust.ts", expected: ["assembled-mcp", "auth-flows", "docker-deploy", "extension-flows", "i18n-screens", "live-page-submit", "server-restart", "submissions", "theme-screens"] },
   { path: "apps/server/test/events/arrival.test.ts", expected: [] },
   { path: "apps/web/src/lib/mark-view.test.ts", expected: [] },
   { path: "apps/extension/test/live/submit/desk-url.test.ts", expected: [] },
@@ -232,7 +232,7 @@ it.effect.each(cases)("selects the browser consumers of $path", ({ path, expecte
 
 it.effect("accounts for every migration and save reader, including persistence after restart", () =>
   Effect.sync(() => {
-    const paths = ["apps/server/src/storage/migrations/review.ts", "apps/server/src/reviews/intake/save.ts"]
+    const paths = ["packages/storage/src/storage/migrations/review.ts", "packages/review-operations/src/reviews/intake/save.ts"]
     const unrelated = ["app-shell", "batch-editor", "chrome-driver", "ci-browser-smoke", "command-palette",
       "extension-capture", "html-anchor", "inbox", "live-page-marks", "review-frame"]
     const readers = all.filter(suite => !unrelated.includes(suite))
@@ -262,10 +262,10 @@ it.effect("keeps historical paths and graph-only reasons for the owning browser 
 it.effect("selects the browser suites affected by the review query changes", () =>
   Effect.sync(() => {
     const result = plan([
-      "apps/server/src/queries/decision-detail.ts",
-      "apps/server/src/queries/review-content.ts",
-      "apps/server/src/reviews/marks/rounds.ts",
-      "apps/server/src/reviews/marks/rows.ts",
+      "packages/review-operations/src/queries/decision-detail.ts",
+      "packages/review-operations/src/queries/review-content.ts",
+      "packages/review-operations/src/reviews/marks/rounds.ts",
+      "packages/review-operations/src/reviews/marks/rows.ts",
       "packages/contract/openapi.json",
       "packages/http-contract/src/http/reviews/requests.ts",
       ...["batch-marking/fixture.ts", "batch-results/fixture.ts", "batch-storage/app.js", "frame-messages/serve.ts",

@@ -3,7 +3,7 @@ import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { SqlClient } from "effect/sql"
 import { migrations, withStore } from "./fixtures.ts"
-import { migrate } from "../../src/storage/migrator.ts"
+import { migrate } from "@easter-review-desk/storage/storage"
 
 it.effect("applies ordered fixture and review migrations once across reopen", () => Effect.scoped(Effect.gen(function* () {
   const folder = yield* tempFolder

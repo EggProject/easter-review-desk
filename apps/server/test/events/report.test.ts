@@ -1,7 +1,7 @@
 import { expect, it } from "@effect/vitest"
 import { Deferred, Effect, Fiber } from "effect"
 import { TestClock } from "effect/testing"
-import { arrivalDeadlineMs } from "../../src/events/arrival.ts"
+import { arrivalDeadlineMs } from "@easter-review-desk/event-delivery/arrival"
 import { inBatchStore } from "../reviews/batch/store.ts"
 import { form, json, textItem, upload } from "@easter-review-desk/test-fixtures/server/reviews/intake/requests"
 import { openFrames } from "./frames.ts"

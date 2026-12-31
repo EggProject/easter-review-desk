@@ -2,7 +2,7 @@ import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-fold
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { vi } from "vitest"
-import { htmlSession } from "../../src/auth/html.ts"
+import { htmlSession } from "@easter-review-desk/identity/html"
 import { desk, htmlOrigin as origin, openAuth, signIn } from "./signed-session.ts"
 
 const redeem = (tickets: ReturnType<typeof htmlSession>, ticket: string) => Effect.promise(async () =>

@@ -1,17 +1,16 @@
-import { config } from "../../src/config.ts"
+import { config, storageLayer } from "../../src/config.ts"
 import { join } from "node:path"
 import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
 import { BunFileSystem } from "@effect/platform-bun"
 import { expect, it } from "@effect/vitest"
 import { Effect, FileSystem, Layer, Result } from "effect"
-import { int8 } from "../../src/storage/postgres-types.ts"
-import { storeLayer } from "../../src/storage/store.ts"
+import { int8, storeLayer } from "@easter-review-desk/storage/storage"
 
 // The production PostgreSQL store, opened without a server: each start-up failure is named at once.
 const open = (folder: string, passwordFile: string) => Layer.build(storeLayer(folder, {
   host: folder, port: config.database.postgres.port,
   database: "review_desk", user: "review_desk", passwordFile,
-})).pipe(Effect.scoped, Effect.flip, Effect.provide(BunFileSystem.layer))
+})).pipe(Effect.scoped, Effect.flip, Effect.provide([BunFileSystem.layer, storageLayer]))
 
 it.effect("names the password file flag when the password file is missing", () => Effect.scoped(Effect.gen(function* () {
   const folder = yield* tempFolder

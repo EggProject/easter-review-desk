@@ -1,8 +1,8 @@
 import type { Submission } from "@easter-review-desk/domain-schemas/submission"
 import { Effect, FileSystem } from "effect"
 import { SqlClient } from "effect/sql"
-import { stagePictures } from "../../../../src/submissions/media.ts"
-import { encodeMarks } from "../../../../src/submissions/rows.ts"
+import { stagePictures } from "@easter-review-desk/review-operations/submission-pictures"
+import { encodeMarks } from "@easter-review-desk/review-operations/submission-rows"
 import { expectSiblings } from "../../../storage/publication.ts"
 import { cartSubmission } from "../../../submissions/cart.ts"
 

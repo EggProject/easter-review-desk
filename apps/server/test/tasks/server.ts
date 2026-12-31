@@ -1,3 +1,4 @@
+import type { StorageSettings } from "@easter-review-desk/storage/settings"
 import { config as settings, fixtureLogs } from "../../src/config.ts"
 import { config as kit } from "@easter-review-desk/browser-harness/config"
 import { ReviewsGroup } from "@easter-review-desk/http-contract/reviews/group"
@@ -19,9 +20,9 @@ import { saveAnnotationHandler } from "../../src/http/marks/annotation.ts"
 import { saveMarkHandler } from "../../src/http/marks/save.ts"
 import { reviewSnapshotHandler } from "../../src/http/queries/review.ts"
 import { tasksRoutes } from "../../src/http/tasks/handlers.ts"
-import type { ImageService } from "../../src/media/images/service.ts"
-import type { IntakeFolder } from "../../src/reviews/intake/save.ts"
-import type { MediaFinalizer } from "../../src/storage/media.ts"
+import type { ImageService } from "@easter-review-desk/review-operations/images"
+import type { IntakeFolder } from "@easter-review-desk/review-operations/review-operations"
+import type { MediaFinalizer } from "@easter-review-desk/storage/media"
 import { observeCommits } from "../storage/commits.ts"
 import { openBatchStore } from "../reviews/batch/store.ts"
 
@@ -52,7 +53,7 @@ const serve = Effect.fnUntraced(function* (fixtureId?: string) {
   // LISTEN covers subsequent writes. The first request can resume a task saved before this server opened.
   const previous = yield* sql<{ task_id: string }>`SELECT task_id FROM follow_task WHERE status = 'working'`
   const services = yield* Effect.context<
-    FileSystem.FileSystem | SqlClient.SqlClient | IntakeFolder | ImageService | MediaFinalizer
+    FileSystem.FileSystem | SqlClient.SqlClient | IntakeFolder | ImageService | MediaFinalizer | StorageSettings
   >()
   const clock = yield* TestClock.make()
   const web = yield* Effect.acquireRelease(

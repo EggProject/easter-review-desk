@@ -84,6 +84,7 @@
     "@easter-review-desk/mark-drawing": "workspace:*",
     "@easter-review-desk/mcp-contract": "workspace:*",
     "@easter-review-desk/review-state": "workspace:*",
+    "@easter-review-desk/storage": "workspace:*",
     "@easter-review-desk/theme": "workspace:*",
     "@easter-review-desk/translation-catalogues": "workspace:*",
     "@effect/vitest": "4.2.3",

@@ -1,3 +1,7 @@
+import { authenticate } from "@easter-review-desk/browser-harness/browser/login"
+import { submissionsRoutes } from "@easter-review-desk/http-contract/submissions/group"
+import { SubmitRequest } from "@easter-review-desk/http-contract/submissions/requests"
+import { startProductionDesk } from "../live-page-submit/service.ts"
 import { assignmentUrl } from "./assignment.ts"
 import { suite, viewport, evidenceUrl } from "./config.ts"
 import { createHash } from "node:crypto"
@@ -18,6 +22,7 @@ function screen(page: Page) {
   return {
     unassigned,
     assigned,
+    menu,
     dialog,
     counter: menu.locator("..").locator('[data-slot="sidebar-menu-badge"]'),
     save: dialog.getByRole("button", { name: "Hozzárendelés", exact: true }),
@@ -308,4 +313,50 @@ test("keeps both choices and shows one Hungarian toast after an HTTP 500", async
   await expect(errors).toHaveText(["A hozzárendelés nem mentődött."])
   await expect(selected(ui.dialog.getByRole("combobox", { name: "Issue" }))).toHaveText("SHOP-101")
   await expect(selected(ui.dialog.getByRole("combobox", { name: "Munkamenet" }))).toHaveText("s-w27")
+})
+
+test("publishes only submissions whose selected targets are available to the extension", async ({ page }) => {
+  const desk = await startProductionDesk()
+  try {
+    await authenticate(page.context(), desk.url)
+    await page.goto(desk.url)
+    const { menu, assigned, unassigned } = screen(page)
+    await menu.click()
+    const sample = Schema.decodeUnknownSync(SubmitRequest)(desk.sample)
+    const result = await page.evaluate(async ({ path, sample }) => {
+      const created = await fetch("/api/auth/api-key/create", {
+        method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: "Browser" }),
+      })
+      const credentials: unknown = await created.json()
+      if (!created.ok || !credentials || typeof credentials !== "object" || !("key" in credentials) ||
+        typeof credentials.key !== "string") throw new Error("Missing browser key")
+      const headers = { "content-type": "application/json", "x-api-key": credentials.key }
+      const submit = async (pageTitle: string, targets: { issueKey?: string; sessionId?: string }) => {
+        const response = await fetch(path, {
+          method: "POST", credentials: "omit", headers, body: JSON.stringify({ ...sample, ...targets, pageTitle }),
+        })
+        return response.status
+      }
+      return [
+        await submit("Unknown", { issueKey: "outside" }),
+        await submit("Mixed", { sessionId: "s-w27", issueKey: "outside" }),
+        await submit("Empty", { sessionId: "" }),
+        await submit("Cart", { sessionId: "s-w27", issueKey: "kosár árfelirat javítása" }),
+        await submit("Unassigned", {}),
+      ]
+    }, { path: submissionsRoutes.submit + "/", sample })
+    expect(result).toStrictEqual([403, 403, 400, 200, 200])
+    const check = async () => {
+      await expect(card(assigned, "Cart")).toHaveCount(1)
+      await expect(targets(card(assigned, "Cart"))).toHaveText(["s-w27", "kosár árfelirat javítása"])
+      await expect(card(unassigned, "Unassigned")).toHaveCount(1)
+      for (const group of [assigned, unassigned]) await expect(group.locator('[data-slot="card"]')).toHaveCount(1)
+    }
+    await check()
+    await page.reload()
+    await menu.click()
+    await check()
+  } finally {
+    await desk.stop()
+  }
 })

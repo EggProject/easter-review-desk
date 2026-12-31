@@ -1,13 +1,10 @@
-import { isIP } from "node:net"
-import { Logger, Result, Schema, SemVer } from "effect"
+import { identitySettings } from "@easter-review-desk/identity/settings"
+import { hostName, portNumber, segment, StorageSettings, storageSettings } from "@easter-review-desk/storage/settings"
+import { Layer, Logger, Result, Schema, SemVer } from "effect"
 import settings from "../config.json" with { type: "json" }
 
-export const hostName = Schema.String.check(Schema.makeFilter((host) =>
-  (isIP(host) !== 0 && !host.includes("%")) || (host.length <= 253 &&
-    URL.parse(`http://${host}`)?.hostname === host.toLowerCase() && host.split(".").every((label) =>
-      /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(label)))))
+export { hostName, portNumber }
 
-export const portNumber = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 65_535 }))
 export const publishedOrigin = (protocols: readonly string[], wildcards: readonly string[]) =>
   Schema.String.check(Schema.makeFilter((value) => {
     const url = URL.parse(value)
@@ -38,43 +35,9 @@ const extensionOrigin = Schema.String.check(Schema.makeFilter((value) =>
 export const isExtensionOrigin = Schema.is(extensionOrigin)
 export const tokenBytes = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 64 }))
 
-// Distinct forms separate durable paths from temporary directories.
-const segment = Schema.String.check(Schema.isPattern(/^[a-zA-Z0-9][a-zA-Z0-9_-]*$/), Schema.isMaxLength(255))
-const prefix = Schema.String.check(Schema.isPattern(/^\.[a-zA-Z0-9_-]+-$/), Schema.isMaxLength(249))
-
 const configSchema = Schema.Struct({
-  mcp: Schema.Struct({
-    skillUri: Schema.NonEmptyString,
-    types: Schema.NonEmptyArray(Schema.String.check(Schema.isPattern(/^[a-z]+\/[a-z0-9.+-]+$/))),
-    maxBytes: Schema.Int.check(Schema.isGreaterThan(0)),
-    maxPending: Schema.Int.check(Schema.isGreaterThan(0)),
-    transferSeconds: Schema.Int.check(Schema.isGreaterThan(0)),
-    accessTokenExpiresIn: Schema.Int.check(Schema.isGreaterThan(0)),
-    refreshTokenExpiresIn: Schema.Int.check(Schema.isGreaterThan(0)),
-    protocolVersion: Schema.Literal("2026-07-28"),
-    legacyProtocolVersion: Schema.Literal("2025-06-18"),
-    scope: Schema.String.check(Schema.isPattern(/^[a-z][a-z:_-]*$/)),
-  }),
-  auth: Schema.Struct({
-    apiKeyRateLimitEnabled: Schema.Boolean,
-    secretFile: Schema.Literal("auth.env"),
-    secretBytes: Schema.Int.check(Schema.isBetween({ minimum: 32, maximum: 64 })),
-    attempts: Schema.Int.check(Schema.isGreaterThan(0)),
-    lockMs: Schema.Int.check(Schema.isGreaterThan(0)),
-  }),
-  storage: Schema.Struct({
-    media: segment,
-    intakePrefix: prefix,
-    payload: segment,
-    singleFile: segment,
-    archivePrefix: prefix,
-    submissionPrefix: prefix,
-    pictures: segment,
-    pictureExtension: Schema.Literal(".png"),
-    noFollow: Schema.Literal(true),
-  }).check(Schema.makeFilter((s) =>
-    (s.intakePrefix.length + s.payload.length <= 248 && s.submissionPrefix.length + s.pictures.length <= 248) ||
-    "Staging names must leave room for a hyphen and six random characters")),
+  ...identitySettings.fields,
+  ...storageSettings.fields,
   version: Schema.String.check(Schema.makeFilter((value) => Result.isSuccess(SemVer.parse(value)))),
   listener: Schema.Struct({
     host: hostName,
@@ -88,17 +51,6 @@ const configSchema = Schema.Struct({
   wildcardDestination: local,
   protocols: Schema.NonEmptyArray(Schema.Literals(["http:", "https:"])).check(Schema.makeFilter(unique)),
   idleSeconds: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 255 })),
-  database: Schema.Struct({
-    postgres: Schema.Struct({
-      port: portNumber.check(Schema.isGreaterThan(0)),
-      // The store's writers rely on serialized transactions.
-      maxConnections: Schema.Literal(1),
-      // Keep byte-order sorting stable across installations.
-      collation: Schema.Literal("C"),
-    }),
-  }),
-  archiveWriteConcurrency: Schema.Int.check(Schema.isGreaterThan(0)),
-  archiveBatchChunks: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 64 })),
   maxRequestBytes: Schema.Int.check(Schema.isGreaterThan(0)),
   extension: Schema.Struct({
     origin: Schema.Union([Schema.Literal(extensionScheme), extensionOrigin]),
@@ -167,6 +119,7 @@ export const decodeConfig = (value: unknown) => {
 
 export const config = decodeConfig(settings)
 export const { storage } = config
+export const storageLayer = Layer.succeed(StorageSettings, config)
 
 // Fixture stdout carries a single JSON readiness line.
 export const fixtureLogs = Logger.layer([Logger.withConsoleError(Logger.formatLogFmt)])

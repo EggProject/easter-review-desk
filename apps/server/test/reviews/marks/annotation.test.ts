@@ -5,7 +5,7 @@ import { expect, it } from "@effect/vitest"
 import { Effect, FileSystem, Schema, Struct } from "effect"
 import { HttpApiError } from "effect/http-api"
 import { SqlClient } from "effect/sql"
-import { saveAnnotation } from "../../../src/reviews/marks/annotation.ts"
+import { saveAnnotation } from "@easter-review-desk/review-operations/review-operations"
 import { member, zipFile } from "@easter-review-desk/test-fixtures/server/reviews/intake/assets"
 import { base, form, json, upload } from "@easter-review-desk/test-fixtures/server/reviews/intake/requests"
 import { webMarks } from "./http.ts"
@@ -13,7 +13,7 @@ import { changeMark, getCapture, send } from "./requests.ts"
 import { asAgent, htmlBundle, htmlMarkup, image, imageBytes, imageSide, region, textItem, textMark } from "./samples.ts"
 import { readFixtureState } from "./state.ts"
 import { inMarkStore } from "./store.ts"
-import { createTrigger } from "../../../src/storage/sql/trigger.ts"
+import { createTrigger } from "@easter-review-desk/storage/sql-trigger"
 
 const imageMark = { ...region, kind: "single", sideId: "a", width: 390, n: 4, note: " Itt nézd. " } as const
 const text = { ...Struct.omit(textMark, ["author", "x", "y", "w", "h"]), n: 4 }

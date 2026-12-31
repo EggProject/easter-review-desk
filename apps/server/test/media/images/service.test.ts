@@ -6,7 +6,7 @@ import { assertGoldenJson } from "@easter-review-desk/browser-harness/effect/gol
 import { expect, it } from "@effect/vitest"
 import { Effect, FileSystem } from "effect"
 import sharp from "sharp"
-import { ImageDecodeError, ImageService } from "../../../src/media/images/service.ts"
+import { ImageDecodeError, ImageService } from "@easter-review-desk/review-operations/images"
 import { withStore } from "../../storage/fixtures.ts"
 import { decodePixels, gridHeight, gridPixel, gridRaw, gridWidth, renderGridPng } from "./grid.ts"
 

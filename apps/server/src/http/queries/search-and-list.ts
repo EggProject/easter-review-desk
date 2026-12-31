@@ -1,9 +1,7 @@
 import { QueriesGroup } from "@easter-review-desk/http-contract/queries/group"
 import { Effect } from "effect"
 import { HttpApi, HttpApiBuilder, HttpApiError } from "effect/http-api"
-import { readDecisionDetail } from "../../queries/decision-detail.ts"
-import { searchDecisions } from "../../queries/search-decisions.ts"
-import { readSessionReviews } from "../../queries/session-reviews.ts"
+import { readDecisionDetail, readSessionReviews, searchDecisions } from "@easter-review-desk/review-operations/review-operations"
 
 const api = HttpApi.make("review-desk").add(QueriesGroup)
 

@@ -1,3 +1,10 @@
+import { readdir } from "node:fs/promises"
+import { join } from "node:path"
+import { storage } from "../../src/config.ts"
+import { openFrames } from "../events/frames.ts"
+import { cartSubmission, cartTargets } from "../submissions/cart.ts"
+import { savedRecord, write } from "../submissions/requests.ts"
+import { rows } from "../tasks/database.ts"
 import { bundlePath } from "@easter-review-desk/frame-messages/frame-messages"
 import { BunFileSystem } from "@effect/platform-bun"
 import { uploadBundle } from "../html/bundle.ts"
@@ -60,4 +67,40 @@ it.live("revokes extension access to both submissions and the event stream", () 
     expect(yield* access(value.key)).toEqual([200, 415])
     expect((yield* manage("delete", { keyId: value.id })).ok).toBe(true)
     expect(yield* access(value.key)).toEqual([401, 401])
+  })))
+
+it.live("commits an extension submission only when every selected target still belongs to the Desk", () =>
+  Effect.scoped(Effect.gen(function* () {
+    const folder = yield* tempFolder
+    const { request } = yield* openProcess(folder)
+    const sample = yield* Effect.promise(cartSubmission)
+    const submit = (targets: { sessionId?: string; issueKey?: string }) => request(submissionPath, {
+      method: "POST",
+      headers: { origin: `chrome-extension://${"a".repeat(32)}`, "content-type": "application/json" },
+      body: JSON.stringify({ ...sample, ...targets }),
+    })
+    const original = yield* savedRecord(yield* write(request, "POST", "", { ...sample, ...cartTargets }))
+    const next = yield* openFrames(request)
+    expect(yield* next).toMatchObject({ kind: "snapshot", state: { submissions: [original] } })
+    const directory = join(folder, storage.media)
+    const media = yield* Effect.promise(() => readdir(directory, { recursive: true }))
+    for (const targets of [
+      { sessionId: "private" }, { issueKey: "outside" },
+      { ...cartTargets, issueKey: "outside" }, { ...cartTargets, sessionId: "private" },
+    ]) {
+      const response = yield* submit(targets)
+      expect(response.status).toBe(403)
+      expect(response.headers.get("cache-control")).toBe("no-store")
+      expect(yield* Effect.promise(() => response.text())).toBe("")
+    }
+    const empty = yield* submit({ sessionId: "", issueKey: cartTargets.issueKey })
+    expect(empty.status).toBe(400)
+    expect(yield* Effect.promise(() => empty.json())).toMatchObject({ reason: "empty-assignment-target" })
+    expect(yield* Effect.promise(() => rows(folder, "SELECT id FROM submission"))).toEqual([{ id: original.id }])
+    expect(yield* Effect.promise(() => readdir(directory, { recursive: true }))).toEqual(media)
+    for (const targets of [{}, { sessionId: cartTargets.sessionId }, { issueKey: cartTargets.issueKey }, cartTargets]) {
+      const saved = yield* savedRecord(yield* submit(targets))
+      expect({ sessionId: saved.sessionId, issueKey: saved.issueKey }).toEqual(targets)
+      expect(yield* next).toStrictEqual({ kind: "submission", submission: saved })
+    }
   })))

@@ -1,5 +1,4 @@
-import type { Decision } from "@easter-review-desk/domain-schemas/decision"
-import { noOptionLabel } from "@easter-review-desk/domain-schemas/decision"
+import { noOptionLabel, type Decision } from "@easter-review-desk/domain-schemas/decision"
 import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
@@ -31,25 +30,29 @@ it("restores only the historic MCP labels and preserves arbitrary text", () => {
   })
 })
 
-const root = fileURLToPath(new URL("../../../src/", import.meta.url))
+const root = fileURLToPath(new URL("../../../../../", import.meta.url))
+const sources = [
+  "apps/server/src", "packages/storage/src", "packages/review-operations/src",
+  "packages/identity/src", "packages/event-delivery/src", "packages/submission-access/src",
+]
 const exceptions = new Set([
-  "reviews/lifecycle/migrations/no-option-label.ts",
-  "reviews/batch/migrations/batch-summary.ts",
-  "mcp/tools/decision-labels.ts",
-])
+  "packages/storage/src/reviews/lifecycle/migrations/no-option-label.ts",
+  "packages/storage/src/reviews/batch/migrations/batch-summary.ts",
+  "apps/server/src/mcp/tools/decision-labels.ts",
+].map(file => join(root, file)))
 
 function embeddedLabels(folder: string) {
   return globSync("**/*.ts", { cwd: folder }).filter(file => {
-    if (exceptions.has(file)) return false
+    if (exceptions.has(join(folder, file))) return false
     return /Egyik sem|rendben|változtatás kell|\. jelölés:/u.test(readFileSync(join(folder, file), "utf8"))
   })
 }
 
 it.effect("allows historic wording only in the two migrations and the MCP adapter", () =>
   Effect.scoped(Effect.gen(function* () {
-    expect(embeddedLabels(root)).toStrictEqual([])
+    for (const source of sources) expect(embeddedLabels(join(root, source)), source).toStrictEqual([])
     const folder = yield* tempFolder
-    const source = readFileSync(join(root, "queries/search-decisions.ts"), "utf8")
+    const source = readFileSync(join(root, "packages/review-operations/src/queries/search-decisions.ts"), "utf8")
     const file = join(folder, "search-decisions.ts")
     writeFileSync(file, source)
     expect(embeddedLabels(folder)).toStrictEqual([])

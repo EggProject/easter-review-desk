@@ -5,7 +5,7 @@ import { Clock, Effect, Schema } from "effect"
 import { TestClock } from "effect/testing"
 import { decodeJwt } from "jose"
 import { vi } from "vitest"
-import { identity, type Identity } from "../../src/auth/identity.ts"
+import { identity, type Identity } from "@easter-review-desk/identity/identity"
 import { config } from "../../src/config.ts"
 
 const origin = "http://localhost"
@@ -64,7 +64,7 @@ for (const scenario of ["reuse", "expiry"]) {
     })
     yield* advance(Date.UTC(2026, 0, 1) / 1000)
     const { database } = yield* identityDatabase
-    const auth = yield* Effect.promise(() => identity(database, origin, randomUUID(), () => clock.currentTimeMillisUnsafe()))
+    const auth = yield* Effect.promise(() => identity(database, origin, randomUUID(), () => clock.currentTimeMillisUnsafe(), config))
     const { issued, refresh } = yield* Effect.promise(() => grant(auth))
     const { accessTokenExpiresIn, refreshTokenExpiresIn } = config.mcp
     expect(issued.expires_in).toBe(accessTokenExpiresIn)

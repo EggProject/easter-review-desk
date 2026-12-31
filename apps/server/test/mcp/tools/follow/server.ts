@@ -1,3 +1,4 @@
+import type { StorageSettings } from "@easter-review-desk/storage/settings"
 import { config } from "../../../../src/config.ts"
 import { config as kit } from "@easter-review-desk/browser-harness/config"
 import { MediaGroup } from "@easter-review-desk/http-contract/media/group"
@@ -22,13 +23,12 @@ import { mediaHandlers } from "../../../../src/http/media/handler.ts"
 import { reviewSnapshotHandler } from "../../../../src/http/queries/review.ts"
 import { queryHandlers } from "../../../../src/http/queries/search-and-list.ts"
 import { tasksRoutes } from "../../../../src/http/tasks/handlers.ts"
-import type { ImageService } from "../../../../src/media/images/service.ts"
-import type { IntakeFolder } from "../../../../src/reviews/intake/save.ts"
-import type { MediaFinalizer } from "../../../../src/storage/media.ts"
-import { migrations } from "../../../../src/runtime/migrations.ts"
+import { ImageService } from "@easter-review-desk/review-operations/images"
+import type { IntakeFolder } from "@easter-review-desk/review-operations/review-operations"
+import { MediaFinalizer } from "@easter-review-desk/storage/media"
+import { migrations } from "../../../../src/runtime/store.ts"
 import { services } from "../../../../src/runtime/services.ts"
-import { migrate } from "../../../../src/storage/migrator.ts"
-import { storeLayer } from "../../../../src/storage/store.ts"
+import { migrate, storeLayer } from "@easter-review-desk/storage/storage"
 import { testDatabase } from "../../../runtime/postgres.ts"
 
 const api = HttpApi.make("review-desk").add(QueriesGroup, ReviewsGroup, MediaGroup)
@@ -50,7 +50,7 @@ const serve = Effect.fnUntraced(function* (folder: string, ids: readonly string[
   for (const id of ids) yield* sql`INSERT INTO review_identity (id) VALUES (${id})`
 
   const services = yield* Effect.context<
-    FileSystem.FileSystem | SqlClient.SqlClient | IntakeFolder | ImageService | MediaFinalizer
+    FileSystem.FileSystem | SqlClient.SqlClient | IntakeFolder | ImageService | MediaFinalizer | StorageSettings
   >()
   const clock = yield* TestClock.make()
   const routes = Layer.mergeAll(tasksRoutes, deskRoutes(api).pipe(
@@ -78,6 +78,8 @@ const serve = Effect.fnUntraced(function* (folder: string, ids: readonly string[
 export const runServer = (folder: string, ids: readonly string[]) =>
   migrate(migrations).pipe(
     Effect.andThen(serve(folder, ids)),
-    Effect.provide(services(folder, storeLayer(folder, testDatabase(folder)))),
+    Effect.provide(Layer.merge(ImageService.layer, MediaFinalizer.layer).pipe(
+      Layer.provideMerge(services(folder, storeLayer(folder, testDatabase(folder)))),
+    )),
     Effect.scoped,
   )

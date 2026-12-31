@@ -6,9 +6,9 @@ import { Effect, FileSystem, Layer, PlatformError } from "effect"
 import { PgClient } from "@effect/sql-pg"
 import { Reactivity } from "effect/reactivity"
 import { SqlClient } from "effect/sql"
-import { storage } from "../../src/config.ts"
-import { MediaFinalizer, saveMedia } from "../../src/storage/media.ts"
-import { assignSubmission } from "../../src/submissions/assign.ts"
+import { storage, storageLayer } from "../../src/config.ts"
+import { MediaFinalizer, saveMedia } from "@easter-review-desk/storage/media"
+import { assignSubmission } from "@easter-review-desk/review-operations/review-operations"
 import { releaseInputs } from "./upgrade-fixture.ts"
 
 // No query can run in this layer. A successful write may publish its staged media.
@@ -18,7 +18,7 @@ const transactions = Layer.unwrap(Effect.gen(function* () {
   })
   return Layer.mock(SqlClient.SqlClient, { ...client, withTransaction: (operation) => operation })
 })).pipe(Layer.provide(Reactivity.layer))
-const files = Layer.merge(transactions, MediaFinalizer.layer).pipe(Layer.provideMerge(BunFileSystem.layer))
+const files = Layer.mergeAll(transactions, MediaFinalizer.layer, storageLayer).pipe(Layer.provideMerge(BunFileSystem.layer))
 const prepare = Effect.gen(function* () {
   const folder = yield* tempFolder
   const directory = join(folder, storage.media)
