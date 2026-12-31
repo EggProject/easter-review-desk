@@ -9,6 +9,22 @@ The package holds the views and the interactions that a person uses to review it
 were first ported from the prototype in `docs/prototype`. The developed application is now their
 reference, and it is bound to the server.
 
+## Client migration
+
+The React and shadcn guidance, two-theme sidebar and extension key management
+describe the released client. Keep these paths until each replacement lands.
+For [migrated screens](../../openspec/changes/modernize-review-desk/specs/interface-parity/spec.md),
+use Effect UI and CSS theme variables. Import each control from its own package
+shared with the extension. Remove the old renderer, components and plugins,
+including the translation adapter, when the last screen moves.
+
+The browser and installed Desk must show only EggProject from first paint,
+even with a cached `klasszikus` value. Remove the theme picker including its
+keyboard and accessibility entries. Keep Light, Dark and System, and the
+language selector in both states (D-0131 light, D-0132 dark). Replace copying
+an extension key with Desk sign-in and consent. Leave other clients' credentials
+and MCP access intact.
+
 ## Owns
 
 - The screens of the application.
@@ -208,7 +224,7 @@ Follow the root type assertion ban and unit test every exported type guard as sp
   `/login` and `/consent`. It applies them when the Desk is there, before the first render and splash
   dismissal, so a change made in another tab during the download is kept.
   `src/lib/preferences.ts` validates the complete session response through the contract.
-- The sidebar offers every theme in the build, the three mode options and the languages
+- The legacy sidebar offers every theme in the build, the three mode options and the languages
   in the contract. Initialize the bundled translations before rendering. Each edit
   changes only one field. The provider updates the page and cache immediately, disables
   all three controls during the write and rolls back a failed edit before translating the error.

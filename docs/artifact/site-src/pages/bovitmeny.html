@@ -1,6 +1,19 @@
 <h1>Bővítmény</h1>
 <p class="lede">A Review Desk Chrome-bővítménye két dolgot ad. Valódi képernyőképet készít, amikor egy HTML tételen megjelölsz valamit. És élő oldalról is beküldhetsz vele képet és megjegyzést a szerverre. A bővítmény kötelező, és csak a Chrome támogatott.</p>
 
+<h2>Kapcsolódás a Deskhez</h2>
+<p><strong>A régi bővítményben</strong> a Desk címét és a fiókodban létrehozott API-kulcsot mented el. A beállításlap és az oldalpanel a közös React- és shadcn-elemeket használja, és mindkét témát ismeri.</p>
+<p><strong>Frissítéskor</strong> a mentett Desk-cím megmarad. A bővítmény minden eredethez törli a saját régi kulcsát, és egyiket sem küldi el. Más kliensek kulcsai, a Desk és az MCP belépése változatlanul működnek. A <a href="https://github.com/EggProject/easter-review-desk/blob/4d973c95eb59949870d22f9edba0cdc01bad78b1/openspec/changes/modernize-review-desk/specs/extension-sign-in/spec.md#L3-L37">Bejelentkezés</a> gomb a Desk saját oldalán indítja a kapcsolódást. Bejelentkezés után ott adsz hozzájárulást. A Chrome a regisztrált visszahívási címen tér vissza a kezdeményező bővítményhez.</p>
+<p><strong>Az átállás után</strong> a két felület a webalkalmazással közös Effect UI-vezérlőket és EggProject témát használ. Üres gyorsítótárral sötét módban, magyarul indul. A fiók színmódját és nyelvét egymástól függetlenül, az első sikeres lekéréskor veszi át. Ha nincs mentett mód, a rendszer beállítását követi.</p>
+<h3>Mire adsz engedélyt?</h3>
+<ol>
+  <li>Beküldheted a megjelölt anyagot, és kiválaszthatod a célját.</li>
+  <li>A bővítmény fogadhatja a működéséhez szükséges eseményeket.</li>
+  <li>Olvashatja a saját témádat és színmódodat.</li>
+</ol>
+<p>A Desk előre jelzi, hogy mindkét felület <a href="https://github.com/EggProject/easter-review-desk/blob/4d973c95eb59949870d22f9edba0cdc01bad78b1/openspec/changes/modernize-review-desk/specs/extension-language/spec.md#L3-L28">követi a nyelvedet</a>. Az első és minden későbbi lekéréshez mindhárom alapjog és ugyanerre a kliensre, erőforrásra és fiókra adott, a nyelvkövetést ismertető érvényes hozzájárulás szükséges.</p>
+<p>A <a href="https://github.com/EggProject/easter-review-desk/blob/4d973c95eb59949870d22f9edba0cdc01bad78b1/openspec/changes/modernize-review-desk/specs/extension-access/spec.md#L23-L33">piszkozatonkénti képszámkorlát</a> módosítását külön engedélyezheted. Ez csak a saját fiókod korlátjára vonatkozik. A nyelv lekéréséhez erre nincs szükség, és a nyelvkövetés egyik feltételét sem pótolja.</p>
+
 <h2>Amit eldöntöttél</h2>
 <div class="wide">
 <table>
@@ -10,7 +23,7 @@
   <tr><td>Mikor készüljön a kép?</td><td>A kijelölés pillanatában. A megjegyzést utána írod. <span class="src asked">kérted</span></td></tr>
   <tr><td>Melyik böngésző, és kell-e a bővítmény?</td><td>Csak a Chrome támogatott, és a bővítmény kötelező. <span class="src decided">döntötted</span></td></tr>
   <tr><td>Küldhetsz-e be élő oldalról?</td><td>Igen, képet és megjegyzést a szerverre. Beküldéskor megadhatod, mihez tartozik, de nem kötelező. Ami nincs megadva, a nem hozzárendeltek közé kerül. Onnan az agent vagy te rendeled hozzá. <span class="src decided">döntötted</span></td></tr>
-  <tr><td>Mi készül el ebből most?</td><td>A terv és a prototípus. A prototípus bővítménye az app jelöléseinek képét készíti. Az élő oldali jelölés és beküldés a terv része, makettel. <span class="src decided">döntötted</span></td></tr>
+  <tr><td>Meddig jutott a prototípus?</td><td> A prototípus bővítménye az app jelöléseinek képét készíti. Az élő oldali jelölés és beküldés a terv része, makettel. <span class="src decided">döntötted</span></td></tr>
   <tr><td>Hol éljen a kód?</td><td>A termék az <code>apps/extension</code> mappában van. A prototípus a <code>docs/extension</code> mappában marad. <span class="src decided">döntötted</span></td></tr>
   <tr><td>Legyen-e indítóparancs?</td><td>Igen: külön Chrome-ablakot nyit, betölti a bővítményt, és megnyitja a prototípust. <span class="src decided">döntötted</span></td></tr>
   <tr><td>Hogyan kerül a bővítmény a mindennapi Chrome-odba?</td><td>Egy előre megírt cua-driver szkripttel, amely elemre kattint, nem képernyő-koordinátára. <span class="src decided">döntötted</span> Az <code>apps/extension</code> mappában a <code>bun run build</code> a <code>.output/chrome-mv3</code> könyvtárba ír. A <code>bun run extension:install-check</code> elindítja a test-kit szkriptjét, amely a Chrome for Testinget ideiglenes profillal indítja, és a vezérlőket elemenként címezi meg. <span class="src invented">mi találtuk ki</span></td></tr>
@@ -86,7 +99,7 @@
   <li>A „Munkamenet” mező a munkamenet azonosítóját, a „Feladat” mező a feladat azonosítóját mutatja. A két választó a Desk eseményfolyamából frissül nyitott panelnél is. Ha a kapcsolat sikertelen vagy megszakad, a panel rövid várakozás után újracsatlakozik, és az új állapot megérkezéséig kiírja a hibát. <span class="src decided">döntötted</span> Az oldal címét a bővítmény maga tölti ki.</li>
   <li>Ha másik fülre váltasz, a rajzolás leáll. Amikor visszatérsz, a jelölések, képek, megjegyzések és választások megmaradnak. Ugyanez történik, ha újratöltöd az oldalt. Ha bezárod a fület vagy megváltozik a webcím, a panel törli az adott fül vázlatát. <span class="src decided">döntötted</span></li>
   <li><strong>Egy beküldés több jelölést is vihet</strong> ugyanarról az oldalról. <span class="src invented">mi találtuk ki</span></li>
-  <li><strong>A panel a Chrome oldalpanelje,</strong> shadcn elemekből. A felugró ablak erre nem jó, mert az első oldalkattintásra bezárul. <span class="src measured">igazolt</span> a <a href="https://developer.chrome.com/docs/extensions/develop/ui/add-popup">Chrome dokumentációja</a>, az <a href="https://developer.chrome.com/docs/extensions/reference/api/action">action leírása</a> és az <a href="https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/user_interface/Popups">MDN</a> szerint. Az oldalpanel rendes bővítményoldal, és nyitva marad, amíg az oldalon kattintasz. <span class="src unverified">ellenőrizetlen</span> Két forrás írja, mindkettő a Chrome csapaté: a <a href="https://developer.chrome.com/docs/extensions/reference/api/sidePanel">leírás</a> és a <a href="https://developer.chrome.com/blog/extension-side-panel-launch">bejelentés</a>.</li>
+  <li><strong>A panel a Chrome oldalpanelje.</strong> A régi kliensben shadcn-elemekből áll. A felugró ablak erre nem jó, mert az első oldalkattintásra bezárul. <span class="src measured">igazolt</span> a <a href="https://developer.chrome.com/docs/extensions/develop/ui/add-popup">Chrome dokumentációja</a>, az <a href="https://developer.chrome.com/docs/extensions/reference/api/action">action leírása</a> és az <a href="https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/user_interface/Popups">MDN</a> szerint. Az oldalpanel rendes bővítményoldal, és nyitva marad, amíg az oldalon kattintasz. <span class="src unverified">ellenőrizetlen</span> Két forrás írja, mindkettő a Chrome csapaté: a <a href="https://developer.chrome.com/docs/extensions/reference/api/sidePanel">leírás</a> és a <a href="https://developer.chrome.com/blog/extension-side-panel-launch">bejelentés</a>.</li>
   <li><strong>Amit az élő oldalon nem lehet lefényképezni:</strong> a Chrome saját oldalait, a Chrome boltot és más bővítmények oldalait. <span class="src measured">igazolt</span> a <a href="https://raw.githubusercontent.com/chromium/chromium/main/extensions/common/permissions/permissions_data.cc">Chromium forrása</a> szerint.</li>
 </ul>
 <p><span class="src measured">mértük</span> egy eldobható próbával, hogy a lánc végigmegy: élő oldal, bővítmény, kép, beküldés egy helyi szerverre. A szerver megkapta az oldal címét, a megjegyzést és a képet.</p>
@@ -140,7 +153,7 @@
 <table>
   <tr><th>Rész</th><th>Választás</th><th>Forrás</th></tr>
   <tr><td>Keretrendszer</td><td>WXT (MIT licenc). A prototípus bővítménye ezzel épül.</td><td><span class="src decided">döntötted</span> a jóváhagyott folyamatban. <span class="src measured">igazolt</span> él és karbantartott: <a href="https://github.com/wxt-dev/wxt">tároló</a>, <a href="https://www.npmjs.com/package/wxt">npm</a>, <a href="https://github.com/wxt-dev/wxt/releases">kiadások</a>.</td></tr>
-  <tr><td>A bővítmény felülete</td><td>A Chrome oldalpanelje, shadcn elemekből.</td><td><span class="src decided">döntötted</span> a jóváhagyott folyamatban.</td></tr>
+  <tr><td>A bővítmény felülete</td><td>A beállításlap és a Chrome oldalpanelje a közös vezérlőket használja.</td><td><span class="src decided">döntötted</span> a jóváhagyott folyamatban.</td></tr>
   <tr><td>Jelölés az élő oldalon</td><td>A prototípus meglévő jelölője: ugyanaz a szkript, amely a tétel keretében rajzol.</td><td><span class="src decided">döntötted</span> a jóváhagyott folyamatban.</td></tr>
   <tr><td>Minta, amelyből tanultunk</td><td>Az <a href="https://github.com/teKsafari/toolbar">open-toolbar</a> ugyanezt a láncot járja végig: jelölés, kép a fülről, beküldés saját szerverre. Alapnak nem jó, mert a felülete nem shadcn.</td><td>A projekt saját tárolója, egy forrás.</td></tr>
 </table>

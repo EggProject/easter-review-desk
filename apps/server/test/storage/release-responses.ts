@@ -1,0 +1,74 @@
+import { Effect, Schema } from "effect"
+import type { openPreferencesServer } from "../auth/preferences/server.ts"
+import { openQueryHttp } from "../queries/http.ts"
+import { openSubmissionHttp } from "../submissions/http.ts"
+
+interface RecordedRequest {
+  readonly method: "POST" | "GET" | "PATCH"
+  readonly path: string
+  readonly body?: Record<string, string>
+  readonly key?: string
+  readonly session?: string
+}
+
+const response = Effect.fnUntraced(function* (value: Response) {
+  const contentType = value.headers.get("content-type")
+  const body = yield* Effect.promise(() => contentType === "application/octet-stream"
+    ? value.arrayBuffer().then((bytes) => Buffer.from(bytes).toString("base64"))
+    : value.text())
+  return { status: value.status, contentType, body }
+})
+
+export const releaseResponses = Effect.fnUntraced(function* (
+  server: Effect.Success<ReturnType<typeof openPreferencesServer>>,
+  folder: string,
+  password: string,
+  keys: ReadonlyMap<string, string>,
+  reviewId: string,
+  submissionId: string,
+  mediaPath: string,
+) {
+  const { request } = yield* openQueryHttp
+  const submissions = yield* openSubmissionHttp(folder)
+  const { auth, url } = server
+  const email = "classic@example.invalid"
+  const login = yield* Effect.promise(() => auth.api.signInEmail({ body: { email, password }, asResponse: true }))
+  const cookie = Schema.decodeUnknownSync(Schema.NonEmptyString)(login.headers.get("set-cookie")?.split(";")[0])
+  const preferences = "/api/preferences"
+  const review = `/api/reviews/${reviewId}`
+  const assignment = `/api/submissions/${submissionId}/assignment`
+  const requests: Record<string, RecordedRequest> = {
+    locked: { method: "POST", path: "/api/auth/sign-in/email", body: { email: "unset@example.invalid", password: "generated" } },
+    classic: { method: "GET", path: preferences, key: "classic" },
+    current: { method: "GET", path: preferences, key: "current" },
+    unset: { method: "GET", path: preferences, key: "unset" },
+    anonymous: { method: "GET", path: preferences },
+    forbidden: { method: "PATCH", path: preferences, key: "classic", body: { theme: "eggproject" } },
+    invalid: { method: "PATCH", path: preferences, session: email, body: { theme: "unknown" } },
+    original: { method: "GET", path: preferences, session: email },
+    update: { method: "PATCH", path: preferences, session: email, body: { mode: "light" } },
+    updated: { method: "GET", path: preferences, session: email },
+    review: { method: "GET", path: review },
+    missing: { method: "GET", path: "/api/reviews/missing" },
+    decision: { method: "GET", path: "/api/decisions/D-0001" },
+    screenshot: { method: "GET", path: mediaPath },
+    badAssignment: { method: "PATCH", path: assignment, body: { issueKey: "" } },
+    assign: { method: "PATCH", path: assignment, body: { sessionId: "review-session", issueKey: "SHOP-101" } },
+  }
+  const responses = yield* Effect.forEach(Object.entries(requests), ([name, entry]) => Effect.gen(function* () {
+    const { method, path, body } = entry
+    const headers = new Headers()
+    if (entry.key) headers.set("x-api-key", Schema.decodeUnknownSync(Schema.NonEmptyString)(keys.get(entry.key)))
+    if (entry.session) headers.set("cookie", cookie)
+    if (body) headers.set("content-type", "application/json")
+    const loginAttempt = path === "/api/auth/sign-in/email"
+    if (loginAttempt || (entry.session && body)) headers.set("origin", url)
+    const send = path === preferences || loginAttempt ? server.request :
+      path === assignment || path === mediaPath ? submissions.request : request
+    const result = yield* send(path, {
+      method, headers, ...(body && { body: JSON.stringify(loginAttempt ? { ...body, password } : body) }),
+    })
+    return [name, yield* response(result)] as const
+  }))
+  return { requests, responses: Object.fromEntries(responses) }
+})

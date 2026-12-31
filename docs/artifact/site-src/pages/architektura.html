@@ -1,6 +1,11 @@
 <h1>Architektúra</h1>
 <p class="lede">Egy állandóan futó szerver tárol mindent, és ő szolgálja ki a felületet. Minden munkamenet ehhez a szerverhez kapcsolódik, így egy helyen látod minden session tételét és döntését. Szerver nélküli, helyben tároló mód nincs. <span class="src decided">döntötted</span> Ami a részletekben a kéréseden túlmegy, az mellett <span class="src invented">mi találtuk ki</span> áll.</p>
 
+<h2>A kliens átállása</h2>
+<p>A v0.61.0 webalkalmazása és bővítménye Reactet, közös shadcn-elemeket és két témát használ. A régi képernyőkre a meglévő komponensszabályok érvényesek, amíg az adott képernyő át nem áll. A kiadásban a Desk munkamenettel, a bővítmény saját API-kulccsal érhető el.</p>
+<p>A <a href="https://github.com/EggProject/easter-review-desk/blob/4d973c95eb59949870d22f9edba0cdc01bad78b1/openspec/changes/modernize-review-desk/specs/package-boundaries/spec.md#L43-L62">közös vezérlők</a> az átállás során egyenként saját csomagba kerülnek. A webes Desk és a bővítmény ugyanazt a gombot és ugyanazt a párbeszédablakot használja. Az alkalmazások állítják össze a képernyőket.</p>
+<p>Az <a href="https://github.com/EggProject/easter-review-desk/blob/4d973c95eb59949870d22f9edba0cdc01bad78b1/openspec/changes/modernize-review-desk/specs/interface-parity/spec.md#L149-L157">utolsó képernyő átállítása után</a> mindkét kliens Effect UI-t és témaváltozókat használó CSS-t szállít. A kész csomagokból, a fordítási rétegből és a buildből kikerül a React, a shadcn, az illesztők és a hozzájuk tartozó bővítmények. Csak az EggProject marad, magyarul és angolul, világos és sötét módban. A <a href="#kepernyok">Képernyők</a> lap megőrzi a korábbi mintákat.</p>
+
 <h2>A felépítés</h2>
 <!--DIAGRAM:arch-server-->
 <div class="wide">
@@ -68,7 +73,7 @@
   </tr>
   <tr>
     <td><strong>Felület</strong></td>
-    <td>Egy React alkalmazás shadcn elemekből, külön webappként az MCP mellett. A szerver címéről tölt Chrome-ban, és élőben frissül.</td>
+    <td>Az MCP mellett külön webalkalmazás fut. A szerver címéről töltődik be Chrome-ban, és élőben frissül.</td>
     <td><span class="src decided">döntötted</span> külön webapp az MCP mellett, a beszélgetésbe ágyazott nézet nem kell. Csak a Chrome támogatott.</td>
   </tr>
   <tr>
@@ -188,14 +193,14 @@
 <p>A keretben megjelenő oldalba a Review Desk egy saját szkriptet tesz: ez rajzolja a jelöléseket, és ez követi a görgetést. A jelölés képét nem ez készíti, hanem a bővítmény, a kijelölés pillanatában. A szkript csak a keretben megnyitott oldalba kerül, a homokozó ugyanaz marad, és a felülettel üzenetekben beszél. Az „Új fülön” megnyitott oldalban nincs. A szerver teszi a kiszolgált oldalba, a prototípusban a felület. <span class="src invented">mi találtuk ki</span> A forrásai és a működése a <a href="#jelolesek">Jelölések</a> lapon állnak.</p>
 
 <h2>Védelem</h2>
-<p>A szerver nem kér belépést, és nem védi magát a hálózat felől: a saját rendszereidben fut, a hozzáférést az a hálózat adja, ahová teszed. <span class="src decided">döntötted</span> Ami megmarad, az a beküldött tartalom és a bővítmény elkülönítése.</p>
+<p>A <a href="https://github.com/EggProject/easter-review-desk/blob/07b2b301eaaa2378a0a09186f944762f517b1268/apps/server/src/auth/access.ts">kiadott szerver</a> ellenőrzi a munkamenetet, a bővítmény kulcsát vagy az MCP hozzáférését. Az átállás után a <a href="#bovitmeny">bővítmény</a> külön OAuth-kliensként, saját erőforrásra kap engedélyt. A beküldött tartalom és a bővítmény elkülönítése megmarad.</p>
 <div class="wide">
 <table>
   <tr><th>Mi ellen</th><th>Mit csinál a terv</th><th>Forrás</th></tr>
   <tr>
     <td><strong>Más gép eléri a tételeidet</strong></td>
-    <td>Semmit. Belépés, kulcs és a kérés forrásának ellenőrzése nincs a tervben.</td>
-    <td><span class="src decided">döntötted</span></td>
+    <td>A Desk belépés után engedi megnyitni a védett tartalmat. Minden bővítménykérésnél ellenőrzi a fiókot, az erőforrást és a művelethez szükséges jogot.</td>
+    <td><a href="https://github.com/EggProject/easter-review-desk/blob/4d973c95eb59949870d22f9edba0cdc01bad78b1/openspec/changes/modernize-review-desk/specs/extension-access/spec.md#L3-L21">A hozzáférés szabályai</a></td>
   </tr>
   <tr>
     <td><strong>Egy zip a célmappán kívülre ír kicsomagoláskor</strong></td>

@@ -14,8 +14,9 @@ import { makeEventHttp } from "../../events/http.ts"
 import { testDialect } from "../../storage/test-store.ts"
 
 export const authDatabase = Effect.fnUntraced(function* (folder: string) {
-  if (testDialect === "pg") {
-    const { pglite } = Option.getOrThrow(yield* Effect.serviceOption(PgliteClient.PgliteClient))
+  const postgres = yield* Effect.serviceOption(PgliteClient.PgliteClient)
+  if (testDialect === "pg" || Option.isSome(postgres)) {
+    const { pglite } = Option.getOrThrow(postgres)
     return { type: "postgres" as const, dialect: new PGliteDialect({ pglite }) }
   }
   return yield* Effect.acquireRelease(

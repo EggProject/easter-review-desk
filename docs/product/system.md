@@ -12,6 +12,26 @@ Kapcsolódó oldalak:
 - Végigfuttatás és képek: [docs-inbox.png](https://github.com/EggProject/easter-review-desk/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-87/docs-inbox.png), [docs-html.png](https://github.com/EggProject/easter-review-desk/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-87/docs-html.png), [docs-submissions.png](https://github.com/EggProject/easter-review-desk/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-87/docs-submissions.png)
 - A #83 összehasonlító képei: [varakozok](https://github.com/EggProject/easter-review-desk/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-83/shell-navigation/result/varakozok.png), [keppar](https://github.com/EggProject/easter-review-desk/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-83/ordinary-viewers/result/keppar.png), [html](https://github.com/EggProject/easter-review-desk/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-83/html-extension/result/html.png), [dontesek](https://github.com/EggProject/easter-review-desk/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-83/shell-navigation/result/dontesek.png), [bekuldesek](https://github.com/EggProject/easter-review-desk/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-83/html-extension/result/bekuldesek.png), [bovitmeny-elo-oldal](https://github.com/EggProject/easter-review-desk/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-83/html-extension/result/bovitmeny-elo-oldal.png)
 
+## A bővítmény hozzáférése
+
+A [v0.61.0 szervere](https://github.com/EggProject/easter-review-desk/blob/07b2b301eaaa2378a0a09186f944762f517b1268/apps/server/src/auth/access.ts) a bővítmény kulcsával fogad beküldést, és engedi az események és a kulcs tulajdonosához tartozó beállítások olvasását. A beállítások módosításához Desk-munkamenet kell.
+
+### Az OAuth-átállás után
+
+A Desk bejelentkezés után, a hozzájárulás előtt ismerteti a [három alapjogot](../../openspec/changes/modernize-review-desk/specs/extension-access/spec.md). Minden kérésnél ellenőrzi a klienst, a célzott erőforrást, a fiókot és a művelethez szükséges jogot. Eltéréskor adatkiadás és módosítás nélkül elutasítja a kérést.
+
+| Alapjog | Mit enged meg a bővítménynek? |
+| --- | --- |
+| Beküldés és célválasztás | Beküldheti a megjelölt anyagot a választott célhoz. |
+| Események | Fogadhatja a működéséhez szükséges eseményeket. |
+| Megjelenés | Olvashatja a csatlakoztatott fiók témáját és színmódját. |
+
+A hozzájárulás előtt a Desk elmondja, hogy a beállításlap és az oldalpanel követi a felület nyelvét. Az első és minden későbbi [`GET /api/extension/language`](../../openspec/changes/modernize-review-desk/specs/extension-language/spec.md) kéréshez együtt kell mindhárom alapjog és az ugyanarra a kliensre, erőforrásra és fiókra adott, a nyelvkövetést ismertető érvényes hozzájárulás. A sikeres `application/json` válasz egyetlen szövegérték, `"hu"` vagy `"en"`. Az esemény nem tartalmaz nyelvértéket. A felülvizsgálat kizárja az önálló nyelvi jogot, a csendes jogbővítést és a `/api/preferences` általános olvasását.
+
+A bővítmény **külön kéri** az `extension:draft-image-limit` jogot. A Desk ezzel a névvel ismerteti és ellenőrzi minden módosításkor. Kizárólag a saját fiók piszkozatonkénti képszámkorlátja állítható be vele. Az alapérték 20. A szerver a mentés mindkét állásában újabb megerősítés nélkül elfogadja az 1 és 100 közötti egész számokat, a két határt is. Hibás értéknél megmarad az előző korlát. A módosítás a fiók összes eszközére érvényes.
+
+Ez a jog a nyelvlekéréshez nem szükséges, és annak egyik feltételét sem pótolja. A mentéshez külön hozzájárulás, az egyszeri törléshez külön megerősítés kell. A bővítmény nem módosíthat más beállítást, nem hozhat döntést, nem kezelhet kulcsot vagy fiókot, és nem használhatja az MCP-t. A régi bővítménykulcs nem ad hozzáférést.
+
 ## Közös tudnivalók
 
 A kész PR-eket a [GitHub Actions](../../.github/workflows/ci.yml) ellenőrzi. A `plan` kiválasztja az érintett feladatokat, a `gates` ellenőrzi a tervet és elkészíti a szükséges közös buildet. A `main` szabályzata 36 ellenőrzést követel meg név szerint. A [PR címét](../../.github/workflows/pull-request-title.yml) külön ellenőrzés vizsgálja, mert a címből készül a verzió. A `codeql-actions`, a `codeql-javascript-typescript`, a `codeql-python` és a `bun-audit` szintén külön ellenőrzés. A 12 ellenőrző csoport (`verify (1)`–`verify (12)`) és a 16 böngészős csoport (`browser (1)`–`browser (16)`) közül csak a tervben kijelöltek futnak. A többit a feladat szintjén megadott `if` feltétel már a futtató indítása előtt kihagyja. A `CI complete` és a `merge-pr.ts` minden sorszámnál összeveti az eredményt a tervvel. A kijelölt csoportoknál `success`, a többinél `skipped` az elvárt eredmény.

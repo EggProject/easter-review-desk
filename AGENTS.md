@@ -313,11 +313,27 @@ Keep the GitHub evidence and independent code review required below.
 - `REVIEW.md` tells a reviewer what to check in a pull request and when an issue may be closed.
 - A rule lives in one of the two files, and the other links to it.
 
-## React skills
+## Client migration
+
+Apply the React, shadcn and two-theme rules below to screens still using
+the released clients. Keep their tests and the existing API key flow until
+the corresponding [migration](openspec/changes/modernize-review-desk/tasks.md)
+replaces them. Keep the approved images and decisions as historical evidence.
+
+On migrated screens each shared control has its own package, used by both
+clients. Render with Effect UI and theme variables in CSS. The web app, the
+installed Desk and both extension pages use only EggProject from the first
+frame. Check light and dark modes in Hungarian and English. Keep the language
+and mode controls and remove the theme picker. Extension sign-in replaces
+copying a key. Preserve the Desk address and other clients' keys.
+After the last screen moves, remove React, shadcn, their integration code
+and plugins from both clients, translations and release builds.
+
+## React skills for existing screens
 
 > **Warning:** using the React skills installed from `vercel-labs/agent-skills` under `.agents/skills/` (linked under `.claude/skills/`) is mandatory. Every agent uses them whenever its work touches React code or the user interface: the main session, every subagent and every Codex run.
 
-## shadcn
+## shadcn for existing screens
 
 The user interface of this repository is built with shadcn/ui. The project skill for shadcn lives at `.agents/skills/shadcn/SKILL.md`. An agent whose work touches a user interface (writing, changing or reviewing a screen, a component, a page or its styles in `apps/web`, `apps/extension`, `docs/extension` or a browser suite page) reads it completely first, and follows its rules.
 
@@ -330,8 +346,9 @@ form fields, cards, dialogs, alerts, icons and other controls on the options pag
 and in the side panel. Keep Chrome APIs and screen composition in the extension.
 
 Make common fixes and variants in the shared component. Verify them in both
-applications, in light and dark mode for both themes. Feedback on a shared element
-in one theme applies to both themes unless the owner explicitly limits its scope.
+applications. On existing screens test both themes in light and dark mode.
+Feedback applies to both themes unless the owner explicitly limits its scope.
+On migrated screens use the four EggProject combinations above.
 
 ## Effect
 
