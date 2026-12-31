@@ -4,7 +4,6 @@ import { tmpdir } from "node:os"
 import { dirname, join, matchesGlob, relative } from "node:path"
 import { checks, ci, decodeConfig, decodeDiscovery, planner, plannerTest, testDirectories } from "../config.ts"
 import inputs from "../test-inputs.json" with { type: "json" }
-import hyper from "../../../vendor/hyper.json" with { type: "json" }
 import { rootChecks } from "./root-checks.ts"
 import { isTurboConfig, turboConfig } from "./turbo-inputs.ts"
 import type { CommitRange } from "./git-range.mts"
@@ -22,7 +21,11 @@ export function declaredInput(path: string) {
 const ciRoot = dirname(ci.controller.scripts) + "/"
 const legacyRoot = dirname(dirname(ci.controller.legacyWorkflow)) + "/"
 const ledger = ci.controller.scripts + "/test-inputs.json"
-export const hyperWorkspaces = new Map(Object.entries(hyper.workspaces))
+
+export async function readHyperWorkspaces() {
+  const { default: hyper } = await import("../../../vendor/hyper.json", { with: { type: "json" } })
+  return new Map(Object.entries(hyper.workspaces))
+}
 
 export function isInputPath(file: unknown): file is string {
   return typeof file === "string" && !!file && !file.includes("..")
@@ -131,6 +134,7 @@ function movedDependency(path: string, folder: string, prior: Dependencies, curr
 }
 
 async function graph(root: string, revision: string, directory: string, current?: Dependencies) {
+  const hyperWorkspaces = await readHyperWorkspaces()
   const historical = current !== undefined
   const { paths, code, configuration, inputPath } = snapshot(root, revision, historical)
   const rules = configuration === undefined ? planner : historical
