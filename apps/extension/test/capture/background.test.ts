@@ -1,8 +1,8 @@
 /// <reference lib="es2024.promise" />
 import { contractConfig } from "@easter-review-desk/domain-schemas/config"
 import { expect, it, vi } from "@effect/vitest"
-import { createBackgroundHandler } from "@/capture/background.ts"
-import { saveServerAddress } from "@/config/server-address.ts"
+import { createBackgroundHandler } from "@easter-review-desk/page-capture/background"
+import { saveServerAddress } from "@easter-review-desk/extension-sign-in/address-storage"
 import { fakeStorage } from "../support/fake-storage.ts"
 
 const origin = "http://127.0.0.1:3100"

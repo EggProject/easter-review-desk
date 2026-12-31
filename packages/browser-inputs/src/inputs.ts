@@ -247,6 +247,7 @@ export function importedInputs(suite: string, files: SuiteFiles, snapshotText?: 
   if (suite === "docker-deploy") {
     entries.push("apps/server/src/main.ts", "apps/server/test/runtime/session.ts", "apps/server/build-frame.ts", `${web}/dist`,
       ...["deployment-settings", "image-build", "upgrade-checks", "test-kit",
+        "chrome-integration", "extension-sign-in", "page-capture", "tab-drafts",
         "browser-harness", "browser-inputs", "test-fixtures", "planner-tests"].map(name => `packages/${name}/package.json`),
       ...["Dockerfile", "Dockerfile.dockerignore", "compose.yaml", "local.env"].map((name) => `apps/deploy/docker/${name}`))
   }

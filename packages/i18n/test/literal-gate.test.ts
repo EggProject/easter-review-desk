@@ -14,6 +14,11 @@ const customAttribute = {
 }
 
 const literals = [
+  ...["chrome-integration", "extension-sign-in", "page-capture", "tab-drafts"].map(name => ({
+    path: "packages/" + name + "/src/notification.ts",
+    source: 'export const message = "A kép mentése sikertelen"',
+    reported: 'message = "A kép mentése sikertelen"',
+  })),
   ...["desk-navigation", "review-state"].map(name => ({
     path: "packages/" + name + "/src/notification.ts",
     source: 'export const notification = "Mentés sikertelen"',

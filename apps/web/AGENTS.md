@@ -45,8 +45,8 @@ and MCP access intact.
   to `@easter-review-desk/mark-target`, `@easter-review-desk/mark-anchor`
   and `@easter-review-desk/mark-drawing`.
 - The MCP transport and tool handlers belong to `@easter-review-desk/server`.
-- The picture capture and the live-page submission of the extension. They belong to
-  `@easter-review-desk/extension`.
+- `@easter-review-desk/page-capture` owns picture requests and replies.
+  `@easter-review-desk/tab-drafts` owns live-page submissions.
 - The shared test data in `@easter-review-desk/test-fixtures` and the launchers in
   `@easter-review-desk/browser-harness`. The test kit owns browser suites and golden inputs.
 
@@ -218,5 +218,5 @@ Follow the root type assertion ban and unit test every exported type guard as sp
 - The developed application defines the look and behaviour of its screens.
 - Import server shapes through the public entries of the HTTP and domain packages. Keep
   a single definition of every field.
-- The capture of a picture and the marking of a live page are not written here. They belong to the
-  extension package.
+- Pass `config.capture` to `@easter-review-desk/page-capture/page-capture` for the
+  handshake and picture deadlines. Render capture failures in `src/lib/capture-errors/feedback.tsx`.

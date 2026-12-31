@@ -173,6 +173,7 @@ export function applicationLiterals(root: string) {
   const paths = ["apps/web/index.html"]
   for (const workspace of [
     "apps/web", "apps/extension", "packages/desk-navigation", "packages/review-state",
+    "packages/chrome-integration", "packages/extension-sign-in", "packages/page-capture", "packages/tab-drafts",
     "packages/theme-boot", "packages/theme-preferences", "packages/theme-registry", "packages/theme-styles",
   ]) {
     const folder = join(root, workspace, "src")

@@ -1,4 +1,4 @@
-import { sendToTab } from "@/live/capture/send-to-tab.ts"
+import { sendToTab } from "@easter-review-desk/chrome-integration/send-to-tab"
 import { afterEach, expect, it, vi } from "vitest"
 
 afterEach(() => { vi.unstubAllGlobals() })

@@ -1,6 +1,6 @@
 import { config } from "@/config/settings.ts"
 import { expect, it } from "@effect/vitest"
-import { restrictedPage } from "@/live/capture/page-access.ts"
+import { restrictedPage } from "@easter-review-desk/chrome-integration/page-access"
 
 it.each([
   ["a missing address", undefined],
@@ -13,19 +13,19 @@ it.each([
   ["the legacy store address", "https://chrome.google.com/webstore/detail/abc"],
   ["a value that is not an address", "not an address"],
 ])("refuses %s", (_name, url) => {
-  expect(restrictedPage(url)).toBe(true)
+  expect(restrictedPage(config, url)).toBe(true)
 })
 
 it.each(["http:", "https:"])("checks access for %s pages", (protocol) => {
   const blocked = !config.protocols.some((allowed) => allowed === protocol)
-  expect(restrictedPage(`${protocol}//127.0.0.1:4317/index.html?live=1`)).toBe(blocked)
-  expect(restrictedPage(`${protocol}//zoldsegbolt.example/kosar`)).toBe(blocked)
+  expect(restrictedPage(config, `${protocol}//127.0.0.1:4317/index.html?live=1`)).toBe(blocked)
+  expect(restrictedPage(config, `${protocol}//zoldsegbolt.example/kosar`)).toBe(blocked)
 })
 
 it("applies host and path exclusions on an enabled protocol", () => {
   const scheme = config.protocols[0]
-  for (const host of config.excludedHosts) expect(restrictedPage(`${scheme}//${host}/detail`)).toBe(true)
+  for (const host of config.excludedHosts) expect(restrictedPage(config, `${scheme}//${host}/detail`)).toBe(true)
   const origin = `${scheme}//${config.restrictedHost}`
-  expect(restrictedPage(origin + config.restrictedPath + "/detail")).toBe(true)
-  expect(restrictedPage(origin + "/help")).toBe("/help".startsWith(config.restrictedPath))
+  expect(restrictedPage(config, origin + config.restrictedPath + "/detail")).toBe(true)
+  expect(restrictedPage(config, origin + "/help")).toBe("/help".startsWith(config.restrictedPath))
 })

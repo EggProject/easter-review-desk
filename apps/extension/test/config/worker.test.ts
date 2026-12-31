@@ -1,6 +1,7 @@
 import { expect, it, vi } from "@effect/vitest"
 import { config } from "@/config/settings.ts"
-import worker, { isInstallEvent } from "../../src/entrypoints/background.ts"
+import worker from "../../src/entrypoints/background.ts"
+import { isInstallEvent } from "@easter-review-desk/chrome-integration/chrome-integration"
 
 const script = {
   id: "review-desk-live-content",

@@ -1,7 +1,7 @@
 import { expect, it, vi } from "@effect/vitest"
 import type { CaptureRequest } from "@easter-review-desk/extension-messages/request"
-import { createContentHandler } from "@/capture/content.ts"
-import { saveServerAddress } from "@/config/server-address.ts"
+import { createContentHandler } from "@easter-review-desk/page-capture/content"
+import { saveServerAddress } from "@easter-review-desk/extension-sign-in/address-storage"
 import { fakeStorage } from "../support/fake-storage.ts"
 
 const origin = "http://127.0.0.1:3100"

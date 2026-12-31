@@ -745,6 +745,13 @@ appearance of each screen.
   Use a positive integer for the ancestor
   search limit and at least two repetitions for the fresh-browser comparison.
   The prebuild includes the HTML capture app.
+  `identity.spec.ts` compares the built folder and an isolated installation of the same files.
+  Chrome removes installations made through DevTools at shutdown. Reload the same folder and
+  profile to verify the ID, permissions, redirect and saved Desk address. For the persistent
+  installation check, use Chrome's **Load unpacked** and restart without loading the folder again.
+  Keep the installation path out of reports.
+- `live-page-submit/drafts.spec.ts` checks two tabs at the same URL with different marks,
+  notes and captured images. Switch between them and close one to verify the remaining draft.
 - `auth-flows` exercises sign-in, extension key persistence and MCP consent
   against an isolated production Desk using the existing login and submission
   helpers. It has no additional settings.

@@ -13,12 +13,15 @@ server. It is required for marking an HTML item, and only Chrome is supported.
 - The background service worker of the extension.
 - The content scripts of the Desk pages and of live pages.
 - The options page and the side panel.
-- The capture of a picture of the visible tab.
-- The configuration of the extension, including the server address.
+- The extension configuration and the existing API key in `src/config/key.ts`.
 - The extension build configuration.
 
 ## Does not own
 
+- Chrome APIs and events. Use the public entries of `@easter-review-desk/chrome-integration`.
+- Desk addresses, account selection and preferences. Use `@easter-review-desk/extension-sign-in`.
+- Picture requests, replies and validation. Use `@easter-review-desk/page-capture`.
+- Drafts, targets and submissions for each tab. Use `@easter-review-desk/tab-drafts`.
 - The Desk views. They belong to `@easter-review-desk/web`.
 - The HTTP API, the store and the served application. They belong to
   `@easter-review-desk/server`.
@@ -33,11 +36,10 @@ server. It is required for marking an HTML item, and only Chrome is supported.
 
 - WXT discovers the service worker, both content scripts and the two HTML pages in
   `src/entrypoints/`. Each page keeps only its HTML and React mount here.
-- `src/capture/` checks Desk requests and captures the visible tab. `src/config/`
-  validates and stores the server address.
-- `src/live/capture/` handles page access, marks, tab messages and pictures.
-  `src/live/submit/` tracks Desk choices and builds and sends submissions.
-  Keep both independent of screens and entrypoints.
+- `src/config/` loads the public settings and connects the options page and panel
+  to the existing Desk credentials. Keep key handling here.
+- Use separate Chrome entries for the worker, the Desk bridge and the live page.
+  WXT uses Acorn to distinguish injected browser arguments from its automatic imports.
 - `src/screens/options/` and `src/screens/sidepanel/` own their views and styles.
   Import the same UI components as the web app. Keep only the screen layout and
   Chrome behavior here. Follow the [shared UI rule](../../AGENTS.md#shared-ui-components).
@@ -125,12 +127,12 @@ After the first successful connection, an unset mode follows the system. The the
 owns the two localStorage keys used before the first paint. Neither extension
 page has its own theme or mode selector.
 
-The legacy `src/config/preferences.ts` reads the whole contract object with the configured Desk
-key. Each page uses one event stream. A snapshot or a preferences notification triggers
+`@easter-review-desk/extension-sign-in/preferences` reads the full contract object
+through the current Desk connection. Each page uses one event stream. A snapshot or a preferences notification triggers
 a fresh read. Only the newest successful response for the current connection applies.
 An unavailable server or invalid response leaves the current appearance intact.
 
-Register each new setting in `src/preferences/follow.ts` with its apply, clear and
+Register each new setting in `@easter-review-desk/extension-sign-in/follow` with its apply, clear and
 dispose operations. Apply receives undefined on startup to restore the local cache.
 A local address or API key change clears all registered caches before reading again.
 Dispose releases listeners and invalidates outstanding reads.
@@ -140,7 +142,7 @@ Dispose releases listeners and invalidates outstanding reads.
 The options tab and the panel use `@easter-review-desk/i18n/react` and the same UI
 components as the web app. Both start with the last language in local Chrome
 storage, defaulting to Hungarian. The connected user controls the language
-from the web app. Keep the listener in `src/preferences/language.ts` active
+from the web app. Keep the listener in `@easter-review-desk/extension-sign-in/language` active
 before the first storage read. A language change updates the page title and
 document language without resetting drafts, settings or the active tab.
 
@@ -176,15 +178,15 @@ the script using the validated settings. WXT supplies the decoded `holdInputWhil
 boolean through Vite's `define` during the build.
 
 The internal panel-to-page commands use one Zod Mini schema in
-`src/live/capture/panel-message.ts`. Senders use the inferred type. The receiver checks the
+`@easter-review-desk/page-capture/panel-message`. Senders use the inferred type. The receiver checks the
 sender and decodes each command before acting on it. Use the contract's ID limit and the
 mark-drawing palette for validation. Other live messages retain their Effect schemas.
 
 ## Public extension settings
 
 Edit `config.json`, run `bun run build` and reload the unpacked extension and
-affected tabs. Keep secrets out. `src/config/settings.ts` decodes the public JSON
-with Effect Schema when the build runs. Every key is required. Unknown keys,
+affected tabs. Keep secrets out. At build time, `src/config/settings.ts` passes the public JSON to
+`@easter-review-desk/extension-sign-in/settings` for Effect Schema validation. Every key is required. Unknown keys,
 unsupported values and conflicting settings fail the build. Lists are nonempty
 and contain no duplicates. A plugin in `wxt.config.ts` replaces that module with
 the decoded values, so the built scripts hold plain values and no decoder. It
@@ -194,7 +196,7 @@ keeps one export, `config`: a runtime module cannot import anything else from it
 | --- | --- |
 | `browser` | Only `chrome`. WXT fixes Manifest V3 and writes `.output/chrome-mv3`. |
 | `hostPermissions` | Exactly `["<all_urls>"]` for visible-tab capture without a toolbar gesture. |
-| `permissions` | Exactly `storage`, `sidePanel` and `scripting`, in any order. |
+| `permissions` | Exactly `storage`, `sidePanel`, `scripting` and `identity`, in any order. |
 | `storageArea`, `addressKey` | Compatibility requires `local` and `deskServerUrl`. The user supplies the Desk address in Options. The adapter reads and writes the existing Chrome local value. A rebuild neither supplies an address nor clears one. |
 | `reconnectMs` | Integer delay after a failed choice stream, 0 to 2147483647 milliseconds inclusive. Zero requests an immediate retry. |
 | `protocols`, `matches` | Enable `http:`, `https:` or both. Use the corresponding `http://*/*` and `https://*/*` patterns, or a single `*://*/*` for both. The bridge and live registration share the same patterns. |
@@ -208,8 +210,13 @@ keeps one export, `config`: a runtime module cannot import anything else from it
 | `noScriptStartedPostMessage` | Boolean suppressing WXT's bridge startup message when true. |
 | `holdInputWhileDraft` | Boolean passed to mark-target to hold page input during a live draft. |
 
+The Manifest V3 build requires Chrome 148 or later and uses `structured_clone` for messages.
+Record `chrome.runtime.id`, `chrome.identity.getRedirectURL()` and `chrome.permissions.getAll()`
+in each isolated installation. The unpacked ID depends on the folder. Keep the installation
+in place when updating it so Chrome retains its ID and settings.
+
 Keep compiler settings in `tsconfig.json`. It extends `../../tsconfig.base.json`,
 loads vite/client, chrome and node types, includes `../../scripts/quality/empty.ts`
 through `files`, and excludes node_modules, .output and .wxt. The `@/*` path
-maps to `./src/*`. The build-only `src/config/source.ts` derives WXT's source
+maps to `./src/*`. The build entry `@easter-review-desk/extension-sign-in/source` derives WXT's source
 directory and Vitest's absolute alias target from that mapping.

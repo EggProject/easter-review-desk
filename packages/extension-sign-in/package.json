@@ -1,0 +1,36 @@
+{
+  "name": "@easter-review-desk/extension-sign-in",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun -e \"import './package.json'\"",
+    "test": "if [ \"$CI\" = true ] && [ -z \"$REVIEW_DESK_TEST_CONFIGS\" ]; then REVIEW_DESK_TEST_CONFIGS=../../.turbo/selection; fi; if [ -n \"$REVIEW_DESK_TEST_CONFIGS\" ]; then set -- --config \"$REVIEW_DESK_TEST_CONFIGS/extension-sign-in.mjs\"; else set -- --passWithNoTests; fi; vitest run --pool=threads \"$@\"",
+    "typecheck": "tsc --project tsconfig.json",
+    "lint": "eslint \"**/*.{ts,tsx,mts,cts}\" --no-error-on-unmatched-pattern"
+  },
+  "dependencies": {
+    "@easter-review-desk/domain-schemas": "workspace:*",
+    "@easter-review-desk/http-contract": "workspace:*",
+    "@easter-review-desk/i18n": "workspace:*",
+    "@easter-review-desk/theme-preferences": "workspace:*",
+    "@easter-review-desk/translations": "workspace:*",
+    "effect": "4.2.3"
+  },
+  "devDependencies": {
+    "@effect/vitest": "4.2.3",
+    "@types/node": "26.6.12",
+    "vitest": "5.1.2"
+  },
+  "exports": {
+    "./address-storage": "./src/address-storage.ts",
+    "./desk-failure": "./src/screens/sidepanel/desk-failure.ts",
+    "./desk-url": "./src/live/submit/desk-url.ts",
+    "./extension-sign-in": "./src/extension-sign-in.ts",
+    "./follow": "./src/preferences/follow.ts",
+    "./language": "./src/preferences/language.ts",
+    "./preferences": "./src/config/preferences.ts",
+    "./server-address": "./src/config/server-address.ts",
+    "./settings": "./src/config/settings.ts",
+    "./source": "./src/config/source.ts"
+  }
+}

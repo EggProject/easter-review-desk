@@ -1,6 +1,6 @@
 import { expect, it } from "@effect/vitest"
-import { submissionRequest } from "@/live/submit/request.ts"
-import type { LiveMark } from "@/live/capture/messages.ts"
+import { submissionRequest } from "@easter-review-desk/tab-drafts/request"
+import type { LiveMark } from "@easter-review-desk/page-capture/messages"
 
 const png = "data:image/png;base64,iVBORw0KGgo="
 const mark: LiveMark = {

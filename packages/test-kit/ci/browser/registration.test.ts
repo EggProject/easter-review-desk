@@ -50,7 +50,7 @@ const applications = [
   { app: "server", sources: ["config.ts"] },
   { app: "web", sources: ["config.ts"] },
   { app: "review-state", sources: ["config.ts", "lib/review-logic.ts", "lib/mark-colors.ts"] },
-  { app: "extension", sources: ["config/server-address.ts"] },
+  { app: "extension", sources: ["config/settings.ts"] },
 ]
 
 const suiteConfigs = new Set([
@@ -227,7 +227,8 @@ it.effect("selects only the consumers of each application and suite configuratio
     }
     return id
   })
-  consumers.set("packages/browser-harness/config/extension-install.json", [])
+  // Only the identity test creates a persistent profile with the installation settings.
+  consumers.set("packages/browser-harness/config/extension-install.json", ["@easter-review-desk/test-kit#browser:extension-flows"])
   for (const [path, expected] of consumers) {
     expect(affected(ids, [path], true).map(({ taskId }) => taskId), path).toEqual(expected)
   }
@@ -530,6 +531,7 @@ interface TaskSettings {
   readonly dependsOn?: readonly string[]
 }
 
+const extensionPackages = ["chrome-integration", "extension-sign-in", "page-capture", "tab-drafts"]
 const markingPackages = ["mark-anchor", "mark-drawing", "mark-target"]
 const serverPackages = ["storage", "identity", "submission-access", "event-delivery", "review-operations"]
 const contractPackages = ["domain-schemas", "http-contract", "frame-messages", "extension-messages", "mcp-contract"]
@@ -568,7 +570,7 @@ const sampleTasks = [
     outputs: [".turbo/vitest-report*.json"] },
   { directory: "packages/upgrade-checks", kind: "test", paths: ["test/upgrade-checks.test.ts", "src/upgrade-checks.ts", "src/deploy/check.ts"],
     outputs: [".turbo/vitest-report*.json"] },
-  ...[...contractPackages, ...markingPackages, "theme-registry", "theme-styles", "theme-boot", "theme-preferences", "desk-navigation", "review-state", "translations", "catalogue-checks", "browser-harness", "browser-inputs", "test-fixtures"].map(name => ({
+  ...[...contractPackages, ...markingPackages, ...extensionPackages, "theme-registry", "theme-styles", "theme-boot", "theme-preferences", "desk-navigation", "review-state", "translations", "catalogue-checks", "browser-harness", "browser-inputs", "test-fixtures"].map(name => ({
     directory: "packages/" + name, kind: "test", paths: ["test/" + name + ".test.ts", "src/" + name + ".ts"],
     outputs: [".turbo/vitest-report*.json"],
   })),
@@ -651,6 +653,19 @@ it.effect("ships registered build sources and the production server's workspace 
     const manifestCopy = instructions.find(line => line.startsWith("COPY --from=deps /src/" + directory + "/package.json "))
     if (configured.includes(directory)) expect(manifestCopy).toContain("/src/" + directory + "/config.json ")
     expect(manifestCopy?.endsWith(" ./" + directory + "/")).toBe(true)
+  }
+}))
+
+it.effect("includes only the extension sources the web build consumes and keeps them outside the server image", () => Effect.sync(() => {
+  const file = join(root, "apps/deploy/docker/Dockerfile")
+  const included = readFileSync(file + ".dockerignore", "utf8").split("\n")
+  const instructions = readFileSync(file, "utf8").split("\n")
+  for (const name of extensionPackages) {
+    const directory = "packages/" + name
+    expect(included.filter(line => line.startsWith("!" + directory + "/"))).toEqual([
+      "!" + directory + (name === "page-capture" ? "/**" : "/package.json"),
+    ])
+    expect(instructions.some(line => line.includes("/src/" + directory + "/"))).toBe(false)
   }
 }))
 

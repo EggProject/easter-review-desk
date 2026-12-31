@@ -1,3 +1,4 @@
+import { openOptions } from "@easter-review-desk/chrome-integration/storage"
 import type { TFunction } from "@easter-review-desk/translations/translations"
 import { useTranslation } from "@easter-review-desk/i18n/react"
 import { Alert, AlertDescription, AlertTitle } from "@easter-review-desk/web/ui/alert"
@@ -5,9 +6,9 @@ import { Button } from "@easter-review-desk/web/ui/button"
 import { Spinner } from "@easter-review-desk/web/ui/spinner"
 import { CircleAlert, CircleCheck, Send, Settings } from "lucide-react"
 import { useState } from "react"
-import type { DeskFailure } from "../../live/submit/failure.ts"
-import { deskFailureText } from "./desk-failure.ts"
-import type { PanelSnapshot } from "./tab-draft.ts"
+import type { DeskFailure } from "@easter-review-desk/extension-sign-in/desk-failure"
+import { deskFailureText } from "@easter-review-desk/extension-sign-in/desk-failure"
+import type { PanelSnapshot } from "@easter-review-desk/tab-drafts/tab-drafts"
 
 const submitSlot: keyof PanelSnapshot["actions"] = "submit"
 
@@ -19,7 +20,7 @@ function OpenSettings() {
       <Button
         variant="outline"
         size="sm"
-        onClick={() => { void chrome.runtime.openOptionsPage().catch(() => { setFailed(true) }) }}
+        onClick={() => { void openOptions().catch(() => { setFailed(true) }) }}
       >
         <Settings aria-hidden="true" strokeWidth={1.75} data-icon="inline-start" />
         {t("submit.settings")}

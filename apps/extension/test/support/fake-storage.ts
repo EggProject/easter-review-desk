@@ -1,4 +1,4 @@
-import type { ServerAddressStorage } from "@/config/server-address.ts"
+import type { ServerAddressStorage } from "@easter-review-desk/extension-sign-in/address-storage"
 
 export function fakeStorage(): ServerAddressStorage {
   const values = new Map<string, unknown>()

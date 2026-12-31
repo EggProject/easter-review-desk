@@ -158,6 +158,8 @@ it("scans client and package sources and the web entry point, including repeated
       "packages/desk-navigation/src/history.ts", "packages/theme-boot/src/splash.html",
       "packages/theme-boot/src/splash/main.ts", "packages/theme-preferences/src/components/theme-provider.tsx",
       "packages/theme-registry/src/config.ts", "packages/theme-styles/src/base.css",
+      "packages/chrome-integration/src/chrome-integration.ts", "packages/extension-sign-in/src/preferences/language.ts",
+      "packages/page-capture/src/live/capture/overlay.ts", "packages/tab-drafts/src/tab-draft.ts",
       "apps/extension/src/entrypoints/options/index.html", "apps/extension/src/panel.tsx",
     ]
     const palettes = ["packages/theme-styles/src/themes/example.css", "packages/theme-boot/src/splash.css"]

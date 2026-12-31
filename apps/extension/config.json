@@ -1,7 +1,7 @@
 {
   "browser": "chrome",
   "hostPermissions": ["<all_urls>"],
-  "permissions": ["storage", "sidePanel", "scripting"],
+  "permissions": ["storage", "sidePanel", "scripting", "identity"],
   "storageArea": "local",
   "addressKey": "deskServerUrl",
   "apiKeyPrefix": "deskApiKey:",
