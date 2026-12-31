@@ -1,6 +1,6 @@
 import { config } from "../config"
-import { captureReply } from "@easter-review-desk/contract/extension/reply"
-import type { CaptureRequest } from "@easter-review-desk/contract/extension/request"
+import { captureReply } from "@easter-review-desk/extension-messages/reply"
+import type { CaptureRequest } from "@easter-review-desk/extension-messages/request"
 import { Option, Schema } from "effect"
 
 const decodeReply = Schema.decodeUnknownOption(captureReply)

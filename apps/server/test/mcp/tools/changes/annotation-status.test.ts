@@ -1,5 +1,5 @@
-import { reviewsRoutes } from "@easter-review-desk/contract/http/reviews/group"
-import type { ReviewStatus } from "@easter-review-desk/contract/domain/review"
+import { reviewsRoutes } from "@easter-review-desk/http-contract/reviews/group"
+import type { ReviewStatus } from "@easter-review-desk/domain-schemas/review"
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { toolError, withChangesServer, withHttp } from "./fixture.ts"

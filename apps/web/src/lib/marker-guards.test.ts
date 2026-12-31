@@ -1,5 +1,5 @@
 import { expect, it } from "vitest"
-import type { Marker } from "@easter-review-desk/contract/domain/mark"
+import type { Marker } from "@easter-review-desk/domain-schemas/mark"
 import { isTimedMarker } from "./video-view"
 import { isPassageMark } from "../components/review/text/text-review"
 

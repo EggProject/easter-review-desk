@@ -1,4 +1,4 @@
-import type { UploadMeta } from "@easter-review-desk/contract/http/reviews/requests"
+import type { UploadMeta } from "@easter-review-desk/http-contract/reviews/requests"
 import { file, type UploadFile } from "../app-routes/api.ts"
 
 const encoder = new TextEncoder()

@@ -1,6 +1,6 @@
 import { expect, type Response } from "@playwright/test"
-import type { Decision } from "@easter-review-desk/contract/domain/decision"
-import type { Language } from "@easter-review-desk/contract/domain/language"
+import type { Decision } from "@easter-review-desk/domain-schemas/decision"
+import type { Language } from "@easter-review-desk/domain-schemas/domain-schemas"
 import english from "../../../i18n/locales/en/web.json" with { type: "json" }
 import hungarian from "../../../i18n/locales/hu/web.json" with { type: "json" }
 

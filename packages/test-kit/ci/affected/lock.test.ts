@@ -37,8 +37,8 @@ it.effect("turns a stale manifest and lockfile pair into a difference after rege
 it.effect("installs frozen on a clean checkout, builds the affected task and reuses the cache", () =>
   withFixtureEffect((fixture) => {
     const base = fixture.head
-    fixture.append("packages/contract/src/index.ts", "changed\n")
-    const head = fixture.commit("contract change")
+    fixture.append("packages/domain-schemas/src/index.ts", "changed\n")
+    const head = fixture.commit("domain change")
 
     const frozen = run("bun", ["install", "--frozen-lockfile"], fixture.root)
     expect(frozen.status, frozen.stderr).toBe(0)
@@ -55,13 +55,13 @@ it.effect("installs frozen on a clean checkout, builds the affected task and reu
     delete env.GITHUB_ACTIONS
     const first = run(turboBin, ["run", "build", planner.affectedFlag], fixture.root, env)
     expect(first.status, first.stderr).toBe(0)
-    expect(first.stdout).toContain("build @easter-review-desk/contract")
+    expect(first.stdout).toContain("build @easter-review-desk/domain-schemas")
 
     const second = run(turboBin, ["run", "build", planner.affectedFlag], fixture.root, env)
     expect(second.status, second.stderr).toBe(0)
     // The deployment build makes an image and no file, so it always runs.
     expect(second.stdout).toContain("@easter-review-desk/deploy:build: cache bypass")
-    expect(second.stdout).toContain("@easter-review-desk/contract:build: cache hit")
+    expect(second.stdout).toContain("@easter-review-desk/domain-schemas:build: cache hit")
     expect(second.stdout).not.toContain("cache miss")
 
     const tracked = run("git", ["status", "--porcelain", "--untracked-files=no"], fixture.root)

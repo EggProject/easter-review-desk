@@ -1,7 +1,7 @@
 import { LiveEvents } from "../events/live.ts"
 import { access } from "../auth/access.ts"
 import { openIdentity } from "../auth/open.ts"
-import { htmlPrefix, frameBindingPath } from "@easter-review-desk/contract/frame/messages"
+import { htmlPrefix, frameBindingPath } from "@easter-review-desk/frame-messages/frame-messages"
 import { config as settings } from "../config.ts"
 import { Clock, Context, Effect, Layer, Schema } from "effect"
 import { HttpRouter } from "effect/http"

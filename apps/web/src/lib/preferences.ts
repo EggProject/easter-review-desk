@@ -1,6 +1,6 @@
 import {
   isPreferences, preferencesPath, type Preferences, type PreferencesPatch,
-} from "@easter-review-desk/contract/http/preferences/preferences"
+} from "@easter-review-desk/http-contract/preferences/preferences"
 
 async function requestPreferences(request: RequestInit): Promise<Preferences | undefined> {
   try {

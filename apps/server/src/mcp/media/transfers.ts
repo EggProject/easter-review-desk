@@ -1,4 +1,4 @@
-import { mediaPrefix } from "@easter-review-desk/contract/http/media/group"
+import { mediaPrefix } from "@easter-review-desk/http-contract/media/group"
 import { createSecretKey, hkdfSync, randomUUID } from "node:crypto"
 import { SignJWT, jwtVerify } from "jose"
 import { Schema } from "effect"

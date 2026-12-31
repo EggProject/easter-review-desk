@@ -1,7 +1,7 @@
 import { useTranslation } from "@easter-review-desk/i18n/runtime"
 import { cancelNoteOnEscape } from "../marks/note-escape"
 import { useId } from "react"
-import type { Passage } from "@easter-review-desk/contract/domain/mark"
+import type { Passage } from "@easter-review-desk/domain-schemas/mark"
 import { Button } from "@/components/ui/button"
 import {
   Field,

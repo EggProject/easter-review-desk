@@ -1,7 +1,7 @@
 import { isServeLine } from "../../src/guards.ts"
 import { assetUrl } from "../../../../scripts/browser/assets.ts"
 import { rendered } from "../../src/browser/rendered.ts"
-import { eventsRoutes } from "@easter-review-desk/contract/http/events/group"
+import { eventsRoutes } from "@easter-review-desk/http-contract/events/group"
 import { evidenceUrl, suite } from "./config.ts"
 import { mkdir, readFile } from "node:fs/promises"
 import { join } from "node:path"

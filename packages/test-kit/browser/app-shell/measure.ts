@@ -1,4 +1,4 @@
-import { MarkColor } from "@easter-review-desk/contract/domain/mark"
+import { MarkColor } from "@easter-review-desk/domain-schemas/mark"
 import { readFile } from "node:fs/promises"
 import { rendered } from "../../src/browser/rendered.ts"
 import { suite } from "./config.ts"

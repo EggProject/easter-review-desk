@@ -55,7 +55,9 @@
   "apps/web/src/lib/{review-logic,text-view,desk-snapshot,search/search-all}.test.ts": ["packages/test-kit/fixtures/prototype/snapshot.json"],
   "packages/contract/test/domain/reviews.test.ts": ["packages/contract/test/domain/samples.json"],
   "packages/contract/test/http/reviews/{media,reviews}.test.ts": ["packages/contract/test/http/reviews/samples.json"],
-  "packages/contract/test/openapi/document.test.ts": ["packages/contract/openapi.json"],
+  "packages/contract/test/openapi/document.test.ts": [
+    "packages/contract/openapi.json", "packages/{contract,http-contract}/src/openapi/generate.ts"
+  ],
   "packages/mark-engine/test/html-anchor/serve.ts": ["packages/mark-engine/test/html-anchor/page.html"],
   "packages/i18n/test/**/*.test.ts": ["packages/i18n/tsconfig.json"],
   "packages/i18n/test/catalogue.test.ts": ["packages/i18n/locales/**/*.json"],

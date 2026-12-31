@@ -1,5 +1,5 @@
-import type { DecisionDetail } from "@easter-review-desk/contract/http/queries/shapes"
-import { UploadMeta } from "@easter-review-desk/contract/http/reviews/requests"
+import type { DecisionDetail } from "@easter-review-desk/http-contract/queries/shapes"
+import { UploadMeta } from "@easter-review-desk/http-contract/reviews/requests"
 import { Effect, Schema } from "effect"
 import { SqlClient } from "effect/sql"
 import { openMedia } from "../media/files/read.ts"

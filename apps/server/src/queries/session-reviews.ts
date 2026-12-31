@@ -1,4 +1,4 @@
-import { SessionReviews } from "@easter-review-desk/contract/http/queries/shapes"
+import { SessionReviews } from "@easter-review-desk/http-contract/queries/shapes"
 import { Effect, Schema } from "effect"
 import { SqlClient } from "effect/sql"
 

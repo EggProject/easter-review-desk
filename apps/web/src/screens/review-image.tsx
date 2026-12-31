@@ -34,7 +34,7 @@ import {
   viewShowsMarks,
   type ImageReview,
 } from "@/lib/image-view"
-import type { Side } from "@easter-review-desk/contract/domain/media"
+import type { Side } from "@easter-review-desk/domain-schemas/media"
 
 const viewport = "[data-slot=scroll-area-viewport]"
 

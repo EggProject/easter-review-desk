@@ -1,6 +1,6 @@
 import { useTranslation } from "@easter-review-desk/i18n/runtime"
 import { useRef, useState } from "react"
-import type { Submission } from "@easter-review-desk/contract/domain/submission"
+import type { Submission } from "@easter-review-desk/domain-schemas/submission"
 import { AssignDialog } from "@/components/submissions/assign-dialog"
 import { SubmissionCard } from "@/components/submissions/submission-card"
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty"

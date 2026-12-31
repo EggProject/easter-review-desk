@@ -1,7 +1,7 @@
-import type { Marker } from "@easter-review-desk/contract/domain/mark"
-import type { ReviewKind } from "@easter-review-desk/contract/domain/review"
-import { DecisionMark } from "@easter-review-desk/contract/mcp/markers"
-import { mcpParseOptions } from "@easter-review-desk/contract/mcp/tools"
+import type { Marker } from "@easter-review-desk/domain-schemas/mark"
+import type { ReviewKind } from "@easter-review-desk/domain-schemas/review"
+import { DecisionMark } from "@easter-review-desk/mcp-contract/markers"
+import { mcpParseOptions } from "@easter-review-desk/mcp-contract/mcp-contract"
 import { Schema } from "effect"
 
 const decodeMark = Schema.decodeUnknownSync(DecisionMark, mcpParseOptions)

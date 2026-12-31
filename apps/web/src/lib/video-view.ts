@@ -1,6 +1,6 @@
 import type { TFunction } from "@easter-review-desk/i18n/runtime"
 import { config } from "../config"
-import type { Marker } from "@easter-review-desk/contract/domain/mark"
+import type { Marker } from "@easter-review-desk/domain-schemas/mark"
 import type { Review } from "./types"
 
 // Estimate for unmeasured media frames, independent of the configured button step.

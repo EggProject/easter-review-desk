@@ -1,4 +1,4 @@
-import { MarkerResponse } from "@easter-review-desk/contract/http/reviews/responses"
+import { MarkerResponse } from "@easter-review-desk/http-contract/reviews/responses"
 import { Effect, Schema, Struct } from "effect"
 import { SqlClient } from "effect/sql"
 import { jsonElements, jsonField } from "../../storage/sql/json.ts"

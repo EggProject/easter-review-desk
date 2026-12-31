@@ -1,5 +1,5 @@
-import type { Decision } from "@easter-review-desk/contract/domain/decision"
-import type { Round } from "@easter-review-desk/contract/domain/review"
+import type { Decision } from "@easter-review-desk/domain-schemas/decision"
+import type { Round } from "@easter-review-desk/domain-schemas/review"
 import { useTranslation } from "@easter-review-desk/i18n/runtime"
 import { decisionLabel, decisionNoteParts } from "@/lib/decision-labels"
 

@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises"
 import { expect } from "@playwright/test"
-import { Decision } from "@easter-review-desk/contract/domain/decision"
+import { Decision } from "@easter-review-desk/domain-schemas/decision"
 import { Schema } from "effect"
 import { sampleFiles } from "../../../browser/review-flows/shared/service.ts"
 import { queue } from "./queue.ts"

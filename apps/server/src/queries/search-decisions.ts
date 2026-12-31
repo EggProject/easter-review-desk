@@ -1,6 +1,6 @@
-import { isNoOptionRejection } from "@easter-review-desk/contract/domain/decision"
-import { fillDecisionLabels } from "@easter-review-desk/contract/domain/decision-labels"
-import type { DecisionFilters } from "@easter-review-desk/contract/http/queries/shapes"
+import { isNoOptionRejection } from "@easter-review-desk/domain-schemas/decision"
+import { fillDecisionLabels } from "@easter-review-desk/domain-schemas/decision-labels"
+import type { DecisionFilters } from "@easter-review-desk/http-contract/queries/shapes"
 import { DateTime, Effect } from "effect"
 import { readDecisionRecords } from "./decision-records.ts"
 

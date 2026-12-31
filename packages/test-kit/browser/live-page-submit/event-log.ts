@@ -1,6 +1,6 @@
 import { deskFetch } from "../../src/browser/login.ts"
-import { eventsRoutes } from "@easter-review-desk/contract/http/events/group"
-import { LiveEvent } from "@easter-review-desk/contract/http/events/events"
+import { eventsRoutes } from "@easter-review-desk/http-contract/events/group"
+import { LiveEvent } from "@easter-review-desk/http-contract/events/events"
 import { Schema } from "effect"
 import * as Sse from "effect/encoding/Sse"
 

@@ -1,5 +1,5 @@
 import type { TFunction } from "@easter-review-desk/i18n/runtime"
-import type { CaptureReply } from "@easter-review-desk/contract/extension/reply"
+import type { CaptureReply } from "@easter-review-desk/extension-messages/reply"
 
 const reasons = {
   timeout: (t) => t("capture.timeout", { ns: "web" }),

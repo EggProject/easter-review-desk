@@ -1,4 +1,4 @@
-import { SessionIdRequired, SessionNotFound, SessionsGroup } from "@easter-review-desk/contract/http/sessions/group"
+import { SessionIdRequired, SessionNotFound, SessionsGroup } from "@easter-review-desk/http-contract/sessions/group"
 import type { McpServer } from "@modelcontextprotocol/server"
 import { randomUUID } from "node:crypto"
 import type { ServerRequest } from "../config/server.ts"

@@ -1,6 +1,6 @@
 import { Fragment } from "react"
 import { Trans, useTranslation } from "@easter-review-desk/i18n/runtime"
-import { reviewsRoutes } from "@easter-review-desk/contract/http/reviews/group"
+import { reviewsRoutes } from "@easter-review-desk/http-contract/reviews/group"
 import {
   useEffect,
   useLayoutEffect,
@@ -9,9 +9,9 @@ import {
   type RefObject,
 } from "react"
 import { Schema } from "effect"
-import { Decision } from "@easter-review-desk/contract/domain/decision"
-import { Frame } from "@easter-review-desk/contract/domain/media"
-import type { BatchResultRequest } from "@easter-review-desk/contract/http/reviews/requests"
+import { Decision } from "@easter-review-desk/domain-schemas/decision"
+import { Frame } from "@easter-review-desk/domain-schemas/media"
+import type { BatchResultRequest } from "@easter-review-desk/http-contract/reviews/requests"
 import { decisionReceipt } from "@/components/decisions/decision-text"
 import { write } from "@/components/review/batch/batch-detail"
 import { useLeaveGuard } from "@/components/review/leave-guard"

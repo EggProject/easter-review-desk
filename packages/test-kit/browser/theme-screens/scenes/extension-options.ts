@@ -1,6 +1,6 @@
 import { expect } from "@playwright/test"
-import { preferencesPath } from "@easter-review-desk/contract/http/preferences/preferences"
-import type { Preferences } from "@easter-review-desk/contract/http/preferences/preferences"
+import { preferencesPath } from "@easter-review-desk/http-contract/preferences/preferences"
+import type { Preferences } from "@easter-review-desk/http-contract/preferences/preferences"
 import { waitForTheme } from "../../../src/browser/preferences.ts"
 import { launchChromeWithExtension } from "../../../src/browser/extension-loader.ts"
 import { withRelease } from "../../../src/browser/rendered.ts"

@@ -1,7 +1,7 @@
 import { tempFolder } from "@easter-review-desk/test-kit/effect/temp-folder"
 import { storage } from "../../../src/config.ts"
 import { join } from "node:path"
-import type { MarkerResponse } from "@easter-review-desk/contract/http/reviews/responses"
+import type { MarkerResponse } from "@easter-review-desk/http-contract/reviews/responses"
 import { expect, it } from "@effect/vitest"
 import { Effect, FileSystem, Schema, Struct } from "effect"
 import { SqlClient } from "effect/sql"

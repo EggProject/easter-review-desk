@@ -1,4 +1,4 @@
-import { Language } from "@easter-review-desk/contract/domain/language"
+import { Language } from "@easter-review-desk/domain-schemas/domain-schemas"
 import { expect, test } from "@playwright/test"
 import { readFile, readdir } from "node:fs/promises"
 import { basename, join } from "node:path"

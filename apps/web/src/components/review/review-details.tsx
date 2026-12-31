@@ -1,7 +1,7 @@
 import { useTranslation } from "@easter-review-desk/i18n/runtime"
 import { errorText, toastTitle } from "@/lib/feedback"
 import { config } from "@/config"
-import { reviewsRoutes } from "@easter-review-desk/contract/http/reviews/group"
+import { reviewsRoutes } from "@easter-review-desk/http-contract/reviews/group"
 import {
   useEffect,
   useId,
@@ -13,8 +13,8 @@ import {
 import { Bot, Info } from "lucide-react"
 import { cn } from "cn"
 import { Schema } from "effect"
-import { Comment } from "@easter-review-desk/contract/domain/review"
-import type { CommentRequest } from "@easter-review-desk/contract/http/reviews/requests"
+import { Comment } from "@easter-review-desk/domain-schemas/review"
+import type { CommentRequest } from "@easter-review-desk/http-contract/reviews/requests"
 import { DecisionNotes } from "@/components/decisions/decision-text"
 import { useReportDraft } from "@/components/review/leave-guard"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"

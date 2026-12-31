@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@effect/vitest"
-import { frameReceiptLimit } from "@easter-review-desk/contract/frame/messages"
+import { frameReceiptLimit } from "@easter-review-desk/frame-messages/frame-messages"
 import { frameReady, fromFrame, parseFrameMessage } from "./html-marks-messages"
 
 const token = "a".repeat(32)

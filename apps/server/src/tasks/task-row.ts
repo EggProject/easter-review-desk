@@ -1,5 +1,5 @@
-import { FollowResult } from "@easter-review-desk/contract/http/tasks/results"
-import { Task, TASK_POLL_INTERVAL_MS } from "@easter-review-desk/contract/http/tasks/tasks"
+import { FollowResult } from "@easter-review-desk/http-contract/tasks/results"
+import { Task, TASK_POLL_INTERVAL_MS } from "@easter-review-desk/http-contract/tasks/tasks"
 import { Schema } from "effect"
 
 const decodeRow = Schema.decodeUnknownSync(Schema.Struct({

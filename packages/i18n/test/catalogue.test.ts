@@ -1,6 +1,6 @@
 import { expect, it } from "@effect/vitest"
 import { readFileSync } from "node:fs"
-import { Language } from "@easter-review-desk/contract/domain/language"
+import { Language } from "@easter-review-desk/domain-schemas/domain-schemas"
 import { i18nConfig } from "../src/config.ts"
 import registry from "../../theme/config.json" with { type: "json" }
 import { catalogue, compareCatalogues } from "./catalogue.ts"

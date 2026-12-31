@@ -1,5 +1,5 @@
-import { Option, ReviewStatus } from "@easter-review-desk/contract/domain/review"
-import { ReviewKindSchema } from "@easter-review-desk/contract/http/reviews/requests"
+import { Option, ReviewStatus } from "@easter-review-desk/domain-schemas/review"
+import { ReviewKindSchema } from "@easter-review-desk/http-contract/reviews/requests"
 import { Effect, Schema, Struct } from "effect"
 import { SqlClient } from "effect/sql"
 import { MissingReview } from "./errors.ts"

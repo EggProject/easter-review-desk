@@ -4,7 +4,7 @@ import { TriangleAlertIcon } from "lucide-react"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { shotAt } from "@/lib/image-view"
 import { widthMismatch } from "@/lib/review-logic"
-import type { Side } from "@easter-review-desk/contract/domain/media"
+import type { Side } from "@easter-review-desk/domain-schemas/media"
 
 export function ImageWarnings({
   sides,

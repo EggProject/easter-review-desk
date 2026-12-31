@@ -1,6 +1,6 @@
 import { expect } from "@effect/vitest"
 import { DateTime, Option, Predicate, Result, Schema, SchemaIssue } from "effect"
-import { mcpParseOptions } from "../../src/mcp/tools.ts"
+import { mcpParseOptions } from "@easter-review-desk/mcp-contract/mcp-contract"
 import { scalarPatterns, type Shape } from "./matrix.ts"
 
 export type Path = ReadonlyArray<string | number>

@@ -61,6 +61,30 @@ it.effect("assigns each task and test file to exactly one runner after the share
   expect(partition({ tasks: [], checks: [], files: [] }).groups).toEqual([])
 }))
 
+it.effect("fits every package into the hosted verification jobs without splitting a test owner", () => Effect.sync(() => {
+  const maximum = planner.maxHostedVerificationGroups
+  const owners = Array.from({ length: maximum + 2 }, (_, index) => "@easter-review-desk/package-" + String(index) + "#test")
+  const selected = owners.flatMap((owner, index) => Array.from({ length: index === 0 ? 20 : 1 }, (_, file) => ({
+    owner, file: "packages/package-" + String(index) + "/test/" + String(file) + ".test.ts", reasons: ["changes"],
+  })))
+  const typecheck = "@easter-review-desk/web#typecheck"
+  const tasks = [build, lint, ...owners, typecheck]
+  const input = { ...selection, tasks, files: [...selected, ...files.filter(item => item.owner === checks.affected)] }
+  const { groups } = partition(input)
+  expect(groups).toHaveLength(maximum)
+  expect(groups.flatMap(group => group.tasks).sort()).toEqual([lint, ...owners, typecheck].sort())
+  expect(groups.flatMap(group => group.checks)).toEqual([checks.affected])
+  expect(groups.flatMap(group => group.files.map(item => item.file)).sort()).toEqual(input.files.map(item => item.file).sort())
+  for (const group of groups) {
+    const assigned = new Set([...group.tasks, ...group.checks])
+    expect(group.files.map(item => item.file).sort()).toEqual(input.files.filter(item => assigned.has(item.owner)).map(item => item.file).sort())
+    if (group.checks.length) expect(group.tasks).toEqual([])
+    if (group.tasks.some(task => task.endsWith("#test"))) expect(group.tasks.every(task => task.endsWith("#test"))).toBe(true)
+  }
+  expect(groups.find(group => group.tasks.includes(owners[0] ?? ""))?.tasks).toEqual([owners[0]])
+  expect(partition(input).groups).toEqual(groups)
+}))
+
 function writeSummary(root: string, name: string, ids: string[], status = "MISS", source?: string) {
   const runs = join(root, ".turbo/runs")
   mkdirSync(runs, { recursive: true })
@@ -446,6 +470,26 @@ function turboWorkspace(root: string) {
     },
   }
 }
+
+it.effect("checks both reports when two packages share one hosted job and restores each report from cache", () =>
+  Effect.gen(function* () {
+    const root = realpathSync(yield* tempFolder)
+    const { execute, write } = turboWorkspace(root)
+    write("packages/gamma/package.json", { name: "gamma", version: "1.0.0", scripts: { test: "node test.mjs" } })
+    write("packages/gamma/test.mjs", vite.replaceAll("beta", "gamma"))
+    const packages = ["beta", "gamma"]
+    const tasks = packages.map(name => name + "#test")
+    const selected = { tasks, checks: [], files: packages.map(name => ({
+      owner: name + "#test", file: "packages/" + name + "/test/input.test.ts", reasons: ["bun.lock"],
+    })) }
+    expect(execute(selected)).toEqual(["alpha#build", ...tasks])
+    const reports = packages.map(name => join(root, "packages", name, ".turbo", "vitest-report.json"))
+    const results = reports.map(path => readFileSync(path, "utf8"))
+    expect(results[0]).not.toEqual(results[1])
+    for (const path of reports) rmSync(path)
+    expect(execute(selected)).toEqual([])
+    expect(reports.map(path => readFileSync(path, "utf8"))).toEqual(results)
+  }))
 
 it.effect("takes unchanged results from the Turbo cache and runs a task again when an input, a dependency or the test files change", () =>
   Effect.gen(function* () {

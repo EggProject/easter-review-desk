@@ -1,7 +1,7 @@
 import { useTranslation } from "@easter-review-desk/i18n/runtime"
 import { MarkColorPicker } from "./mark-color-picker"
 import { MarkShapePicker } from "./mark-shape-picker"
-import type { MarkColor, MarkShape } from "@easter-review-desk/contract/domain/mark"
+import type { MarkColor, MarkShape } from "@easter-review-desk/domain-schemas/mark"
 import { useId, type Ref } from "react"
 import { cancelNoteOnEscape } from "./note-escape"
 import { Button } from "@/components/ui/button"

@@ -1,6 +1,6 @@
 import { config } from "../config"
-import type { Marker } from "@easter-review-desk/contract/domain/mark"
-import type { Shot, Side } from "@easter-review-desk/contract/domain/media"
+import type { Marker } from "@easter-review-desk/domain-schemas/mark"
+import type { Shot, Side } from "@easter-review-desk/domain-schemas/media"
 import type { Review } from "./types"
 
 export type ImageReview = Extract<

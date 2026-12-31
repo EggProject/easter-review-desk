@@ -1,4 +1,4 @@
-import { contractConfig } from "@easter-review-desk/contract/config"
+import { contractConfig } from "@easter-review-desk/domain-schemas/config"
 import { expect } from "@effect/vitest"
 import { CLIENT_INFO_META_KEY, createMcpHandler, isJSONRPCResponse, McpServer } from "@modelcontextprotocol/server"
 import { Effect } from "effect"

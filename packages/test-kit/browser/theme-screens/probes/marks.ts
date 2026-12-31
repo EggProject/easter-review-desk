@@ -1,4 +1,4 @@
-import { MarkColor } from "@easter-review-desk/contract/domain/mark"
+import { MarkColor } from "@easter-review-desk/domain-schemas/mark"
 import { expect, type Page } from "@playwright/test"
 import marks from "../../../../mark-engine/config.json" with { type: "json" }
 

@@ -1,5 +1,5 @@
 import { join } from "node:path"
-import { UploadMeta } from "@easter-review-desk/contract/http/reviews/requests"
+import { UploadMeta } from "@easter-review-desk/http-contract/reviews/requests"
 import { expect } from "@effect/vitest"
 import { DateTime, Effect, FileSystem, Schema } from "effect"
 import { SqlClient } from "effect/sql"
