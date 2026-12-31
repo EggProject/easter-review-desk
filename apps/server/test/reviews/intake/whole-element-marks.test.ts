@@ -1,20 +1,21 @@
+import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
 import { expect, it } from "@effect/vitest"
 import { Effect, Schema } from "effect"
 import { SqlClient } from "effect/sql"
-import { migrations } from "../../../src/runtime/store.ts"
+import { migrations, startup } from "../../../src/runtime/store.ts"
 import { migrate } from "@easter-review-desk/storage/storage"
 import { textItem } from "@easter-review-desk/test-fixtures/server/reviews/intake/requests"
+import { withStore } from "../../storage/fixtures.ts"
+import { runLegacyTwelfth, snapshot } from "../../storage/migration-fixtures.ts"
+import { restoreRecords } from "../../storage/release-records.ts"
+import { releaseInputs, uploadMarkedRounds } from "../../storage/upgrade-fixture.ts"
+import { issuedChecksums, markedPage, markedText, pending, upgradedPage } from "../../storage/upgraded-reference.ts"
 import { inIntakeStore } from "./store.ts"
 
-const zero = { x: 0, y: 0, w: 0, h: 0 }
-const area = { x: 0.25, y: 0.5, w: 0.5, h: 0.25 }
-const common = { author: "agent", note: "Check this.", extra: "retained" }
-const anchor = { selector: "#pay", text: "" }
-const page = [{ ...common, ...zero, n: 1, anchor }, { ...common, ...area, n: 2, anchor }]
-const quote = { ...common, ...zero, n: 1, passage: { side: "after", start: 0, end: 6, quote: "anchor" } }
+const page = markedPage.markers.map(mark => ({ ...mark, extra: "retained" }))
 const rounds = [
-  { id: "page", content: { ...textItem, kind: "html", extra: 42, markers: page } },
-  { id: "text", content: { ...textItem, markers: [quote] } },
+  { id: "page", content: { ...markedPage, extra: 42, markers: page } },
+  { id: "text", content: markedText },
   { id: "unmarked", content: { ...textItem, note: '"anchor"' } },
 ]
 
@@ -41,7 +42,37 @@ it.effect("gives a stored element mark without an area the whole element once at
     expect(upgraded).toStrictEqual([
       { ...marked, content: { ...marked?.content, markers: [{ ...page[0], w: 1, h: 1 }, page[1]] } }, ...others,
     ])
-    expect(yield* migrate(migrations)).toStrictEqual([[13, "better-auth"], [14, "login-attempts"]])
+    expect(yield* migrate(migrations)).toStrictEqual(pending.slice(1))
     expect(yield* migrate(migrations)).toStrictEqual([])
     expect(yield* readContents).toStrictEqual(upgraded)
   }), migrations.slice(0, 11)))
+
+it.effect.each([11, 12])("shares the mark update and checksum transaction only after eleven adopted steps, prefix=%i",
+  prefix => Effect.gen(function* () {
+    const folder = yield* tempFolder
+    const saved = yield* withStore(folder, Effect.gen(function* () {
+      const { records } = yield* releaseInputs
+      yield* restoreRecords(records)
+      const sql = yield* SqlClient.SqlClient
+      const { page, text } = yield* uploadMarkedRounds(folder)
+      if (prefix === 12) yield* runLegacyTwelfth
+      const versions = sql`SELECT review_id, xmin::text AS written FROM review_intake ORDER BY review_id, n`
+      const before = yield* versions
+      expect(yield* migrate(migrations, startup)).toStrictEqual(pending.slice(prefix - 11))
+      const [step] = yield* sql`SELECT checksum, xmin::text AS written FROM effect_sql_migrations WHERE migration_id = 12`
+      expect(step?.checksum).toBe(prefix === 11 ? issuedChecksums[0] : null)
+      expect(yield* versions).toStrictEqual(before.map(row => row.review_id === page && prefix === 11
+        ? { ...row, written: step?.written } : row))
+      const contents = yield* readContents
+      expect(contents.find(row => row.id === page)?.content).toStrictEqual(upgradedPage)
+      expect(contents.find(row => row.id === text)?.content).toStrictEqual(markedText)
+      expect(yield* sql`SELECT adopted FROM desk_migration_history`).toStrictEqual([{ adopted: prefix }])
+      return { snapshot: yield* snapshot, versions: yield* versions }
+    }))
+    yield* withStore(folder, Effect.gen(function* () {
+      expect(yield* migrate(migrations, startup)).toStrictEqual([])
+      expect(yield* snapshot).toStrictEqual(saved.snapshot)
+      const sql = yield* SqlClient.SqlClient
+      expect(yield* sql`SELECT review_id, xmin::text AS written FROM review_intake ORDER BY review_id, n`).toStrictEqual(saved.versions)
+    }))
+  }))

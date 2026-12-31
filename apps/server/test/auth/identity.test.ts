@@ -97,7 +97,7 @@ it.effect("preserves remaining attempts, the active lock and its precise expiry 
       const sql = yield* SqlClient.SqlClient
       yield* sql`INSERT INTO desk_attempt VALUES (${email}, ${attempts - 2}, ${expires}), (${locked}, ${attempts}, ${expires})`
       expect(yield* counters).toStrictEqual(original)
-      expect(yield* migrate(migrations, startup)).toStrictEqual([[13, "better-auth"], [14, "login-attempts"]])
+      expect(yield* migrate(migrations, startup)).toStrictEqual([[13, "better-auth"], [14, "login-attempts"], [15, "eggproject-theme"]])
       const auth = yield* open
       for (const address of [email, locked]) {
         yield* Effect.promise(() => auth.api.createUser({ body: { email: address, password, name: "Reader" } }))

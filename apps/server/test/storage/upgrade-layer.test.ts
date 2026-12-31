@@ -2,14 +2,18 @@ import { join } from "node:path"
 import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
 import { BunFileSystem } from "@effect/platform-bun"
 import { expect, it } from "@effect/vitest"
-import { Effect, FileSystem, Layer, PlatformError } from "effect"
+import { Effect, FileSystem, Layer, PlatformError, Schema } from "effect"
 import { PgClient } from "@effect/sql-pg"
 import { Reactivity } from "effect/reactivity"
-import { SqlClient } from "effect/sql"
-import { storage, storageLayer } from "../../src/config.ts"
+import { SqlClient, SqlConnection } from "effect/sql"
+import { config, storage, storageLayer } from "../../src/config.ts"
 import { MediaFinalizer, saveMedia } from "@easter-review-desk/storage/media"
-import { assignSubmission } from "@easter-review-desk/review-operations/review-operations"
+import { preferencesResponse } from "@easter-review-desk/identity/identity"
+import { openMedia, readBytes } from "@easter-review-desk/storage/files"
+import { readAllSubmissions } from "@easter-review-desk/review-operations/submissions"
+import { assignSubmission, IntakeFolder, readDecisionDetail, readReview } from "@easter-review-desk/review-operations/review-operations"
 import { releaseInputs } from "./upgrade-fixture.ts"
+import { preferences, upgradedRows } from "./upgraded-reference.ts"
 
 // No query can run in this layer. A successful write may publish its staged media.
 const transactions = Layer.unwrap(Effect.gen(function* () {
@@ -52,4 +56,80 @@ it.effect("reports a storage failure and removes the staged file", () =>
     const error = yield* Effect.flip(saveMedia(folder, bytes, Effect.succeed).pipe(Effect.provide(blocked)))
     expect(error).toBe(failure)
     expect(yield* filesystem.readDirectory(directory)).toEqual([])
+  }).pipe(Effect.provide(files)))
+
+// The mock supplies the projected rows to the real readers. No driver or database runs.
+const storedRows = (rows: ReturnType<typeof upgradedRows>) => {
+  const [decision] = rows.review_decision
+  const [intake] = rows.review_intake
+  const [lifecycle] = rows.review_lifecycle
+  const results = new Map<string, readonly object[]>([
+    ["review_lifecycle", [{
+      ...lifecycle, sessionId: lifecycle.session_id, issueKey: lifecycle.issue_key, withdrawalReason: lifecycle.withdrawal_reason,
+    }]],
+    ["review_round", rows.review_round.map(row => ({ ...row, batch: null }))],
+    ["review_decision", [{
+      ...decision, reviewId: decision.review_id, reviewTitle: decision.review_title, issueKey: decision.issue_key,
+      sessionId: decision.session_id, optionId: decision.option_id, optionLabel: decision.option_label,
+      n: intake.n, content: intake.content, media: intake.media, roundAt: rows.review_round[0].at,
+    }]],
+    ["review_comment", []],
+    ["submission", rows.submission.map(row => ({
+      ...row, pageUrl: row.page_url, pageTitle: row.page_title, sentAt: row.sent_at, issueKey: row.issue_key, sessionId: row.session_id,
+    }))],
+  ])
+  return Layer.mock(SqlConnection.Connection, {
+    executeUnprepared: statement => /^(BEGIN|SAVEPOINT|COMMIT|ROLLBACK)\b/.test(statement)
+      ? Effect.succeed([]) : Effect.die("Unexpected statement"),
+    execute: (statement, [, round]) => {
+      const table = /FROM (\w+)/.exec(statement)?.[1]
+      if (table === "review_mark") return Effect.succeed(rows.review_mark.filter(row => round === undefined || row.round === round))
+      if (table === "review_intake") return Effect.succeed(rows.review_intake
+        .filter(row => round === undefined || row.n === round).map(row => ({ ...row, id: row.decision_id })))
+      const result = table && results.get(table)
+      return result ? Effect.succeed(result) : Effect.die("Unexpected query")
+    },
+  })
+}
+
+it.effect("reads the migrated accounts, preferences, limits, rights and review data without a database", () =>
+  Effect.gen(function* () {
+    const { records, expected, review } = yield* releaseInputs
+    const rows = upgradedRows(records)
+    for (const [index, saved] of [preferences.classic, preferences.current, preferences.unset].entries()) {
+      const user = rows.user[index]
+      if (!user) throw new Error("Missing user")
+      const account = rows.account.find(row => row.userId === user.id)
+      expect(account).toMatchObject({ accountId: user.id, providerId: "credential" })
+      expect(rows.apikey[index]?.referenceId).toBe(user.id)
+      const response = preferencesResponse(user)
+      expect(response.status).toBe(200)
+      expect(yield* Effect.promise(() => response.text())).toBe(JSON.stringify(saved))
+    }
+    expect(rows.desk_attempt).toStrictEqual([{
+      email: "unset@example.invalid", attempts: config.auth.attempts, until_ms: Date.UTC(2026, 11, 23, 12) + config.auth.lockMs,
+    }])
+    expect(rows.apikey).toMatchObject(records.permissions)
+    const { folder, directory, filesystem, media, bytes } = yield* prepare
+    yield* filesystem.makeDirectory(join(directory, media.submission))
+    yield* filesystem.writeFile(join(directory, media.submission, media.name), bytes)
+    const connection = yield* SqlConnection.Connection.pipe(Effect.provide(storedRows(rows)))
+    const client = yield* SqlClient.make({
+      acquirer: Effect.succeed(connection), compiler: PgClient.makeCompiler(), driver: "test", spanAttributes: [],
+    }).pipe(Effect.provide(Reactivity.layer))
+    const data = yield* Effect.all([readReview(review), readDecisionDetail("D-0001"), readAllSubmissions]).pipe(
+      Effect.provideService(IntakeFolder, folder),
+      Effect.provideService(SqlClient.SqlClient, client),
+    )
+    const [item, decision, submissions] = data
+    const response = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Json))
+    expect(response(JSON.stringify(item))).toStrictEqual(response(expected.responses.review?.body))
+    expect(response(JSON.stringify(decision))).toStrictEqual(response(expected.responses.decision?.body))
+    expect(submissions).toHaveLength(1)
+    const [submission] = submissions
+    expect(submission?.sessionId).toBeUndefined()
+    expect(submission?.marks[0]?.picture.src).toBe(media.src)
+    expect({ ...submission, sessionId: "review-session" }).toStrictEqual(response(expected.responses.assign?.body))
+    const { file, size } = yield* openMedia(folder, media.submission + "/" + media.name)
+    expect(Buffer.from(yield* readBytes(file, 0, size)).toString("base64")).toBe(media.base64)
   }).pipe(Effect.provide(files)))

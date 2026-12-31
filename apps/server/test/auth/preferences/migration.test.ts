@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto"
+import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
 import { apiKey } from "@better-auth/api-key"
 import { PgliteClient } from "@effect/sql-pglite"
 import { expect, it } from "@effect/vitest"
@@ -13,7 +14,10 @@ import { migrate, StoreMigrator } from "@easter-review-desk/storage/storage"
 import { hasColumn } from "@easter-review-desk/storage/sql-columns"
 import { openFrames } from "../../events/frames.ts"
 import { inPreIdentityStore } from "../../reviews/batch/store.ts"
-import { releaseSchema } from "../../storage/release-records.ts"
+import { withStore } from "../../storage/fixtures.ts"
+import { releaseRecords, releaseSchema, restoreRecords } from "../../storage/release-records.ts"
+import { releaseInputs } from "../../storage/upgrade-fixture.ts"
+import { issuedChecksums } from "../../storage/upgraded-reference.ts"
 import { cartSubmission } from "../../submissions/cart.ts"
 import { savedRecord, write } from "../../submissions/requests.ts"
 import { legacyAttempts } from "../database.ts"
@@ -33,7 +37,7 @@ const installReference = Effect.fnUntraced(function* (options: BetterAuthOptions
   yield* Effect.promise(() => pglite.exec(statements))
 })
 
-const pending = [[13, "better-auth"], [14, "login-attempts"]]
+const pending = [[13, "better-auth"], [14, "login-attempts"], [15, "eggproject-theme"]]
 
 it.effect("creates the exact configured Better Auth tables, fields, constraints and indexes before the attempt table", () =>
   Effect.gen(function* () {
@@ -45,7 +49,7 @@ it.effect("creates the exact configured Better Auth tables, fields, constraints 
       expect(yield* migrate(migrations.slice(0, 13))).toStrictEqual([[13, "better-auth"]])
       expect(yield* releaseSchema).toStrictEqual(expected)
       expect(yield* hasColumn("desk_attempt", "attempts")).toBe(false)
-      expect(yield* migrate(migrations, startup)).toStrictEqual([[14, "login-attempts"]])
+      expect(yield* migrate(migrations, startup)).toStrictEqual([[14, "login-attempts"], [15, "eggproject-theme"]])
       expect(yield* hasColumn("desk_attempt", "attempts")).toBe(true)
     }))
   }))
@@ -147,7 +151,7 @@ it.live("adds nullable columns to a populated store and keeps old and new keys u
     }
   })))
 
-it.live("adds language to an existing account without replacing its theme or mode", () =>
+it.live("adds language before migrating the theme and keeps the existing mode", () =>
   inPreIdentityStore((folder) => Effect.gen(function* () {
     const current = yield* currentOptions
     const { theme, mode } = current.user.additionalFields
@@ -163,11 +167,11 @@ it.live("adds language to an existing account without replacing its theme or mod
     const { get } = yield* openPreferencesServer(folder, current.secret)
     expect(yield* hasColumn("user", "language")).toBe(true)
     expect(yield* readPreferences(yield* get({ "x-api-key": key.key }))).toStrictEqual({
-      theme: null, mode: data.mode, language: null,
+      theme: "eggproject", mode: data.mode, language: null,
     })
     const sql = yield* SqlClient.SqlClient
     expect(yield* sql`SELECT theme, mode, language FROM "user" WHERE id = ${user.id}`)
-      .toStrictEqual([{ ...data, language: null }])
+      .toStrictEqual([{ theme: "eggproject", mode: data.mode, language: null }])
   })))
 
 it.effect("rechecks the identity schema on a fully recorded store and reports the affected version", () =>
@@ -180,3 +184,40 @@ it.effect("rechecks the identity schema on a fully recorded store and reports th
     expect(yield* Effect.flip(migrate(migrations, startup))).toMatchObject({ version: 13, kind: "BadState" })
     expect(yield* store.read).toStrictEqual(before)
   })))
+
+it.effect("upgrades only exact classic themes on v0.61.0 accounts after step fourteen and skips them on reopen", () =>
+  Effect.gen(function* () {
+    const folder = yield* tempFolder
+    const { records } = yield* releaseInputs
+    const accounts = Effect.flatMap(SqlClient.SqlClient, sql => sql`
+      SELECT email, theme, mode, language, xmin::text AS written FROM "user" ORDER BY email`)
+    const upgraded = yield* withStore(folder, Effect.gen(function* () {
+      yield* restoreRecords(records)
+      yield* migrate(migrations.slice(0, 14))
+      const sql = yield* SqlClient.SqlClient
+      for (const [index, theme] of ["klasszikus", "Klasszikus", "klasszikus ", "removed", ""].entries()) {
+        const name = `reader-${String(index)}`
+        yield* sql`INSERT INTO "user" (id, name, email, "emailVerified", theme, mode, language)
+          VALUES (${name}, ${name}, ${name + "@example.invalid"}, false, ${theme}, 'system', 'hu')`
+      }
+      const before = yield* accounts
+      expect(before.filter(row => row.theme === "klasszikus")).toHaveLength(2)
+      const store = yield* StoreMigrator
+      const previous = yield* store.read
+      expect((yield* releaseRecords).history.slice(0, 11)).toStrictEqual(records.history)
+      expect(yield* migrate(migrations, startup)).toStrictEqual([[15, "eggproject-theme"]])
+      const [step] = yield* sql`SELECT xmin::text AS written FROM effect_sql_migrations WHERE migration_id = 15`
+      const after = yield* accounts
+      expect(after).toStrictEqual(before.map(row => row.theme === "klasszikus"
+        ? { ...row, theme: "eggproject", written: step?.written } : row))
+      const history = yield* store.read
+      expect(history.entries.slice(0, 14)).toStrictEqual(previous.entries)
+      expect(history.entries.slice(14)).toMatchObject([{ id: 15, name: "eggproject-theme", checksum: issuedChecksums[3] }])
+      return { after, history }
+    }))
+    yield* withStore(folder, Effect.gen(function* () {
+      expect(yield* migrate(migrations, startup)).toStrictEqual([])
+      expect(yield* accounts).toStrictEqual(upgraded.after)
+      expect(yield* (yield* StoreMigrator).read).toStrictEqual(upgraded.history)
+    }))
+  }))

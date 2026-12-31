@@ -70,3 +70,17 @@ it.live("rejects a truncated release before treating the first eleven steps as a
 
 it.live("never reuses number twelve", () =>
   expectRefusal(pending, "Invalid release at migration 13", [...migrations.slice(0, 12), ...migrations.slice(11)]))
+
+it.live.each([null, "0".repeat(64)])("refuses a missing or substituted theme checksum %s before serving", value =>
+  expectRefusal(Effect.gen(function* () {
+    yield* migrate(migrations)
+    const sql = yield* SqlClient.SqlClient
+    yield* sql`UPDATE effect_sql_migrations SET checksum = ${value} WHERE migration_id = 15`
+  }), "Invalid checksum for migration 15 (eggproject-theme)"))
+
+it.live("refuses to start without the theme migration on a fourteen-step store", () =>
+  expectRefusal(migrate(migrations.slice(0, 14)), "Incomplete migration release", migrations.slice(0, 14)))
+
+it.live("rejects a substitute theme conversion with the original checksum", () =>
+  expectRefusal(migrate(migrations.slice(0, 14)), "Invalid release at migration 15", migrations.map(step =>
+    step.id === 15 ? { ...step, run: Effect.die("Changed step must not run") } : step)))

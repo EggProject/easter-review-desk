@@ -117,7 +117,7 @@ export const migrationConnections = Effect.fnUntraced(function* (outcome: Outcom
       }),
       validateRows: steps => Effect.gen(function* () {
         observe(`data ${String(steps.length)}`)
-        if (first && outcome === "rollback" && steps.length === 14) return yield* invalid("Cancelled before commit")
+        if (first && outcome === "rollback" && steps.length === migrations.length) return yield* invalid("Cancelled before commit")
         if (!first && outcome === "data") return yield* invalid("Changed data")
       }),
       adopt: (_schema, entries) => Effect.sync(() => {

@@ -209,10 +209,10 @@ it.effect("adopts a zero region only when the legacy upload is provably later th
         })
       }
       yield* sql`UPDATE effect_sql_migrations SET created_at = '2026-01-03T11:00:00.000999Z' WHERE migration_id = 12`
-      expect(yield* migrate(migrations, startup)).toStrictEqual([[13, "better-auth"], [14, "login-attempts"]])
+      expect(yield* migrate(migrations, startup)).toStrictEqual([[13, "better-auth"], [14, "login-attempts"], [15, "eggproject-theme"]])
       expect(yield* sql`SELECT adopted FROM desk_migration_history`).toStrictEqual([{ adopted: 12 }])
       expect(yield* sql`SELECT migration_id FROM effect_sql_migrations WHERE checksum IS NOT NULL ORDER BY migration_id`)
-        .toStrictEqual([{ migration_id: 13 }, { migration_id: 14 }])
+        .toStrictEqual([{ migration_id: 13 }, { migration_id: 14 }, { migration_id: 15 }])
       return upload
     }))
     yield* openBatchStore(folder, Effect.gen(function* () {

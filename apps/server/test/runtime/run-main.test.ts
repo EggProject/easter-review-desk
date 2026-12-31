@@ -11,14 +11,15 @@ import { withStore } from "../storage/fixtures.ts"
 import { entry } from "./bundled-entry.ts"
 import { openTestPostgres, postgresFlags } from "./postgres.ts"
 
-it.live.each([13, 14])("prints only the version and kind of migration %i on stderr and exits before readiness", version =>
+it.live.each([13, 14, 15])("prints only the version and kind of migration %i on stderr and exits before readiness", version =>
   Effect.gen(function* () {
     const folder = yield* tempFolder
     yield* withStore(folder, Effect.gen(function* () {
-      yield* migrate(migrations.slice(0, 12))
+      yield* migrate(version === 15 ? migrations : migrations.slice(0, 12))
       const sql = yield* SqlClient.SqlClient
       if (version === 13) yield* sql`CREATE TABLE "user" ("private data" text)`
-      else yield* sql`CREATE TABLE desk_attempt ("private data" text)`
+      else if (version === 14) yield* sql`CREATE TABLE desk_attempt ("private data" text)`
+      else yield* sql`UPDATE effect_sql_migrations SET checksum = NULL WHERE migration_id = 15`
     }))
     const database = yield* openTestPostgres(folder)
     const child = yield* Effect.acquireRelease(

@@ -35,7 +35,7 @@ it.effect("keeps parallel transaction IDs and equal media paths distinct after r
   }))
 })))
 
-const pending = [[12, "whole-element-marks"], [13, "better-auth"], [14, "login-attempts"]]
+const pending = [[12, "whole-element-marks"], [13, "better-auth"], [14, "login-attempts"], [15, "eggproject-theme"]]
 const errors = {
   history: "Unexpected migration at position 12",
   checksum: "Invalid checksum for migration 12 (whole-element-marks)",
@@ -62,24 +62,24 @@ it.effect.each(["commit", "rollback", "history", "checksum", "schema", "data"] a
         expect(yield* Fiber.join(second)).toEqual(pending)
         expect(pair.second.events).toStrictEqual([
           "begin", "waiting", "locked", "read 11", "schema 11", "data 11", "adopt", "apply 12", "apply 13", "apply 14",
-          "record",
-          "read 14", "schema 14", "data 14", "start commit", "commit",
+          "apply 15", "record",
+          "read 15", "schema 15", "data 15", "start commit", "commit",
         ])
       } else {
         expect(yield* Fiber.join(first)).toEqual(pending)
-        const read = ["begin", "waiting", "locked", "read 14"]
+        const read = ["begin", "waiting", "locked", "read 15"]
         if (outcome === "commit") {
           expect(yield* Fiber.join(second)).toEqual([])
-          expect(pair.second.events).toStrictEqual([...read, "schema 14", "data 14", "start commit", "commit"])
+          expect(pair.second.events).toStrictEqual([...read, "schema 15", "data 15", "start commit", "commit"])
         } else {
           expect(yield* Effect.flip(Fiber.join(second))).toMatchObject({ kind: "BadState", message: errors[outcome] })
-          const checks = outcome === "schema" ? ["schema 14"] : outcome === "data" ? ["schema 14", "data 14"] : []
+          const checks = outcome === "schema" ? ["schema 15"] : outcome === "data" ? ["schema 15", "data 15"] : []
           expect(pair.second.events).toStrictEqual([...read, ...checks, "start rollback", "rollback"])
         }
       }
-      expect(pair.commits).toStrictEqual([12, 13, 14])
+      expect(pair.commits).toStrictEqual([12, 13, 14, 15])
       expect(pair.state()).toMatchObject({ schema: "current", metadata: { version: 1, adopted: 11 } })
-      expect(pair.state().entries.map(row => row.id)).toStrictEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14])
+      expect(pair.state().entries.map(row => row.id)).toStrictEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15])
       expect(pair.state().entries.at(11)).toMatchObject({
         name: outcome === "history" ? "changed" : "whole-element-marks",
         checksum: outcome === "checksum" ? "changed" : migrations.at(11)?.checksum,

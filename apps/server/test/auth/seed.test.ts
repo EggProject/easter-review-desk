@@ -7,7 +7,7 @@ import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-fold
 import { seed } from "../../src/runtime/seed.ts"
 import { expectFailedStartup } from "../storage/migration-fixtures.ts"
 
-it.effect.each([12, 13, 14])("stops administrator creation before authentication or password entry when migration %i fails",
+it.effect.each([12, 13, 14, 15])("stops administrator creation before authentication or password entry when migration %i fails",
   version => expectFailedStartup(version, settings => seed(settings, "admin@example.invalid").pipe(Effect.provide(BunServices.layer))))
 
 it.live("rejects a piped password without echoing it to either output", () =>

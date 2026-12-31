@@ -1,13 +1,17 @@
+import { assertGoldenJson } from "@easter-review-desk/browser-harness/effect/golden-json"
 import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
 import { reviewMigration } from "@easter-review-desk/storage/review"
 import { migrate, StoreMigrator } from "@easter-review-desk/storage/storage"
 import { PgliteMigrator } from "@effect/sql-pglite"
 import { expect, it } from "@effect/vitest"
-import { Effect } from "effect"
+import { Cause, Effect, Exit } from "effect"
 import { Migrator, SqlClient } from "effect/sql"
-import { migrations } from "../../src/runtime/store.ts"
+import { migrations, startup } from "../../src/runtime/store.ts"
 import { withStore } from "./fixtures.ts"
-import { releaseSchema } from "./release-records.ts"
+import { snapshot } from "./migration-fixtures.ts"
+import { releaseRecords, releaseSchema } from "./release-records.ts"
+import { releaseInputs, restoreRelease } from "./upgrade-fixture.ts"
+import { issuedChecksums, pending, upgradedRows, upgradedSchema } from "./upgraded-reference.ts"
 
 const history = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient
@@ -18,7 +22,7 @@ const history = Effect.gen(function* () {
   }
 })
 
-it.effect("commits all fourteen numbered steps and checksums once on an empty store and retains them across reopen", () =>
+it.effect("commits all fifteen numbered steps and checksums once on an empty store and retains them across reopen", () =>
   Effect.gen(function* () {
     const folder = yield* tempFolder
     const before = yield* withStore(folder, Effect.gen(function* () {
@@ -29,7 +33,7 @@ it.effect("commits all fourteen numbered steps and checksums once on an empty st
       expect(steps).toStrictEqual([
         [1, "review"], [2, "lifecycle"], [3, "intake"], [4, "marks"], [5, "batch"], [6, "tasks"],
         [7, "submissions"], [8, "task-updated-at"], [9, "sessions"], [10, "no-option-label"],
-        [11, "batch-summary"], [12, "whole-element-marks"], [13, "better-auth"], [14, "login-attempts"],
+        [11, "batch-summary"], [12, "whole-element-marks"], [13, "better-auth"], [14, "login-attempts"], [15, "eggproject-theme"],
       ])
       const committed = yield* history
       expect(committed.metadata).toMatchObject([{ version: 1, adopted: 0 }])
@@ -50,7 +54,7 @@ it.effect("commits all fourteen numbered steps and checksums once on an empty st
     }))
   }))
 
-it.effect("adopts the original first review migration and applies only steps two through fourteen", () =>
+it.effect("adopts the original first review migration and applies only steps two through fifteen", () =>
   Effect.gen(function* () {
     const folder = yield* tempFolder
     yield* withStore(folder, Effect.gen(function* () {
@@ -86,14 +90,14 @@ it.effect("uses the active schema name literally when upgrading separate schemas
       yield* sql`CREATE SCHEMA "12345"`
       for (const name of ["review tests", "mixed.dot", "Desk", "12345"]) {
         yield* sql`SELECT set_config('search_path', quote_ident(${name}), false)`
-        expect(yield* migrate(migrations)).toHaveLength(14)
-        expect((yield* history).entries).toHaveLength(14)
+        expect(yield* migrate(migrations)).toHaveLength(15)
+        expect((yield* history).entries).toHaveLength(15)
         expect(yield* migrate(migrations)).toStrictEqual([])
       }
     }))
   }))
 
-it.effect.each([11, 12, 13, 14])("rolls back the schema, adoption and checksums after staging step %i", last =>
+it.effect.each([11, 12, 13, 14, 15])("rolls back the schema, adoption and checksums after staging step %i", last =>
   Effect.gen(function* () {
     const folder = yield* tempFolder
     yield* withStore(folder, Effect.gen(function* () {
@@ -120,7 +124,62 @@ it.effect.each([11, 12, 13, 14])("rolls back the schema, adoption and checksums 
     }))
     yield* withStore(folder, Effect.gen(function* () {
       expect(yield* releaseSchema).toEqual([])
-      expect(yield* migrate(migrations)).toHaveLength(14)
-      expect((yield* history).entries).toHaveLength(14)
+      expect(yield* migrate(migrations)).toHaveLength(15)
+      expect((yield* history).entries).toHaveLength(15)
+    }))
+  }))
+
+it.effect.each(["empty", "v0.61.0"] as const)("resumes the full upgrade after interruption at step fifteen on %s", source =>
+  Effect.gen(function* () {
+    const folder = yield* tempFolder
+    const { records } = yield* releaseInputs
+    const empty = source === "empty"
+    const before = yield* withStore(folder, Effect.gen(function* () {
+      if (!empty) yield* restoreRelease(folder)
+      const initial = yield* snapshot
+      if (empty) expect(initial).toStrictEqual({ schema: [], rows: [] })
+      const store = yield* StoreMigrator
+      const sql = yield* SqlClient.SqlClient
+      const interrupted = StoreMigrator.of({
+        ...store,
+        apply: step => store.apply(step).pipe(Effect.tap(entry => Effect.gen(function* () {
+          if (entry.id !== 15) return
+          expect(entry.checksum).toBe(issuedChecksums[3])
+          expect(yield* sql`SELECT theme FROM "user" ORDER BY email`).toStrictEqual(empty ? [] :
+            [{ theme: "eggproject" }, { theme: "eggproject" }, { theme: null }])
+          return yield* Effect.interrupt
+        }))),
+      })
+      const result = yield* Effect.exit(migrate(migrations, startup).pipe(Effect.provideService(StoreMigrator, interrupted)))
+      expect(Exit.isFailure(result) && Cause.hasInterruptsOnly(result.cause)).toBe(true)
+      expect(yield* snapshot).toStrictEqual(initial)
+      return initial
+    }))
+    const after = yield* withStore(folder, Effect.gen(function* () {
+      expect(yield* snapshot).toStrictEqual(before)
+      const steps = [...records.history.map(row => [row.migration_id, row.name]), ...pending]
+      expect(yield* migrate(migrations, startup)).toStrictEqual(empty ? steps : pending)
+      const completed = yield* history
+      expect(completed.metadata).toMatchObject([{ version: 1, adopted: empty ? 0 : 11 }])
+      expect(completed.entries.map(({ id, name }) => [id, name])).toStrictEqual(steps)
+      expect(completed.entries.map(row => row.checksum)).toStrictEqual([
+        ...migrations.slice(0, 11).map(step => empty ? step.checksum : null), ...issuedChecksums,
+      ])
+      const committed = yield* snapshot
+      expect(committed.schema).toStrictEqual(upgradedSchema(records))
+      for (const [table, rows] of committed.rows) {
+        if (table === "desk_migration_history" || table === "effect_sql_migrations") continue
+        if (empty || !Object.hasOwn(records.rows, table)) expect(rows, table).toStrictEqual([])
+      }
+      if (!empty) {
+        const saved = yield* releaseRecords
+        expect(saved.history.slice(0, 11)).toStrictEqual(records.history)
+        assertGoldenJson(JSON.parse(JSON.stringify(saved.rows)), upgradedRows(records))
+      }
+      return committed
+    }))
+    yield* withStore(folder, Effect.gen(function* () {
+      expect(yield* migrate(migrations, startup)).toStrictEqual([])
+      expect(yield* snapshot).toStrictEqual(after)
     }))
   }))
