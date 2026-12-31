@@ -117,6 +117,27 @@ function markData(node: ts.StringLiteralLike, file: ts.SourceFile): boolean {
     ts.isCallExpression(owner) && owner.expression.getText(file) === "expect(markColors).toEqual"
 }
 
+function maskComments(source: string): string {
+  const parts: string[] = []
+  const unclosed = new Set<string>()
+  let offset = 0
+  for (const opening of source.matchAll(/\/\*|<!--/g)) {
+    if (opening.index < offset || unclosed.has(opening[0])) continue
+    const closing = opening[0] === "/*" ? "*/" : "-->"
+    const end = source.indexOf(closing, opening.index + opening[0].length)
+    if (end === -1) {
+      // No later opener of this kind can close. Keep scanning for the other kind.
+      unclosed.add(opening[0])
+      continue
+    }
+    const next = end + closing.length
+    parts.push(source.slice(offset, opening.index), " ".repeat(next - opening.index))
+    offset = next
+  }
+  parts.push(source.slice(offset))
+  return parts.join("")
+}
+
 export function scanLiterals(path: string, source: string): Hit[] {
   const hits: Hit[] = []
   function scan(text: string, offset: number, pattern = colour) {
@@ -143,7 +164,7 @@ export function scanLiterals(path: string, source: string): Hit[] {
     visit(file)
   } else {
     // Preserve positions while excluding descriptions in stylesheet and markup comments.
-    scan(source.replace(/\/\*.*?\*\/|<!--.*?-->/gs, comment => " ".repeat(comment.length)), 0)
+    scan(maskComments(source), 0)
   }
   return hits.sort((a, b) => a.line - b.line || a.column - b.column)
 }

@@ -71,6 +71,19 @@ it("finds independent colours in JSX, templates, CSS, SVG and metadata", () => {
   expect(scanLiterals("index.html", '<meta name="theme-color" content="#123456">').map(hit => hit.literal)).toEqual(["#123456"])
 })
 
+it.each([
+  ["mixed.css", "/* white\r\n<!-- red --> blue */\n#fed/* black */navy", [[3, 1, "#fed"], [3, 16, "navy"]]],
+  ["mixed.html", "<!-- black /* red */\r\nwhite -->blue<!-- purple -->red", [[2, 10, "blue"], [2, 29, "red"]]],
+  ["open.css", "/* white <!-- blue --> red /* black", [[1, 4, "white"], [1, 24, "red"], [1, 31, "black"]]],
+  ["open.html", "<!-- white /* blue */ red <!-- black", [[1, 6, "white"], [1, 23, "red"], [1, 32, "black"]]],
+  ["offset.html", "<!---->/*💡*/#abc<!-- tail", [[1, 14, "#abc"]]],
+  ["utilities.css", "/* bg-white */green<!-- text-red-500 -->blue", [
+    [1, 4, "bg-white"], [1, 15, "green"], [1, 25, "text-red-500"], [1, 41, "blue"],
+  ]],
+] as const)("preserves literal positions around comments in %s", (path, source, expected) => {
+  expect(scanLiterals(path, source).map(hit => [hit.line, hit.column, hit.literal])).toEqual(expected)
+})
+
 it("finds classes in plain text and checks colour values even beside marker data", () => {
   expect(scanLiterals("app.tsx", `
     // dark:bg-slate-950
