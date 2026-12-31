@@ -1,9 +1,9 @@
 import { Effect, Schema } from "effect"
 import { SqlClient, Statement } from "effect/sql"
-import { readDeskSnapshot } from "../../src/queries/desk-snapshot.ts"
+import { readDeskSnapshot } from "@easter-review-desk/review-operations/queries"
 import { runServerCommand } from "../../src/runtime/config.ts"
 import { runMain } from "../../src/runtime/run-main.ts"
-import { postgresStore } from "../../src/storage/postgres.ts"
+import { postgresStore } from "@easter-review-desk/storage/storage"
 
 const expiry = Schema.decodeUnknownSync(Schema.Tuple([Schema.Struct({ expiry: Schema.Number })]))
 

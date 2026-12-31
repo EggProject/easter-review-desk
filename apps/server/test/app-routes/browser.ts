@@ -1,3 +1,4 @@
+import type { StorageSettings } from "@easter-review-desk/storage/settings"
 import { routeFixture } from "@easter-review-desk/test-fixtures/server/app-routes/serve"
 import { config as kit } from "@easter-review-desk/browser-harness/config"
 import { config as settings, fixtureLogs } from "../../src/config.ts"
@@ -12,19 +13,19 @@ import { HttpRouter, HttpServer } from "effect/http"
 import { HttpApi } from "effect/http-api"
 import { SqlClient } from "effect/sql"
 import { TestClock } from "effect/testing"
-import { Arrival } from "../../src/events/arrival.ts"
-import { LiveEvents } from "../../src/events/live.ts"
+import { Arrival } from "@easter-review-desk/event-delivery/arrival"
+import { LiveEvents } from "@easter-review-desk/event-delivery/live"
 import { deskRoutes } from "../../src/http/desk-routes.ts"
-import { eventHandlers } from "../../src/http/events/stream.ts"
+import { eventHandlers } from "@easter-review-desk/event-delivery/event-delivery"
 import { htmlRoutes } from "../../src/http/html/routes.ts"
 import { mediaHandlers } from "../../src/http/media/handler.ts"
-import { postCommitHandlers } from "../../src/http/events/post-commit.ts"
+import { postCommitHandlers } from "../../src/http/reviews.ts"
 import { queryHandlers } from "../../src/http/queries/search-and-list.ts"
 import { submissionHandlers } from "../../src/http/submissions/handlers.ts"
-import { ImageService } from "../../src/media/images/service.ts"
-import { IntakeFolder } from "../../src/reviews/intake/save.ts"
+import { ImageService } from "@easter-review-desk/review-operations/images"
+import { IntakeFolder } from "@easter-review-desk/review-operations/review-operations"
 import { loadStatic } from "../../src/runtime/static.ts"
-import { MediaFinalizer } from "../../src/storage/media.ts"
+import { MediaFinalizer } from "@easter-review-desk/storage/media"
 import { inBatchStore, openBatchStore } from "../reviews/batch/store.ts"
 
 const bundleFolder = process.argv[2]
@@ -44,13 +45,13 @@ try {
   const serve = (dataFolder: string) => Effect.gen(function* () {
     const staticResponse = yield* loadStatic(webFolder)
     const services = yield* Effect.context<
-      FileSystem.FileSystem | SqlClient.SqlClient | IntakeFolder | ImageService | MediaFinalizer
+      FileSystem.FileSystem | SqlClient.SqlClient | IntakeFolder | ImageService | MediaFinalizer | StorageSettings
     >()
     const clock = yield* TestClock.make()
     yield* clock.setTime(initialTime)
     const live = yield* Layer.build(Layer.mergeAll(LiveEvents.layer, Arrival.layer))
     const application = deskRoutes(api).pipe(
-      Layer.provide([mediaHandlers(dataFolder), queryHandlers, eventHandlers, postCommitHandlers, submissionHandlers(dataFolder)]),
+      Layer.provide([mediaHandlers(dataFolder), queryHandlers, eventHandlers, postCommitHandlers, submissionHandlers(dataFolder, Effect.succeed("desk"))]),
       Layer.provideMerge(Layer.mergeAll(
         HttpServer.layerServices,
         Layer.succeedContext(Context.merge(live, Context.add(services, Clock.Clock, clock)))

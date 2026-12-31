@@ -3,16 +3,16 @@ import { randomUUID } from "node:crypto"
 import { config } from "../../src/config.ts"
 import { Effect } from "effect"
 import { decodeBrowserUser } from "@easter-review-desk/test-fixtures/server/auth/browser-user"
-import { openIdentity } from "../../src/auth/open.ts"
+import { openIdentity } from "@easter-review-desk/identity/identity"
 import { runMain } from "../../src/runtime/run-main.ts"
 
 const { dataFolder, email, password, origin, redirect, mcp, postgres } = decodeBrowserUser(await Bun.stdin.text())
 
 runMain(Effect.scoped(Effect.gen(function* () {
   const { auth } = yield* openIdentity({
-    dataFolder, host: origin.hostname, port: Number(origin.port),
+    dataFolder,
     database: postgres ? { ...postgres, port: config.database.postgres.port } : testDatabase(dataFolder),
-  }, origin)
+  }, origin, config)
   const { user } = yield* Effect.promise(() => auth.api.createUser({ body: { email, password, name: "Reader", role: "admin" } }))
   if (mcp) {
     const { token } = yield* Effect.promise(() => auth.api.signJWT({ body: { payload: {

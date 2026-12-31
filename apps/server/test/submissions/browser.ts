@@ -2,7 +2,7 @@ import { serveSubmissions, uploadCart } from "@easter-review-desk/test-fixtures/
 import { runMain } from "../../src/runtime/run-main.ts"
 import { config as settings } from "../../src/config.ts"
 import { Effect } from "effect"
-import { IntakeFolder } from "../../src/reviews/intake/save.ts"
+import { IntakeFolder } from "@easter-review-desk/review-operations/review-operations"
 import { webIntake } from "../reviews/intake/http.ts"
 import { cartSubmission } from "./cart.ts"
 import { openSubmissionHttp } from "./http.ts"

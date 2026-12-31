@@ -1,16 +1,16 @@
-import { LiveEvents } from "../events/live.ts"
-import { access } from "../auth/access.ts"
-import { openIdentity } from "../auth/open.ts"
+import { LiveEvents } from "@easter-review-desk/event-delivery/live"
+import { access } from "./identity.ts"
+import { openIdentity } from "@easter-review-desk/identity/identity"
+import { SubmissionPrincipal } from "@easter-review-desk/identity/principal"
 import { htmlPrefix, frameBindingPath } from "@easter-review-desk/frame-messages/frame-messages"
 import { config as settings } from "../config.ts"
 import { Clock, Context, Effect, Layer, Schema } from "effect"
 import { HttpRouter } from "effect/http"
-import { migrate } from "../storage/migrator.ts"
-import { storeLayer } from "../storage/store.ts"
+import { migrate, storeLayer } from "@easter-review-desk/storage/storage"
 import type { ServerConfig } from "./config.ts"
-import { migrations } from "./migrations.ts"
+import { migrations } from "./store.ts"
 import { apiPrefix, ConflictingAuthority, type ListenerRole, requestTrust } from "./request-trust.ts"
-import { RouteFactory } from "./routes.ts"
+import { RouteFactory, routes } from "./routes.ts"
 import { services } from "./services.ts"
 import { loadStatic } from "./static.ts"
 
@@ -68,11 +68,11 @@ export const serve = (config: ServerConfig, observe?: (request: Request) => void
   if (trust instanceof ConflictingAuthority) return yield* trust
   if (config.htmlPort !== undefined) yield* listen(config.htmlPort, "html")
 
-  const routes = yield* RouteFactory
+  const register = yield* RouteFactory
   const routerFailure = (cause: unknown) => new RouterInitializationFailed({ cause })
   const web = yield* Effect.acquireRelease(
     Effect.try({
-      try: () => HttpRouter.toWebHandler(routes(config.dataFolder, trust.desk).pipe(
+      try: () => HttpRouter.toWebHandler(routes(config.dataFolder, trust.desk, register).pipe(
         Layer.provideMerge(Layer.succeedContext(Context.add(context, Clock.Clock, clock))),
       )),
       catch: routerFailure,
@@ -84,15 +84,20 @@ export const serve = (config: ServerConfig, observe?: (request: Request) => void
     catch: routerFailure,
   })
 
-  const { auth, secret } = yield* openIdentity(config, trust.desk)
+  const { auth, secret } = yield* openIdentity(config, trust.desk, settings)
+  const desk = Context.make(SubmissionPrincipal, "desk")
+  const extension = Context.make(SubmissionPrincipal, "extension")
   const authorize = access(auth, secret, trust.desk.origin, config.htmlOrigin ?? trust.desk.origin,
-    (request) => web.handler(request), () => clock.currentTimeMillisUnsafe(), Context.get(context, LiveEvents).publishPreferences)
+    (request) => web.handler(request, desk), () => clock.currentTimeMillisUnsafe(), Context.get(context, LiveEvents).publishPreferences)
   dispatch.handle = async (request, pathname) => {
-    const response = await authorize(request, pathname)
+    const response = await authorize(request, pathname, () => {
+      observe?.(request)
+      return web.handler(request, extension)
+    })
     if (response) return response
     observe?.(request)
     return pathname.startsWith(apiPrefix) || pathname.startsWith(htmlPrefix) || pathname === frameBindingPath
-      ? web.handler(request)
+      ? web.handler(request, desk)
       : staticResponse(request.method, pathname, request.headers)
   }
   yield* Effect.sync(() => { console.log(JSON.stringify({ url: server.url.origin })) })

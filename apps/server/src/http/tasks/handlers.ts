@@ -2,9 +2,7 @@ import { Refused } from "@easter-review-desk/http-contract/reviews/responses"
 import { TasksGroup } from "@easter-review-desk/http-contract/tasks/group"
 import { Effect, Layer } from "effect"
 import { HttpApi, HttpApiBuilder, HttpApiError } from "effect/http-api"
-import { cancelTask } from "../../tasks/cancel.ts"
-import { follow } from "../../tasks/follow.ts"
-import { readTask } from "../../tasks/read.ts"
+import { cancelTask, follow, readTask } from "@easter-review-desk/review-operations/review-operations"
 import { deskRoutes } from "../desk-routes.ts"
 
 const tasksApi = HttpApi.make("review-desk").add(TasksGroup)

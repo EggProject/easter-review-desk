@@ -1,3 +1,4 @@
+import type { StorageSettings } from "@easter-review-desk/storage/settings"
 import { config as kit } from "@easter-review-desk/browser-harness/config"
 import { config as settings, fixtureLogs } from "../../../src/config.ts"
 import { ReviewsGroup } from "@easter-review-desk/http-contract/reviews/group"
@@ -18,9 +19,9 @@ import { editMarkHandler } from "../../../src/http/marks/edit.ts"
 import { saveAnnotationHandler } from "../../../src/http/marks/annotation.ts"
 import { saveMarkHandler } from "../../../src/http/marks/save.ts"
 import { MediaApi, mediaHandlers } from "../../../src/http/media/handler.ts"
-import { ImageService } from "../../../src/media/images/service.ts"
-import { IntakeFolder } from "../../../src/reviews/intake/save.ts"
-import { MediaFinalizer } from "../../../src/storage/media.ts"
+import { ImageService } from "@easter-review-desk/review-operations/images"
+import { IntakeFolder } from "@easter-review-desk/review-operations/review-operations"
+import { MediaFinalizer } from "@easter-review-desk/storage/media"
 import { readFixtureState } from "./state.ts"
 
 const api = HttpApi.make("review-desk").add(ReviewsGroup)
@@ -53,7 +54,7 @@ const routes = (folder: string) => Layer.mergeAll(
 
 export const webBatch = Effect.fnUntraced(function* (folder: string) {
   const services = yield* Effect.context<
-    FileSystem.FileSystem | SqlClient.SqlClient | IntakeFolder | ImageService | MediaFinalizer
+    FileSystem.FileSystem | SqlClient.SqlClient | IntakeFolder | ImageService | MediaFinalizer | StorageSettings
   >()
   const requestContext = Context.make(Clock.Clock, yield* Clock.Clock)
   const application = routes(folder).pipe(

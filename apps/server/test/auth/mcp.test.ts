@@ -4,8 +4,8 @@ import { expect, it } from "@effect/vitest"
 import { CLIENT_CAPABILITIES_META_KEY, PROTOCOL_VERSION_META_KEY } from "@modelcontextprotocol/server"
 import { Effect, Schema } from "effect"
 import { Sse } from "effect/encoding"
-import { access } from "../../src/auth/access.ts"
-import { identity } from "../../src/auth/identity.ts"
+import { access } from "../../src/runtime/identity.ts"
+import { identity } from "@easter-review-desk/identity/identity"
 import { config } from "../../src/config.ts"
 
 const origin = "http://localhost"
@@ -15,7 +15,7 @@ const issuer = origin + "/api/auth"
 const createProtectedRoute = Effect.gen(function* () {
   const { database } = yield* identityDatabase
   const secret = randomUUID()
-  const auth = yield* Effect.promise(() => identity(database, origin, secret, Date.now))
+  const auth = yield* Effect.promise(() => identity(database, origin, secret, Date.now, config))
   const route = access(auth, secret, origin, origin, async (request) => {
     expect(new URL(request.url).pathname).toBe("/api/sessions")
     return new Response(await request.text())

@@ -1,12 +1,10 @@
-import { config } from "../../src/config.ts"
+import { config, storageLayer } from "../../src/config.ts"
 import { join } from "node:path"
 import { PgliteClient, PgliteMigrator } from "@effect/sql-pglite"
 import { PGlite } from "@electric-sql/pglite"
 import { dataDir as initializedCluster } from "@electric-sql/pglite-prepopulatedfs"
 import { Effect, Layer } from "effect"
-import { requireCollation } from "../../src/storage/collation.ts"
-import { StoreMigrator } from "../../src/storage/migrator.ts"
-import { openStore } from "../../src/storage/store.ts"
+import { StoreMigrator, openStore, requireCollation } from "@easter-review-desk/storage/storage"
 
 const { pgliteDirectory } = config.tests
 
@@ -42,9 +40,9 @@ const pglite = (layer: ReturnType<typeof client>) => Layer.mergeAll(
   Layer.succeed(StoreMigrator, StoreMigrator.of({ run: PgliteMigrator.run })),
 ).pipe(Layer.provideMerge(layer))
 
-export const testStore = (folder: string) => openStore(folder, pglite(archive(folder)))
+export const testStore = (folder: string) => openStore(folder, pglite(archive(folder))).pipe(Layer.provideMerge(storageLayer))
 
 // Single-scope fixtures never reopen their cluster. Media still uses the real temporary folder.
-export const transientTestStore = (folder: string) => openStore(folder, pglite(client()))
+export const transientTestStore = (folder: string) => openStore(folder, pglite(client())).pipe(Layer.provideMerge(storageLayer))
 
 export const storedDatabase = (folder: string) => ({ path: join(folder, pgliteDirectory), type: "Directory" })

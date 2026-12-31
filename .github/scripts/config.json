@@ -36,6 +36,10 @@
   "planner": {
     "testSuccessors": [
       {
+        "previous": "apps/server/test/known-value.test.ts",
+        "current": "packages/submission-access/test/targets.test.ts"
+      },
+      {
         "previous": "apps/web/src/lib/capture-errors/reason.test.ts",
         "current": "packages/page-capture/test/lib/capture-errors/reason.test.ts"
       },
@@ -136,6 +140,13 @@
       "docs/evidence/issue-117/chrome-dark.png",
       "docs/evidence/issue-117/decisions.png",
       "docs/evidence/issue-117/review.png",
+      "docs/evidence/issue-121/allowed.png",
+      "docs/evidence/issue-121/chrome-dark.png",
+      "docs/evidence/issue-121/chrome.png",
+      "docs/evidence/issue-121/denied.png",
+      "docs/evidence/issue-121/mixed.png",
+      "docs/evidence/issue-121/unavailable-en.png",
+      "docs/evidence/issue-121/unavailable-hu.png",
       "docs/evidence/issue-129/archive.png",
       "docs/evidence/issue-129/chrome-dark.png",
       "docs/evidence/issue-129/chrome.png",

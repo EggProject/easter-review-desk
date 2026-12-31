@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises"
 import { Effect } from "effect"
 import sharp from "sharp"
-import { saveMedia } from "../../../src/storage/media.ts"
+import { saveMedia } from "@easter-review-desk/storage/media"
 import { withStore } from "../../storage/fixtures.ts"
 
 export const makeFixtures = (folder: string) => withStore(folder, Effect.gen(function* () {

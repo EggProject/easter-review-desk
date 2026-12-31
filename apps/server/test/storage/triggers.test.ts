@@ -3,8 +3,8 @@ import { BunFileSystem } from "@effect/platform-bun"
 import { expect, it } from "@effect/vitest"
 import { Effect, Schema } from "effect"
 import { SqlClient } from "effect/sql"
-import { migrations } from "../../src/runtime/migrations.ts"
-import { migrate } from "../../src/storage/migrator.ts"
+import { migrations } from "../../src/runtime/store.ts"
+import { migrate } from "@easter-review-desk/storage/storage"
 import { transientTestStore } from "./test-store.ts"
 
 const inStore = <A, E>(use: Effect.Effect<A, E, SqlClient.SqlClient>) => Effect.scoped(Effect.gen(function* () {

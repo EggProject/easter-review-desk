@@ -2,7 +2,7 @@ import { AnnotationRequest } from "@easter-review-desk/http-contract/reviews/req
 import { Effect, Schema } from "effect"
 import { HttpApiError } from "effect/http-api"
 import type { HttpApiEndpoint } from "effect/http-api"
-import { saveAnnotation } from "../../reviews/marks/annotation.ts"
+import { saveAnnotation } from "@easter-review-desk/review-operations/review-operations"
 import { marksApi } from "./api.ts"
 import { markHttpError } from "./errors.ts"
 

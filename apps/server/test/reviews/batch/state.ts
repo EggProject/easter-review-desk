@@ -1,8 +1,6 @@
 import { Effect } from "effect"
 import { SqlClient } from "effect/sql"
-import { readBatchDecision } from "../../../src/reviews/batch/read-decision.ts"
-import { readBatch } from "../../../src/reviews/batch/read.ts"
-import { readLifecycle } from "../../../src/reviews/lifecycle/read.ts"
+import { readBatch, readBatchDecision, readLifecycle } from "@easter-review-desk/review-operations/review-operations"
 
 export const readFixtureState = Effect.fnUntraced(function* (reviewId: string) {
   const sql = yield* SqlClient.SqlClient

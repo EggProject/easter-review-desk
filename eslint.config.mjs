@@ -55,6 +55,7 @@ export default defineConfig(
       "packages/{domain-schemas,extension-messages,frame-messages,http-contract,mcp-contract}/**/*.{ts,tsx,mts,cts}",
       "packages/{desk-navigation,review-state}/**/*.{ts,tsx,mts,cts}",
       "packages/{chrome-integration,extension-sign-in,page-capture,tab-drafts}/**/*.{ts,tsx,mts,cts}",
+      "packages/{event-delivery,identity,review-operations,storage,submission-access}/**/*.{ts,tsx,mts,cts}",
       "scripts/**/*.{ts,tsx,mts,cts}",
     ],
     // Registry files still receive the same translation checks as other UI.

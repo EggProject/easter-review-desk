@@ -47,6 +47,13 @@ it.live("exercises every operation and checks ordered post-commit events on the 
     )))
     expect(assigned).toStrictEqual({ ...target, ...cartTargets })
     expect(yield* next).toStrictEqual({ kind: "submission", submission: assigned })
+    // The extension sends the trailing slash. Without it the origin check rejects the request before authorization.
+    const denied = yield* check(
+      "POST", "/api/submissions", 403, "/api/submissions/",
+      { ...sample, sessionId: cartTargets.sessionId, issueKey: "outside" },
+      { origin: `chrome-extension://${"a".repeat(32)}` },
+    )
+    expect(denied.headers.get("cache-control")).toBe("no-store")
     expect(yield* Effect.promise(() => rows(folder, "SELECT id, issue_key, session_id FROM submission ORDER BY id = $1 DESC", target.id))).toStrictEqual([
       { id: assigned.id, issue_key: cartTargets.issueKey, session_id: cartTargets.sessionId },
       { id: submitted.id, issue_key: null, session_id: null },

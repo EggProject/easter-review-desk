@@ -1,10 +1,11 @@
+import { storageLayer } from "../../../src/config.ts"
 import { join } from "node:path"
 import { Readable } from "node:stream"
 import { crc32 } from "node:zlib"
 import { expect, it, vi } from "@effect/vitest"
 import { Effect, FileSystem, PlatformError, Result, Sink } from "effect"
 import { Entry, fromBufferPromise } from "yauzl"
-import { publishEntries } from "../../../src/uploads/archive/extract.ts"
+import { publishEntries } from "@easter-review-desk/review-operations/extract"
 
 it.effect.each(["success", "write-failure", "source-failure"] as const)(
   "writes bounded batches through the archive sink (%s)",
@@ -50,6 +51,7 @@ it.effect.each(["success", "write-failure", "source-failure"] as const)(
     })
     const result = yield* publishEntries(zip, [{ entry, name, directory: false }], target).pipe(
       Effect.provideService(FileSystem.FileSystem, fs),
+      Effect.provide(storageLayer),
       Effect.result,
     )
     expect(writes).toEqual([Buffer.concat(chunks.slice(0, 64)), Buffer.concat(chunks.slice(64))])

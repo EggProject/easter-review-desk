@@ -1,7 +1,7 @@
 import { serveMedia } from "@easter-review-desk/test-fixtures/server/http/media/serve"
 import { config as kit } from "@easter-review-desk/browser-harness/config"
 import { runMain } from "../../../src/runtime/run-main.ts"
-import { config as settings, fixtureLogs } from "../../../src/config.ts"
+import { config as settings, fixtureLogs, storageLayer } from "../../../src/config.ts"
 import { BunFileSystem, BunHttpServer } from "@effect/platform-bun"
 import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
 import { Effect, Layer } from "effect"
@@ -18,6 +18,7 @@ const program = Effect.scoped(Effect.gen(function* () {
     Layer.provide(fixtureLogs),
     Layer.provideMerge(BunHttpServer.layer({ hostname: kit.fixtures.host, port: kit.fixtures.port, gracefulShutdownTimeout: settings.tests.shutdownMs })),
     Layer.provideMerge(BunFileSystem.layer),
+    Layer.provideMerge(storageLayer),
   )
   return yield* serveMedia(fixture).pipe(Effect.provide(server))
 }))

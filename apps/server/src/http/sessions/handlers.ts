@@ -1,7 +1,7 @@
 import { SessionIdRequired, SessionNotFound, SessionsGroup } from "@easter-review-desk/http-contract/sessions/group"
 import { Effect } from "effect"
 import { HttpApi, HttpApiBuilder } from "effect/http-api"
-import { readSession, saveSession } from "../../sessions/store.ts"
+import { readSession, saveSession } from "@easter-review-desk/storage/storage"
 
 const api = HttpApi.make("review-desk").add(SessionsGroup)
 

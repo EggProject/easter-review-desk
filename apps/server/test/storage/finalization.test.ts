@@ -4,7 +4,7 @@ import { expect, it } from "@effect/vitest"
 import { Effect, FileSystem, PlatformError } from "effect"
 import { SqlClient } from "effect/sql"
 import { join } from "node:path"
-import { MediaFinalizer, saveMedia } from "../../src/storage/media.ts"
+import { MediaFinalizer, saveMedia } from "@easter-review-desk/storage/media"
 import { bytes, prepare, withStore } from "./fixtures.ts"
 
 it.effect("rolls back a reference and removes staging when finalization fails", () => Effect.scoped(Effect.gen(function* () {

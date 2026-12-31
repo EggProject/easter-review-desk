@@ -1,0 +1,43 @@
+{
+  "name": "@easter-review-desk/identity",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun -e \"import './package.json'\"",
+    "test": "if [ \"$CI\" = true ] && [ -z \"$REVIEW_DESK_TEST_CONFIGS\" ]; then REVIEW_DESK_TEST_CONFIGS=../../.turbo/selection; fi; if [ -n \"$REVIEW_DESK_TEST_CONFIGS\" ]; then set -- --config \"$REVIEW_DESK_TEST_CONFIGS/identity.mjs\"; else set --; fi; bun run --bun vitest run --pool=forks \"$@\"",
+    "typecheck": "tsc --project tsconfig.json",
+    "lint": "eslint \"**/*.{ts,tsx,mts,cts}\" --no-error-on-unmatched-pattern"
+  },
+  "dependencies": {
+    "@better-auth/api-key": "1.7.32",
+    "@better-auth/cimd": "1.7.32",
+    "@better-auth/kysely-adapter": "1.7.32",
+    "@better-auth/mcp": "1.7.32",
+    "@easter-review-desk/domain-schemas": "workspace:*",
+    "@easter-review-desk/frame-messages": "workspace:*",
+    "@easter-review-desk/http-contract": "workspace:*",
+    "@easter-review-desk/storage": "workspace:*",
+    "@easter-review-desk/theme": "workspace:*",
+    "@effect/platform-bun": "4.2.3",
+    "@modelcontextprotocol/server": "2.6.0",
+    "better-auth": "1.7.32",
+    "effect": "4.2.3",
+    "jose": "6.3.1",
+    "kysely": "0.29.10",
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "@effect/vitest": "4.2.3",
+    "@types/bun": "1.5.0",
+    "@types/node": "26.6.12",
+    "@types/pg": "8.23.1",
+    "vitest": "5.1.2"
+  },
+  "exports": {
+    "./identity": "./src/identity.ts",
+    "./principal": "./src/auth/principal.ts",
+    "./settings": "./src/settings.ts",
+    "./html": "./src/auth/html.ts",
+    "./seed": "./src/auth/seed.ts"
+  }
+}

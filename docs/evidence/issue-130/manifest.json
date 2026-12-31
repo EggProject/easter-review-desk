@@ -213,8 +213,8 @@
       "panelScreenshot": "chrome-dark.png"
     }
   ],
-  "artifactSha256": "06260e00c757f1917de7e6597341c371eb7e7c4f2887e780e992beb6381a3fb7",
-  "artifactBytes": 766904,
+  "artifactSha256": "82799a6146e325f13599ad7aaf3e758aeef9f0f110a77a2cb927d218af038a4b",
+  "artifactBytes": 767087,
   "draftMeasurement": "The two tabs use the same local fixture URL. Each picture hash covers the PNG bytes from the side panel thumbnail. The page screenshots include the visible mark.",
   "screenshotRevision": "438f9adfa9c95a5bab1c2eefb1b9980540ca3f7c"
 }

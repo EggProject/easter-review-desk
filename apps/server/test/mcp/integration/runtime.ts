@@ -1,7 +1,7 @@
 import { config } from "../../../src/config.ts"
 import { expect } from "@effect/vitest"
 import { Effect, Schema } from "effect"
-import { arrivalDeadlineMs } from "../../../src/events/arrival.ts"
+import { arrivalDeadlineMs } from "@easter-review-desk/event-delivery/arrival"
 import { openProcess } from "../../runtime/process.ts"
 import { instant } from "../tools/follow/stimuli.ts"
 

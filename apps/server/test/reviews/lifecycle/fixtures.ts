@@ -2,11 +2,9 @@ import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-fold
 import { BunFileSystem } from "@effect/platform-bun"
 import { Effect } from "effect"
 import { SqlClient } from "effect/sql"
-import { decide } from "../../../src/reviews/lifecycle/decide.ts"
-import type { RoundFacts } from "../../../src/reviews/lifecycle/item.ts"
-import { openRound } from "../../../src/reviews/lifecycle/open-round.ts"
-import { migrations } from "../../../src/runtime/migrations.ts"
-import { migrate } from "../../../src/storage/migrator.ts"
+import { decide, openRound, type RoundFacts } from "@easter-review-desk/review-operations/review-operations"
+import { migrations } from "../../../src/runtime/store.ts"
+import { migrate } from "@easter-review-desk/storage/storage"
 import { testStore } from "../../storage/test-store.ts"
 
 export const prepare = migrate(migrations)

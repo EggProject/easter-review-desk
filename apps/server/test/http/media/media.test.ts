@@ -1,4 +1,4 @@
-import { config as settings, fixtureLogs, storage } from "../../../src/config.ts"
+import { config as settings, fixtureLogs, storage, storageLayer } from "../../../src/config.ts"
 import { createHash } from "node:crypto"
 import { join } from "node:path"
 import { BunFileSystem } from "@effect/platform-bun"
@@ -18,7 +18,7 @@ import { makeFixtures } from "./fixtures.ts"
 const hash = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex")
 
 const mediaRequest = Effect.fnUntraced(function* (folder: string) {
-  const routes = HttpApiBuilder.layer(MediaApi).pipe(Layer.provideMerge(Layer.mergeAll(mediaHandlers(folder), HttpServer.layerServices, BunFileSystem.layer)))
+  const routes = HttpApiBuilder.layer(MediaApi).pipe(Layer.provideMerge(Layer.mergeAll(mediaHandlers(folder), HttpServer.layerServices, BunFileSystem.layer, storageLayer)))
   const web = yield* Effect.acquireRelease(Effect.sync(() => HttpRouter.toWebHandler(routes.pipe(Layer.provideMerge(fixtureLogs)), { disableLogger: settings.tests.disableLogger })), (server) => Effect.promise(() => server.dispose()))
   return (key: string, range?: string) => web.handler(new Request(`http://localhost/api/media/${key}`, { headers: range === undefined ? {} : { range } }))
 })

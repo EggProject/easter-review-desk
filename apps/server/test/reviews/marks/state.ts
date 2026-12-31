@@ -1,8 +1,6 @@
 import { Effect } from "effect"
 import { SqlClient } from "effect/sql"
-import { MissingReview } from "../../../src/reviews/lifecycle/errors.ts"
-import { readLifecycle } from "../../../src/reviews/lifecycle/read.ts"
-import { readMarks } from "../../../src/reviews/marks/read.ts"
+import { MissingReview, readLifecycle, readMarks } from "@easter-review-desk/review-operations/review-operations"
 
 export const readFixtureState = Effect.fnUntraced(function* (reviewId: string) {
   const sql = yield* SqlClient.SqlClient

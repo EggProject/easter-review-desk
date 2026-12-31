@@ -8,7 +8,7 @@ import { expect, it } from "@effect/vitest"
 import { Clock, Effect, FileSystem, Schema } from "effect"
 import { SqlClient } from "effect/sql"
 import { TestClock } from "effect/testing"
-import { saveMedia } from "../../src/storage/media.ts"
+import { saveMedia } from "@easter-review-desk/storage/media"
 import { bytes, decision, item, prepare, withStore } from "./fixtures.ts"
 
 it.effect("preserves old item, decision and media after one year", () => Effect.scoped(Effect.gen(function* () {

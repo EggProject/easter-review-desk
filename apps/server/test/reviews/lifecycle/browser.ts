@@ -7,7 +7,7 @@ import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-fold
 import { BunHttpServer } from "@effect/platform-bun"
 import { Effect, Layer } from "effect"
 import { HttpRouter, HttpServerResponse } from "effect/http"
-import { readLifecycle, readWaiting } from "../../../src/reviews/lifecycle/read.ts"
+import { readLifecycle, readWaiting } from "@easter-review-desk/review-operations/review-operations"
 import { prepare, seedRound, seedWithdrawal, withStore } from "./fixtures.ts"
 import { lifecycleRoutes } from "./http.ts"
 

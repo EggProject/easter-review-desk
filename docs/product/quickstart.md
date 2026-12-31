@@ -11,7 +11,7 @@ bun install --frozen-lockfile
 bun run build --filter='!./apps/deploy'
 ```
 
-A szűrő a kiadott Docker image-ek próbaépítését hagyja ki. A szűrő nélküli `bun run build` ezt is lefuttatja, és ahhoz futó Docker kell. Csak a bővítményt a `bun run build:extension` fordítja le, a `bun run zip:extension` pedig ZIP-be is csomagolja. A [gyökérből indított build](../../package.json#L4-L15) a [webalkalmazást](../../apps/web/package.json#L6) és a [bővítményt](../../apps/extension/package.json#L6) is elkészíti. A szerver az [apps/web/dist](../../apps/server/src/runtime/static.ts#L6-L7) tartalmát szolgálja ki. A szerver a Desk címén, a `/mcp` útvonalon fogadja az eszközhívásokat.
+A szűrő a kiadott Docker image-ek próbaépítését hagyja ki. A szűrő nélküli `bun run build` ezt is lefuttatja, és ahhoz futó Docker kell. Csak a bővítményt a `bun run build:extension` fordítja le, a `bun run zip:extension` pedig ZIP-be is csomagolja. A [gyökérből indított build](../../package.json#L52-L54) a [webalkalmazást](../../apps/web/package.json#L10-L11) és a [bővítményt](../../apps/extension/package.json#L6) is elkészíti. A szerver az [apps/web/dist](../../apps/server/src/runtime/static.ts#L7) tartalmát szolgálja ki. A szerver a Desk címén, a `/mcp` útvonalon fogadja az eszközhívásokat.
 
 
 ## Chrome
@@ -27,7 +27,7 @@ A bővítményhez [Chrome 148 vagy újabb verzió](../../apps/extension/wxt.conf
 
 **Frissítés.** Az így betöltött bővítmény nem frissül magától. Töltsd le az új ZIP-et, cseréld le a fájlokat ugyanabban a mappában, majd a `chrome://extensions` lapon kattints a bővítmény kártyáján az újratöltés gombra. A mappa helye ne változzon: a Chrome [az útvonalából képzi a bővítmény azonosítóját](https://www.youtube.com/watch?v=cHzsNU84u6g), ezért más mappából betöltve a mentett Desk-cím és kulcs nem látszik. A telepített verzió ugyanezen a kártyán, a **Details** gomb mögött olvasható, és egyezik a kiadás számával.
 
-A [Chrome útmutatójában](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world#load-unpacked) leírt betöltést a build után macOS-en a `apps/extension` könyvtárból ellenőrizheted. A [`bun run extension:install-check`](../../apps/extension/package.json#L8) a browser-harness [telepítési próbáját](../../packages/browser-harness/src/browser/extension-install/cli/check.ts#L60-L108) indítja ideiglenes profilban. Az [alapbeállítás](../../packages/browser-harness/src/browser/extension-install/cli/config.ts#L13-L26) Chrome for Testinget és cua-drivert használ. A próba megnyitja az [oldalpanelt](../../packages/browser-harness/src/browser/extension-install/checks/side-panel.ts#L5-L17), menti a Desk címét a [beállításokban](../../apps/extension/src/screens/options/options.tsx#L11-L38), majd három eredeten ellenőrzi a képkéréseket.
+A [Chrome útmutatójában](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world#load-unpacked) leírt betöltést a build után macOS-en a `apps/extension` könyvtárból ellenőrizheted. A [`bun run extension:install-check`](../../apps/extension/package.json#L8) a browser-harness [telepítési próbáját](../../packages/browser-harness/src/browser/extension-install/cli/check.ts#L57-L112) indítja ideiglenes profilban. Az [alapbeállítás](../../packages/browser-harness/src/browser/extension-install/cli/config.ts#L18-L26) Chrome for Testinget és cua-drivert használ. A próba megnyitja az [oldalpanelt](../../packages/browser-harness/src/browser/extension-install/checks/side-panel.ts#L5-L19), menti a Desk címét a [beállításokban](../../apps/extension/src/screens/options/options.tsx#L14-L31), majd három eredeten ellenőrzi a képkéréseket.
 
 **A Desk megnyitása.** Nyisd meg [a Desket](http://127.0.0.1:3000/) a böngésződben, vagy kattints az agenttől kapott hivatkozásra. Az MCP nem nyit böngészőt.
 
@@ -48,7 +48,7 @@ A [helyi telepítő](../deployment/docker.md#indítás) először a PostgreSQL-t
 
 Élő oldali beküldéshez nem kell külön kapcsoló. A szerver egy Chrome-bővítmény eredetéről érkező írások közül csak a `POST /api/submissions/` kérést engedi át.
 
-[Az adatbázis kapcsolói](../../apps/server/src/runtime/database-config.ts) · [A szerver kapcsolói](../../apps/server/src/runtime/config.ts) · [Engedélyezett kérések](../../apps/server/src/runtime/request-trust.ts#L12-L47)
+[Az adatbázis kapcsolói](../../packages/storage/src/runtime/database-config.ts) · [A szerver kapcsolói](../../apps/server/src/runtime/config.ts) · [Engedélyezett kérések](../../apps/server/src/runtime/request-trust.ts#L12-L47)
 
 ## HTML-csomag feltöltése
 
@@ -114,7 +114,7 @@ A példafutásban a szerver HTTP 200 választ adott. Új feltöltéskor a saját
 
 A `sha256sum old/main.html` első mezője `4a3e6ba2081d0266c590f63794065e2f1e7e9a823eadb469c45f06e48c4af6fe`. Ugyanez volt a kicsomagolt fájl SHA-256 értéke a `review_intake.media` mezőben és a lemezről visszaolvasva is. A feltöltési válasz nem tartalmazza a hash-t. [Tárolási ellenőrzés](../../packages/test-kit/test/docs/walkthrough.test.ts#L60-L72)
 
-[Multipart kérés](../../apps/server/test/reviews/intake/requests.ts#L8-L36) · [HTML-minta és válasz](../../apps/server/test/reviews/intake/kinds.test.ts#L23-L62) · [Azonosító](../../apps/server/src/reviews/intake/save.ts#L32) · [Hash](../../apps/server/src/reviews/intake/media.ts#L43-L47)
+[Multipart kérés](../../packages/test-fixtures/src/server/reviews/intake/requests.ts#L7-L36) · [HTML-minta és válasz](../../apps/server/test/reviews/intake/kinds.test.ts#L23-L62) · [Azonosító](../../packages/review-operations/src/reviews/intake/save.ts#L35) · [Hash](../../packages/review-operations/src/reviews/intake/media.ts#L44-L47)
 
 ## MCP
 
@@ -130,7 +130,7 @@ A munkamenet elején egyszer hívd meg a `session_open` eszközt. Őrizd meg a `
 
 A `review_send` első hívásakor a `session_id` mellett add meg a `file` mezőben a nevet, a MIME-típust és a méretet bájtban (`name`, `type`, `size`). Futtasd a visszakapott `curl` parancsot a fájl könyvtárában. Az egyszer használható feltöltési cím lejár. A következő hívásba ugyanaz a `session_id` és a `review` objektum kerül. A feltöltés válaszának `upload` értékét másold a `review.upload` mezőbe. Szöveghez elég a második hívás. Nyisd meg az eredmény `url` címét. A `review_get` a képekhez rövid ideig érvényes, aláírt letöltési címet ad.
 
-A [nyilvános szerződés](../../packages/mcp-contract/src/mcp/tools.ts#L14-L24) alapján a `session_open` mellett ezt a nyolc eszköznevet kell megkapnod, tetszőleges sorrendben.
+A [nyilvános szerződés](../../packages/mcp-contract/src/mcp/tools.ts#L13-L22) alapján a `session_open` mellett ezt a nyolc eszköznevet kell megkapnod, tetszőleges sorrendben.
 
 ```text
 review_send
@@ -171,4 +171,4 @@ A build után ugyanabban az elkülönített Linux-konténerben, a tároló gyök
 ACCESSIBILITY_ENABLED=1 GTK_MODULES=gail:atk-bridge REVIEW_DESK_DOCS_RUN=1 dbus-run-session -- bun run --cwd packages/test-kit test:docs
 ```
 
-A [próba](../../packages/test-kit/test/docs/walkthrough.test.ts#L37-L55) egy sikeres `walkthrough` tesztet adott Chrome for Testing 160.0.8195.19 verzióval. A [képernyőmentés](../../packages/test-kit/browser/product-docs/walkthrough.ts#L49-L55) felülírja a három 1400 × 1300 képpontos PNG-t a `docs/evidence/issue-87` mappában.
+A [próba](../../packages/test-kit/test/docs/walkthrough.test.ts#L37-L55) egy sikeres `walkthrough` tesztet adott Chrome for Testing 160.0.8195.19 verzióval. A [képernyőmentés](../../packages/test-kit/browser/product-docs/walkthrough.ts#L52-L58) felülírja a három 1400 × 1300 képpontos PNG-t a `docs/evidence/issue-87` mappában.

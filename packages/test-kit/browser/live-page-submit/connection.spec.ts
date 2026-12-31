@@ -1,3 +1,9 @@
+import { authenticate } from "@easter-review-desk/browser-harness/browser/login"
+import { submissionsRoutes } from "@easter-review-desk/http-contract/submissions/group"
+import { assignmentUrl } from "../submissions/assignment.ts"
+import { startProductionDesk } from "./service.ts"
+import { seedAssignedSubmission } from "./seed.ts"
+import { readServiceInventory, readServiceSnapshot } from "./inventory.ts"
 import { fileURLToPath } from "node:url"
 import { startCountedServer } from "./counted-server.ts"
 import { expect, type Page } from "@playwright/test"
@@ -177,6 +183,7 @@ test("the draft stays local if the connection changes before posting", async () 
     await configureDesk(loaded.context, loaded.extensionId, service.url)
     await activate(panel, page)
     await chooseTarget(panel, "Munkamenet", "s-w27")
+    await chooseTarget(panel, "Issue", "kosár árfelirat javítása")
     await panel.clickText(draw)
     await markElement(page, panel, "#cart-count", 1)
     await typeNote(panel, 0, "A korábbi címhez tartozik.")
@@ -204,6 +211,7 @@ test("the draft stays local if the connection changes before posting", async () 
         expect(await panel.evaluate("globalThis.readStarted")).toBe("deskServerUrl")
         await panel.evaluate(`chrome.storage.local.set({deskServerUrl: ${JSON.stringify(destination.url)}})`)
         await rendered(panel, () => panel.evaluate('document.querySelector("#session-select")?.textContent'), matches("Nincs megadva"))
+        expect(await panel.evaluate('document.querySelector("#issue-select")?.textContent')).toBe("Nincs megadva")
       }, () => panel.evaluate("globalThis.finishRead()"))
       await rendered(panel, () => panel.evaluate('document.querySelector("button[data-slot=submit]")?.disabled'), matches(false))
       expect(destination.requests.filter(request => request.method === "POST")).toEqual([])
@@ -212,4 +220,93 @@ test("the draft stays local if the connection changes before posting", async () 
         .toBe("Megváltozott a Desk kapcsolata. Ellenőrizd a címzettet, majd küldd be újra.")
     }, () => destination.close())
   })
+})
+
+test("keeps the marked draft when a selected issue vanishes and submits only after the user picks a valid issue", async ({ page: desk }) => {
+  const service = await startProductionDesk()
+  await withRelease(async () => {
+    await authenticate(desk.context(), service.url)
+    await desk.goto(service.url)
+    const seeded = await seedAssignedSubmission(desk.context(), service.url, undefined, service.sample)
+    await desk.getByRole("button", { name: "Fiók" }).click()
+    await desk.getByLabel("Kulcs neve").fill("Chrome")
+    await desk.getByRole("button", { name: "Kulcs létrehozása" }).click()
+    const key = await desk.getByLabel("Új API-kulcs").inputValue()
+    expect(key.length).toBeGreaterThan(0)
+    await withLivePanel(async ({ loaded, panel, page, stale }) => {
+      await configureDesk(loaded.context, loaded.extensionId, service.url, key)
+      await activate(panel, page)
+      await chooseTarget(panel, "Munkamenet", "s-w27")
+      await chooseTarget(panel, "Issue", "SHOP-101")
+      await panel.clickText(draw)
+      await markElement(page, panel, "#cart-count", 1)
+      await typeNote(panel, 0, "A kosár tartalma.")
+      const draft = await readMarks(panel)
+      const selected = () => panel.evaluate(
+        '[...document.querySelectorAll("#session-select,#issue-select")].map(item => item.textContent)',
+      )
+      const reassign = async (issueKey: string) => {
+        const response = await desk.context().request.patch(assignmentUrl(service.url, seeded.id), {
+          data: { issueKey, sessionId: "s-coord" },
+        })
+        expect(response.status()).toBe(200)
+      }
+      const issue = () => panel.evaluate(`(() => {
+        const field = document.getElementById("issue-select")
+        const error = document.getElementById(field.getAttribute("aria-describedby"))
+        return { invalid: field.ariaInvalid, label: field.textContent, error: error?.textContent ?? null }
+      })()`)
+      const missing = {
+        invalid: "true", label: "SHOP-101", error: "Ez a cél már nem érhető el. Válassz másikat, vagy töröld a kiválasztást.",
+      }
+      const original = { invalid: null, label: "SHOP-101", error: null }
+      expect(await issue()).toEqual(original)
+      await reassign("SHOP-102")
+      expect(await rendered(panel, issue, matches(missing))).toEqual(missing)
+      const before = await readServiceInventory(service)
+      await panel.enableNetwork()
+      const send = async () => {
+        const response = panel.waitForResponse(`${submissionsRoutes.submit}/`)
+        await panel.clickText("Beküldés")
+        return response
+      }
+      const refused = await send()
+      expect(await refused.readTargets()).toStrictEqual({ sessionId: "s-w27", issueKey: "SHOP-101" })
+      expect(refused.status).toBe(403)
+      expect(refused.body).toBe("")
+      const failure = () => panel.evaluate('document.querySelector("[data-submit-status=error]")?.textContent ?? ""')
+      expect(await rendered(panel, failure, contains("HTTP 403"))).toContain("HTTP 403")
+      expect(await readServiceInventory(service)).toEqual(before)
+      expect(await readMarks(panel)).toEqual(draft)
+      expect(await issue()).toEqual(missing)
+
+      // An unavailable label is private to the draft that still references it.
+      const options = '[data-slot="select-content"][data-open] [role="option"]'
+      const labels = () => panel.evaluate(`[...document.querySelectorAll(${JSON.stringify(options)})].map(item => item.textContent.trim())`)
+      await activate(panel, stale)
+      await panel.clickSelector("#issue-select")
+      expect(await rendered(panel, labels, contains("SHOP-102"))).not.toContain("SHOP-101")
+      await panel.clickSelector(options)
+      await activate(panel, page)
+      await reassign("SHOP-101")
+      expect(await rendered(panel, issue, matches(original))).toEqual(original)
+
+      await reassign("SHOP-102")
+      expect(await rendered(panel, issue, matches(missing))).toEqual(missing)
+      await panel.clickSelector("#issue-select")
+      expect(await rendered(panel, labels, contains("SHOP-102"))).toContain("SHOP-101")
+      expect(await panel.evaluate(`document.querySelector('${options}[aria-disabled="true"]')?.textContent`)).toBe("SHOP-101")
+      await panel.clickSelector(options)
+      expect(await rendered(panel, selected, matches(["s-w27", "Nincs megadva"]))).toEqual(["s-w27", "Nincs megadva"])
+      await chooseTarget(panel, "Issue", "SHOP-102")
+      const accepted = await send()
+      expect(accepted.status).toBe(200)
+      expect(await accepted.readTargets()).toStrictEqual({ sessionId: "s-w27", issueKey: "SHOP-102" })
+      const saved = await readServiceSnapshot(service.url)
+      expect(saved.submissions).toHaveLength(2)
+      expect(saved.submissions.find(item => item.id !== seeded.id)).toMatchObject({
+        issueKey: "SHOP-102", sessionId: "s-w27", marks: [{ note: "A kosár tartalma." }],
+      })
+    })
+  }, () => service.stop())
 })

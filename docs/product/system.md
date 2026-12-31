@@ -14,7 +14,7 @@ Kapcsolódó oldalak:
 
 ## A bővítmény hozzáférése
 
-A [v0.61.0 szervere](https://github.com/EggProject/easter-review-desk/blob/07b2b301eaaa2378a0a09186f944762f517b1268/apps/server/src/auth/access.ts) a bővítmény kulcsával fogad beküldést, és engedi az események és a kulcs tulajdonosához tartozó beállítások olvasását. A beállítások módosításához Desk-munkamenet kell.
+A [v0.61.0 szervere](https://github.com/EggProject/easter-review-desk/blob/07b2b301eaaa2378a0a09186f944762f517b1268/apps/server/src/auth/access.ts) a bővítmény kulcsával fogad beküldést, és engedi az események és a kulcs tulajdonosához tartozó beállítások olvasását. A beállítások módosításához Desk-munkamenet kell. A jelenlegi szerveren az [azonosítási csomag ellenőrzi a kulcsot](../../packages/identity/src/auth/access.ts#L39-L47).
 
 ### Az OAuth-átállás után
 
@@ -233,7 +233,7 @@ Végigfuttatás: a próbakliens a `813e9ac1-9845-493c-bbd7-07e8485a3015:1` felad
 
 Eltérések a tervtől:
 
-- A [HTTP-próbakliens](../../apps/server/test/mcp/integration/http.ts) a Desk címére küldi a `tasks/get` kérést.
+- A [HTTP-próbakliens](../../packages/test-fixtures/src/server/mcp/integration/http.ts) a Desk címére küldi a `tasks/get` kérést.
 - A HTML-kép már kijelöléskor elkészül (D4). A szerver mentéskor ellenőrzi és tárolja (`reviews/marks/write.ts:44-51`), az MCP a lezárt feladat lekérdezésekor tölti le (`apps/server/src/mcp/tasks/decision.ts`).
 - A feladatot nemcsak döntés zárja le, hanem a felhasználó megjegyzése, a visszavonás és az új kör is (`tasks/migrations/tasks.ts:60-83`). Az ábra csak a döntés ágát mutatja.
 - Feladat-képesség nélküli kliensnél nincs háttérkövetés. Ilyenkor a `review_follow` az aktuális állapotot adja vissza.
@@ -335,6 +335,10 @@ Kötés:
 | `submissions_list`: az első `snapshot` esemény beolvasása | `apps/server/src/mcp/tools/submissions-list/snapshot.ts`, szűrés: `apps/server/src/mcp/tools/submissions-list/register.ts` |
 | `submission_assign` | `apps/server/src/mcp/tools/submission-assign/register.ts`, siker: `Hozzárendelve.` (sor 12) |
 
+A bővítményben cél nélkül is beküldheted a jelöléseket. Ha munkamenetet vagy feladatot választasz, a szerver [mentéskor](../../packages/review-operations/src/submissions/save.ts#L26-L39) [minden választott célt ellenőriz](../../packages/submission-access/src/targets.ts#L25-L32). Ugyanazt a [közös céljegyzéket](../../packages/review-operations/src/queries/shared-targets.ts#L10-L20) olvassa, amelyet az [eseményfolyam](../../packages/event-delivery/src/http/events/stream.ts#L15-L19) állapotképe tartalmaz.
+
+Ha közben akár egy cél is eltűnik, a szerver a teljes beküldést elutasítja. A [403-as válasz törzse üres](../../apps/server/src/http/submissions/handlers.ts#L17-L29). A jelölések és megjegyzések az oldalpanelen maradnak. Válassz másik célt, vagy töröld a kiválasztást, majd küldd be újra.
+
 Parancs és megfigyelhető eredmény:
 
 ```sh
@@ -383,10 +387,10 @@ Parancs és megfigyelhető eredmény:
 mise exec -- bun run --cwd apps/extension extension:install-check
 ```
 
-A [csomag parancsa](../../apps/extension/package.json#L8) a browser-harness [macOS-es ellenőrzését](../../packages/browser-harness/src/browser/extension-install/cli/check.ts#L60-L115) indítja. A próba [Chrome for Testinget és cua-drivert](../../packages/browser-harness/src/browser/extension-install/cli/config.ts#L13-L26) használ. Ideiglenes profilban betölti a kicsomagolt bővítményt, majd az eszköztár ikonjára kattint. Az oldalpanel megnyitását a `toolbar action clicked: the Review Desk side panel opened` üzenet jelzi. A próba visszaolvassa a mentett Desk-címet, három eredeten ellenőrzi a képkéréseket, majd törli a profilt.
+A [csomag parancsa](../../apps/extension/package.json#L8) a browser-harness [macOS-es ellenőrzését](../../packages/browser-harness/src/browser/extension-install/cli/check.ts#L57-L112) indítja. A próba [Chrome for Testinget és cua-drivert](../../packages/browser-harness/src/browser/extension-install/cli/config.ts#L18-L26) használ. Ideiglenes profilban betölti a kicsomagolt bővítményt, majd az eszköztár ikonjára kattint. Az oldalpanel megnyitását a `toolbar action clicked: the Review Desk side panel opened` üzenet jelzi. A próba visszaolvassa a mentett Desk-címet, három eredeten ellenőrzi a képkéréseket, majd törli a profilt.
 
 Bizonyíték: [issue-61/extension-install.png](https://github.com/EggProject/easter-review-desk/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-61/extension-install.png), [issue-61/installed-action.png](https://github.com/EggProject/easter-review-desk/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-61/installed-action.png), [issue-68/app-extension.png](https://github.com/EggProject/easter-review-desk/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-68/app-extension.png).
 
 Végigfuttatás: a Dockerben betöltött bővítmény azonosítója `afgaaifgboahlikkdmmnnlpolfhlkcca` volt. A rögzített ikonra kattintva megnyílt a dokkolt `chrome-extension://afgaaifgboahlikkdmmnnlpolfhlkcca/sidepanel.html` oldalpanel (`packages/test-kit/browser/product-docs/walkthrough.ts:89-98`).
 
-A tervben szereplő bolti kiadás helyett a fejlesztői betöltést mutatjuk be. Linuxon a [Docker-próba](quickstart.md#automatikus-próba-dockerben) a [Chrome bővítménykezelőjében](../../packages/test-kit/browser/product-docs/walkthrough.ts#L26-L47) indítja a betöltést. A browser-harness Linux-vezérlője [kiválasztja a build mappáját](../../packages/browser-harness/src/browser/extension-install/linux/linux.ts#L236), majd [rákattint az eszköztár ikonjára](../../packages/browser-harness/src/browser/extension-install/linux/linux.ts#L93).
+A tervben szereplő bolti kiadás helyett a fejlesztői betöltést mutatjuk be. Linuxon a [Docker-próba](quickstart.md#automatikus-próba-dockerben) a [Chrome bővítménykezelőjében](../../packages/test-kit/browser/product-docs/walkthrough.ts#L30-L50) indítja a betöltést. A browser-harness Linux-vezérlője [kiválasztja a build mappáját](../../packages/browser-harness/src/browser/extension-install/linux/linux.ts#L271-L517), majd [rákattint az eszköztár ikonjára](../../packages/browser-harness/src/browser/extension-install/linux/linux.ts#L128-L269).
