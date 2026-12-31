@@ -3671,3 +3671,6 @@
 {"id":3635,"file":"apps/web/test/browser-fixture-assets.test.ts","action":"létrehozás","units":[115],"local":"apps/web","checks":[3635],"uses":[649]}
 {"id":3636,"file":"scripts/browser/accounts.mts","action":"létrehozás","units":[115],"local":"Integrátor","checks":[1141,1137],"api":["createReader","login","seedBrowserUser"],"uses":[94,96,98,1137,1138,1141,1142,1144,1147,1148,1218,1243,1315,1397,1476,1531,1588,2362]}
 {"id":3637,"file":"scripts/browser/fixture-settings.ts","action":"létrehozás","units":[115],"local":"Integrátor","checks":[1586,1591],"api":["fixtureSettings"],"uses":[1586,1591]}
+{"id":3632,"file":"docs/evidence/issue-115/chrome.png","action":"létrehozás","units":[115],"local":"Integrátor","uses":[3285],"checks":[1496],"note":"A Beküldések képernyő négy mintája és öt jelölésképe világos módban."}
+{"id":3633,"file":"docs/evidence/issue-115/chrome-dark.png","action":"létrehozás","units":[115],"local":"Integrátor","uses":[3285],"checks":[1100],"note":"A teljes alkalmazás Beküldések képernyője sötét módban, angolul."}
+{"id":3634,"file":"docs/evidence/issue-115/extension.png","action":"létrehozás","units":[115],"local":"Integrátor","uses":[3285],"checks":[1192,1194],"note":"Az MV3-próba kosara a második bögre hozzáadása után, a növelőgombon maradt fókusszal."}
