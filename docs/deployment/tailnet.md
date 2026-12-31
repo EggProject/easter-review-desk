@@ -4,6 +4,8 @@ Az útmutató bemutatja, hogyan fut tartósan a Review Desk a tulajdonos Mac gé
 
 A Dockerből futó változat leírása a [Docker-útmutatóban](docker.md) van, a Synology NAS-ra telepítésé, két Tailscale-konténerrel, a [Synology-útmutatóban](synology.md).
 
+Ha [korábbi fájlos telepítést](docker.md#korábbi-fájlos-telepítés) használsz, frissítés előtt őrizd meg a korábbi példányt és az adatait. A szerver kizárólag a megadott PostgreSQL-adatbázist olvassa. Üres adatbázissal üres Desk indul.
+
 Az ábra és a hozzárendelések a **tervezett** állapotot mutatják, nem mért értékeket. A mért értékek a [Telepítési eredmény](#telepítési-eredmény) szakaszban vannak.
 
 ## Tervezett felépítés

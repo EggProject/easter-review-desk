@@ -144,6 +144,7 @@ const configSchema = Schema.Struct({
     disableListenLog: Schema.Boolean,
     signInBytes: Schema.Int.check(Schema.isGreaterThan(0)),
     pgliteDirectory: segment,
+    pgliteMaxConnections: Schema.Int.check(Schema.isGreaterThan(0)),
   }).check(Schema.makeFilter((t) =>
     (t.bunBodyLimit < t.recordingBytes && t.recordingBytes < t.multipartBytes &&
       t.multipartBytes < t.intakeBodyLimit && t.recordingBytes % t.blockBytes === 0) ||

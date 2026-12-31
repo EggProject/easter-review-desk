@@ -25,7 +25,7 @@ export const openTestPostgres = Effect.fnUntraced(function* (folder: string) {
   const database = testDatabase(folder)
   yield* Effect.promise(() => writeFile(database.passwordFile, randomUUID(), { mode: 0o600 }))
   const socket = new PGLiteSocketServer({
-    db: pglite, path: join(folder, ".s.PGSQL." + String(database.port)), maxConnections: 4,
+    db: pglite, path: join(folder, ".s.PGSQL." + String(database.port)), maxConnections: config.tests.pgliteMaxConnections,
   })
   yield* Effect.acquireRelease(Effect.promise(() => socket.start()), () => Effect.promise(() => socket.stop()))
   return database

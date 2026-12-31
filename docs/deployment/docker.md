@@ -2,6 +2,12 @@
 
 Ez az útmutató a Review Desk helyi, Dockerből futó változatát írja le: az indítást, az adat helyét, a mentést és a visszaállítást. A Synology NAS-ra telepítés leírása a [Synology-útmutatóban](synology.md) van.
 
+## Korábbi fájlos telepítés
+
+Ha az adatmappában `store.sqlite` van, **frissítés előtt állj meg**. A telepítő nem tölti át a fájl tartalmát PostgreSQL-be. Új PostgreSQL-kötettel a Desk üresen indul, és az új mentésekből a korábbi fiókok, kulcsok, tételek és döntések nem állíthatók vissza.
+
+Őrizd meg a korábbi telepítést, az adatmappát és a hozzá tartozó mentéseket. Ha szükséged van a régi adatokra, az átvitelük és ellenőrzésük előtt ne cseréld le a korábbi példányt. Üres Desk kipróbálásához adj meg másik `PROJECT_NAME`, `DATA_DIR` és `BACKUP_DIR` értéket.
+
 ## Az első belépés
 
 Nyiss interaktív terminált a futó `app` konténerben. A szerver az adatkönyvtárban hozza létre az `auth.env` fájlt 600-as móddal. A benne lévő véletlen `BETTER_AUTH_SECRET` frissítéskor megmarad. Lépj a `/app/apps/server` könyvtárba, majd futtasd a `bun run seed:admin <email>` parancsot a fiók e-mail-címével. A jelszót a rejtett beviteli mezőben add meg. A parancs a futó alkalmazás adatbázisát használja. A már létező címhez tartozó jelszót nem módosítja.

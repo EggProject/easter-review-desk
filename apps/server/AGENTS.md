@@ -242,7 +242,9 @@ trigger functions. Use numbered migrations for schema and data changes.
 `test/storage/test-store.ts` creates a private PGlite cluster for each fixture. Single-scope tests
 use a transient cluster. Restart tests persist the cluster on close. The process tests in
 `test/runtime` connect the built server and the identity pool through a private Unix socket.
-The Docker suite tests concurrent transactions on the same PostgreSQL server.
+The `docker-deploy` browser suite and the Compose tests refresh an old session while another
+connection locks the submission table in the same PostgreSQL database. The submission and task
+tests observe PostgreSQL notifications at commit before querying the stored rows.
 
 `test/storage/upgrade.test.ts` reopens the v0.61.0 fixture and compares its rows, permissions,
 response bodies, errors and media. Keep the migration SQL in `upgrade-pglite.test.ts` and
@@ -293,5 +295,6 @@ always required on the command line. Add `--port 0` to the [server command](#pos
 | `tests.recordingCrc32`, `tests.recordingSha256`, `tests.multipartBytes` | Expected CRC-32, SHA-256 and exact multipart length for the fixture filled with byte 37. Update these together if the recording size changes. The multipart length must fit below the intake limit. |
 | `tests.archiveReadBytes` | Verification read size in bytes from 1 through 2147483647, initially 4194304. |
 | `tests.pgliteDirectory` | Directory for the cluster archive and the password file in each private test folder. Default `pglite`. |
+| `tests.pgliteMaxConnections` | Positive connection limit for the private test socket. The default 4 allows the server, identity pool, reader and account fixture to connect. |
 | `tests.disableLogger` | Disable HTTP request logging by default. Set false for fixture request logs on stderr. |
 | `tests.shutdownMs`, `tests.disableListenLog` | Fixture shutdown grace in integer milliseconds from 0 (immediate) to 2147483647. Listen logging is disabled by default (true). Set false for addresses on stderr. Read the one JSON readiness line from stdout. |

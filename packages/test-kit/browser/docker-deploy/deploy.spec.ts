@@ -1,4 +1,7 @@
-import { createReader, login, signIn } from "../../src/browser/login.ts"
+import { spawn } from "node:child_process"
+import { once } from "node:events"
+import { createInterface } from "node:readline"
+import { createReader, deskFetch, login, signIn } from "../../src/browser/login.ts"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { expect, test as base, type Page } from "@playwright/test"
@@ -71,6 +74,23 @@ async function start(host: string, origin: string, desk: number, html: number) {
   return container
 }
 
+async function checkConcurrentSession(host: string, origin: string) {
+  const script = fileURLToPath(new URL("./session.ts", import.meta.url))
+  const writer = spawn("bun", [script, host], { stdio: ["pipe", "pipe", "inherit"] })
+  const finished = once(writer, "close")
+  const replies = createInterface({ input: writer.stdout })
+  try {
+    expect((await replies[Symbol.asyncIterator]().next()).value).toBe("locked")
+    const ticket = await deskFetch(new URL("/api/html-ticket", origin), { method: "POST", headers: { origin } })
+    expect(ticket.status).toBe(200)
+    expect(await ticket.text()).not.toBe("")
+  } finally {
+    writer.stdin.end()
+    replies.close()
+    expect(await finished).toEqual([0, null])
+  }
+}
+
 // The proxies, database and browser all belong to one deployment, including its restart.
 async function deployDesk(separate: boolean, use: (deployment: Deployment) => Promise<void>) {
   const host = `${deploy.service}-${crypto.randomUUID()}`
@@ -89,6 +109,7 @@ async function deployDesk(separate: boolean, use: (deployment: Deployment) => Pr
         const user = createReader(folder, origin, databaseConnection(target(), host))
         const release = await login(folder, origin, user)
         try {
+          await checkConcurrentSession(host, origin)
           const { reviewId } = await uploadReview(origin, htmlReview.meta, htmlReview.files)
           await use({ desk: origin, html: html.origin, container: app.value, chrome, user, reviewId })
         } finally {

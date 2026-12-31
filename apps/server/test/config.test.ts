@@ -63,6 +63,14 @@ it("requires every field, rejects unknown keys at each level and freezes decoded
   expect(() => decodeConfig(null)).toThrow()
 })
 
+it("takes the socket connection limit from the PostgreSQL test settings", () => {
+  const tests = { ...config.tests, pgliteMaxConnections: 5 }
+  expect(decodeConfig({ ...config, tests }).tests).toMatchObject({ pgliteMaxConnections: 5 })
+  for (const pgliteMaxConnections of [0, -1, 1.5, "4"]) {
+    expect(() => decodeConfig({ ...config, tests: { ...tests, pgliteMaxConnections } })).toThrow()
+  }
+})
+
 it("refuses invalid settings before serving", () => {
   expect(() => validateFrameSettings({ ...config, static: { ...config.static, rootPath: frameBindingPath } })).toThrow()
   expect(() => validateFrameSettings({ ...config, frame: { ...config.frame, tokenBytes: config.frame.tokenBytes + 1 } })).toThrow()

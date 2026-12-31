@@ -42,7 +42,7 @@ export function seedReader(stack: Stack) {
 const query = ["exec", "-T", "postgres", "psql", "-XAtq", "-v", "ON_ERROR_STOP=1", "-U", "review_desk", "-d", "review_desk"]
 
 // PGlite serializes its transactions. Here the identity pool and the writer share a real PostgreSQL server.
-export async function checkConcurrentSession(stack: Stack) {
+export async function checkConcurrentSession(stack: Stack, signal: AbortSignal) {
   const expiry = () => stack.compose(...query, "-c", 'SELECT extract(epoch FROM "expiresAt") FROM desk_auth_session').trim()
   stack.compose(...query, "-c", `UPDATE desk_auth_session SET "expiresAt" = "expiresAt" - interval '2 days'`)
   const before = Number(expiry())
@@ -54,7 +54,7 @@ export async function checkConcurrentSession(stack: Stack) {
     const first = await replies[Symbol.asyncIterator]().next()
     expect(first.value).toBe("locked")
     const ticket = await deskFetch(stack.desk + "/api/html-ticket", {
-      method: "POST", headers: { origin: stack.desk }, signal: AbortSignal.timeout(10000),
+      method: "POST", headers: { origin: stack.desk }, signal,
     })
     expect(ticket.status).toBe(200)
     expect(await ticket.text()).not.toBe("")

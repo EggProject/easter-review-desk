@@ -2,8 +2,10 @@ import { transientTestStore } from "../storage/test-store.ts"
 import { BunFileSystem } from "@effect/platform-bun"
 import { tempFolder } from "@easter-review-desk/test-kit/effect/temp-folder"
 import { expect, it } from "@effect/vitest"
-import { Deferred, Effect, Fiber, Layer } from "effect"
+import { Deferred, Effect, Exit, Fiber, Layer, Scope } from "effect"
 import { SqlClient, Statement } from "effect/sql"
+import { openTestPostgres } from "../runtime/postgres.ts"
+import { openIdentity } from "../../src/auth/open.ts"
 import { access } from "../../src/auth/access.ts"
 import { redeemPath } from "../../src/auth/html.ts"
 import { readDeskSnapshot } from "../../src/queries/desk-snapshot.ts"
@@ -39,7 +41,7 @@ const openDesk = Effect.gen(function* () {
   return { store, auth, session, loadHtml }
 })
 
-it.live("loads the page while an independent writer holds a PostgreSQL table lock", () =>
+it.live("serves HTML access tickets while the independent application cluster has a locked table", () =>
   Effect.scoped(Effect.gen(function* () {
     const { store, loadHtml } = yield* openDesk
     yield* Effect.gen(function* () {
@@ -51,7 +53,7 @@ it.live("loads the page while an independent writer holds a PostgreSQL table loc
     }).pipe(Effect.provideContext(store))
   })))
 
-it.live("refreshes an old session and loads the page while the Desk snapshot is being read", () =>
+it.live("refreshes the identity session while an independent application cluster reads a Desk snapshot", () =>
   Effect.scoped(Effect.gen(function* () {
     const { store, auth, session, loadHtml } = yield* openDesk
     const context = yield* Effect.promise(() => auth.$context)
@@ -80,3 +82,18 @@ it.live("refreshes an old session and loads the page while the Desk snapshot is 
     yield* Deferred.succeed(release, undefined)
     expect(yield* Fiber.join(snapshot)).toMatchObject({ submissions: [{ id: "before" }] })
   })))
+
+it.live("keeps the signed session when PostgreSQL drops the idle identity connection", () =>
+  Effect.gen(function* () {
+    const dataFolder = yield* tempFolder
+    const parent = yield* Effect.scope
+    const initial = yield* Scope.fork(parent)
+    const replacement = yield* Scope.fork(parent)
+    const database = yield* openTestPostgres(dataFolder).pipe(Scope.provide(initial))
+    const { auth } = yield* openIdentity({ dataFolder, host: "127.0.0.1", port: 0, database }, new URL(desk))
+    const { session, cookie } = yield* signIn(auth)
+    yield* Scope.close(initial, Exit.void)
+    yield* openTestPostgres(dataFolder).pipe(Scope.provide(replacement))
+    const current = yield* Effect.promise(() => auth.api.getSession({ headers: new Headers({ cookie }) }))
+    expect(current?.session.id).toBe(session.id)
+  }))

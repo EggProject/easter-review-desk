@@ -83,6 +83,7 @@
     "disableLogger": true,
     "disableListenLog": true,
     "signInBytes": 300000,
-    "pgliteDirectory": "pglite"
+    "pgliteDirectory": "pglite",
+    "pgliteMaxConnections": 4
   }
 }

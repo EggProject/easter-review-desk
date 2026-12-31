@@ -32,7 +32,7 @@ describe("the local Compose run", () => {
     expect(services.postgres?.ports).toBeUndefined()
   }))
 
-  it.effect("keeps bound files as PUID:PGID, refreshes a session during a write and keeps records over down and up", () => Effect.promise(async () => {
+  it.effect("keeps bound files as PUID:PGID, refreshes a session during a write and keeps records over down and up", () => Effect.promise(async (signal) => {
     const stack = await makeStack("persist")
     onTestFinished(() => { stack.down() })
     const data = dataFolder(stack)
@@ -42,7 +42,7 @@ describe("the local Compose run", () => {
       const home = await fetch(`${stack.desk}/`)
       expect(home.status).toBe(200)
       release = await login(data, stack.desk, seedReader(stack))
-      await checkConcurrentSession(stack)
+      await checkConcurrentSession(stack, signal)
       const { reviewId } = await sendItem(stack.desk)
       await decide(stack.desk, reviewId)
       const before = await readItem(stack.desk, reviewId)

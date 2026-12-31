@@ -40,6 +40,9 @@ export const openIdentity = Effect.fnUntraced(function* ({ database, dataFolder 
     })),
     (pool) => Effect.promise(() => pool.end()),
   )
+  // pg removes an idle client before raising its pool error. Never log the client or its credentials.
+  const report = Effect.runSyncWith(yield* Effect.context())
+  connection.on("error", () => { report(Effect.logWarning("PostgreSQL closed an idle authentication connection")) })
   const auth = yield* Effect.promise(() => identity(connection, desk.origin, secret, () => clock.currentTimeMillisUnsafe()))
   return { auth, secret }
 })
