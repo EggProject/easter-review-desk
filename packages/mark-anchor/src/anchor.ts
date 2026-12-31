@@ -1,4 +1,4 @@
-import { markConfig } from "./config.ts"
+import { geometry } from "@easter-review-desk/mark-drawing/config"
 
 export interface AnchorNode {
   tagName: string
@@ -14,7 +14,7 @@ export interface Box {
   height: number
 }
 
-type Fractions = { x: number; y: number; w: number; h: number }
+export type Fractions = { x: number; y: number; w: number; h: number }
 
 export function anchorCore() {
   function typeIndex(element: AnchorNode): number {
@@ -108,7 +108,7 @@ export function anchorCore() {
     boxOf: (node: T) => Box,
     root: T
   ): T {
-    const tolerance = markConfig.geometry.edgeTolerancePx
+    const tolerance = geometry.edgeTolerancePx
     let node = element
     while (node !== root) {
       const box = boxOf(node)

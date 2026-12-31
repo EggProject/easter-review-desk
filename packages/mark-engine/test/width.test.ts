@@ -1,6 +1,6 @@
 import { expect, it } from "vitest"
-import { markConfig } from "../src/config.ts"
-import { offeredWidth, sameWidth } from "../src/width.ts"
+import { markConfig } from "@easter-review-desk/mark-target/config"
+import { offeredWidth, sameWidth } from "@easter-review-desk/mark-drawing/width"
 
 const { offeredWidthsPx, unmatchedWidthPx } = markConfig.test
 const first = offeredWidthsPx[0]

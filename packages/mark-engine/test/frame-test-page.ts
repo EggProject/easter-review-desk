@@ -1,10 +1,10 @@
-import { markConfig } from "../src/config.ts"
+import { markConfig } from "@easter-review-desk/mark-target/config"
 import { vi } from "vitest"
 import type {
   DeskMessage,
   FrameMessage,
 } from "@easter-review-desk/frame-messages/frame-messages"
-import type { Box } from "../src/anchor.ts"
+import type { Box } from "@easter-review-desk/mark-anchor/anchor"
 
 export class StubNode {
   tagName: string

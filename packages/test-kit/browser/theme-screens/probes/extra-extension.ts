@@ -1,7 +1,7 @@
 import { themeConfig } from "@easter-review-desk/theme/config"
 import { expect, type Page } from "@playwright/test"
 import { fileURLToPath } from "node:url"
-import marks from "../../../../mark-engine/config.json" with { type: "json" }
+import marks from "@easter-review-desk/mark-drawing/config.json" with { type: "json" }
 import type { ChromeWithExtension } from "../../../src/browser/extension-loader.ts"
 import { withRelease } from "../../../src/browser/rendered.ts"
 import { selectTheme, writeExtensionTheme } from "../../../src/browser/theme.ts"

@@ -1,14 +1,19 @@
 import { checkLabels } from "../review-flows/shared/labels.ts"
 import { sessionLabels } from "../../goldens/extension-flows/labels.ts"
-import { hoverTarget, rendered, matches as sameValue } from "../../src/browser/rendered.ts"
+import { contains, hoverTarget, rendered, matches as sameValue, withRelease } from "../../src/browser/rendered.ts"
 import { flows } from "./config.ts"
-import { expect, type Locator, type Page } from "@playwright/test"
+import { expect, type Frame, type Locator, type Page } from "@playwright/test"
 import {
   apronPlus, markDecision, markEdit, markKey, markNote, unsaved, variantKey,
 } from "../../fixtures/extension-flows/marks.ts"
 import { markFooter, markScene, ownership } from "../../goldens/extension-flows/marks.ts"
 import { enlarged, markCapture, ownMarks } from "../../goldens/extension-flows/prototype.ts"
-import { readDeskReviews, sha256 } from "../app-routes/api.ts"
+import { file, readDeskReviews, sha256, uploadReview } from "../app-routes/api.ts"
+import { zipBytes } from "../app-routes/zip.ts"
+import { markLayer, tabIdFor, waitForLiveContent, workerFor } from "../live-page-marks/harness.ts"
+import { markElement } from "../live-page-submit/harness.ts"
+import { openPanel } from "../live-page-submit/panel.ts"
+import { markPalette } from "../theme-screens/probes/marks.ts"
 import { clickMenuLabel } from "../app-routes/reads.ts"
 import { markNumbers, observeFrames } from "../frame-messages/instrumentation.ts"
 import { differences, pixels } from "../review-flows/shared/compare.ts"
@@ -51,7 +56,7 @@ async function sourceBytes(page: Page, image: Locator) {
 
 // A click lands where the target was when Playwright measured it. A resized window moves the frame and
 // its document for a while, so the target is clicked once its box holds still between two reads.
-async function settledClick(target: Locator) {
+async function captureFrameMark(target: Locator) {
   let last = ""
   expect(await rendered(target, async () => {
     const box = JSON.stringify(await target.boundingBox())
@@ -61,6 +66,10 @@ async function settledClick(target: Locator) {
   }, sameValue(true))).toBe(true)
   await hoverTarget(target)
   await target.click()
+  // The Desk enables the note once it has cropped the extension's picture.
+  const page = target.page()
+  expect(await rendered(page, () => note(page).isEnabled(), sameValue(true))).toBe(true)
+  await expect(preview(page)).toBeVisible()
 }
 
 // jeloles-html.png: draw, click the apron plus, type the note, and scroll the frame's overflowing ancestors to the bottom.
@@ -72,8 +81,7 @@ async function markApron(page: Page) {
   await drawButton(page).click()
   // Both frame scripts set touch-action none on the root once the picking message arrives.
   await expect(page.frameLocator("iframe").locator("html")).toHaveCSS("touch-action", "none")
-  await settledClick(page.frameLocator("iframe").locator(apronPlus))
-  await expect(preview(page)).toBeVisible()
+  await captureFrameMark(page.frameLocator("iframe").locator(apronPlus))
   const bytes = await sourceBytes(page, preview(page))
   await note(page).fill(markNote)
   await page.locator("iframe").evaluate((frame) => {
@@ -298,6 +306,106 @@ test("own HTML marks: own rows are rewritten and deleted at once, agent rows sta
   expect(deleted).toEqual(before?.filter(({ author }) => author !== "user"))
 })
 
+// The same page runs as an uploaded review and as a separate shop tab.
+const basketPage = `<!doctype html><html lang="hu"><title>Kosár</title>
+  <button id="basket" style="position:fixed;left:80px;top:40px;width:160px;height:80px">Kosár</button>
+  <button id="another">Másik gomb</button></html>`
+
+// A draft has no badge. Read the number and style together before the next redraw replaces the box.
+function savedBasket(this: ShadowRoot) {
+  return new Promise(resolve => {
+    const read = () => {
+      const badges = this.querySelectorAll("div > span")
+      if (!badges.length) return
+      observer.disconnect()
+      const target = this.ownerDocument.querySelector("#basket")?.getBoundingClientRect()
+      const outlines = Array.from(badges, badge => {
+        const box = badge.parentElement
+        if (!box) return null
+        const { left, top, width, height } = box.getBoundingClientRect()
+        const style = getComputedStyle(box)
+        return {
+          number: badge.textContent, position: [left, top, width, height], color: style.borderTopColor,
+          coordinates: [style.left, style.top, style.width, style.height].map(parseFloat),
+        }
+      })
+      resolve({ target: target && [target.left, target.top, target.width, target.height], outlines })
+    }
+    const observer = new MutationObserver(read)
+    observer.observe(this, { childList: true, subtree: true })
+    read()
+  })
+}
+
+async function basketOutline(context: BridgeChrome["context"], document: Page | Frame): Promise<unknown> {
+  await expect(document.locator("desk-marks-layer")).toBeAttached()
+  const session = await context.newCDPSession(document)
+  return withRelease(async () => {
+    const { nodeId } = await markLayer(session)
+    const { object } = await session.send("DOM.resolveNode", { nodeId })
+    const objectId = object.objectId
+    if (!objectId) throw new Error("Missing basket mark layer")
+    const { result } = await session.send("Runtime.callFunctionOn", {
+      objectId, functionDeclaration: savedBasket.toString(), awaitPromise: true, returnByValue: true,
+    })
+    const snapshot: unknown = result.value
+    return snapshot
+  }, () => session.detach())
+}
+
+test("frame and live marks keep the same basket, colour and coordinates on reload", async ({ chrome, deskUrl }) => {
+  const { context, extensionId } = chrome
+  const archive = await zipBytes([{ name: "index.html", bytes: new TextEncoder().encode(basketPage) }])
+  const { reviewId } = await uploadReview(deskUrl, {
+    sessionId: "basket", title: "Kosár", page: "Kosár", issueKey: "basket",
+    kind: "html", question: "Jól látszik a kosár?", tags: [],
+    html: { flavor: "mockup", widths: [390], states: [{ folder: ".", label: "Kosár", entry: "index.html" }] },
+  }, [file("basket.zip", archive, "application/zip")])
+  const desk = await chrome.open(deskUrl, deskUrl + "/?review=" + reviewId)
+  const blue = (await markPalette(desk)).find(tone => tone.name === "blue")
+  if (!blue) throw new Error("Missing default mark colour")
+  const position = [80, 40, 160, 80]
+  const expected = { target: position, outlines: [{ number: "1", position, coordinates: position, color: blue.value }] }
+  const frame = desk.locator("iframe")
+  async function framedOutline() {
+    await expect(frame.contentFrame().locator("#basket")).toBeVisible()
+    const content = await (await frame.elementHandle()).contentFrame()
+    if (!content) throw new Error("Missing basket frame")
+    return basketOutline(context, content)
+  }
+  await bridgeReady(desk)
+  await drawButton(desk).click()
+  await expect(frame.contentFrame().locator("html")).toHaveCSS("touch-action", "none")
+  await captureFrameMark(frame.contentFrame().locator("#basket"))
+  await note(desk).fill(markNote)
+  const [saved] = await Promise.all([framedOutline(), saveMark(desk)])
+  expect(saved).toEqual(expected)
+  await desk.reload()
+  await expect(ownRow(desk, markNote)).toHaveCount(1)
+  expect(await framedOutline()).toEqual(expected)
+
+  const worker = await workerFor(context, extensionId)
+  await waitForLiveContent(worker)
+  const shop = await context.newPage()
+  const origin = "https://basket.example"
+  const url = origin + "/index.html"
+  await shop.route(origin + "/**", route => route.fulfill({ contentType: "text/html", body: basketPage }))
+  await shop.goto(url)
+  const opened = await openPanel(context, extensionId, await tabIdFor(worker, origin))
+  await withRelease(async () => {
+    await shop.bringToFront()
+    const { panel } = opened
+    await rendered(panel, () => panel.evaluate("document.body.innerText"), contains(url))
+    await panel.clickText("Jelölés rajzolása")
+    await markElement(shop, panel, "#basket", 1)
+    await panel.clickText("Jelölés rajzolása")
+    await expect(shop.locator("html")).not.toHaveCSS("touch-action", "none")
+    expect(await basketOutline(context, shop)).toEqual(expected)
+    await shop.reload()
+    expect(await basketOutline(context, shop)).toEqual(expected)
+  }, () => opened.close())
+})
+
 // Issue lines 189 and 221. The enlarged frame uses the installed extension for its capture.
 const variantAgent = ownership[0]
 const variantOwn = { ...ownership[2], n: "2" }
@@ -337,8 +445,7 @@ async function savedVariant(chrome: BridgeChrome, deskUrl: string, ids: Readonly
   await drawButton(page).click()
   await expect(root).toHaveCSS("touch-action", "none")
   // The drawing hint changes the parent layout outside the frame document.
-  await settledClick(frame.locator(apronPlus))
-  await expect(preview(page)).toBeVisible()
+  await captureFrameMark(frame.locator(apronPlus))
   const bytes = await sourceBytes(page, preview(page))
   await note(page).fill(markNote)
   await saveMark(page)

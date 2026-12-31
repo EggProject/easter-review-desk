@@ -2,7 +2,7 @@ import { config } from "@/config/settings.ts"
 import { createLiveOverlay } from "@/live/capture/overlay.ts"
 import type { LiveMark } from "@/live/capture/messages.ts"
 import { MARK_ID_LIMIT } from "@easter-review-desk/extension-messages/mark-limits"
-import { pageMarks, type PageMarks } from "@easter-review-desk/mark-engine/page-marks"
+import { pageMarks, type PageMarks } from "@easter-review-desk/mark-target/page-marks"
 import { expect, it } from "@effect/vitest"
 import { afterEach, vi } from "vitest"
 
@@ -16,8 +16,8 @@ const engine = vi.hoisted(() => ({
   setPicking: vi.fn(),
   clearHover: vi.fn(),
 }))
-vi.mock("@easter-review-desk/mark-engine/anchor", () => ({ anchorCore: () => ({}) }))
-vi.mock("@easter-review-desk/mark-engine/page-marks", () => ({
+vi.mock("@easter-review-desk/mark-anchor/anchor", () => ({ anchorCore: () => ({}) }))
+vi.mock("@easter-review-desk/mark-target/page-marks", () => ({
   pageMarks: vi.fn(() => engine),
 }))
 

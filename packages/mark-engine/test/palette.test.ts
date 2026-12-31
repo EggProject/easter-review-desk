@@ -1,7 +1,7 @@
 import { MarkColor } from "@easter-review-desk/domain-schemas/mark"
 import { expect, it } from "@effect/vitest"
-import input from "../config.json"
-import { decodePalette, isColor, isPalette, isTone, palette } from "../src/palette.ts"
+import input from "@easter-review-desk/mark-drawing/config.json"
+import { decodePalette, isColor, isPalette, isTone, palette } from "@easter-review-desk/mark-drawing/palette"
 
 const tone = input.palette.red
 const primitives = [null, undefined, 0, 1, true, "", "oklch(1 0 0)", Symbol("tone"), 1n]

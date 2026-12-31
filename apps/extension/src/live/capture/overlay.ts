@@ -1,10 +1,10 @@
 import type { MarkColor } from "@easter-review-desk/domain-schemas/mark"
-import { anchorCore } from "@easter-review-desk/mark-engine/anchor"
+import { anchorCore } from "@easter-review-desk/mark-anchor/anchor"
 import {
   pageMarks,
   type PageMark,
   type PickedDraft,
-} from "@easter-review-desk/mark-engine/page-marks"
+} from "@easter-review-desk/mark-target/page-marks"
 import type { LiveMark } from "./messages.ts"
 import { defaultMarkColor, type OverlayMark } from "./panel-message.ts"
 
