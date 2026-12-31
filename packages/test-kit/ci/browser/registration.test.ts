@@ -533,6 +533,14 @@ interface TaskSettings {
 const markingPackages = ["mark-anchor", "mark-drawing", "mark-target"]
 const contractPackages = ["domain-schemas", "http-contract", "frame-messages", "extension-messages", "mcp-contract"]
 
+it.effect("tracks the browser account type and its export map in both deployment checks", () => Effect.sync(() => {
+  const checks = ["@easter-review-desk/deploy#lint", "@easter-review-desk/deploy#typecheck"]
+  const readers = (file: string) => affected(checks, [file], true).map(({ taskId }) => taskId)
+  expect(readers("packages/test-fixtures/src/server/auth/browser-user.ts")).toEqual(checks)
+  expect(readers("packages/test-fixtures/package.json")).toEqual(checks)
+  expect(readers("packages/test-fixtures/src/server/runtime/live-submit.ts")).toEqual([])
+}))
+
 it.effect.each(["events", "submissions", "tasks"])(
   "includes the %s contract sample in the server test cache key",
   group => Effect.sync(() => {

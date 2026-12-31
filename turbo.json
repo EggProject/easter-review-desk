@@ -1257,6 +1257,7 @@
     "@easter-review-desk/deploy#typecheck": {
       "inputs": [
         "$TURBO_ROOT$/scripts/browser/accounts.mts",
+        "$TURBO_ROOT$/packages/test-fixtures/{package.json,src/server/auth/browser-user.ts}",
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/package.json",
         "$TURBO_ROOT$/tsconfig.base.json",
@@ -1555,6 +1556,7 @@
     "@easter-review-desk/deploy#lint": {
       "inputs": [
         "$TURBO_ROOT$/scripts/browser/accounts.mts",
+        "$TURBO_ROOT$/packages/test-fixtures/{package.json,src/server/auth/browser-user.ts}",
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/package.json",
         "$TURBO_ROOT$/tsconfig.base.json",
