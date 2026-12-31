@@ -62,7 +62,7 @@ it.live.each(defects)("leaves the v0.61.0 history unadopted on %s", ([, reason, 
       // Removing a constraint is necessary to insert these rows. Exercise the row
       // check separately, since startup first rejects the altered schema itself.
       const store = yield* StoreMigrator
-      expect(yield* Effect.flip(store.validateRows(migrations.slice(0, 11))))
+      expect(yield* Effect.flip(store.validateRows(migrations.slice(0, 11), 0)))
         .toMatchObject({ _tag: "MigrationError", kind: "BadState", message: rowFailure })
     }
   }), reason === rowFailure ? schemaFailure : reason))
