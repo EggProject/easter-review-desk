@@ -23,7 +23,7 @@ const oldLabel = "Egyik sem"
 // Read JSON text with the same decoder as the migrations. PostgreSQL's JSON operators
 // reject escaped NUL and unpaired surrogates even in unrelated fields of a valid document.
 const validateRounds = Effect.fnUntraced(function* (step: ReleasedMigration | undefined, checkMarks: boolean, legacy: boolean) {
-  const invalid = () => invalidHistory("Invalid batch summary after migration 11")
+  const invalid = () => invalidHistory("Invalid batch summary after migration 11", 11)
   if (step && !step.restore) return yield* invalid()
   const sql = yield* SqlClient.SqlClient
   const summaries = new Map<string, BatchSummary>()
@@ -39,11 +39,11 @@ const validateRounds = Effect.fnUntraced(function* (step: ReleasedMigration | un
     JOIN review_round r ON r.review_id = i.review_id AND r.n = i.n`
   for (const row of rows) {
     const { kind, markers } = yield* readContent(row.content).pipe(
-      Effect.mapError(() => invalidHistory("Malformed review content")),
+      Effect.mapError(() => invalidHistory("Malformed review content", checkMarks ? 12 : 11)),
     )
     if (checkMarks && row.later !== true && markers?.some(mark =>
       mark.anchor !== undefined && mark.x === 0 && mark.y === 0 && mark.w === 0 && mark.h === 0)) {
-      return yield* invalidHistory("Unconverted element mark after migration 12")
+      return yield* invalidHistory("Unconverted element mark after migration 12", 12)
     }
     if (!step?.restore || row.id === null || (kind !== "batch" && row.batch === null)) continue
     const { id, review, n, content, batch } = yield* readBatch(row).pipe(Effect.mapError(invalid))
@@ -60,24 +60,24 @@ export const validateData = Effect.fnUntraced(function* (steps: readonly Release
   const sql = yield* SqlClient.SqlClient
   if (steps.some(step => step.id === 8) && (yield* sql`SELECT 1 FROM follow_task
       WHERE last_updated_at IS NULL OR last_updated_at = '' LIMIT 1`).length) {
-    return yield* invalidHistory("Missing task update time after migration 8")
+    return yield* invalidHistory("Missing task update time after migration 8", 8)
   }
   const checkLabels = steps.some(step => step.id === 10)
   const batchStep = steps.find(step => step.id === 11)
   const checkMarks = steps.some(step => step.id === 12)
-  const stale = () => invalidHistory("Unconverted rejection label after migration 10")
+  const stale = () => invalidHistory("Unconverted rejection label after migration 10", 10)
   if (checkLabels && (yield* sql`SELECT 1 FROM review_decision WHERE outcome = 'rejected'
       AND option_id IS NULL AND option_label = ${oldLabel} LIMIT 1`).length) return yield* stale()
   const summaries = batchStep || checkMarks ? yield* validateRounds(batchStep, checkMarks, legacy) : undefined
   if (!checkLabels && !batchStep) return
   for (const row of yield* sql`SELECT result FROM follow_task WHERE result IS NOT NULL`) {
-    const result = yield* readResult(row.result).pipe(Effect.mapError(() => invalidHistory("Malformed task result")))
+    const result = yield* readResult(row.result).pipe(Effect.mapError(() => invalidHistory("Malformed task result", checkLabels ? 10 : 11)))
     if (result.status !== "decided") continue
     const { id, outcome, optionId, optionLabel, note, batch } = result.decision
     if (checkLabels && outcome === "rejected" && optionId === undefined && optionLabel === oldLabel) return yield* stale()
     const expected = summaries?.get(id)
     if (expected && (!batch || !sameBatch(batch, expected) || optionLabel !== "" || note !== "")) {
-      return yield* invalidHistory("Invalid task batch summary after migration 11")
+      return yield* invalidHistory("Invalid task batch summary after migration 11", 11)
     }
   }
 })

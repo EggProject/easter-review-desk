@@ -7,6 +7,8 @@ import { lifecycleMigration } from "../reviews/lifecycle/migrations/lifecycle.ts
 import { noOptionLabelMigration } from "../reviews/lifecycle/migrations/no-option-label.ts"
 import { marksMigration } from "../reviews/marks/migrations/marks.ts"
 import { sessionsMigration } from "../sessions/migrations/sessions.ts"
+import { attemptMigration } from "../storage/attempt-migration.ts"
+import { identityMigration } from "../storage/identity-migrations.ts"
 import { reviewMigration } from "../storage/migrations/review.ts"
 import { migrationChecksum } from "../storage/checksum.ts" with { type: "macro" }
 import { releaseMigration, type ReleasedMigration } from "../storage/release.ts"
@@ -29,4 +31,8 @@ export const reviewMigrations = (restore: ArchiveBatch, archiveChecksum: string)
     migrationChecksum("../reviews/batch/migrations/batch-summary.ts", "./sql/json.ts") + archiveChecksum,
   ).digest("hex"), restore),
   releaseMigration(wholeElementMarksMigration, migrationChecksum("../reviews/intake/migrations/whole-element-marks.ts")),
+  releaseMigration({ id: 13, name: "better-auth", run: identityMigration },
+    migrationChecksum("./identity-migrations.ts", "./identity-schema.ts", "./schema.ts", "./constraints.ts")),
+  releaseMigration({ id: 14, name: "login-attempts", run: attemptMigration },
+    migrationChecksum("./attempt-migration.ts", "./schema.ts")),
 ]

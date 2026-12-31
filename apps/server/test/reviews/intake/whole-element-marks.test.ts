@@ -41,6 +41,7 @@ it.effect("gives a stored element mark without an area the whole element once at
     expect(upgraded).toStrictEqual([
       { ...marked, content: { ...marked?.content, markers: [{ ...page[0], w: 1, h: 1 }, page[1]] } }, ...others,
     ])
+    expect(yield* migrate(migrations)).toStrictEqual([[13, "better-auth"], [14, "login-attempts"]])
     expect(yield* migrate(migrations)).toStrictEqual([])
     expect(yield* readContents).toStrictEqual(upgraded)
   }), migrations.slice(0, 11)))

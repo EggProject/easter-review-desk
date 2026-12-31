@@ -21,7 +21,10 @@ import { inHistoricalBatchStore, openBatchStore, openHistoricalBatchStore } from
 const decodeResult = Schema.decodeUnknownSync(Schema.fromJsonString(FollowResult))
 const readResult = Schema.decodeUnknownSync(Schema.Struct({ result: Schema.String }))
 
-const afterTen = [{ migration_id: 11, name: "batch-summary" }, { migration_id: 12, name: "whole-element-marks" }]
+const afterTen = [
+  { migration_id: 11, name: "batch-summary" }, { migration_id: 12, name: "whole-element-marks" },
+  { migration_id: 13, name: "better-auth" }, { migration_id: 14, name: "login-attempts" },
+]
 
 const stored = Effect.fnUntraced(function* (folder: string) {
   const sql = yield* SqlClient.SqlClient

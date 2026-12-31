@@ -2,7 +2,6 @@ import { apiKey } from "@better-auth/api-key"
 import { createKyselyAdapter } from "@better-auth/kysely-adapter"
 import { betterAuth, type BetterAuthOptions } from "better-auth"
 import { APIError, createAuthMiddleware } from "better-auth/api"
-import { getMigrations } from "better-auth/db/migration"
 import { cimd } from "@better-auth/cimd"
 import { fetchClientMetadataResource } from "@better-auth/cimd/node"
 import { mcp } from "@better-auth/mcp"
@@ -17,7 +16,7 @@ const login = Schema.Struct({ email: Schema.NonEmptyString })
 export async function identityOptions(database: NonNullable<BetterAuthOptions["database"]>, baseURL: string, secret: string, now: () => number, config: IdentitySettings) {
   const { kysely } = await createKyselyAdapter({ database })
   if (!kysely) throw new Error("Missing authentication database")
-  const counter = await attempts(kysely, config.auth)
+  const counter = attempts(kysely, config.auth)
   return {
     database, baseURL, secret,
     user: { additionalFields },
@@ -58,8 +57,6 @@ export async function identity(...parameters: Parameters<typeof identityOptions>
   const options = await identityOptions(...parameters)
   // Plugin initialization writes the OAuth resource. Finish it before the
   // server announces that another process can open the same store.
-  const migrations = await getMigrations(options)
-  await migrations.runMigrations()
   const auth = betterAuth(options)
   await auth.$context
   return auth

@@ -1,5 +1,6 @@
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
+import { SqlClient } from "effect/sql"
 import { afterAll, vi } from "vitest"
 import { hasColumn } from "@easter-review-desk/storage/sql-columns"
 import { inBatchStore } from "../../reviews/batch/store.ts"
@@ -13,8 +14,11 @@ vi.mock(import("@easter-review-desk/http-contract/preferences/fields"), async (l
 
 afterAll(() => { vi.doUnmock("@easter-review-desk/http-contract/preferences/fields") })
 
-it.live("derives storage and both read paths from an extra contract key and validates partial changes", () =>
+it.live("uses a migrated contract key in both read paths and validates partial changes", () =>
   inBatchStore((folder) => Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient
+    expect(yield* hasColumn("user", "density")).toBe(false)
+    yield* sql`ALTER TABLE "user" ADD COLUMN density TEXT`
     const { auth, get, patch, url } = yield* openPreferencesServer(folder)
     const { session, key } = yield* createAccount(auth)
     expect(yield* hasColumn("user", "density")).toBe(true)

@@ -35,7 +35,7 @@ it.effect("keeps parallel transaction IDs and equal media paths distinct after r
   }))
 })))
 
-const twelfth = [[12, "whole-element-marks"]]
+const pending = [[12, "whole-element-marks"], [13, "better-auth"], [14, "login-attempts"]]
 const errors = {
   history: "Unexpected migration at position 12",
   checksum: "Invalid checksum for migration 12 (whole-element-marks)",
@@ -59,29 +59,31 @@ it.effect.each(["commit", "rollback", "history", "checksum", "schema", "data"] a
       yield* pair.finish
       if (outcome === "rollback") {
         expect(yield* Effect.flip(Fiber.join(first))).toMatchObject({ message: "Cancelled before commit" })
-        expect(yield* Fiber.join(second)).toEqual(twelfth)
+        expect(yield* Fiber.join(second)).toEqual(pending)
         expect(pair.second.events).toStrictEqual([
-          "begin", "waiting", "locked", "read 11", "schema 11", "data 11", "adopt", "apply 12", "record",
-          "read 12", "schema 12", "data 12", "start commit", "commit",
+          "begin", "waiting", "locked", "read 11", "schema 11", "data 11", "adopt", "apply 12", "apply 13", "apply 14",
+          "record",
+          "read 14", "schema 14", "data 14", "start commit", "commit",
         ])
       } else {
-        expect(yield* Fiber.join(first)).toEqual(twelfth)
-        const read = ["begin", "waiting", "locked", "read 12"]
+        expect(yield* Fiber.join(first)).toEqual(pending)
+        const read = ["begin", "waiting", "locked", "read 14"]
         if (outcome === "commit") {
           expect(yield* Fiber.join(second)).toEqual([])
-          expect(pair.second.events).toStrictEqual([...read, "schema 12", "data 12", "start commit", "commit"])
+          expect(pair.second.events).toStrictEqual([...read, "schema 14", "data 14", "start commit", "commit"])
         } else {
           expect(yield* Effect.flip(Fiber.join(second))).toMatchObject({ kind: "BadState", message: errors[outcome] })
-          const checks = outcome === "schema" ? ["schema 12"] : outcome === "data" ? ["schema 12", "data 12"] : []
+          const checks = outcome === "schema" ? ["schema 14"] : outcome === "data" ? ["schema 14", "data 14"] : []
           expect(pair.second.events).toStrictEqual([...read, ...checks, "start rollback", "rollback"])
         }
       }
-      expect(pair.commits).toStrictEqual([12])
+      expect(pair.commits).toStrictEqual([12, 13, 14])
       expect(pair.state()).toMatchObject({ schema: "current", metadata: { version: 1, adopted: 11 } })
-      expect(pair.state().entries.map(row => row.id)).toStrictEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])
-      expect(pair.state().entries.at(-1)).toMatchObject({
+      expect(pair.state().entries.map(row => row.id)).toStrictEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14])
+      expect(pair.state().entries.at(11)).toMatchObject({
         name: outcome === "history" ? "changed" : "whole-element-marks",
         checksum: outcome === "checksum" ? "changed" : migrations.at(11)?.checksum,
       })
+      expect(pair.state().entries.slice(12)).toMatchObject(migrations.slice(12).map(({ id, name, checksum }) => ({ id, name, checksum })))
     }),
 )

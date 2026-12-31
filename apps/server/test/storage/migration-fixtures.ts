@@ -1,3 +1,4 @@
+import { join } from "node:path"
 import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
 import { migrate, StoreMigrator } from "@easter-review-desk/storage/storage"
 import { expect } from "@effect/vitest"
@@ -5,13 +6,15 @@ import { Effect, Layer } from "effect"
 import { SqlClient } from "effect/sql"
 import { vi } from "vitest"
 import { config } from "../../src/config.ts"
+import type { ServerConfig } from "../../src/runtime/config.ts"
 import { serve } from "../../src/runtime/serve.ts"
 import { withStore } from "./fixtures.ts"
 import { MigrationPlan, migrations, startup } from "../../src/runtime/store.ts"
-import { openTestPostgres } from "../runtime/postgres.ts"
+import { openTestPostgres, testDatabase } from "../runtime/postgres.ts"
+import { failedStore } from "./migration-layer.ts"
 import { releaseSchema } from "./release-records.ts"
 
-const snapshot = Effect.gen(function* () {
+export const snapshot = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient
   const tables = yield* sql<{ name: string }>`SELECT table_name AS name FROM information_schema.tables
     WHERE table_schema = current_schema() AND table_type = 'BASE TABLE' ORDER BY table_name`
@@ -20,6 +23,43 @@ const snapshot = Effect.gen(function* () {
     rows.push([name, yield* sql`SELECT row_to_json(t)::text AS value FROM ${sql(name)} t ORDER BY 1`])
   }
   return { schema: yield* releaseSchema, rows }
+})
+
+const observeStartup = Effect.gen(function* () {
+  const listener = yield* Effect.acquireRelease(
+    Effect.sync(() => vi.spyOn(Bun, "serve").mockImplementation(() => { throw new Error("Premature listener") })),
+    spy => Effect.sync(() => { spy.mockRestore() }),
+  )
+  const ready = yield* Effect.acquireRelease(
+    Effect.sync(() => vi.spyOn(console, "log")),
+    spy => Effect.sync(() => { spy.mockRestore() }),
+  )
+  const request = vi.fn<(request: Request) => void>()
+  return {
+    request,
+    check() {
+      expect(listener).not.toHaveBeenCalled()
+      expect(ready).not.toHaveBeenCalled()
+      expect(request).not.toHaveBeenCalled()
+    },
+  }
+})
+
+export const expectFailedStartup = Effect.fnUntraced(function* (
+  version: number, start: (settings: ServerConfig, observe: (request: Request) => void) => Effect.Effect<unknown, unknown>,
+) {
+  const dataFolder = yield* tempFolder
+  const { host, port } = config.listener
+  const settings = { host, port, database: testDatabase(dataFolder), dataFolder }
+  const { layer, attempted, events } = failedStore(version)
+  const observation = yield* observeStartup
+  const failure = yield* Effect.flip(start(settings, observation.request).pipe(Effect.provide(layer)))
+  expect(failure).toMatchObject({ _tag: "MigrationError", version, kind: "Failed", reason: "ConstraintError" })
+  expect(JSON.stringify(failure)).not.toContain("private")
+  expect(attempted).toStrictEqual(migrations.slice(0, version).map(step => step.id))
+  expect(events).toStrictEqual(["begin", "lock", "rollback"])
+  expect(yield* Effect.promise(() => Bun.file(join(dataFolder, config.auth.secretFile)).exists())).toBe(false)
+  observation.check()
 })
 
 // Exercise the real SQL twice. The first attempt records even tentative writes.
@@ -48,20 +88,12 @@ export const expectRefusal = Effect.fnUntraced(function* (
     expect(yield* snapshot).toStrictEqual(before)
     return before
   }))
-  const listener = yield* Effect.acquireRelease(
-    Effect.sync(() => vi.spyOn(Bun, "serve").mockImplementation(() => { throw new Error("Premature listener") })),
-    spy => Effect.sync(() => { spy.mockRestore() }),
-  )
-  const ready = yield* Effect.acquireRelease(
-    Effect.sync(() => vi.spyOn(console, "log")),
-    spy => Effect.sync(() => { spy.mockRestore() }),
-  )
+  const observation = yield* observeStartup
   const failure = yield* Effect.scoped(Effect.flatMap(openTestPostgres(folder), database => Effect.flip(serve({
     host: config.listener.host, port: 0, dataFolder: folder, database,
-  }).pipe(Effect.provide(Layer.succeed(MigrationPlan, steps))))))
+  }, observation.request).pipe(Effect.provide(Layer.succeed(MigrationPlan, steps))))))
   expect(failure).toMatchObject({ _tag: "MigrationError", kind, message: reason })
   expect(failure.cause).toBeUndefined()
-  expect(listener).not.toHaveBeenCalled()
-  expect(ready).not.toHaveBeenCalled()
+  observation.check()
   expect(yield* withStore(folder, snapshot)).toStrictEqual(before)
 })

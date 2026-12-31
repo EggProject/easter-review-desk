@@ -1,4 +1,5 @@
 import { config } from "../../src/config.ts"
+import { prepareStore } from "../../src/runtime/prepare.ts"
 import { openTestPostgres } from "../runtime/postgres.ts"
 import { randomUUID } from "node:crypto"
 import { Effect } from "effect"
@@ -9,6 +10,7 @@ export const htmlOrigin = "http://127.0.0.1:3001"
 
 export const openAuth = Effect.fnUntraced(function* (dataFolder: string) {
   const database = yield* openTestPostgres(dataFolder)
+  yield* Effect.scoped(prepareStore({ dataFolder, database }))
   return yield* openIdentity({ dataFolder, database }, new URL(desk), config)
 })
 

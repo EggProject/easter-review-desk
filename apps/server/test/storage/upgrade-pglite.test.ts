@@ -10,13 +10,13 @@ import { releaseRecords, restoreRecords } from "./release-records.ts"
 import { transientTestStore } from "./test-store.ts"
 import { releaseInputs } from "./upgrade-fixture.ts"
 
-it.effect("runs only the pending migration on v0.61.0 and keeps its PostgreSQL schema, history and rows", () =>
+it.effect("runs only the pending migrations on v0.61.0 and keeps its PostgreSQL schema, history and rows", () =>
   Effect.gen(function* () {
     const folder = yield* tempFolder
     const { records } = yield* releaseInputs
     yield* Effect.gen(function* () {
       yield* restoreRecords(records)
-      expect(yield* migrate(migrations)).toEqual([[12, "whole-element-marks"]])
+      expect(yield* migrate(migrations)).toEqual([[12, "whole-element-marks"], [13, "better-auth"], [14, "login-attempts"]])
       const { schema, history, rows } = yield* releaseRecords
       assertGoldenJson(schema, records.schema.flatMap(statement => {
         if (statement.startsWith("CREATE TABLE effect_sql_migrations ")) return [
@@ -30,8 +30,11 @@ it.effect("runs only the pending migration on v0.61.0 and keeps its PostgreSQL s
         ]
         return [statement]
       }))
-      assertGoldenJson(history.slice(0, -1), records.history)
-      expect(history.at(-1)).toMatchObject({ migration_id: 12, name: "whole-element-marks" })
+      assertGoldenJson(history.slice(0, 11), records.history)
+      expect(history.slice(11)).toMatchObject([
+        { migration_id: 12, name: "whole-element-marks" },
+        { migration_id: 13, name: "better-auth" }, { migration_id: 14, name: "login-attempts" },
+      ])
       assertGoldenJson(JSON.parse(JSON.stringify(rows)), records.rows)
       expect(yield* migrate(migrations)).toEqual([])
       expect(yield* releaseRecords).toStrictEqual({ schema, history, rows })
@@ -54,7 +57,7 @@ it.effect.each([0, 0xd800].flatMap(code => [false, true].map(marked => ({ code, 
         const question = Schema.decodeUnknownSync(Schema.String)(original.question) + String.fromCharCode(code)
         const content = JSON.stringify({ ...original, question, ...(marked ? { markers: [whole] } : {}) })
         yield* sql`UPDATE review_intake SET content = ${content} WHERE review_id = ${review} AND n = 1`
-        expect(yield* migrate(migrations)).toEqual([[12, "whole-element-marks"]])
+        expect(yield* migrate(migrations)).toEqual([[12, "whole-element-marks"], [13, "better-auth"], [14, "login-attempts"]])
         expect(yield* migrate(migrations)).toEqual([])
         expect(yield* sql`SELECT content FROM review_intake WHERE review_id = ${review} AND n = 1`).toEqual([{ content }])
       }).pipe(Effect.provide(transientTestStore(folder)), Effect.provide(BunFileSystem.layer))

@@ -1,18 +1,107 @@
 import { randomUUID } from "node:crypto"
 import { apiKey } from "@better-auth/api-key"
+import { PgliteClient } from "@effect/sql-pglite"
 import { expect, it } from "@effect/vitest"
-import { betterAuth } from "better-auth"
+import { betterAuth, type BetterAuthOptions } from "better-auth"
 import { getMigrations } from "better-auth/db/migration"
 import { Clock, Effect } from "effect"
 import { SqlClient } from "effect/sql"
 import { identityOptions } from "@easter-review-desk/identity/identity"
 import { config, decodeConfig } from "../../../src/config.ts"
+import { migrations, startup } from "../../../src/runtime/store.ts"
+import { migrate, StoreMigrator } from "@easter-review-desk/storage/storage"
 import { hasColumn } from "@easter-review-desk/storage/sql-columns"
 import { openFrames } from "../../events/frames.ts"
-import { inBatchStore } from "../../reviews/batch/store.ts"
+import { inPreIdentityStore } from "../../reviews/batch/store.ts"
+import { releaseSchema } from "../../storage/release-records.ts"
 import { cartSubmission } from "../../submissions/cart.ts"
 import { savedRecord, write } from "../../submissions/requests.ts"
+import { legacyAttempts } from "../database.ts"
 import { authDatabase, createAccount, openPreferencesServer, readPreferences } from "./server.ts"
+
+const currentOptions = Effect.gen(function* () {
+  const database = yield* authDatabase
+  const clock = yield* Clock.Clock
+  return yield* Effect.promise(() => identityOptions(database, "http://localhost", randomUUID(), () => clock.currentTimeMillisUnsafe(), config))
+})
+
+// Generate independent reference schemas with Better Auth only inside the isolated test database.
+const installReference = Effect.fnUntraced(function* (options: BetterAuthOptions) {
+  const { pglite } = yield* PgliteClient.PgliteClient
+  const plan = yield* Effect.promise(() => getMigrations(options))
+  const statements = yield* Effect.promise(plan.compileMigrations)
+  yield* Effect.promise(() => pglite.exec(statements))
+})
+
+const pending = [[13, "better-auth"], [14, "login-attempts"]]
+
+it.effect("creates the exact configured Better Auth tables, fields, constraints and indexes before the attempt table", () =>
+  Effect.gen(function* () {
+    const expected = yield* inPreIdentityStore(() => Effect.gen(function* () {
+      yield* installReference(yield* currentOptions)
+      return yield* releaseSchema
+    }))
+    yield* inPreIdentityStore(() => Effect.gen(function* () {
+      expect(yield* migrate(migrations.slice(0, 13))).toStrictEqual([[13, "better-auth"]])
+      expect(yield* releaseSchema).toStrictEqual(expected)
+      expect(yield* hasColumn("desk_attempt", "attempts")).toBe(false)
+      expect(yield* migrate(migrations, startup)).toStrictEqual([[14, "login-attempts"]])
+      expect(yield* hasColumn("desk_attempt", "attempts")).toBe(true)
+    }))
+  }))
+
+it.live("adopts all matching plugin tables without copying accounts, keys or sessions", () =>
+  inPreIdentityStore(() => Effect.gen(function* () {
+    const options = yield* currentOptions
+    yield* installReference(options)
+    yield* legacyAttempts
+    const auth = betterAuth(options)
+    const { id, session } = yield* createAccount(auth)
+    const sql = yield* SqlClient.SqlClient
+    const records = sql`SELECT u.tableoid, u.ctid, u.xmin, row_to_json(u)::text, a.tableoid AS account,
+      a.xmin AS password, s.tableoid AS session, s.xmin AS token, k.tableoid AS key, k.xmin AS permission
+      FROM "user" u JOIN account a ON a."userId" = u.id JOIN desk_auth_session s ON s."userId" = u.id
+      JOIN apikey k ON k."referenceId" = u.id WHERE u.id = ${id}`
+    const before = yield* records
+    expect(before).toHaveLength(1)
+    expect(yield* migrate(migrations, startup)).toStrictEqual(pending)
+    expect(yield* records).toStrictEqual(before)
+    expect((yield* Effect.promise(() => auth.api.getSession({ headers: new Headers(session) })))?.user.id).toBe(id)
+    expect(yield* migrate(migrations, startup)).toStrictEqual([])
+  })))
+
+it.effect.each([
+  "DROP TABLE verification",
+  "ALTER TABLE apikey ALTER COLUMN remaining TYPE bigint",
+  'ALTER TABLE "user" ADD COLUMN unexpected text',
+  'ALTER TABLE account DROP CONSTRAINT "account_userId_fkey"',
+  'DROP INDEX "oauthAccessToken_refreshId_idx"',
+  'CREATE INDEX extra ON "oauthResource" (name)',
+  'ALTER TABLE "oauthClientAssertion" ALTER COLUMN "expiresAt" DROP NOT NULL',
+  'INSERT INTO "oauthConsent" (id, "clientId", scopes, "createdAt", "updatedAt") VALUES (\'bad\', \'absent\', \'[]\', now(), now())',
+])("refuses an unrecognized schema before recording the identity step or attempting the counter on %s", statement =>
+  inPreIdentityStore(() => Effect.gen(function* () {
+    yield* installReference(yield* currentOptions)
+    const sql = yield* SqlClient.SqlClient
+    if (statement.startsWith("INSERT")) {
+      // Restoring with triggers disabled can leave an orphan under a validated foreign key.
+      yield* sql.withTransaction(Effect.andThen(sql`SET LOCAL session_replication_role = replica`, sql.unsafe(statement)))
+    } else {
+      yield* sql.unsafe(statement)
+    }
+    const before = yield* releaseSchema
+    const store = yield* StoreMigrator
+    const history = yield* store.read
+    const attempted: number[] = []
+    const failure = yield* Effect.flip(migrate(migrations, startup).pipe(Effect.provideService(StoreMigrator, {
+      ...store,
+      apply: step => Effect.sync(() => { attempted.push(step.id) }).pipe(Effect.andThen(store.apply(step))),
+    })))
+    expect(failure).toMatchObject({ kind: "BadState", message: "Migration 13 (better-auth) failed" })
+    expect(attempted).toStrictEqual([13])
+    expect(yield* store.read).toStrictEqual(history)
+    expect(yield* releaseSchema).toStrictEqual(before)
+  })))
 
 it("requires a boolean API key rate limit setting independently of sign-in policy", () => {
   const withLimit = (apiKeyRateLimitEnabled: unknown) =>
@@ -23,18 +112,14 @@ it("requires a boolean API key rate limit setting independently of sign-in polic
 })
 
 it.live("adds nullable columns to a populated store and keeps old and new keys usable across reads, submissions and events", () =>
-  inBatchStore((folder) => Effect.gen(function* () {
-    const database = yield* authDatabase
-    const secret = randomUUID()
-    const clock = yield* Clock.Clock
-    const current = yield* Effect.promise(() => identityOptions(database, "http://localhost", secret, () => clock.currentTimeMillisUnsafe(), config))
+  inPreIdentityStore((folder) => Effect.gen(function* () {
+    const current = yield* currentOptions
     const legacy = {
       ...current,
       user: {},
       plugins: current.plugins.map((plugin) => plugin.id === "api-key" ? apiKey() : plugin),
     }
-    const migrations = yield* Effect.promise(() => getMigrations(legacy))
-    yield* Effect.promise(migrations.runMigrations)
+    yield* installReference(legacy)
     const previous = betterAuth(legacy)
     const account = { email: "reader@example.invalid", name: "Reader" }
     const { user } = yield* Effect.promise(() => previous.api.createUser({ body: { ...account, password: randomUUID() } }))
@@ -42,7 +127,8 @@ it.live("adds nullable columns to a populated store and keeps old and new keys u
     expect(old.rateLimitEnabled).toBe(true)
     for (const field of ["theme", "mode", "language"]) expect(yield* hasColumn("user", field)).toBe(false)
 
-    const { auth, get, authenticated } = yield* openPreferencesServer(folder, secret)
+    expect(yield* migrate(migrations, startup)).toStrictEqual(pending)
+    const { auth, get, authenticated } = yield* openPreferencesServer(folder, current.secret)
     for (const field of ["theme", "mode", "language"]) expect(yield* hasColumn("user", field)).toBe(true)
     const sql = yield* SqlClient.SqlClient
     const defaults = { theme: null, mode: null, language: null }
@@ -62,22 +148,19 @@ it.live("adds nullable columns to a populated store and keeps old and new keys u
   })))
 
 it.live("adds language to an existing account without replacing its theme or mode", () =>
-  inBatchStore((folder) => Effect.gen(function* () {
-    const database = yield* authDatabase
-    const secret = randomUUID()
-    const clock = yield* Clock.Clock
-    const current = yield* Effect.promise(() => identityOptions(database, "http://localhost", secret, () => clock.currentTimeMillisUnsafe(), config))
+  inPreIdentityStore((folder) => Effect.gen(function* () {
+    const current = yield* currentOptions
     const { theme, mode } = current.user.additionalFields
     const legacy = { ...current, user: { additionalFields: { theme, mode } } }
-    const migrations = yield* Effect.promise(() => getMigrations(legacy))
-    yield* Effect.promise(migrations.runMigrations)
+    yield* installReference(legacy)
     const previous = betterAuth(legacy)
     const data = { theme: "klasszikus", mode: "dark" }
     const body = { email: "reader@example.invalid", name: "Reader", password: randomUUID(), data }
     const { user } = yield* Effect.promise(() => previous.api.createUser({ body }))
     const key = yield* Effect.promise(() => previous.api.createApiKey({ body: { userId: user.id, name: "Original" } }))
     expect(yield* hasColumn("user", "language")).toBe(false)
-    const { get } = yield* openPreferencesServer(folder, secret)
+    expect(yield* migrate(migrations, startup)).toStrictEqual(pending)
+    const { get } = yield* openPreferencesServer(folder, current.secret)
     expect(yield* hasColumn("user", "language")).toBe(true)
     expect(yield* readPreferences(yield* get({ "x-api-key": key.key }))).toStrictEqual({
       theme: null, mode: data.mode, language: null,
@@ -85,4 +168,15 @@ it.live("adds language to an existing account without replacing its theme or mod
     const sql = yield* SqlClient.SqlClient
     expect(yield* sql`SELECT theme, mode, language FROM "user" WHERE id = ${user.id}`)
       .toStrictEqual([{ ...data, language: null }])
+  })))
+
+it.effect("rechecks the identity schema on a fully recorded store and reports the affected version", () =>
+  inPreIdentityStore(() => Effect.gen(function* () {
+    yield* migrate(migrations, startup)
+    const store = yield* StoreMigrator
+    const before = yield* store.read
+    const sql = yield* SqlClient.SqlClient
+    yield* sql`DROP INDEX "oauthConsent_clientId_idx"`
+    expect(yield* Effect.flip(migrate(migrations, startup))).toMatchObject({ version: 13, kind: "BadState" })
+    expect(yield* store.read).toStrictEqual(before)
   })))

@@ -2,10 +2,10 @@ import { Effect, Schema } from "effect"
 import { SqlClient } from "effect/sql"
 import { historyDigest, historyEntry, invalidHistory, metadata, type HistoryEntry } from "./history.ts"
 import type { ReleasedMigration } from "./release.ts"
-import { schemaChecksum } from "./schema.ts"
+import { emptySchema, schemaChecksum } from "./schema.ts"
 
 const historySchemas = new Map<string, "empty" | "legacy" | "current">([
-  ["4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945", "empty"],
+  [emptySchema, "empty"],
   ["30c828cbeab386520fc430e36186dc87dfabbff1ff93ef3dde0b831fa57aa96e", "legacy"],
   ["b39581ee1a1ccbf82926ba109a8217edca52c84a2231fa72d009754458089f2b", "current"],
 ])
