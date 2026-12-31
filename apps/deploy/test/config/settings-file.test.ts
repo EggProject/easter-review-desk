@@ -4,9 +4,10 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { describe, expect, it } from "@effect/vitest"
 import { Effect } from "effect"
+import { errorText, exitCode, secretArguments } from "@easter-review-desk/deployment-settings/cli"
 import {
-  defaultFor, errorText, exitCode, fieldProblem, isNasKey, isSecretKey, type NasKey,
-  nasKeys, parseSettings, readSettingsFile, secretArguments, secretRefusal, WorkRoot,
+  defaultFor, fieldProblem, isNasKey, isSecretKey, type NasKey,
+  nasKeys, parseSettings, readSettingsFile, secretRefusal, WorkRoot,
 } from "@easter-review-desk/deployment-settings/deployment-settings"
 import { exampleValues } from "../support/nas-settings.ts"
 

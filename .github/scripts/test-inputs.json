@@ -14,6 +14,10 @@
   "apps/deploy/test/cli/help.test.ts": ["packages/deployment-settings/src/cli/help.ts", "package.json"],
   "apps/deploy/test/**/*.test.ts": ["apps/deploy/test/support/temporary.ts", "apps/deploy/docker/{Dockerfile,Dockerfile.dockerignore,compose.yaml,compose.postgres.yaml,compose.nas.postgres.yaml,local.env,local.restic.env,nas.env.example}", "apps/deploy/docker/backup/Dockerfile", "apps/deploy/docker/tailscale/{serve-desk,serve-html}.json"],
   "apps/deploy/test/{cli/command,deploy/password}.test.ts": ["apps/deploy/src/main.ts"],
+  "apps/deploy/test/cli/command.test.ts": [
+    "packages/{deployment-settings,image-build,upgrade-checks}/package.json",
+    "packages/deployment-settings/src/deployment-settings.ts", "packages/image-build/src/image-build.ts", "packages/upgrade-checks/src/upgrade-checks.ts"
+  ],
   "apps/deploy/test/package/build.test.ts": ["apps/deploy/src/build-images.ts"],
   "apps/deploy/test/process/local-compose.test.ts": ["apps/deploy/src/local-compose.ts"],
   "apps/deploy/test/package/work.test.ts": [

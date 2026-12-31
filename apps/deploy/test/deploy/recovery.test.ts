@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Effect } from "effect"
-import { errorText } from "@easter-review-desk/deployment-settings/deployment-settings"
+import { errorText } from "@easter-review-desk/deployment-settings/cli"
 import { config } from "../../src/operations.ts"
 import { installed, scenario } from "../support/deploy-run.ts"
 import { nasDir } from "../support/fake-dsm.ts"

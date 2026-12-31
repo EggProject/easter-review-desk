@@ -502,7 +502,8 @@ it.effect.each(["events", "submissions", "tasks"])(
 
 const sampleTasks = [
   { directory: "packages/deployment-settings", kind: "test",
-    paths: ["test/deployment-settings.test.ts", "src/deployment-settings.ts", "src/locales/messages.json", "src/cli/catalog.json"],
+    paths: ["test/deployment-settings.test.ts", "src/deployment-settings.ts", "src/cli.ts", "src/terminal/prompt-layer.ts",
+      "src/locales/messages.json", "src/cli/catalog.json"],
     outputs: [".turbo/vitest-report*.json"] },
   { directory: "packages/image-build", kind: "test", paths: ["test/image-build.test.ts", "src/image-build.ts", "src/package/images.ts"],
     outputs: [".turbo/vitest-report*.json"] },

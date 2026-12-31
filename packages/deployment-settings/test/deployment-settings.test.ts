@@ -1,5 +1,12 @@
 import { expect, it } from "@effect/vitest"
-import { decodeSettings, isNasKey, nasKeys, parseEnvFile, sharePath } from "@easter-review-desk/deployment-settings/deployment-settings"
+import { exitCode } from "@easter-review-desk/deployment-settings/cli"
+import { CommandFailed, decodeSettings, isNasKey, nasKeys, parseEnvFile, sharePath } from "@easter-review-desk/deployment-settings/deployment-settings"
+
+it("distinguishes a missing Docker command from a failed build in the CLI exit code", () => {
+  expect(exitCode(new CommandFailed({ command: "docker" }))).toBe(2)
+  expect(exitCode(new CommandFailed({ command: "docker", code: undefined }))).toBe(2)
+  expect(exitCode(new CommandFailed({ command: "docker buildx", code: 7 }))).toBe(1)
+})
 
 it("preserves quoted values and reports repeated and malformed NAS settings in file order", () => {
   const { values, problems } = parseEnvFile('# NAS\r\nTZ="Europe/Budapest"\r\nAPP_USER="a # b"\r\nTZ=UTC\r\nbad\r\nNAS_HOST=host name')
