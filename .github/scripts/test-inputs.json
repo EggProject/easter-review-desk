@@ -19,6 +19,7 @@
     "packages/{deployment-settings,image-build,upgrade-checks}/package.json",
     "packages/deployment-settings/src/deployment-settings.ts", "packages/image-build/src/image-build.ts", "packages/upgrade-checks/src/upgrade-checks.ts"
   ],
+  "apps/deploy/test/support/stubs.ts": ["apps/deploy/test/support/commands/docker", "apps/deploy/test/support/commands/git"],
   "apps/deploy/test/package/build.test.ts": ["apps/deploy/src/build-images.ts"],
   "apps/deploy/test/process/local-compose.test.ts": ["apps/deploy/src/local-compose.ts"],
   "apps/deploy/test/package/work.test.ts": [
