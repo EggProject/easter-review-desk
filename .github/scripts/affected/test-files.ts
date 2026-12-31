@@ -351,11 +351,13 @@ function otherInputs(root: string, ancestor: string, current: ReadonlySet<string
     .flatMap(id => browserInputs(graph, id))
   const browser = inputs(turboConfig(root))
   const removed = inputs(prior)
-  const retired = retiredCheck(base.configuration, prior)
-  return (path: string) => rootChecks([path], []).some(id => id !== checks.affected) ||
+  const directory = retiredCheck(base.configuration, prior)
+  const deleted = (path: string) => !current.has(path) && base.paths.has(path)
+  const retired = (path: string) => directory !== undefined && path.startsWith(directory) && deleted(path)
+  const covered = (path: string) => rootChecks([path], []).some(id => id !== checks.affected) ||
     browser.some(pattern => matchesGlob(path, pattern)) ||
-    (!current.has(path) && base.paths.has(path) &&
-      ((retired !== undefined && path.startsWith(retired)) || removed.some(pattern => matchesGlob(path, pattern))))
+    (deleted(path) && removed.some(pattern => matchesGlob(path, pattern)))
+  return { covered, retired }
 }
 
 async function readGraph(root: string, revision: string, current?: Dependencies) {
@@ -371,7 +373,7 @@ export async function selectedFiles(root: string, range: CommitRange, changed: s
   const head = await readGraph(root, range.head)
   const ancestor = execFileSync("git", ["merge-base", range.base, range.head], { cwd: root, encoding: "utf8" }).trim()
   const base = await readGraph(root, ancestor, head.dependencies)
-  const covered = otherInputs(root, ancestor, head.paths, base)
+  const { covered, retired } = otherInputs(root, ancestor, head.paths, base)
   const successors = [...base.tests.keys()].some(file => !head.tests.has(file))
     ? renamedFiles(root, { base: ancestor, head: range.head }) : new Map<string, string>()
   // A complete rewrite or a consolidation into an existing file can have
@@ -391,7 +393,8 @@ export async function selectedFiles(root: string, range: CommitRange, changed: s
     const replacement = ciRoot + path.slice(legacyRoot.length)
     const moved = path.startsWith(legacyRoot) && !head.paths.has(path) && !base.paths.has(replacement) &&
       head.paths.has(replacement) && changed.includes(replacement)
-    const classified = known || covered(path) || moved
+    const retiredInput = retired(path)
+    const classified = known || covered(path) || moved || retiredInput
     if (classified && head.rules.noTestInputs.includes(path)) throw new Error("Consumed test input cannot be exempt: " + path)
     if (!classified && !head.rules.noTestInputs.includes(path)) {
       throw new Error("Unclassified test input " + path + ". Declare its consumer in " + ledger)
@@ -405,13 +408,12 @@ export async function selectedFiles(root: string, range: CommitRange, changed: s
         const successor = head.tests.has(file) ? file : successors.get(file)
         if (!successor || !head.tests.has(successor)) throw new Error("Missing test successor for " + file)
         const inputs = reasons.get(successor) ?? new Map<string, boolean>()
-        // A retained test can drop a workspace when its imports move. The
-        // old inputs still select it, but only a current reader needs them
-        // in its cache key. A remaining indirect import takes precedence.
+        // Dropped workspace imports and inputs of a retired root check
+        // still select their former readers. Any current reader wins.
         const folder = file.split("/").slice(0, 2).join("/")
         const dropped = workspace !== undefined && base.dependencies.get(folder)?.get(workspace)?.startsWith("workspace:") === true &&
           !head.dependencies.get(folder)?.has(workspace)
-        const current = tests === head.tests || (!dropped && tests.get(file) === head.tests.get(successor))
+        const current = tests === head.tests || (!retiredInput && !dropped && tests.get(file) === head.tests.get(successor))
         inputs.set(path, current || inputs.get(path) === true)
         reasons.set(successor, inputs)
       }

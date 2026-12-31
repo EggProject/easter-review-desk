@@ -726,6 +726,36 @@ it.effect("uses a retired npm check only for deletions from its merge base direc
   }
 }))
 
+it.effect("keeps a removed npm package in selection without requiring it in the current cache", () =>
+  withFixtureEffect(async fixture => {
+    const settings = ".github/scripts/config.json"
+    const graph = turboConfig(fixture.root)
+    const name = "prototype"
+    const directory = "docs/" + name
+    const input = directory + "/sample.ts"
+    const previous = {
+      ...ci, checks: { ...ci.checks, [name]: name },
+      root: { ...ci.root, [name]: directory, [name + "Steps"]: [["ci"], ["run", "build"]] },
+    }
+    fixture.write(settings, JSON.stringify(previous))
+    fixture.write(ci.planner.graph, JSON.stringify({ ...graph, tasks: { ...graph.tasks, ["//#check:" + name]: {} } }))
+    fixture.write(input, "export {}")
+    fixture.write(source, "export {}")
+    fixture.write(server, `import "../../../${input}"\nimport "../src/item.ts"\n` + probe)
+    const base = fixture.commit("consumer reads the npm sample and a local input")
+    fixture.write(settings, JSON.stringify(ci))
+    fixture.write(ci.planner.graph, JSON.stringify(graph))
+    fixture.git("rm", input, source)
+    fixture.write(server, probe)
+    const head = fixture.commit("retire the npm package and remove the local input")
+    const result = await selectAsync(fixture.root, base, head)
+    expect(result.status, result.stderr).toBe(0)
+    const plan = readSelection(result.stdout, result.checks, base, head)
+    const consumer = plan.files.find(entry => entry.file === server)
+    expect(consumer?.reasons).toEqual([input, server, source].sort())
+    expect(consumer?.historical).toEqual([input])
+  }))
+
 it.effect("uses the merge base browser inputs only for deleted files", () => withFixtureEffect(fixture => {
   const graph = turboConfig(fixture.root)
   // A .ts file would still belong to the colour literal scan.
