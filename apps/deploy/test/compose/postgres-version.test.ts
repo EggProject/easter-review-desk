@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs"
 import { describe, expect, it } from "@effect/vitest"
 import { Effect } from "effect"
-import { config } from "../../src/settings.ts"
-import { parseEnvFile } from "../../src/config/env-file.ts"
+import { config } from "../../src/operations.ts"
+import { parseEnvFile } from "@easter-review-desk/deployment-settings/deployment-settings"
 
 const read = (name: string) => readFileSync(new URL(`../../docker/${name}`, import.meta.url), "utf8")
 const major = (text: string, pattern: RegExp, label: string) => {

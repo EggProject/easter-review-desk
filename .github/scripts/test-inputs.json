@@ -11,11 +11,19 @@
   "packages/test-kit/src/browser/extension-install/macos/window-events.ts": ["packages/test-kit/src/browser/extension-install/macos/window-events.swift"],
   "packages/test-kit/test/harness/service.test.ts": ["packages/test-kit/test/harness/service-fixtures/{exits-without-line,prints-and-waits,prints-non-json-and-waits}.ts"],
   ".github/scripts/commits/local-ci-workflow.ts": [".github/workflows/ci.yml"],
-  "apps/deploy/test/cli/help.test.ts": ["apps/deploy/src/cli/help.ts", "package.json"],
+  "apps/deploy/test/cli/help.test.ts": ["packages/deployment-settings/src/cli/help.ts", "package.json"],
   "apps/deploy/test/**/*.test.ts": ["apps/deploy/test/support/temporary.ts", "apps/deploy/docker/{Dockerfile,Dockerfile.dockerignore,compose.yaml,compose.postgres.yaml,compose.nas.postgres.yaml,local.env,local.restic.env,nas.env.example}", "apps/deploy/docker/backup/Dockerfile", "apps/deploy/docker/tailscale/{serve-desk,serve-html}.json"],
   "apps/deploy/test/{cli/command,deploy/password}.test.ts": ["apps/deploy/src/main.ts"],
-  "apps/deploy/test/package/build.test.ts": ["apps/deploy/build-images.ts"],
-  "apps/deploy/test/package/work.test.ts": ["apps/deploy/test/support/install-in-copy.ts", ".gitignore"],
+  "apps/deploy/test/cli/command.test.ts": [
+    "packages/{deployment-settings,image-build,upgrade-checks}/package.json",
+    "packages/deployment-settings/src/deployment-settings.ts", "packages/image-build/src/image-build.ts", "packages/upgrade-checks/src/upgrade-checks.ts"
+  ],
+  "apps/deploy/test/package/build.test.ts": ["apps/deploy/src/build-images.ts"],
+  "apps/deploy/test/process/local-compose.test.ts": ["apps/deploy/src/local-compose.ts"],
+  "apps/deploy/test/package/work.test.ts": [
+    "apps/deploy/test/support/**", "apps/deploy/src/**", "apps/deploy/package.json", ".gitignore",
+    "packages/{deployment-settings,image-build,upgrade-checks}/{package.json,src/**}"
+  ],
   "apps/deploy/test/deploy/{install,folders,tailnet}.test.ts": ["apps/deploy/test/goldens/*.txt"],
   "apps/server/test/mcp/integration/bundle.ts": ["apps/server/test/runtime/clock-entry.ts", "apps/server/test/mcp/integration/observed-clock.ts", "apps/server/test/mcp/integration/prebuild.ts"],
   "apps/server/test/mcp/skill/skill.test.ts": ["apps/server/test/mcp/skill/expected.md", "apps/server/src/mcp/skill/register.ts"],
@@ -127,7 +135,12 @@
     "packages/test-kit/fixtures/theme-screens/probe.css",
     "scripts/browser/theme-build.ts"
   ],
-  "packages/test-kit/ci/browser/registration.test.ts": ["apps/*/test/**/serve.ts", "apps/deploy/docker/Dockerfile", "apps/deploy/docker/Dockerfile.dockerignore", "packages/test-kit/package.json", "packages/test-kit/browser/**", "packages/test-kit/fixtures/prototype/snapshot.json"],
+  "packages/test-kit/ci/browser/registration.test.ts": [
+    "packages/deployment-settings/{src/deployment-settings.ts,src/locales/messages.json,src/cli/catalog.json,test/deployment-settings.test.ts}",
+    "packages/image-build/{src/image-build.ts,src/package/images.ts,test/image-build.test.ts}",
+    "packages/upgrade-checks/{src/upgrade-checks.ts,src/deploy/check.ts,test/upgrade-checks.test.ts}",
+    "apps/*/test/**/serve.ts", "apps/deploy/docker/Dockerfile", "apps/deploy/docker/Dockerfile.dockerignore", "packages/test-kit/package.json", "packages/test-kit/browser/**", "packages/test-kit/fixtures/prototype/snapshot.json"
+  ],
   "packages/test-kit/ci/browser/warnings.test.ts": ["scripts/browser/prebuild.ts"],
   "packages/test-kit/ci/browser/workflow.test.ts": [".github/workflows/ci.yml", "packages/test-kit/browser/**", "packages/test-kit/playwright.config.ts"],
   "packages/test-kit/ci/browser/{mock-tasks.ts,registration.test.ts}": ["turbo.json"],

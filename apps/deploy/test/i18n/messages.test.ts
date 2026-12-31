@@ -1,13 +1,10 @@
+import { keyHelp } from "../../src/operations.ts"
 import { describe, expect, it } from "@effect/vitest"
 import { Effect } from "effect"
-import { keyHelp } from "../../src/config/help.ts"
-import { nasKeys } from "../../src/config/nas-fields.ts"
-import { ConfigInvalid } from "../../src/config/read.ts"
-import { SettingsConflict } from "../../src/config/conflict.ts"
-import { DsmRefused, LoginRefused } from "../../src/dsm/errors.ts"
-import { InputClosed } from "../../src/terminal/prompt.ts"
-import { guideText, translate } from "../../src/i18n/index.ts"
-import guides from "../../locales/guides.json" with { type: "json" }
+import {
+  ConfigInvalid, guides, guideText, InputClosed, nasKeys, SettingsConflict, translate,
+} from "@easter-review-desk/deployment-settings/deployment-settings"
+import { DsmRefused, LoginRefused } from "@easter-review-desk/upgrade-checks/upgrade-checks"
 
 describe("installer languages", () => {
   it.effect("explains every setting and every operator step in both languages", () => Effect.sync(() => {
