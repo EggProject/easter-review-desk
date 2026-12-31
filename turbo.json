@@ -3999,7 +3999,7 @@
         "browser/review-flows/shared/{artwork.ts,compare.ts,labels.ts,service.ts}",
         "browser/server-restart/{config.ts,prototype.ts}",
         "browser/submissions/config.ts",
-        "browser/theme-screens/probes/{marks-layer.ts,marks.ts}",
+        "browser/theme-screens/probes/marks.ts",
         "browser/theme-screens/settings.ts",
         "config/extension-flows.json",
         "config/html-mark-capture.json",

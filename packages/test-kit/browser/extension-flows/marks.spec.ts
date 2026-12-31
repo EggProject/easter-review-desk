@@ -10,10 +10,9 @@ import { markFooter, markScene, ownership } from "../../goldens/extension-flows/
 import { enlarged, markCapture, ownMarks } from "../../goldens/extension-flows/prototype.ts"
 import { file, readDeskReviews, sha256, uploadReview } from "../app-routes/api.ts"
 import { zipBytes } from "../app-routes/zip.ts"
-import { tabIdFor, waitForLiveContent, workerFor } from "../live-page-marks/harness.ts"
+import { markLayer, tabIdFor, waitForLiveContent, workerFor } from "../live-page-marks/harness.ts"
 import { markElement } from "../live-page-submit/harness.ts"
 import { openPanel } from "../live-page-submit/panel.ts"
-import { markLayer, waitForRedraw } from "../theme-screens/probes/marks-layer.ts"
 import { markPalette } from "../theme-screens/probes/marks.ts"
 import { clickMenuLabel } from "../app-routes/reads.ts"
 import { markNumbers, observeFrames } from "../frame-messages/instrumentation.ts"
@@ -309,28 +308,45 @@ const basketPage = `<!doctype html><html lang="hu"><title>Kosár</title>
   <button id="basket" style="position:fixed;left:80px;top:40px;width:160px;height:80px">Kosár</button>
   <button id="another">Másik gomb</button></html>`
 
-async function basketOutline(context: BridgeChrome["context"], document: Page | Frame) {
+// A draft has no badge. Read the number and style together before the next redraw replaces the box.
+function savedBasket(this: ShadowRoot) {
+  return new Promise(resolve => {
+    const read = () => {
+      const badges = this.querySelectorAll("div > span")
+      if (!badges.length) return
+      observer.disconnect()
+      const target = this.ownerDocument.querySelector("#basket")?.getBoundingClientRect()
+      const outlines = Array.from(badges, badge => {
+        const box = badge.parentElement
+        if (!box) return null
+        const { left, top, width, height } = box.getBoundingClientRect()
+        const style = getComputedStyle(box)
+        return {
+          number: badge.textContent, position: [left, top, width, height], color: style.borderTopColor,
+          coordinates: [style.left, style.top, style.width, style.height].map(parseFloat),
+        }
+      })
+      resolve({ target: target && [target.left, target.top, target.width, target.height], outlines })
+    }
+    const observer = new MutationObserver(read)
+    observer.observe(this, { childList: true, subtree: true })
+    read()
+  })
+}
+
+async function basketOutline(context: BridgeChrome["context"], document: Page | Frame): Promise<unknown> {
   await expect(document.locator("desk-marks-layer")).toBeAttached()
   const session = await context.newCDPSession(document)
   return withRelease(async () => {
-    await session.send("DOM.enable")
-    await session.send("CSS.enable")
-    await waitForRedraw(session, (await markLayer(session)).nodeId)
-    const boxes = (await markLayer(session)).children?.filter(box => box.children?.[0]?.localName === "span")
-    expect(boxes).toHaveLength(1)
-    const box = boxes?.[0]
-    const badge = box?.children?.[0]
-    if (!box || !badge) throw new Error("Missing numbered basket outline")
-    expect(badge.children?.[0]?.nodeValue).toBe("1")
-    const { computedStyle } = await session.send("CSS.getComputedStyleForNode", { nodeId: box.nodeId })
-    const style = new Map(computedStyle.map(({ name, value }) => [name, value]))
-    const target = await document.locator("#basket").evaluate(element => {
-      const { left, top, width, height } = element.getBoundingClientRect()
-      return [left, top, width, height]
+    const { nodeId } = await markLayer(session)
+    const { object } = await session.send("DOM.resolveNode", { nodeId })
+    const objectId = object.objectId
+    if (!objectId) throw new Error("Missing basket mark layer")
+    const { result } = await session.send("Runtime.callFunctionOn", {
+      objectId, functionDeclaration: savedBasket.toString(), awaitPromise: true, returnByValue: true,
     })
-    const position = ["left", "top", "width", "height"].map(key => parseFloat(style.get(key) ?? ""))
-    expect(position).toEqual(target)
-    return { position, color: style.get("border-top-color") }
+    const snapshot: unknown = result.value
+    return snapshot
   }, () => session.detach())
 }
 
@@ -345,7 +361,8 @@ test("frame and live marks keep the same basket, colour and coordinates on reloa
   const desk = await chrome.open(deskUrl, deskUrl + "/?review=" + reviewId)
   const blue = (await markPalette(desk)).find(tone => tone.name === "blue")
   if (!blue) throw new Error("Missing default mark colour")
-  const expected = { position: [80, 40, 160, 80], color: blue.value }
+  const position = [80, 40, 160, 80]
+  const expected = { target: position, outlines: [{ number: "1", position, coordinates: position, color: blue.value }] }
   const frame = desk.locator("iframe")
   async function framedOutline() {
     await expect(frame.contentFrame().locator("#basket")).toBeVisible()
@@ -359,8 +376,8 @@ test("frame and live marks keep the same basket, colour and coordinates on reloa
   await settledClick(frame.contentFrame().locator("#basket"))
   await expect(preview(desk)).toBeVisible()
   await note(desk).fill(markNote)
-  await saveMark(desk)
-  expect(await framedOutline()).toEqual(expected)
+  const [saved] = await Promise.all([framedOutline(), saveMark(desk)])
+  expect(saved).toEqual(expected)
   await desk.reload()
   await expect(ownRow(desk, markNote)).toHaveCount(1)
   expect(await framedOutline()).toEqual(expected)
