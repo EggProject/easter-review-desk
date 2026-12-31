@@ -13,7 +13,8 @@ import { TestClock } from "effect/testing"
 import { readMarks } from "@easter-review-desk/review-operations/review-operations"
 import { openQueryHttp } from "../../queries/http.ts"
 import { decodeDecision, patchFrame, send } from "../batch/requests.ts"
-import { inBatchStore } from "../batch/store.ts"
+import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
+import { inBatchStore, openBatchStore } from "../batch/store.ts"
 import { hash, member, picture, readMedia, zipFile } from "@easter-review-desk/test-fixtures/server/reviews/intake/assets"
 import { webIntake } from "./http.ts"
 import { base, form, json, textItem, upload, uploadHeaders } from "@easter-review-desk/test-fixtures/server/reviews/intake/requests"
@@ -146,6 +147,29 @@ it.effect("keeps the submitted single HTML bundle and both ordered HTML folder a
       expect(stored.media.files.map(({ path }) => path)).toStrictEqual(["new/card.html", "new/styles.css", "old/main.html"])
     }
   })))
+
+it.effect("preserves an explicit zero area from a new HTML upload across startup after migration twelve", () =>
+  Effect.gen(function* () {
+    const folder = yield* tempFolder
+    const saved = yield* openBatchStore(folder, Effect.gen(function* () {
+      const request = yield* webIntake
+      const marker = {
+        author: "agent", n: 1, sideId: "a", width: 390, anchor: { selector: "#action", text: "Continue" },
+        note: "Check the button.", x: 0, y: 0, w: 0, h: 0,
+      } as const
+      const html = { ...mockup, states: [oldPane] as const }
+      const archive = yield* zipFile(folder, [member("old/main.html", markup)])
+      const meta = { ...base, kind: "html", html, markers: [marker] } satisfies UploadMeta
+      const { reviewId } = yield* upload(request, form(meta, ["pages.zip", archive]), "explicit HTML region")
+      const stored = yield* readState(reviewId)
+      expect(stored.markers).toStrictEqual([marker])
+      return { reviewId, stored }
+    }))
+    yield* openBatchStore(folder, Effect.gen(function* () {
+      expect(yield* migrate(migrations, "startup")).toStrictEqual([])
+      expect(yield* readState(saved.reviewId)).toStrictEqual(saved.stored)
+    }))
+  }))
 
 it.effect("stores mixed variant and current picture bytes, option descriptions and recording bytes", () =>
   inIntakeStore((folder) => Effect.gen(function* () {

@@ -54,7 +54,7 @@ export const postgresMigrator = Layer.effect(StoreMigrator, Effect.gen(function*
     lock: sql`SELECT pg_advisory_xact_lock(hashtextextended('review_desk.migrations', 0))`.pipe(Effect.asVoid),
     read: readHistory.pipe(onConnection),
     validateSchema: version => validateSchema(version).pipe(onConnection),
-    validateRows: completed => validateRows(completed).pipe(onConnection),
+    validateRows: (completed, verified) => validateRows(completed, verified).pipe(onConnection),
     adopt: (schema, entries) => adoptHistory(schema, entries).pipe(onConnection),
     apply: migration => applyMigration(migration).pipe(onConnection),
     record: digest => recordDigest(digest).pipe(onConnection),

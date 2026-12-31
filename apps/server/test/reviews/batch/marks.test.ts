@@ -4,6 +4,9 @@ import { SqlClient } from "effect/sql"
 import { readMarks } from "@easter-review-desk/review-operations/review-operations"
 import { encodeMark } from "@easter-review-desk/review-operations/marks"
 import { migrations } from "../../../src/runtime/store.ts"
+import { restoreArchivedBatch } from "@easter-review-desk/review-operations/batch-archive"
+import { archiveChecksum } from "@easter-review-desk/review-operations/batch-archive-checksum"
+import { reviewMigrations } from "@easter-review-desk/storage/migrations"
 import { migrate } from "@easter-review-desk/storage/storage"
 import { upload } from "@easter-review-desk/test-fixtures/server/reviews/intake/requests"
 import { changeMark, getCapture } from "../marks/requests.ts"
@@ -61,6 +64,24 @@ it.effect("saving an agent mark preserves the batch approval, owner note and age
     expect(decision.batch).toStrictEqual({
       ok: 0, change: 1, notes: [{ page: approved.page, width: approved.shot.width, text: firstNote }],
     })
+  })))
+
+it.effect("does not recompute a new batch decision with the archive reader on restart", () =>
+  inBatchStore(folder => Effect.gen(function* () {
+    const request = yield* webBatch(folder)
+    const { reviewId } = yield* upload(request, yield* batchUpload(folder, 1), frameId)
+    yield* patchFrame(request, reviewId, frameId, { verdict: "change", note: firstNote })
+    const decision = yield* decodeDecision(yield* send(request, "POST", `${reviewId}/frames/finish`))
+    const restored: string[] = []
+    const plan = reviewMigrations((id, ...args) => {
+      restored.push(id)
+      return restoreArchivedBatch(id, ...args)
+    }, archiveChecksum())
+    expect(yield* migrate(plan, "startup")).toStrictEqual([])
+    expect(restored).toStrictEqual([])
+    const sql = yield* SqlClient.SqlClient
+    expect(yield* sql`SELECT batch FROM review_decision WHERE id = ${decision.id}`)
+      .toStrictEqual([{ batch: JSON.stringify(decision.batch) }])
   })))
 
 const markedBatch = Effect.fnUntraced(function* (folder: string) {

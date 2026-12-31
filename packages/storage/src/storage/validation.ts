@@ -29,7 +29,8 @@ export const validateSchema = Effect.fnUntraced(function* (version: number) {
   if (signature !== schemas[version]) return yield* invalidHistory(`Unexpected schema after migration ${String(version)}`)
 })
 
-export const validateRows = Effect.fnUntraced(function* (completed: readonly ReleasedMigration[]) {
+export const validateRows = Effect.fnUntraced(function* (completed: readonly ReleasedMigration[], verified: number) {
   yield* validateConstraints(completed.length)
-  yield* validateData(completed)
+  // New uploads may contain explicit zero regions after the conversion.
+  if (verified < completed.length) yield* validateData(completed.slice(verified))
 })

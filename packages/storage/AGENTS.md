@@ -25,6 +25,9 @@ The server requires the complete release at startup. Tests can apply a prefix to
 The transaction takes a PostgreSQL advisory lock before reading any history. Keep each statement on that connection.
 The first successful check records the adopted count with version 1 of `desk_migration_history`.
 An empty store adopts zero steps. Keep the original timestamps and leave adopted checksums null.
+Read adopted versions by identifier, even when a legacy server clock moved backwards.
+Check conversions when adopting or applying their steps. Later uploads can carry explicit zero regions.
+Every startup still checks the history, schema, required fields, keys and references.
 A missing boundary or checksum on a new step stops startup.
 
 ## Development
