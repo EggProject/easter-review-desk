@@ -8,8 +8,8 @@
     {
       "mode": "Installed from the extracted ZIP with Chrome's Load unpacked picker",
       "os": "Linux",
-      "runtimeId": "dnklobiifpjkfpggpohjmljoekbgelio",
-      "redirectURL": "https://dnklobiifpjkfpggpohjmljoekbgelio.chromiumapp.org/",
+      "runtimeId": "eajfiaijgfgckbidbpmkihjmmcocgcmi",
+      "redirectURL": "https://eajfiaijgfgckbidbpmkihjmmcocgcmi.chromiumapp.org/",
       "manifest": {
         "manifest_version": 3,
         "minimum_chrome_version": "148",
@@ -48,8 +48,8 @@
         ]
       ],
       "afterChromeRestart": {
-        "runtimeId": "dnklobiifpjkfpggpohjmljoekbgelio",
-        "redirectURL": "https://dnklobiifpjkfpggpohjmljoekbgelio.chromiumapp.org/",
+        "runtimeId": "eajfiaijgfgckbidbpmkihjmmcocgcmi",
+        "redirectURL": "https://eajfiaijgfgckbidbpmkihjmmcocgcmi.chromiumapp.org/",
         "granted": {
           "origins": [
             "*://*/*",
@@ -62,7 +62,8 @@
             "sidePanel"
           ]
         },
-        "savedDesk": "https://desk.example"
+        "savedDesk": "https://desk.example",
+        "otherOriginKeyPreserved": true
       }
     },
     {
@@ -107,7 +108,8 @@
           "live-content.js"
         ]
       ],
-      "savedDeskAfterOptionsReload": "https://desk.example"
+      "savedDeskAfterOptionsReload": "https://desk.example",
+      "otherOriginKeyPreserved": true
     }
   ],
   "bundles": [
@@ -211,7 +213,8 @@
       "panelScreenshot": "chrome-dark.png"
     }
   ],
-  "artifactSha256": "3575bc4cdceb5e419571d3cca6b11aa95485627e50efb0ff558b96329e7fa6ae",
-  "artifactBytes": 766853,
-  "draftMeasurement": "The two tabs use the same local fixture URL. Each picture hash covers the PNG bytes from the side panel thumbnail. The page screenshots include the visible mark."
+  "artifactSha256": "06260e00c757f1917de7e6597341c371eb7e7c4f2887e780e992beb6381a3fb7",
+  "artifactBytes": 766904,
+  "draftMeasurement": "The two tabs use the same local fixture URL. Each picture hash covers the PNG bytes from the side panel thumbnail. The page screenshots include the visible mark.",
+  "screenshotRevision": "438f9adfa9c95a5bab1c2eefb1b9980540ca3f7c"
 }

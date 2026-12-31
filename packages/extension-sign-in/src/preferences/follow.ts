@@ -22,17 +22,19 @@ export function followPreferences(
   fetchImpl: typeof fetch = fetch,
 ) {
   let generation = 0
+  let lifetime = new AbortController()
   let clearing: Promise<unknown> | undefined
   for (const handler of handlers) void handler.apply(undefined)
 
   async function refresh() {
+    if (lifetime.signal.aborted) return
     const current = ++generation
     if (clearing) {
       await clearing
       if (current !== generation) return
       clearing = undefined
     }
-    const preferences = await readPreferences(connection, fetchImpl)
+    const preferences = await readPreferences(connection, fetchImpl, lifetime.signal)
     if (generation !== current || !preferences) return
     await Promise.all(handlers.map(handler => Promise.resolve(handler.apply(preferences))))
   }
@@ -40,11 +42,16 @@ export function followPreferences(
   return {
     refresh,
     reset() {
+      if (lifetime.signal.aborted) return Promise.resolve()
+      lifetime.abort()
+      lifetime = new AbortController()
       clearing = Promise.all(handlers.map(handler => Promise.resolve(handler.clear())))
       return refresh()
     },
     dispose() {
+      if (lifetime.signal.aborted) return
       generation++
+      lifetime.abort()
       for (const handler of handlers) handler.dispose()
     },
   }
