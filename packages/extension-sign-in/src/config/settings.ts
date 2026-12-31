@@ -30,8 +30,8 @@ const configSchema = Schema.Struct({
   holdInputWhileDraft: Schema.Boolean,
 }).check(
   Schema.makeFilter(({ excludedHosts, restrictedHost, restrictedPath }) =>
-    (excludedHosts.includes("chromewebstore.google.com") && restrictedHost === "chrome.google.com" &&
-      "/webstore".startsWith(restrictedPath)) || "Chrome store pages must remain excluded"),
+    (excludedHosts.some(hostname => hostname === "chromewebstore.google.com") &&
+      restrictedHost === "chrome.google.com" && "/webstore".startsWith(restrictedPath)) || "Chrome store pages must remain excluded"),
   Schema.makeFilter(({ excludedHosts, restrictedHost }) =>
     !excludedHosts.includes(restrictedHost) || "The path restriction is shadowed by a host exclusion"),
   Schema.makeFilter(({ matches, protocols }) =>

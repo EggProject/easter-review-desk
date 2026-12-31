@@ -17,6 +17,11 @@ it("requires exactly the four extension permissions in any order", () => {
   }
 })
 
+it("accepts the exact Chrome Web Store hostname between other excluded hosts", () => {
+  const excludedHosts = ["before.example", "chromewebstore.google.com", "after.example"]
+  expect(decodeConfig({ ...config, excludedHosts }).excludedHosts).toEqual(excludedHosts)
+})
+
 it.effect("requires every setting and rejects unknown keys", () => Effect.sync(() => {
   for (const key of Object.keys(config)) {
     const partial = Object.fromEntries(Object.entries(config).filter(([name]) => name !== key))
@@ -39,6 +44,12 @@ it.each([
   { excludedHosts: ["other.example"] }, { restrictedPath: "/webstore/detail" },
   { excludedHosts: [...config.excludedHosts, config.restrictedHost] },
   { excludedHosts: [] }, { excludedHosts: ["https://example.com"] },
+  { excludedHosts: "chromewebstore.google.com" },
+  { excludedHosts: ["chromewebstore.google.com", 1] },
+  { excludedHosts: ["prefix.chromewebstore.google.com"] },
+  { excludedHosts: ["chromewebstore.google.com.example"] },
+  { excludedHosts: ["https://chromewebstore.google.com"] },
+  { excludedHosts: ["chromewebstore.google.com/detail"] },
   { restrictedHost: "bad..host" }, { restrictedHost: config.excludedHosts[0] },
   { restrictedPath: "/../store" }, { restrictedPath: "store" }, { runAt: "ready" },
   { allFrames: 0 }, { openPanelOnActionClick: "false" }, { holdInputWhileDraft: null },
