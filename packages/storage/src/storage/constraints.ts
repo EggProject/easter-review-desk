@@ -2,14 +2,14 @@ import { Effect } from "effect"
 import { SqlClient, type Statement } from "effect/sql"
 import { invalidHistory } from "./history.ts"
 
-interface Table {
-  readonly since: number
+export interface Table {
   readonly name: string
   readonly required: readonly string[]
   readonly keys: ReadonlyArray<readonly string[]>
+  readonly references?: ReadonlyArray<readonly [column: string, parent: string, target: string]>
 }
 
-export const tables: readonly Table[] = [
+export const tables: ReadonlyArray<Table & { readonly since: number }> = [
   { since: 1, name: "review_identity", required: ["id"], keys: [["id"]] },
   { since: 1, name: "review_round", required: ["review_id", "n", "at", "summary"], keys: [["review_id", "n"]] },
   {
@@ -41,11 +41,9 @@ export const tables: readonly Table[] = [
   { since: 9, name: "session", required: ["id"], keys: [["id"]] },
 ]
 
-export const validateConstraints = Effect.fnUntraced(function* (version: number) {
-  const sql = yield* SqlClient.SqlClient
+function tableViolations(sql: SqlClient.SqlClient, owned: readonly Table[]) {
   const violations: Statement.Fragment[] = []
-  for (const { since, name, required, keys } of tables) {
-    if (since > version) continue
+  for (const { name, required, keys, references } of owned) {
     const columns = required.map(column => sql`${sql(column)} IS NULL`)
     violations.push(sql`EXISTS (SELECT FROM ${sql(name)} WHERE ${sql.or(columns)})`)
     for (const key of keys) {
@@ -54,7 +52,24 @@ export const validateConstraints = Effect.fnUntraced(function* (version: number)
       violations.push(sql`EXISTS (SELECT FROM ${sql(name)} WHERE ${sql.and(present)}
         GROUP BY ${sql.csv(fields)} HAVING count(*) > 1)`)
     }
+    for (const [column, parent, target] of references ?? []) {
+      violations.push(sql`EXISTS (SELECT FROM ${sql(name)} child WHERE child.${sql(column)} IS NOT NULL AND
+        NOT EXISTS (SELECT FROM ${sql(parent)} parent WHERE parent.${sql(target)} = child.${sql(column)}))`)
+    }
   }
+  return violations
+}
+
+export const validateTables = Effect.fnUntraced(function* (version: number, owned: readonly Table[]) {
+  const sql = yield* SqlClient.SqlClient
+  if ((yield* sql`SELECT 1 WHERE ${sql.or(tableViolations(sql, owned))}`).length) {
+    return yield* invalidHistory(`Invalid required field, key or reference after migration ${String(version)}`, version)
+  }
+})
+
+export const validateConstraints = Effect.fnUntraced(function* (version: number) {
+  const sql = yield* SqlClient.SqlClient
+  const violations = tableViolations(sql, tables.filter(table => table.since <= version))
   for (const [since, table] of [[1, "review_round"], [2, "review_lifecycle"], [6, "follow_task"]] as const) {
     if (version >= since) violations.push(sql`EXISTS (SELECT FROM ${sql(table)} child
       WHERE NOT EXISTS (SELECT FROM review_identity parent WHERE parent.id = child.review_id))`)
@@ -75,6 +90,6 @@ export const validateConstraints = Effect.fnUntraced(function* (version: number)
   if (version >= 6) violations.push(sql`EXISTS (SELECT FROM follow_task WHERE status = 'working'
     GROUP BY review_id HAVING count(*) > 1)`)
   if (violations.length && (yield* sql`SELECT 1 WHERE ${sql.or(violations)}`).length) {
-    return yield* invalidHistory(`Invalid required field, key or reference after migration ${String(version)}`)
+    return yield* invalidHistory(`Invalid required field, key or reference after migration ${String(version)}`, version)
   }
 })

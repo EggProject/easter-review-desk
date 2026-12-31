@@ -18,7 +18,7 @@ const history = Effect.gen(function* () {
   }
 })
 
-it.effect("commits all twelve numbered steps and checksums once on an empty store and retains them across reopen", () =>
+it.effect("commits all fourteen numbered steps and checksums once on an empty store and retains them across reopen", () =>
   Effect.gen(function* () {
     const folder = yield* tempFolder
     const before = yield* withStore(folder, Effect.gen(function* () {
@@ -29,7 +29,7 @@ it.effect("commits all twelve numbered steps and checksums once on an empty stor
       expect(steps).toStrictEqual([
         [1, "review"], [2, "lifecycle"], [3, "intake"], [4, "marks"], [5, "batch"], [6, "tasks"],
         [7, "submissions"], [8, "task-updated-at"], [9, "sessions"], [10, "no-option-label"],
-        [11, "batch-summary"], [12, "whole-element-marks"],
+        [11, "batch-summary"], [12, "whole-element-marks"], [13, "better-auth"], [14, "login-attempts"],
       ])
       const committed = yield* history
       expect(committed.metadata).toMatchObject([{ version: 1, adopted: 0 }])
@@ -50,7 +50,7 @@ it.effect("commits all twelve numbered steps and checksums once on an empty stor
     }))
   }))
 
-it.effect("adopts the original first review migration and applies only steps two through twelve", () =>
+it.effect("adopts the original first review migration and applies only steps two through fourteen", () =>
   Effect.gen(function* () {
     const folder = yield* tempFolder
     yield* withStore(folder, Effect.gen(function* () {
@@ -86,14 +86,14 @@ it.effect("uses the active schema name literally when upgrading separate schemas
       yield* sql`CREATE SCHEMA "12345"`
       for (const name of ["review tests", "mixed.dot", "Desk", "12345"]) {
         yield* sql`SELECT set_config('search_path', quote_ident(${name}), false)`
-        expect(yield* migrate(migrations)).toHaveLength(12)
-        expect((yield* history).entries).toHaveLength(12)
+        expect(yield* migrate(migrations)).toHaveLength(14)
+        expect((yield* history).entries).toHaveLength(14)
         expect(yield* migrate(migrations)).toStrictEqual([])
       }
     }))
   }))
 
-it.effect.each([11, 12])("rolls back the schema, adoption and checksums after staging step %i", last =>
+it.effect.each([11, 12, 13, 14])("rolls back the schema, adoption and checksums after staging step %i", last =>
   Effect.gen(function* () {
     const folder = yield* tempFolder
     yield* withStore(folder, Effect.gen(function* () {
@@ -120,7 +120,7 @@ it.effect.each([11, 12])("rolls back the schema, adoption and checksums after st
     }))
     yield* withStore(folder, Effect.gen(function* () {
       expect(yield* releaseSchema).toEqual([])
-      expect(yield* migrate(migrations)).toHaveLength(12)
-      expect((yield* history).entries).toHaveLength(12)
+      expect(yield* migrate(migrations)).toHaveLength(14)
+      expect((yield* history).entries).toHaveLength(14)
     }))
   }))

@@ -1,15 +1,17 @@
 import { Effect } from "effect"
-import { tables, validateConstraints } from "./constraints.ts"
+import { attemptSchema, attemptTable, currentAttempts } from "./attempt-migration.ts"
+import { tables, validateConstraints, validateTables } from "./constraints.ts"
 import { invalidHistory } from "./history.ts"
+import { currentIdentity, identitySchema, identityTables } from "./identity-schema.ts"
 import { validateData } from "./migration-data.ts"
 import type { ReleasedMigration } from "./release.ts"
-import { schemaChecksum } from "./schema.ts"
+import { emptySchema, schemaChecksum } from "./schema.ts"
 
 const owned = [...tables.map(table => table.name), "follow_comments", "follow_decision"]
 
 // Signatures of the empty schema and each successive prefix of the released SQL.
 const schemas = [
-  "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+  emptySchema,
   "545113eaa0bbd02a4f337b431717a8e2f51057d3bae8e1211488442c286f54bd",
   "a7d66fb9171115881f4368faaf4cfee50f86d4b37ea535ece9e3935aa62bc9e3",
   "7d8151708cc16f008f59d6e29628455d1a313484f4bf8265ddad947550d798b8",
@@ -26,11 +28,21 @@ const schemas = [
 
 export const validateSchema = Effect.fnUntraced(function* (version: number) {
   const signature = yield* schemaChecksum(owned)
-  if (signature !== schemas[version]) return yield* invalidHistory(`Unexpected schema after migration ${String(version)}`)
+  if (signature !== schemas[Math.min(version, 12)]) {
+    return yield* invalidHistory(`Unexpected schema after migration ${String(version)}`, version)
+  }
+  if (version >= 13 && (yield* identitySchema) !== currentIdentity) {
+    return yield* invalidHistory("Unexpected schema after migration 13 (better-auth)", 13)
+  }
+  if (version >= 14 && (yield* attemptSchema) !== currentAttempts) {
+    return yield* invalidHistory("Unexpected schema after migration 14 (login-attempts)", 14)
+  }
 })
 
 export const validateRows = Effect.fnUntraced(function* (completed: readonly ReleasedMigration[], verified: number | "legacy") {
   yield* validateConstraints(completed.length)
+  if (completed.length >= 13) yield* validateTables(13, identityTables)
+  if (completed.length >= 14) yield* validateTables(14, [attemptTable])
   // New uploads may contain explicit zero regions after the conversion.
   if (verified === "legacy") yield* validateData(completed, true)
   else if (verified < completed.length) yield* validateData(completed.slice(verified), false)

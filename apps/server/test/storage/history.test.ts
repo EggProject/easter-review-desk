@@ -69,4 +69,4 @@ it.live("rejects a truncated release before treating the first eleven steps as a
   expectRefusal(pending, "Incomplete migration release", migrations.slice(0, 11)))
 
 it.live("never reuses number twelve", () =>
-  expectRefusal(pending, "Invalid release at migration 13", [...migrations, ...migrations.slice(11)]))
+  expectRefusal(pending, "Invalid release at migration 13", [...migrations.slice(0, 12), ...migrations.slice(11)]))

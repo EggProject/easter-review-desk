@@ -15,6 +15,8 @@ const releases = [
   [10, "no-option-label", "f46f8e0f7be7c37c3eab7a6f5287fa142081837cd65df9b1725ad22c4a691bb0"],
   [11, "batch-summary", "3468613d1273c1e93723339c99fe5bbb0a8a164abdb93579b3dc5ae133401603"],
   [12, "whole-element-marks", "6a7d6767e95793c5608a61e8bcec775aefbc7f13aa6d47a10f5544e90c1dbe2f"],
+  [13, "better-auth", "16bebb1ac47bd1c5af386554625184ce02f6c2acf7459ce59b7ae42bb57bb85d"],
+  [14, "login-attempts", "5b5d6c36f7d164938fcfc586e1b0ed0ca42b2ce90bf62aef63ef0db751bae940"],
 ] as const
 
 export const releasedCount = releases.length

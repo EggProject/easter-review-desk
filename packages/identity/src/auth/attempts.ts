@@ -1,10 +1,7 @@
 import { sql, type Kysely } from "kysely"
 import type { IdentitySettings } from "../settings.ts"
 
-export async function attempts(db: Kysely<unknown>, auth: IdentitySettings["auth"]) {
-  await sql`CREATE TABLE IF NOT EXISTS desk_attempt (
-    email TEXT PRIMARY KEY, attempts INTEGER NOT NULL, until_ms BIGINT NOT NULL
-  )`.execute(db)
+export function attempts(db: Kysely<unknown>, auth: IdentitySettings["auth"]) {
   const { attempts: limit, lockMs } = auth
   return {
     async reserve(email: string, now: number) {

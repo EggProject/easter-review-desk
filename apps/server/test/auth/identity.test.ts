@@ -1,17 +1,38 @@
-import { identityDatabase } from "./database.ts"
+import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
+import { migrate, StoreMigrator } from "@easter-review-desk/storage/storage"
+import { identityDatabase, legacyAttempts } from "./database.ts"
 import { randomUUID } from "node:crypto"
 import { expect, it } from "@effect/vitest"
 import { Clock, Effect } from "effect"
+import { SqlClient } from "effect/sql"
 import { TestClock } from "effect/testing"
-import { identity } from "@easter-review-desk/identity/identity"
+import { identity, type Identity } from "@easter-review-desk/identity/identity"
 import { config } from "../../src/config.ts"
+import { migrations, startup } from "../../src/runtime/store.ts"
+import { withStore } from "../storage/fixtures.ts"
+import { authDatabase } from "./preferences/server.ts"
 
 const origin = "http://localhost"
 const email = "admin@example.invalid"
 
-it.effect("migrates and authenticates on PostgreSQL with atomic per-address lockout", () => Effect.gen(function* () {
+const request = (auth: Identity, path: string, value: unknown, headers: Record<string, string> = {}) => Effect.promise(() =>
+  auth.handler(new Request(origin + "/api/auth/" + path, {
+    method: "POST", headers: { "content-type": "application/json", origin, ...headers }, body: JSON.stringify(value),
+  })))
+
+it.effect("registers OAuth and authenticates with atomic per-address lockout while PostgreSQL denies all further DDL", () => Effect.gen(function* () {
   const clock = yield* Clock.Clock
   const { pglite, database } = yield* identityDatabase
+  yield* Effect.promise(() => pglite.exec(`
+    CREATE FUNCTION reject_schema_change() RETURNS event_trigger LANGUAGE plpgsql AS $$
+    BEGIN RAISE EXCEPTION 'Unexpected DDL'; END $$;
+    CREATE EVENT TRIGGER reject_schema_change ON ddl_command_start EXECUTE FUNCTION reject_schema_change();
+  `))
+  const denied = yield* Effect.flip(Effect.tryPromise({
+    try: () => pglite.exec("CREATE TABLE IF NOT EXISTS desk_attempt (email text)"),
+    catch: cause => String(cause),
+  }))
+  expect(denied).toContain("Unexpected DDL")
   const auth = yield* Effect.promise(() => identity(database, origin, randomUUID(), () => clock.currentTimeMillisUnsafe(), config))
   // A second process can open the store as soon as the server announces readiness.
   const resources = 'SELECT identifier FROM "oauthResource"'
@@ -20,11 +41,7 @@ it.effect("migrates and authenticates on PostgreSQL with atomic per-address lock
   const password = randomUUID()
   const body = { email, password, name: "Admin", role: "admin" as const }
   yield* Effect.promise(() => auth.api.createUser({ body }))
-  const post = (path: string, value: unknown, headers: Record<string, string> = {}) => Effect.promise(() =>
-    auth.handler(new Request(origin + "/api/auth/" + path, {
-      method: "POST", headers: { "content-type": "application/json", origin, ...headers }, body: JSON.stringify(value),
-    })))
-  const login = (value: string, index = 0) => post("sign-in/email",
+  const login = (value: string, index = 0) => request(auth, "sign-in/email",
     { email: index % 2 ? email.toUpperCase() : email, password: value },
     { "x-forwarded-for": `192.0.2.${String(index + 1)}` })
   const { attempts, lockMs } = config.auth
@@ -47,7 +64,75 @@ it.effect("migrates and authenticates on PostgreSQL with atomic per-address lock
   const cookie = header?.split(";")[0] ?? ""
   const session = () => Effect.promise(() => auth.api.getSession({ headers: new Headers({ cookie }) }))
   expect((yield* session())?.user.email).toBe(email)
-  expect((yield* post("sign-out", {}, { cookie })).ok).toBe(true)
+  expect((yield* request(auth, "sign-out", {}, { cookie })).ok).toBe(true)
   expect(yield* session()).toBeNull()
-  expect((yield* post("sign-up/email", { ...body, email: "other@example.invalid" })).ok).toBe(false)
+  expect((yield* request(auth, "sign-up/email", { ...body, email: "other@example.invalid" })).ok).toBe(false)
 }))
+
+it.effect("preserves remaining attempts, the active lock and its precise expiry during adoption and restart", () =>
+  Effect.gen(function* () {
+    const folder = yield* tempFolder
+    const clock = yield* Clock.Clock
+    yield* TestClock.setTime(Date.UTC(2026, 11, 23))
+    const { attempts, lockMs } = config.auth
+    const now = clock.currentTimeMillisUnsafe()
+    const expires = now + lockMs - 100
+    const locked = "locked@example.invalid"
+    const secret = randomUUID()
+    const password = randomUUID()
+    const open = Effect.gen(function* () {
+      const database = yield* authDatabase
+      return yield* Effect.promise(() => identity(database, origin, secret, () => clock.currentTimeMillisUnsafe(), config))
+    })
+    const login = (auth: Identity, address: string, value: string) =>
+      Effect.map(request(auth, "sign-in/email", { email: address, password: value }), response => response.status)
+    const counters = Effect.flatMap(SqlClient.SqlClient, sql => sql`
+      SELECT email, attempts, until_ms::text AS expires FROM desk_attempt ORDER BY email`)
+    const original = [
+      { email, attempts: attempts - 2, expires: String(expires) }, { email: locked, attempts, expires: String(expires) },
+    ]
+    yield* withStore(folder, Effect.gen(function* () {
+      yield* migrate(migrations.slice(0, 12))
+      yield* legacyAttempts
+      const sql = yield* SqlClient.SqlClient
+      yield* sql`INSERT INTO desk_attempt VALUES (${email}, ${attempts - 2}, ${expires}), (${locked}, ${attempts}, ${expires})`
+      expect(yield* counters).toStrictEqual(original)
+      expect(yield* migrate(migrations, startup)).toStrictEqual([[13, "better-auth"], [14, "login-attempts"]])
+      const auth = yield* open
+      for (const address of [email, locked]) {
+        yield* Effect.promise(() => auth.api.createUser({ body: { email: address, password, name: "Reader" } }))
+      }
+      expect(yield* login(auth, locked, password)).toBe(403)
+      expect(yield* counters).toStrictEqual(original)
+      expect(yield* login(auth, email, "incorrect")).toBe(401)
+    }))
+    yield* withStore(folder, Effect.gen(function* () {
+      expect(yield* migrate(migrations, startup)).toStrictEqual([])
+      const auth = yield* open
+      expect(yield* counters).toStrictEqual([
+        { email, attempts: attempts - 1, expires: String(now + lockMs) }, original[1],
+      ])
+      expect(yield* login(auth, email.toUpperCase(), "incorrect")).toBe(401)
+      expect(yield* login(auth, email, password)).toBe(403)
+      yield* TestClock.adjust(expires - now - 1)
+      expect(yield* login(auth, locked, password)).toBe(403)
+      expect(yield* counters).toStrictEqual([{ email, attempts, expires: String(now + lockMs) }, original[1]])
+      yield* TestClock.adjust(1)
+      expect(yield* login(auth, locked, password)).toBe(200)
+      expect(yield* counters).toStrictEqual([{ email, attempts, expires: String(now + lockMs) }])
+    }))
+  }))
+
+it.effect("rejects a changed counter schema on restart without modifying the existing history", () =>
+  Effect.gen(function* () {
+    const folder = yield* tempFolder
+    yield* withStore(folder, Effect.gen(function* () {
+      yield* migrate(migrations, startup)
+      const store = yield* StoreMigrator
+      const before = yield* store.read
+      const sql = yield* SqlClient.SqlClient
+      yield* sql`ALTER TABLE desk_attempt ALTER COLUMN attempts TYPE bigint`
+      expect(yield* Effect.flip(migrate(migrations, startup))).toMatchObject({ version: 14, kind: "BadState" })
+      expect(yield* store.read).toStrictEqual(before)
+    }))
+  }))

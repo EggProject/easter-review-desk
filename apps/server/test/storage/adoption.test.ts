@@ -48,10 +48,10 @@ it.effect.each([11, 12].flatMap(prefix => [true, false].map(variant => ({ prefix
     const upgraded = yield* withStore(folder, Effect.gen(function* () {
       const { review, converted } = yield* legacy(prefix, variant)
       const before = yield* releaseRecords
-      expect(yield* migrate(migrations)).toEqual(prefix === 11 ? [[12, "whole-element-marks"]] : [])
+      expect(yield* migrate(migrations)).toEqual(prefix === 11 ? [[12, "whole-element-marks"], [13, "better-auth"], [14, "login-attempts"]] : [[13, "better-auth"], [14, "login-attempts"]])
       const after = yield* state
       expect(after.history.slice(0, prefix)).toStrictEqual(before.history)
-      expect(after.history).toHaveLength(12)
+      expect(after.history).toHaveLength(14)
       expect(after.metadata).toMatchObject([{ version: 1, adopted: prefix }])
       expect(after.checksums).toStrictEqual(migrations.map(step => ({ checksum: step.id <= prefix ? null : step.checksum })))
       expect(after.rows).toStrictEqual({
@@ -76,7 +76,7 @@ it.effect("keeps the original order when the legacy clock was ahead of the next 
       const sql = yield* SqlClient.SqlClient
       yield* sql`UPDATE effect_sql_migrations SET created_at = now() + interval '1 day' WHERE migration_id = 11`
       const { history } = yield* releaseRecords
-      expect(yield* migrate(migrations)).toEqual([[12, "whole-element-marks"]])
+      expect(yield* migrate(migrations)).toEqual([[12, "whole-element-marks"], [13, "better-auth"], [14, "login-attempts"]])
       expect((yield* state).history.slice(0, 11)).toStrictEqual(history)
       expect(yield* migrate(migrations)).toEqual([])
     }))
@@ -90,7 +90,7 @@ it.effect("keeps legacy versions in identifier order when a release clock moved 
       const sql = yield* SqlClient.SqlClient
       yield* sql`UPDATE effect_sql_migrations SET created_at = now() + interval '1 day' WHERE migration_id = 10`
       const { history } = yield* releaseRecords
-      expect(yield* migrate(migrations)).toEqual([[12, "whole-element-marks"]])
+      expect(yield* migrate(migrations)).toEqual([[12, "whole-element-marks"], [13, "better-auth"], [14, "login-attempts"]])
       const upgraded = yield* state
       expect(upgraded.history.slice(0, 11)).toStrictEqual(history)
       expect(yield* sql`SELECT 1 FROM effect_sql_migrations WHERE migration_id = 12 AND created_at <
@@ -108,14 +108,14 @@ it.live("rejects a changed adopted timestamp even when legacy times were out of 
     yield* legacy(11, false)
     const sql = yield* SqlClient.SqlClient
     yield* sql`UPDATE effect_sql_migrations SET created_at = now() + interval '1 day' WHERE migration_id = 10`
-    expect(yield* migrate(migrations)).toEqual([[12, "whole-element-marks"]])
+    expect(yield* migrate(migrations)).toEqual([[12, "whole-element-marks"], [13, "better-auth"], [14, "login-attempts"]])
     yield* sql`UPDATE effect_sql_migrations SET created_at = created_at - interval '1 second' WHERE migration_id = 10`
   }), "The recorded migration history or adoption boundary changed"))
 
 it.live("keeps the adopted boundary at eleven if the first required checksum is erased on restart", () =>
   expectRefusal(Effect.gen(function* () {
     yield* legacy(11, true)
-    expect(yield* migrate(migrations)).toEqual([[12, "whole-element-marks"]])
+    expect(yield* migrate(migrations)).toEqual([[12, "whole-element-marks"], [13, "better-auth"], [14, "login-attempts"]])
     const sql = yield* SqlClient.SqlClient
     yield* sql`UPDATE effect_sql_migrations SET checksum = NULL WHERE migration_id = 12`
     expect((yield* state).metadata).toMatchObject([{ version: 1, adopted: 11 }])

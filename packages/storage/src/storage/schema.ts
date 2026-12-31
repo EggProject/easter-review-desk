@@ -5,6 +5,8 @@ import { invalidHistory } from "./history.ts"
 
 const definitions = Schema.decodeUnknownEffect(Schema.Array(Schema.Struct({ definition: Schema.String })))
 
+export const emptySchema = "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+
 // Compare only objects owned by this history. Other services have independent schemas.
 export const schemaChecksum = Effect.fnUntraced(function* (tables: readonly string[]) {
   const sql = yield* SqlClient.SqlClient

@@ -5,11 +5,9 @@ import { SubmissionPrincipal } from "@easter-review-desk/identity/principal"
 import { htmlPrefix, frameBindingPath } from "@easter-review-desk/frame-messages/frame-messages"
 import { config as settings } from "../config.ts"
 import { Clock, Context, Effect, Layer, Schema } from "effect"
-import { Migrator } from "effect/sql"
 import { HttpRouter } from "effect/http"
-import { migrate, storeLayer } from "@easter-review-desk/storage/storage"
 import type { ServerConfig } from "./config.ts"
-import { MigrationPlan, startup } from "./store.ts"
+import { prepareStore } from "./prepare.ts"
 import { apiPrefix, ConflictingAuthority, type ListenerRole, requestTrust } from "./request-trust.ts"
 import { RouteFactory, routes } from "./routes.ts"
 import { services } from "./services.ts"
@@ -37,13 +35,8 @@ export const serve = (config: ServerConfig, observe?: (request: Request) => void
     if (initial instanceof ConflictingAuthority) return yield* initial
   }
   const staticResponse = yield* loadStatic(undefined, undefined, config.htmlOrigin ?? "")
-  const context = yield* Layer.build(services(config.dataFolder, storeLayer(config.dataFolder, config.database)))
-  yield* migrate(yield* MigrationPlan, startup).pipe(
-    Effect.provideContext(context),
-    Effect.mapError(error => error._tag === "MigrationError"
-      ? new Migrator.MigrationError({ kind: error.kind, message: error.message })
-      : new Migrator.MigrationError({ kind: "Failed", message: `PostgreSQL migration failed (${error.reason._tag})` })),
-  )
+  const store = yield* prepareStore(config)
+  const context = yield* Layer.build(services(config.dataFolder, Layer.succeedContext(store)))
   const clock = yield* Clock.Clock
 
   const dispatch: {

@@ -10,7 +10,7 @@ Use `@easter-review-desk/storage/storage` and the public subpaths in `package.js
 
 Keep the issued sources in `src/runtime/migrations.ts` and their SQL helpers unchanged.
 Copy a helper into a new module before extending it for later steps. Use a new number for
-every correction, format change and independent data update. Never reuse 12.
+every correction, format change and independent data update. Never reuse a released number.
 
 1. Append the step and its source list to `reviewMigrations`. Bun embeds each source digest when bundling.
    The source entry point reads the same bytes. Hash the JSON array of UTF-8 sources in list order with SHA-256.
@@ -30,6 +30,13 @@ Check conversions when adopting or applying their steps. A legacy upload can car
 only when its round has the exact UTC timestamp format of the API and follows step 12.
 Every startup still checks the history, schema, required fields, keys and references.
 A missing boundary or checksum on a new step stops startup.
+
+Step 13 installs the reviewed Better Auth 1.7.32 schema or adopts an exact match.
+It also recognizes two earlier layouts that lack all preference fields or only the language field.
+Step 14 creates or adopts `desk_attempt` and keeps each count and lock expiry.
+In `src/storage`, keep `identity-migrations.ts`, `identity-schema.ts`, `schema.ts` and `constraints.ts` unchanged for step 13.
+Preserve `attempt-migration.ts` and `schema.ts` for step 14.
+Compare new versions against the configured adapter and verify adoption before opening authentication.
 
 ## Development
 

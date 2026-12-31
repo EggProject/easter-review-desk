@@ -171,9 +171,9 @@ never authorize decisions, account or key management, or MCP access.
 ## Store a user preference
 
 Add the key and its string value schema to [the contract fields](../../packages/http-contract/src/http/preferences/fields.ts).
-[fields.ts](../../packages/identity/src/auth/preferences/fields.ts) derives one nullable Better Auth user column per key.
-At startup, `getMigrations` adds new columns to PostgreSQL. Existing users start with
-`null` until they choose a value. Run `test/auth/preferences` after a change.
+[fields.ts](../../packages/identity/src/auth/preferences/fields.ts) derives one nullable Better Auth user field per key.
+Add its PostgreSQL column in a [new migration](../../packages/storage/AGENTS.md#add-a-desk-migration).
+Existing users start with `null` until they choose a value. Run `test/auth/preferences` after a change.
 
 In the released API, `GET /api/preferences` returns the session user's or API key owner's values with `Cache-Control: no-store`.
 Only a Desk session can send a same-origin `PATCH`. The [handler](../../packages/identity/src/auth/preferences/handler.ts) validates
@@ -244,7 +244,10 @@ trigger functions. Use numbered migrations for schema and data changes.
 
 At startup, `src/runtime/store.ts` supplies the [released steps](../../packages/storage/AGENTS.md#add-a-desk-migration)
 and the SHA-256 digest of the archived batch reader. Keep that reader unchanged.
-The server opens its listeners only after the Desk verifies the schema, rows and history and commits all pending steps.
+The server and administrator command both call `prepareStore` in `src/runtime/prepare.ts`.
+It verifies the schema, rows and history and commits all pending steps before either command opens authentication.
+Only then can the server bind its listeners or the administrator command prompt for a password.
+On migration failure, stderr reports only the version and error kind. The version is null for errors outside a numbered step.
 If verification fails, inspect the reported version and the database against the corresponding release.
 Never delete history or change the adopted count to retry an upgrade.
 

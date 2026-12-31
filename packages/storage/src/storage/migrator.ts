@@ -1,6 +1,6 @@
 import { Context, Effect } from "effect"
 import { Migrator, type SqlClient, type SqlError } from "effect/sql"
-import { checkHistory, historyDigest, invalidHistory, type History, type HistoryEntry } from "./history.ts"
+import { checkHistory, historyDigest, invalidHistory, MigrationFailure, type History, type HistoryEntry } from "./history.ts"
 import { matchesRelease, releasedCount, type MigrationTarget, type ReleasedMigration } from "./release.ts"
 
 export interface Migration {
@@ -27,7 +27,9 @@ export const migrate = Effect.fn("migrate")(function* (
 ) {
   const migrations = [...requested]
   for (const [position, step] of migrations.entries()) {
-    if (!matchesRelease(step, position, target)) return yield* invalidHistory(`Invalid release at migration ${String(position + 1)}`)
+    if (!matchesRelease(step, position, target)) {
+      return yield* invalidHistory(`Invalid release at migration ${String(position + 1)}`, position + 1)
+    }
   }
   if (migrations.length === 0 || (target !== "prefix" && migrations.length !== releasedCount)) {
     return yield* invalidHistory("Incomplete migration release")
@@ -45,8 +47,9 @@ export const migrate = Effect.fn("migrate")(function* (
     const entries = [...history.entries]
     const pending = migrations.slice(completed)
     for (const migration of pending) {
-      const failed = (cause: unknown) => new Migrator.MigrationError({
-        kind: "Failed", message: `Migration ${String(migration.id)} (${migration.name}) failed`, cause,
+      const failed = (cause: unknown) => new MigrationFailure(migration.id, {
+        kind: cause instanceof Migrator.MigrationError ? cause.kind : "Failed",
+        message: `Migration ${String(migration.id)} (${migration.name}) failed`, cause,
       })
       const entry = yield* store.apply(migration).pipe(
         Effect.mapError(failed), Effect.catchDefect(cause => Effect.fail(failed(cause))),

@@ -1,4 +1,4 @@
-import { readdir } from "node:fs/promises"
+import { lstat, readdir, readFile } from "node:fs/promises"
 import { join } from "node:path"
 import { storage } from "../../src/config.ts"
 import { form, textItem, upload } from "@easter-review-desk/test-fixtures/server/reviews/intake/requests"
@@ -56,17 +56,25 @@ it.live("revokes extension access to both submissions and the event stream", () 
     const created = yield* manage("create", { name: "Browser" })
     expect(created.ok).toBe(true)
     const value = Schema.decodeUnknownSync(Schema.Struct({ key: Schema.String, id: Schema.String }))(yield* Effect.promise(() => created.json()))
-    const access = (key?: string) => Effect.promise(async () => {
+    const access = (key?: string) => Effect.scoped(Effect.gen(function* () {
       const headers = new Headers()
       if (key) headers.set("x-api-key", key)
-      const stream = await fetch(new URL(eventsRoutes.stream, url), { headers })
-      await stream.body?.cancel()
-      const post = await fetch(new URL(submissionPath, url), { method: "POST", headers })
+      const stream = yield* Effect.promise(() => fetch(new URL(eventsRoutes.stream, url), { headers }))
+      if (stream.ok) {
+        const next = yield* openFrames(() => Effect.succeed(stream))
+        expect(yield* next).toMatchObject({ kind: "snapshot" })
+      } else {
+        yield* Effect.promise(() => stream.text())
+      }
+      const post = yield* Effect.promise(() => fetch(new URL(submissionPath, url), { method: "POST", headers }))
+      yield* Effect.promise(() => post.text())
       return [stream.status, post.status]
-    })
+    }))
     expect(yield* access()).toEqual([401, 401])
     expect(yield* access(value.key)).toEqual([200, 415])
-    expect((yield* manage("delete", { keyId: value.id })).ok).toBe(true)
+    const deleted = yield* manage("delete", { keyId: value.id })
+    expect(deleted.ok).toBe(true)
+    expect(yield* Effect.promise(() => deleted.json())).toStrictEqual({ success: true })
     expect(yield* access(value.key)).toEqual([401, 401])
   })))
 
@@ -84,7 +92,22 @@ it.live("commits an extension submission only when every selected target still b
     const next = yield* openFrames(request)
     expect(yield* next).toMatchObject({ kind: "snapshot", state: { submissions: [original] } })
     const directory = join(folder, storage.media)
-    const media = yield* Effect.promise(() => readdir(directory, { recursive: true }))
+    const pictures = sample.marks.map(({ picture }, index) => ({
+      name: join(original.id, String(index + 1) + storage.pictureExtension),
+      bytes: Buffer.from(picture.src.slice(picture.src.indexOf(",") + 1), "base64"),
+    }))
+    const verifySubmission = Effect.promise(async () => {
+      expect(await rows(folder, "SELECT id FROM submission")).toStrictEqual([{ id: original.id }])
+      const entries = await readdir(directory, { recursive: true })
+      expect(entries.sort()).toStrictEqual([original.id, ...pictures.map(picture => picture.name)].sort())
+      expect((await lstat(join(directory, original.id))).isDirectory()).toBe(true)
+      for (const { name, bytes } of pictures) {
+        const path = join(directory, name)
+        expect((await lstat(path)).isFile(), name).toBe(true)
+        expect((await readFile(path)).equals(bytes), name).toBe(true)
+      }
+    })
+    yield* verifySubmission
     for (const targets of [
       { sessionId: "private" }, { issueKey: "outside" },
       { ...cartTargets, issueKey: "outside" }, { ...cartTargets, sessionId: "private" },
@@ -93,12 +116,12 @@ it.live("commits an extension submission only when every selected target still b
       expect(response.status).toBe(403)
       expect(response.headers.get("cache-control")).toBe("no-store")
       expect(yield* Effect.promise(() => response.text())).toBe("")
+      yield* verifySubmission
     }
     const empty = yield* submit({ sessionId: "", issueKey: cartTargets.issueKey })
     expect(empty.status).toBe(400)
     expect(yield* Effect.promise(() => empty.json())).toMatchObject({ reason: "empty-assignment-target" })
-    expect(yield* Effect.promise(() => rows(folder, "SELECT id FROM submission"))).toEqual([{ id: original.id }])
-    expect(yield* Effect.promise(() => readdir(directory, { recursive: true }))).toEqual(media)
+    yield* verifySubmission
     for (const targets of [{}, { sessionId: cartTargets.sessionId }, { issueKey: cartTargets.issueKey }, cartTargets]) {
       const saved = yield* savedRecord(yield* submit(targets))
       expect({ sessionId: saved.sessionId, issueKey: saved.issueKey }).toEqual(targets)

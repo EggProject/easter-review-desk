@@ -23,4 +23,5 @@ const freshStore = (list: typeof migrations) => <A, E, R>(use: (folder: string) 
   withFreshFolder((folder) => batchStore(transientTestStore, list)(folder, use(folder)))
 
 export const inBatchStore = freshStore(migrations)
+export const inPreIdentityStore = freshStore(migrations.slice(0, 12))
 export const inHistoricalBatchStore = freshStore(historical)

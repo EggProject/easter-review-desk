@@ -1,12 +1,46 @@
+import { PgClient } from "@effect/sql-pg"
 import { StoreMigrator } from "@easter-review-desk/storage/storage"
 import { Deferred, Effect, Exit, Layer, Semaphore } from "effect"
-import { Migrator } from "effect/sql"
+import { Reactivity } from "effect/reactivity"
+import { Migrator, SqlClient, SqlError } from "effect/sql"
+import { OpenStore } from "../../src/runtime/prepare.ts"
 import { migrations } from "../../src/runtime/store.ts"
 
 type History = Effect.Success<StoreMigrator["Service"]["read"]>
 type Outcome = "commit" | "rollback" | "history" | "checksum" | "schema" | "data"
 
 const invalid = (message: string) => new Migrator.MigrationError({ kind: "BadState", message })
+
+// No SQL client or identity connection is needed to exercise a failed startup.
+export function failedStore(version: number) {
+  const attempted: number[] = []
+  const events: string[] = []
+  const service = Layer.mock(StoreMigrator, {
+    transaction: program => Effect.gen(function* () {
+      events.push("begin")
+      const exit = yield* Effect.exit(program)
+      events.push(Exit.isSuccess(exit) ? "commit" : "rollback")
+      return yield* exit
+    }),
+    lock: Effect.sync(() => { events.push("lock") }),
+    read: Effect.succeed<History>({ schema: "empty", entries: [] }),
+    validateSchema: () => Effect.void,
+    validateRows: () => Effect.void,
+    adopt: () => Effect.void,
+    apply: ({ id, name, checksum }) => Effect.gen(function* () {
+      attempted.push(id)
+      if (id === version) return yield* new SqlError.SqlError({
+        reason: new SqlError.ConstraintError({ cause: new Error("private credentials"), message: "private statement" }),
+      })
+      return { id, name, checksum, created: String(id) }
+    }),
+  })
+  const client = Layer.effect(SqlClient.SqlClient, SqlClient.make({
+    acquirer: Effect.die("Unexpected SQL"), compiler: PgClient.makeCompiler(), driver: "test", spanAttributes: [],
+  })).pipe(Layer.provide(Reactivity.layer))
+  const layer = Layer.succeed(OpenStore, () => Layer.merge(client, service))
+  return { layer, attempted, events }
+}
 
 // Each connection takes a private snapshot only when it acquires the shared lock.
 // Pause the first at commit or rollback while its writes are still invisible.
@@ -78,7 +112,7 @@ export const migrationConnections = Effect.fnUntraced(function* (outcome: Outcom
       }),
       validateRows: steps => Effect.gen(function* () {
         observe(`data ${String(steps.length)}`)
-        if (first && outcome === "rollback" && steps.length === 12) return yield* invalid("Cancelled before commit")
+        if (first && outcome === "rollback" && steps.length === 14) return yield* invalid("Cancelled before commit")
         if (!first && outcome === "data") return yield* invalid("Changed data")
       }),
       adopt: (_schema, entries) => Effect.sync(() => {
