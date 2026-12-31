@@ -594,6 +594,37 @@ it.effect.each([
   expect(result.stderr).toContain("Unresolved dependency " + path)
 }))
 
+it.effect("tracks macro imports without executing them and retains other import forms", () =>
+  withFixtureEffect(async fixture => {
+    const macro = "apps/server/src/checksum.ts"
+    const inputs = ["firstsecond", "module", "selected", "reexport"].map(name => "apps/server/src/" + name + ".ts")
+    fixture.write(server, 'import "../src/item.ts"')
+    fixture.write(source, [
+      'import { checksum } from "./checksum.ts" with { type: "macro" }',
+      'import type { Ignored } from "./type-only.ts"',
+      'export const value = checksum()',
+      'export const resolved = require.resolve("./module")',
+      'export const joined = import("./first" + "second")',
+      'export const conditional = import(true ? "./selected" : "./unreachable")',
+      'export { item } from "./reexport.ts"',
+    ].join("\n"))
+    fixture.write(macro, 'export function checksum() { throw new Error("Executed a Git tree macro") }')
+    for (const file of inputs) fixture.write(file, "export const item = 1")
+    const base = fixture.commit("consumer of an executable macro")
+    const reasons = [macro, ...inputs].sort()
+    for (const file of reasons) fixture.append(file, "\n")
+    const head = fixture.commit("change all runtime inputs")
+    const result = await selectAsync(fixture.root, base, head)
+    expect(result.status, result.stderr).toBe(0)
+    expect(readSelection(result.stdout, [ci.checks.quality], base, head).files).toEqual([
+      { file: server, owner: "@easter-review-desk/server#test", reasons },
+    ])
+    fixture.append(source, '\nimport "./missing.ts"')
+    const invalid = await selectAsync(fixture.root, head, fixture.commit("unresolved import beside a macro"))
+    expect(invalid.status).toBe(2)
+    expect(invalid.stderr).toContain("Unresolved dependency ./missing.ts")
+  }))
+
 it.effect("rejects an unresolved import", () => withFixtureEffect(fixture => {
   fixture.write(server, 'import "../missing.ts"')
   const result = select(fixture.root, [fixture.head, fixture.commit("missing")])

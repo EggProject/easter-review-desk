@@ -4,7 +4,9 @@ import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-fold
 import { BunFileSystem } from "@effect/platform-bun"
 import { expect, it } from "@effect/vitest"
 import { Effect, FileSystem, Layer, Result } from "effect"
-import { int8, storeLayer } from "@easter-review-desk/storage/storage"
+import { SqlClient } from "effect/sql"
+import { int8, postgresStore, storeLayer } from "@easter-review-desk/storage/storage"
+import { openTestPostgres } from "../runtime/postgres.ts"
 
 // The production PostgreSQL store, opened without a server: each start-up failure is named at once.
 const open = (folder: string, passwordFile: string) => Layer.build(storeLayer(folder, {
@@ -47,8 +49,24 @@ it("reads and writes int8 values as safe JavaScript numbers", () => {
   }
 })
 
+it.live("round-trips int8 values across the PostgreSQL client's int4 boundaries", () => Effect.gen(function* () {
+  const database = yield* openTestPostgres(yield* tempFolder)
+  yield* Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient
+    yield* sql.withTransaction(Effect.gen(function* () {
+      yield* sql`CREATE TEMP TABLE sample (value bigint NOT NULL) ON COMMIT DROP`
+      for (const value of [2147483647, -2147483648, 2147483648, -2147483649, 1798028100000,
+        Number.MAX_SAFE_INTEGER, Number.MIN_SAFE_INTEGER]) {
+        expect(yield* sql`INSERT INTO sample (value) VALUES (${value}) RETURNING value`).toStrictEqual([{ value }])
+      }
+    }))
+  }).pipe(Effect.provide(postgresStore(database)))
+}))
+
 it("refuses int8 values outside the safe integer range and malformed bytes", () => {
   expect(Result.isFailure(int8.encode(Number.MAX_SAFE_INTEGER + 1))).toBe(true)
+  expect(Result.isFailure(int8.encode(BigInt(Number.MAX_SAFE_INTEGER) + 1n))).toBe(true)
+  expect(Result.isFailure(int8.encode(BigInt(Number.MIN_SAFE_INTEGER) - 1n))).toBe(true)
   expect(Result.isFailure(int8.encode(0.5))).toBe(true)
   const unsafe = new Uint8Array(8)
   new DataView(unsafe.buffer).setBigInt64(0, BigInt(Number.MAX_SAFE_INTEGER) + 1n)

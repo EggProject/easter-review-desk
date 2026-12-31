@@ -422,6 +422,7 @@ it.effect("retains migration, save, bundled smoke, dialect golden and backup rea
   withFixtureEffect(async fixture => {
     const migration = "packages/storage/src/storage/migrations/review.ts"
     const store = "apps/server/src/runtime/store.ts"
+    const archiveChecksum = "packages/review-operations/src/reviews/batch/archive-checksum.ts"
     const save = "packages/review-operations/src/reviews/intake/save.ts"
     const settings = "apps/server/config.json"
     const bundle = "apps/server/test/runtime/bundle-assets.test.ts"
@@ -430,7 +431,7 @@ it.effect("retains migration, save, bundled smoke, dialect golden and backup rea
     fixture.write(migration, "export const version = 1")
     fixture.write(save, "export const media = 'review'")
     fixture.write(settings, '{"media":"media"}')
-    for (const input of ["packages/storage/package.json", "packages/review-operations/package.json", store]) {
+    for (const input of ["packages/storage/package.json", "packages/review-operations/package.json", store, archiveChecksum]) {
       fixture.write(input, readFileSync(join(workspaceRoot, input), "utf8"))
     }
     fixture.write("packages/storage/src/runtime/migrations.ts", 'import "../storage/migrations/review.ts"')
@@ -448,7 +449,8 @@ it.effect("retains migration, save, bundled smoke, dialect golden and backup rea
     fixture.write(backup, 'import "../../../server/config.json"')
     fixture.write("apps/deploy/test/compose/local-model.test.ts", "export {}")
     const base = fixture.commit("consumer controls for the review store")
-    for (const input of [migration, save, settings, store]) fixture.append(input, "\n")
+    const changes = [migration, save, settings, store, archiveChecksum]
+    for (const input of changes) fixture.append(input, "\n")
     const head = fixture.commit("migrate and save to the configured storage")
     const result = await selectAsync(fixture.root, base, head)
     expect(result.status, result.stderr).toBe(0)
@@ -459,10 +461,10 @@ it.effect("retains migration, save, bundled smoke, dialect golden and backup rea
       ...readers.map(reader => ({ file: "apps/server/test/" + reader + ".test.ts", owner: server + "#test" })),
     ]
     expect(selection.files.map(({ file, owner }) => ({ file, owner }))).toEqual(required.sort((a, b) => a.file.localeCompare(b.file)))
-    expect(selection.files.find(item => item.file === bundle)?.reasons).toEqual([migration, save, settings, store].sort())
+    expect(selection.files.find(item => item.file === bundle)?.reasons).toEqual(changes.toSorted())
     expect(selection.files.find(item => item.file === backup)?.reasons).toEqual([settings])
     expect(selection.files.find(item => item.file === "apps/server/test/runtime/migrations.test.ts")?.reasons)
-      .toEqual([store, migration, settings].sort())
+      .toEqual([store, archiveChecksum, migration, settings].sort())
     const missing = selection.files.filter(item => item.file !== backup)
     expect(() => { compareCoverage(required, missing, missing) }).toThrow("plan missing " + deploy + "#test " + backup)
   }))

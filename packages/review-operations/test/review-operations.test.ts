@@ -1,3 +1,4 @@
+import { archiveChecksum } from "@easter-review-desk/review-operations/batch-archive-checksum" with { type: "macro" }
 import { join } from "node:path"
 import { restoreArchivedBatch } from "@easter-review-desk/review-operations/batch-archive"
 import { ImageService } from "@easter-review-desk/review-operations/images"
@@ -33,7 +34,7 @@ it.live("uses the current round and persisted submissions, and rechecks targets 
     const folder = yield* fs.makeTempDirectoryScoped()
     const directory = join(folder, "assets")
     yield* fs.makeDirectory(directory)
-    for (const migration of reviewMigrations(restoreArchivedBatch)) yield* migration.run
+    for (const migration of reviewMigrations(restoreArchivedBatch, archiveChecksum())) yield* migration.run
     const text = {
       kind: "text", title: "Test", question: "Keep it?", page: "Page", tags: ["tag"],
       before: { label: "Before", text: "Old" }, after: { label: "After", text: "New" },

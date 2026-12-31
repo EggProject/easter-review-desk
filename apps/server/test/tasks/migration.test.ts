@@ -2,7 +2,8 @@ import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-fold
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { SqlClient } from "effect/sql"
-import { migrate, tasksMigration } from "@easter-review-desk/storage/storage"
+import { migrations } from "../../src/runtime/store.ts"
+import { migrate } from "@easter-review-desk/storage/storage"
 import { openBatchStore, openHistoricalBatchStore } from "../reviews/batch/store.ts"
 import { actedAt, later, sentAt, taskClient, working } from "./client.ts"
 import { hasColumn } from "@easter-review-desk/storage/sql-columns"
@@ -15,7 +16,7 @@ it.effect("backfills existing closed and working tasks from creation when openin
     const closed = { ...working(`${id}:1`, sentAt), status: "cancelled", result: { status: "stopped" } }
     const live = working(`${id}:2`, actedAt)
     yield* openHistoricalBatchStore(folder, Effect.gen(function* () {
-      yield* migrate([tasksMigration])
+      yield* migrate(migrations.slice(0, 6))
       const sql = yield* SqlClient.SqlClient
       yield* sql`INSERT INTO review_identity (id) VALUES (${id})`
       yield* sql`

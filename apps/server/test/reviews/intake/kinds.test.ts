@@ -6,14 +6,18 @@ import type { UploadMeta } from "@easter-review-desk/http-contract/reviews/reque
 import { SnapshotResponse } from "@easter-review-desk/http-contract/reviews/responses"
 import { toUploadImage } from "@easter-review-desk/mcp-contract/send-media"
 import { Effect, Schema } from "effect"
-import { SqlClient } from "effect/sql"
-import { migrations } from "../../../src/runtime/store.ts"
+import { Migrator, SqlClient } from "effect/sql"
+import { PgliteMigrator } from "@effect/sql-pglite"
+import { ImageService } from "@easter-review-desk/review-operations/images"
+import { withStore } from "../../storage/fixtures.ts"
+import { migrations, startup } from "../../../src/runtime/store.ts"
 import { migrate } from "@easter-review-desk/storage/storage"
 import { TestClock } from "effect/testing"
-import { readMarks } from "@easter-review-desk/review-operations/review-operations"
+import { IntakeFolder, readMarks } from "@easter-review-desk/review-operations/review-operations"
 import { openQueryHttp } from "../../queries/http.ts"
 import { decodeDecision, patchFrame, send } from "../batch/requests.ts"
-import { inBatchStore } from "../batch/store.ts"
+import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
+import { inBatchStore, openBatchStore } from "../batch/store.ts"
 import { hash, member, picture, readMedia, zipFile } from "@easter-review-desk/test-fixtures/server/reviews/intake/assets"
 import { webIntake } from "./http.ts"
 import { base, form, json, textItem, upload, uploadHeaders } from "@easter-review-desk/test-fixtures/server/reviews/intake/requests"
@@ -146,6 +150,74 @@ it.effect("keeps the submitted single HTML bundle and both ordered HTML folder a
       expect(stored.media.files.map(({ path }) => path)).toStrictEqual(["new/card.html", "new/styles.css", "old/main.html"])
     }
   })))
+
+const uploadZeroRegion = Effect.fnUntraced(function* (folder: string) {
+  const request = yield* webIntake
+  const marker = {
+    author: "agent", n: 1, sideId: "a", width: 390, anchor: { selector: "#action", text: "Continue" },
+    note: "Check the button.", x: 0, y: 0, w: 0, h: 0,
+  } as const
+  const html = { ...mockup, states: [oldPane] as const }
+  const archive = yield* zipFile(folder, [member("old/main.html", markup)])
+  const meta = { ...base, kind: "html", html, markers: [marker] } satisfies UploadMeta
+  const { reviewId } = yield* upload(request, form(meta, ["pages.zip", archive]), "explicit HTML region")
+  const stored = yield* readState(reviewId)
+  expect(stored.markers).toStrictEqual([marker])
+  return { reviewId, stored }
+})
+
+it.effect("preserves an explicit zero area from a new HTML upload across startup after migration twelve", () =>
+  Effect.gen(function* () {
+    const folder = yield* tempFolder
+    const saved = yield* openBatchStore(folder, uploadZeroRegion(folder))
+    yield* openBatchStore(folder, Effect.gen(function* () {
+      expect(yield* migrate(migrations, startup)).toStrictEqual([])
+      expect(yield* readState(saved.reviewId)).toStrictEqual(saved.stored)
+    }))
+  }))
+
+it.effect("adopts a zero region only when the legacy upload is provably later than step twelve", () =>
+  Effect.gen(function* () {
+    const folder = yield* tempFolder
+    const saved = yield* withStore(folder, Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient
+      yield* PgliteMigrator.run({
+        loader: Effect.succeed(migrations.map((step): Migrator.ResolvedMigration =>
+          [step.id, step.name, Effect.succeed(step.run)])),
+      })
+      yield* sql`SET TIME ZONE 'Europe/Budapest'`
+      yield* sql`UPDATE effect_sql_migrations SET created_at = '2026-01-03T11:00:00.000999Z'`
+      yield* TestClock.setTime(Date.UTC(2026, 0, 3, 11, 0, 0, 1))
+      const upload = yield* uploadZeroRegion(folder).pipe(
+        Effect.provideService(IntakeFolder, folder), Effect.provide(ImageService.layer),
+      )
+      const at = "2026-01-03T11:00:00.001Z"
+      expect(yield* sql`SELECT at FROM review_round`).toStrictEqual([{ at }])
+      for (const invalid of [
+        "", "unknown", "2026-01-03T11:00:00.000Z", "2026-01-03T11:00:00.002", "2027-02-29T12:00:00.000Z",
+      ]) {
+        yield* sql`UPDATE review_round SET at = ${invalid}`
+        expect(yield* Effect.flip(migrate(migrations, startup))).toMatchObject({
+          kind: "BadState", message: "Unconverted element mark after migration 12",
+        })
+      }
+      yield* sql`UPDATE review_round SET at = ${at}`
+      for (const cutoff of [at, "2026-01-03T11:00:00.001001Z", "2026-01-03T11:00:00.002Z"]) {
+        yield* sql`UPDATE effect_sql_migrations SET created_at = ${cutoff}::timestamptz WHERE migration_id = 12`
+        expect(yield* Effect.flip(migrate(migrations, startup))).toMatchObject({
+          kind: "BadState", message: "Unconverted element mark after migration 12",
+        })
+      }
+      yield* sql`UPDATE effect_sql_migrations SET created_at = '2026-01-03T11:00:00.000999Z' WHERE migration_id = 12`
+      expect(yield* migrate(migrations, startup)).toStrictEqual([])
+      expect(yield* sql`SELECT adopted FROM desk_migration_history`).toStrictEqual([{ adopted: 12 }])
+      expect(yield* sql`SELECT migration_id FROM effect_sql_migrations WHERE checksum IS NOT NULL`).toStrictEqual([])
+      return upload
+    }))
+    yield* openBatchStore(folder, Effect.gen(function* () {
+      expect(yield* readState(saved.reviewId)).toStrictEqual(saved.stored)
+    }))
+  }))
 
 it.effect("stores mixed variant and current picture bytes, option descriptions and recording bytes", () =>
   inIntakeStore((folder) => Effect.gen(function* () {

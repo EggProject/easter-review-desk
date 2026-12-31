@@ -6,6 +6,31 @@ Keep PostgreSQL migrations, sessions, media files and database validation togeth
 
 Use `@easter-review-desk/storage/storage` and the public subpaths in `package.json`. The server supplies validated settings and the operation that reads historical batch results. Identity reads database credentials here. Review operations use the media and SQL helpers.
 
+## Add a Desk migration
+
+Keep the issued sources in `src/runtime/migrations.ts` and their SQL helpers unchanged.
+Copy a helper into a new module before extending it for later steps. Use a new number for
+every correction, format change and independent data update. Never reuse 12.
+
+1. Append the step and its source list to `reviewMigrations`. Bun embeds each source digest when bundling.
+   The source entry point reads the same bytes. Hash the JSON array of UTF-8 sources in list order with SHA-256.
+   Step 11 also hashes the concatenated hex digests of that array and the server's batch restoration source.
+2. Check the digest independently against the release. Append the number, name and digest to `storage/release.ts`.
+3. Record the resulting PostgreSQL schema signature in `storage/validation.ts`.
+   Check its tables, constraints, indexes, views and triggers on PostgreSQL and PGlite.
+   Extend the key and data checks for that version.
+4. Test the upgrade, restart and rollback. Preserve earlier source digests and schema signatures.
+
+The server requires the complete release at startup. Tests can apply a prefix to prepare historical records.
+The transaction takes a PostgreSQL advisory lock before reading any history. Keep each statement on that connection.
+The first successful check records the adopted count with version 1 of `desk_migration_history`.
+An empty store adopts zero steps. Keep the original timestamps and leave adopted checksums null.
+Read adopted versions by identifier, even when a legacy server clock moved backwards.
+Check conversions when adopting or applying their steps. A legacy upload can carry a zero region
+only when its round has the exact UTC timestamp format of the API and follows step 12.
+Every startup still checks the history, schema, required fields, keys and references.
+A missing boundary or checksum on a new step stops startup.
+
 ## Development
 
 Keep migrations in version order. Test each upgrade on PostgreSQL and PGlite. Validate paths before opening files and never log credentials.

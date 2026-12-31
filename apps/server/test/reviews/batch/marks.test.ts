@@ -3,7 +3,11 @@ import { Effect } from "effect"
 import { SqlClient } from "effect/sql"
 import { readMarks } from "@easter-review-desk/review-operations/review-operations"
 import { encodeMark } from "@easter-review-desk/review-operations/marks"
-import { migrate, tasksMigration } from "@easter-review-desk/storage/storage"
+import { migrations } from "../../../src/runtime/store.ts"
+import { restoreArchivedBatch } from "@easter-review-desk/review-operations/batch-archive"
+import { archiveChecksum } from "@easter-review-desk/review-operations/batch-archive-checksum"
+import { reviewMigrations } from "@easter-review-desk/storage/migrations"
+import { migrate } from "@easter-review-desk/storage/storage"
 import { upload } from "@easter-review-desk/test-fixtures/server/reviews/intake/requests"
 import { changeMark, getCapture } from "../marks/requests.ts"
 import { webBatch } from "./http.ts"
@@ -32,7 +36,7 @@ it.effect("changes the approval trigger at migration six so only owner marks reo
     yield* insert(1, agentMark)
     expect(yield* results).toStrictEqual([])
     yield* approve
-    expect(yield* migrate([tasksMigration])).toStrictEqual([[6, "tasks"]])
+    expect(yield* migrate(migrations.slice(0, 6))).toStrictEqual([[6, "tasks"]])
     yield* insert(2, agentMark)
     expect(yield* results).toStrictEqual([{ verdict: "ok" }])
     yield* insert(3, ownMark)
@@ -60,6 +64,25 @@ it.effect("saving an agent mark preserves the batch approval, owner note and age
     expect(decision.batch).toStrictEqual({
       ok: 0, change: 1, notes: [{ page: approved.page, width: approved.shot.width, text: firstNote }],
     })
+  })))
+
+it.effect("does not recompute a new batch decision with the archive reader on restart", () =>
+  inBatchStore(folder => Effect.gen(function* () {
+    const request = yield* webBatch(folder)
+    const { reviewId } = yield* upload(request, yield* batchUpload(folder, 1), frameId)
+    yield* patchFrame(request, reviewId, frameId, { verdict: "change", note: firstNote })
+    const decision = yield* decodeDecision(yield* send(request, "POST", `${reviewId}/frames/finish`))
+    const restored: string[] = []
+    const restore: typeof restoreArchivedBatch = (id, ...args) => {
+      restored.push(id)
+      return restoreArchivedBatch(id, ...args)
+    }
+    const plan = reviewMigrations(restore, archiveChecksum())
+    expect(yield* migrate(plan, { restore })).toStrictEqual([])
+    expect(restored).toStrictEqual([])
+    const sql = yield* SqlClient.SqlClient
+    expect(yield* sql`SELECT batch FROM review_decision WHERE id = ${decision.id}`)
+      .toStrictEqual([{ batch: JSON.stringify(decision.batch) }])
   })))
 
 const markedBatch = Effect.fnUntraced(function* (folder: string) {

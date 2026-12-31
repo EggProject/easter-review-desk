@@ -242,6 +242,12 @@ Quote camelCase aliases. The helpers under `../../packages/storage/src/storage/s
 build ordered arrays with `json_agg`, inspect `information_schema.columns` and install PL/pgSQL
 trigger functions. Use numbered migrations for schema and data changes.
 
+At startup, `src/runtime/store.ts` supplies the [released steps](../../packages/storage/AGENTS.md#add-a-desk-migration)
+and the SHA-256 digest of the archived batch reader. Keep that reader unchanged.
+The server opens its listeners only after the Desk verifies the schema, rows and history and commits all pending steps.
+If verification fails, inspect the reported version and the database against the corresponding release.
+Never delete history or change the adopted count to retry an upgrade.
+
 ### Storage tests
 
 `test/storage/test-store.ts` creates a private PGlite cluster for each fixture. Single-scope tests

@@ -158,7 +158,11 @@
   "packages/planner-tests/test/effect-ui.test.ts": ["bun.lock", "package.json"],
   "packages/planner-tests/src/workspace.ts": ["package.json", "apps/*/package.json", "packages/*/package.json", "vendor/hyper-*/package.json"],
   "packages/planner-tests/src/fixture.ts": ["turbo.json", ".github/scripts/affected/select.ts"],
-  "packages/planner-tests/test/select.test.ts": ["turbo.json"],
+  "packages/planner-tests/test/select.test.ts": [
+    "turbo.json",
+    "apps/server/src/runtime/store.ts",
+    "packages/review-operations/src/reviews/batch/archive-checksum.ts"
+  ],
   "packages/test-kit/ci/audit/*.test.ts": [".github/scripts/audit/**", "docs/security/audit-exceptions.md"],
   "packages/test-kit/ci/browser/fixture-assets.test.ts": [
     "packages/test-kit/fixtures/prototype/snapshot.json",
