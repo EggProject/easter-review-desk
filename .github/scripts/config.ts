@@ -45,7 +45,7 @@ export const positive: Guard<number> = (value): value is number =>
 const name = matches(/^[a-z][a-z0-9-]*$/u)
 const path = matches(/^(?!-)(?!\.{1,2}(?:\/|$))[\w.-]+(?:\/(?!\.{1,2}(?:\/|$))[\w.-]+)*$/u)
 const args = list(matches(/^[\w.:-]+$/u))
-const script = matches(/^[a-z][a-z0-9:-]*$/u)
+export const scriptName = matches(/^[a-z][a-z0-9:-]*$/u)
 const fileName = matches(/^\w[\w.-]*$/u)
 const bit = matches(/^[01]$/u)
 
@@ -125,7 +125,7 @@ const valid = settings({
   root: settings({
     scripts: path, qualityDir: path, qualityFiles: list(path), ciDirs: list(path), warningPolicy: path,
     project: path, fixtures: path, testKit: path, compiler: command, linter: name,
-    excludeFlag: matches(/^--ignore-pattern$/u), bun: name, qualityScript: script, affectedScript: script,
+    excludeFlag: matches(/^--ignore-pattern$/u), bun: name, qualityScript: scriptName, affectedScript: scriptName,
     npm: name, skillTests: validSkillTests,
   }),
   audit: settings({

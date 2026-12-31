@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process"
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { dirname, join, matchesGlob, relative } from "node:path"
-import { checks, ci, command, decodeConfig, decodeDiscovery, planner, plannerTest, testDirectories } from "../config.ts"
+import { checks, ci, command, decodeConfig, decodeDiscovery, planner, plannerTest, scriptName, testDirectories } from "../config.ts"
 import inputs from "../test-inputs.json" with { type: "json" }
 import { styleImports, themeList, themeRegistry } from "./style-inputs.ts"
 import { rootChecks, rootTask } from "./root-checks.ts"
@@ -331,7 +331,7 @@ function retiredCheck(configuration: string | undefined, prior: ReturnType<typeo
   const folder = field(root, name)
   const steps = field(root, name + "Steps")
   if (folder === formerPackage && Array.isArray(steps) && steps.length > 0 &&
-    steps.every(step => command(step) && (step[0] !== "run" || !!step[1]))) return folder + "/"
+    steps.every(step => command(step) && (step[0] !== "run" || scriptName(step[1])))) return folder + "/"
 }
 
 function otherInputs(root: string, ancestor: string, current: ReadonlySet<string>, base: Awaited<ReturnType<typeof graph>>) {

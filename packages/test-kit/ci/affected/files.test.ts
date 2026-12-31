@@ -662,6 +662,8 @@ it.effect("uses a retired npm check only for deletions from its merge base direc
   const missingCheck = fixture.commit("task without its root check")
   fixture.write(settings, JSON.stringify({ ...previous, root: { ...previous.root, [name + "Steps"]: [["run"]] } }))
   const missingScript = fixture.commit("npm step without a script")
+  fixture.write(settings, JSON.stringify({ ...previous, root: { ...previous.root, [name + "Steps"]: [["run", "--help"]] } }))
+  const invalidScript = fixture.commit("npm option instead of a script")
   fixture.write(settings, JSON.stringify(previous))
   const base = fixture.commit("npm check for the documentation package")
   fixture.write(neighbor, "different directory")
@@ -677,8 +679,8 @@ it.effect("uses a retired npm check only for deletions from its merge base direc
   fixture.write(added, "original")
   const renamed = fixture.commit("same bytes at an unclassified path")
   for (const [from, to, input] of [
-    [missingTask, removed, page], [missingCheck, removed, page], [missingScript, removed, page], [adjacent, removed, neighbor],
-    [base, changed, page], [base, renamed, added],
+    [missingTask, removed, page], [missingCheck, removed, page], [missingScript, removed, page],
+    [invalidScript, removed, page], [adjacent, removed, neighbor], [base, changed, page], [base, renamed, added],
   ] as const) {
     const invalid = select(fixture.root, [ci.planner.selectionFlag, from, to])
     expect(invalid.status, invalid.stderr).toBe(2)
