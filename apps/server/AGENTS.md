@@ -52,13 +52,14 @@ build, and sends live updates to the open window.
   port defaults to `3000`. Set `--host` and `--port` to override them. Port `0` chooses an available
   port. Each option may appear once. The process prints its bound URL after initialization and
   serves `/openapi.json`.
-- Browser suites can use their feature fixture entry at `test/<feature>/serve.ts`.
+- Browser suites start a server for the feature under test, such as
+  [the submissions server](test/submissions/browser.ts).
 - The tests are entered per folder under `test/`.
 - `--database postgres` selects PostgreSQL; [Database selection](#database-selection) lists its flags.
 
 ## Commands
 
-The `test/**/browser.ts` entries assemble the server layers for Chrome suites.
+The `test/**/browser*.ts` entries assemble the server layers for Chrome suites.
 Keep reusable requests and fixture responses in `@easter-review-desk/test-fixtures`.
 The root browser script `accounts.mts` runs `test:seed-browser-user` to seed a test account and
 read its credentials and the server protocol version.
