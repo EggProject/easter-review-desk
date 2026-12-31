@@ -1,4 +1,5 @@
 import { expect, it } from "@effect/vitest"
+import { hash } from "node:crypto"
 import inventory from "../../../docs/evidence/issue-527/ui-literals.json" with { type: "json" }
 import english from "../locales/en/web.json" with { type: "json" }
 import common from "../locales/hu/common.json" with { type: "json" }
@@ -58,11 +59,17 @@ const refusals = [
   "${subjects[subject]} a szerver elutasította: ${reason} (${status})",
 ]
 
-// #181 replaces the two prototype instructions at their original locations.
+// #181 checks the original text at each location without repeating obsolete commands.
 const toolbar = "apps/web/src/components/review/html/html-mark-toolbar.tsx"
-const captureHints = new Map<string, "extensionHint" | "addressHint">([
-  [toolbar + ":58:13", "extensionHint"],
-  [toolbar + ":68:13", "addressHint"],
+const captureHints = new Map<string, { key: "extensionHint" | "addressHint"; originalDigest: string }>([
+  [toolbar + ":58:13", {
+    key: "extensionHint",
+    originalDigest: "e3e9e9c1bc26c2bc717d1c17c4e15d4a8014c59e4d82268442a408b9d5b0d945",
+  }],
+  [toolbar + ":68:13", {
+    key: "addressHint",
+    originalDigest: "5bebfa83c8a615d3a2d26f25dd1340850b6346d2b69452632236be89d74de08b",
+  }],
 ])
 
 it("checks all Hungarian web, extension and theme literals from the main inventory", () => {
@@ -79,7 +86,8 @@ it("checks all Hungarian web, extension and theme literals from the main invento
       const source = file + ":" + String(line) + ":" + String(column)
       const hint = captureHints.get(source)
       if (hint) {
-        hints.push(web.editors.html[hint], english.editors.html[hint])
+        expect(hash("sha256", text), source).toBe(hint.originalDigest)
+        hints.push(web.editors.html[hint.key], english.editors.html[hint.key])
         continue
       }
       const parts = fragments.get(text)
