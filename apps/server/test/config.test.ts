@@ -1,7 +1,7 @@
 import { config as kit } from "@easter-review-desk/test-kit/config"
-import { frameBindingPath, frameReceiptLimit, bundlePath } from "@easter-review-desk/contract/frame/messages"
+import { frameBindingPath, frameReceiptLimit, bundlePath } from "@easter-review-desk/frame-messages/frame-messages"
 import { pathToFileURL } from "node:url"
-import { contractConfig } from "@easter-review-desk/contract/config"
+import { contractConfig } from "@easter-review-desk/domain-schemas/config"
 import { tempFolder } from "@easter-review-desk/test-kit/effect/temp-folder"
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
@@ -41,7 +41,7 @@ vi.mock("../config.json", async (load) => {
   } }
 })
 
-vi.mock(import("../../../packages/contract/config.json"), async (load) => {
+vi.mock(import("@easter-review-desk/domain-schemas/config.json"), async (load) => {
   const { default: original } = await load()
   return { default: { ...original, frameNameBytes: 128 } }
 })

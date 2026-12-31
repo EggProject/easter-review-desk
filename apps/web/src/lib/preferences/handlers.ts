@@ -1,5 +1,5 @@
-import type { Language } from "@easter-review-desk/contract/domain/language"
-import { preferencesPath, type Preferences } from "@easter-review-desk/contract/http/preferences/preferences"
+import type { Language } from "@easter-review-desk/domain-schemas/domain-schemas"
+import { preferencesPath, type Preferences } from "@easter-review-desk/http-contract/preferences/preferences"
 import { storageKey } from "@easter-review-desk/i18n/config"
 import { themeConfig } from "@easter-review-desk/theme/config"
 import { readThemeCache } from "@easter-review-desk/theme/runtime/selection"

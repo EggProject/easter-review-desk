@@ -1,5 +1,5 @@
-import type { Decision } from "@easter-review-desk/contract/domain/decision"
-import type { Language } from "@easter-review-desk/contract/domain/language"
+import type { Decision } from "@easter-review-desk/domain-schemas/decision"
+import type { Language } from "@easter-review-desk/domain-schemas/domain-schemas"
 import { expect, type Page } from "@playwright/test"
 import { config } from "../../src/config.ts"
 import { readDeskReviews } from "../app-routes/api.ts"

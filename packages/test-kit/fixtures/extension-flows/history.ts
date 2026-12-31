@@ -1,6 +1,6 @@
 import { flows, pngSize } from "../../browser/extension-flows/config.ts"
-import type { Review } from "@easter-review-desk/contract/domain/review"
-import type { UploadMeta } from "@easter-review-desk/contract/http/reviews/requests"
+import type { Review } from "@easter-review-desk/domain-schemas/review"
+import type { UploadMeta } from "@easter-review-desk/http-contract/reviews/requests"
 import { file, sha256, type UploadFile } from "../../browser/app-routes/api.ts"
 import { queueUploads } from "../review-flows/shell-navigation/uploads.ts"
 

@@ -19,7 +19,8 @@ the live-page part of the extension.
 - The framed viewer and its messages. They belong to `@easter-review-desk/web`.
 - The capture and the submission of a live page. They belong to
   `@easter-review-desk/extension`.
-- The browser message contracts. They belong to `@easter-review-desk/contract`.
+- Browser messages belong to `@easter-review-desk/frame-messages` and
+  `@easter-review-desk/extension-messages`. Mark fields come from `@easter-review-desk/domain-schemas`.
 - The served HTML and the store. They belong to `@easter-review-desk/server`.
 - Fixtures, golden inputs and test harnesses. They belong to `@easter-review-desk/test-kit`.
 
@@ -66,7 +67,7 @@ Follow the root type assertion ban and unit test every exported type guard as sp
 - The framed viewer and the live-page marking load the same code from here. A copy inside either
   consumer is a change in the wrong package.
 - The package draws marks for an HTML page. A Desk view or a capture flow is not written here.
-- A message that crosses between a page and the Desk tab is a shape of the contract package.
+- Import frame messages and capture messages from the public entries of their respective packages.
 
 ## Marking configuration
 

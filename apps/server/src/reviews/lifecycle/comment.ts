@@ -1,5 +1,5 @@
-import type { Comment } from "@easter-review-desk/contract/domain/review"
-import type { CommentRequest } from "@easter-review-desk/contract/http/reviews/requests"
+import type { Comment } from "@easter-review-desk/domain-schemas/review"
+import type { CommentRequest } from "@easter-review-desk/http-contract/reviews/requests"
 import { DateTime, Effect, Schema } from "effect"
 import { SqlClient } from "effect/sql"
 import { readItem } from "./item.ts"

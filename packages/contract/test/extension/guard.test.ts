@@ -1,9 +1,9 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Option, Schema } from "effect"
-import { contractConfig } from "../../src/config.ts"
-import { hasExactStringFields, isCaptureReply, isCaptureRequest } from "../../src/extension/guard.ts"
-import { captureReply } from "../../src/extension/reply.ts"
-import { captureRequest } from "../../src/extension/request.ts"
+import { contractConfig } from "@easter-review-desk/domain-schemas/config"
+import { hasExactStringFields, isCaptureReply, isCaptureRequest } from "@easter-review-desk/extension-messages/guard"
+import { captureReply } from "@easter-review-desk/extension-messages/reply"
+import { captureRequest } from "@easter-review-desk/extension-messages/request"
 
 type Case = readonly [name: string, value: unknown]
 type Message = Readonly<Record<string, string>>

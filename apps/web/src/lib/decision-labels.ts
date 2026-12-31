@@ -1,6 +1,6 @@
-import type { BatchSummary } from "@easter-review-desk/contract/domain/batch-summary"
-import { isNoOptionRejection, type Decision } from "@easter-review-desk/contract/domain/decision"
-import { DecisionLabels } from "@easter-review-desk/contract/domain/decision-labels"
+import type { BatchSummary } from "@easter-review-desk/domain-schemas/batch-summary"
+import { isNoOptionRejection, type Decision } from "@easter-review-desk/domain-schemas/decision"
+import { DecisionLabels } from "@easter-review-desk/domain-schemas/decision-labels"
 import type { i18n, TFunction } from "@easter-review-desk/i18n/runtime"
 import { Schema } from "effect"
 

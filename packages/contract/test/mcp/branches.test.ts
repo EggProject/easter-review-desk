@@ -1,6 +1,6 @@
 import { it } from "@effect/vitest"
 import { Effect, type Schema } from "effect"
-import { tools } from "../../src/mcp/tools.ts"
+import { tools } from "@easter-review-desk/mcp-contract/mcp-contract"
 import { alter, rejectsAt } from "./payload.ts"
 import samples from "./tools.json" with { type: "json" }
 

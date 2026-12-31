@@ -1,7 +1,7 @@
 import { expect, it } from "@effect/vitest"
 import { Schema } from "effect"
-import { ThemeMode } from "../../../src/http/preferences/preferences.ts"
-import { resolvePreference } from "../../../src/http/preferences/resolve.ts"
+import { ThemeMode } from "@easter-review-desk/http-contract/preferences/preferences"
+import { resolvePreference } from "@easter-review-desk/http-contract/preferences/resolve"
 
 it("uses the first valid choice from the server, cache and default in that order", () => {
   const mode = Schema.is(ThemeMode)

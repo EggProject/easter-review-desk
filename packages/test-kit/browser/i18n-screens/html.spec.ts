@@ -1,5 +1,5 @@
-import type { Language } from "@easter-review-desk/contract/domain/language"
-import { preferencesPath } from "@easter-review-desk/contract/http/preferences/preferences"
+import type { Language } from "@easter-review-desk/domain-schemas/domain-schemas"
+import { preferencesPath } from "@easter-review-desk/http-contract/preferences/preferences"
 import { expect, type BrowserContext, type Page } from "@playwright/test"
 import { markKey, markNote } from "../../fixtures/extension-flows/marks.ts"
 import { viewers } from "../../goldens/extension-flows/scenes.ts"

@@ -14,8 +14,8 @@ import {
   useMarkEditing,
 } from "@/components/review/marks/mark-editor"
 import { sameWidth } from "@/lib/html-marks"
-import type { Marker } from "@easter-review-desk/contract/domain/mark"
-import type { HtmlPane } from "@easter-review-desk/contract/domain/media"
+import type { Marker } from "@easter-review-desk/domain-schemas/mark"
+import type { HtmlPane } from "@easter-review-desk/domain-schemas/media"
 import type { HtmlFrameStatus } from "./use-html-frame"
 import { HtmlMarkPicture } from "./html-mark-picture"
 

@@ -1,5 +1,5 @@
-import { reviewsRoutes } from "@easter-review-desk/contract/http/reviews/group"
-import { UploadResponse } from "@easter-review-desk/contract/http/reviews/responses"
+import { reviewsRoutes } from "@easter-review-desk/http-contract/reviews/group"
+import { UploadResponse } from "@easter-review-desk/http-contract/reviews/responses"
 import { expect } from "@effect/vitest"
 import { Effect, Schema } from "effect"
 import { base, form, uploadHeaders } from "../../../reviews/intake/requests.ts"

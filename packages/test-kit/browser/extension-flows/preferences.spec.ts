@@ -1,4 +1,4 @@
-import { preferencesPath } from "@easter-review-desk/contract/http/preferences/preferences"
+import { preferencesPath } from "@easter-review-desk/http-contract/preferences/preferences"
 import { modes } from "@easter-review-desk/theme/config"
 import { expect, type Page } from "@playwright/test"
 import {

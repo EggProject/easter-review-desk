@@ -106,7 +106,7 @@ A munkamenet elején egyszer hívd meg a `session_open` eszközt. Őrizd meg a `
 
 A `review_send` első hívásakor a `session_id` mellett add meg a `file` mezőben a nevet, a MIME-típust és a méretet bájtban (`name`, `type`, `size`). Futtasd a visszakapott `curl` parancsot a fájl könyvtárában. Az egyszer használható feltöltési cím lejár. A következő hívásba ugyanaz a `session_id` és a `review` objektum kerül. A feltöltés válaszának `upload` értékét másold a `review.upload` mezőbe. Szöveghez elég a második hívás. Nyisd meg az eredmény `url` címét. A `review_get` a képekhez rövid ideig érvényes, aláírt letöltési címet ad.
 
-A [nyilvános szerződés](../../packages/contract/src/mcp/tools.ts#L14-L24) alapján a `session_open` mellett ezt a nyolc eszköznevet kell megkapnod, tetszőleges sorrendben.
+A [nyilvános szerződés](../../packages/mcp-contract/src/mcp/tools.ts#L14-L24) alapján a `session_open` mellett ezt a nyolc eszköznevet kell megkapnod, tetszőleges sorrendben.
 
 ```text
 review_send

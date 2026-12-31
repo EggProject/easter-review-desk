@@ -1,4 +1,4 @@
-import { mediaPrefix } from "@easter-review-desk/contract/http/media/group"
+import { mediaPrefix } from "@easter-review-desk/http-contract/media/group"
 import { config as kit } from "@easter-review-desk/test-kit/config"
 import { randomUUID } from "node:crypto"
 import { expect, it } from "@effect/vitest"

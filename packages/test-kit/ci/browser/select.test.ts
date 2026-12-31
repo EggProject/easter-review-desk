@@ -98,7 +98,7 @@ const cases = [
     "app-shell", "batch-editor", "batch-results", "extension-flows", "html-variants", "html-viewer", "i18n-screens", "image-pair",
     "image-variants", "review-flows", "review-frame", "server-restart", "text-diff", "theme-screens", "video-marks",
   ] },
-  { path: "packages/contract/src/domain/mark.ts", expected: [
+  { path: "packages/domain-schemas/src/domain/mark.ts", expected: [
     "app-routes", "app-shell", "arrival-notification", "arrival-report", "assembled-mcp", "auth-flows", "batch-editor", "batch-marking",
     "batch-results", "batch-storage", "command-palette", "decision-history",
     "decision-panel", "docker-deploy", "extension-capture", "extension-flows", "frame-messages", "html-anchor",
@@ -261,7 +261,7 @@ it.effect("selects the browser suites affected by the review query changes", () 
       "apps/server/src/reviews/marks/rounds.ts",
       "apps/server/src/reviews/marks/rows.ts",
       "packages/contract/openapi.json",
-      "packages/contract/src/http/reviews/requests.ts",
+      "packages/http-contract/src/http/reviews/requests.ts",
       ...["batch-marking/fixture.ts", "batch-results/fixture.ts", "batch-storage/app.js", "frame-messages/serve.ts",
         "html-mark-capture/bundles.ts", "html-variants/serve.ts", "image-marks/fixture-source.ts",
         "image-pair/fixture-source.ts", "image-variants/fixture-source.ts", "mark-storage/app.js",

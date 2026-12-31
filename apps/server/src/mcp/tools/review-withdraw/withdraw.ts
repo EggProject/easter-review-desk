@@ -1,8 +1,8 @@
-import { reviewsRoutes } from "@easter-review-desk/contract/http/reviews/group"
-import type { ReviewWithdrawInput } from "@easter-review-desk/contract/mcp/review-withdraw"
-import { ReviewWithdrawResult } from "@easter-review-desk/contract/mcp/review-withdraw"
-import { mcpParseOptions } from "@easter-review-desk/contract/mcp/wire-values"
-import { WithdrawResponse } from "@easter-review-desk/contract/http/reviews/responses"
+import { reviewsRoutes } from "@easter-review-desk/http-contract/reviews/group"
+import type { ReviewWithdrawInput } from "@easter-review-desk/mcp-contract/review-withdraw"
+import { ReviewWithdrawResult } from "@easter-review-desk/mcp-contract/review-withdraw"
+import { mcpParseOptions } from "@easter-review-desk/mcp-contract/wire-values"
+import { WithdrawResponse } from "@easter-review-desk/http-contract/reviews/responses"
 import { Schema } from "effect"
 import { failure, type ReviewChangeRequest } from "../review-annotate/server.ts"
 

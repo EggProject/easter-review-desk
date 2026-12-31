@@ -1,4 +1,4 @@
-import type { MarkColor } from "@easter-review-desk/contract/domain/mark"
+import type { MarkColor } from "@easter-review-desk/domain-schemas/mark"
 import { config } from "../../config/settings.ts"
 import type { ActiveTab } from "../../live/capture/active-tab.ts"
 import type { LiveMark } from "../../live/capture/messages.ts"

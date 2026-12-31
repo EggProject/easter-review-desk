@@ -1,4 +1,4 @@
-import { isPreferences, preferencesPath, type Preferences } from "@easter-review-desk/contract/http/preferences/preferences"
+import { isPreferences, preferencesPath, type Preferences } from "@easter-review-desk/http-contract/preferences/preferences"
 import { deskEndpoint } from "../live/submit/desk-url.ts"
 import type { ServerAddressStorage } from "./server-address.ts"
 

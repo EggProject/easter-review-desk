@@ -1,54 +1,26 @@
 # @easter-review-desk/contract
 
-The API shape package of Review Desk. It lives in `packages/contract`, and its manifest name is
-`@easter-review-desk/contract`.
+This workspace checks the product contracts together. It owns the integration tests, the
+independent wire samples and the checked-in OpenAPI description.
 
-## Purpose
+## Sources and consumers
 
-The package owns the API shape of the product: the Effect schemas, the typed HTTP groups, the MCP
-tool shapes, the browser message contracts and the generated OpenAPI description. A change of the
-API shape starts here.
+- [Domain schemas](../domain-schemas/AGENTS.md) defines the common fields and validates configuration.
+- [HTTP contract](../http-contract/AGENTS.md) describes the API groups and generates OpenAPI.
+- [MCP contract](../mcp-contract/AGENTS.md) defines tool inputs, responses and errors.
+- [Frame messages](../frame-messages/AGENTS.md) binds messages to the expected frame and path.
+- [Extension messages](../extension-messages/AGENTS.md) checks messages between the extension and the Desk tab.
 
-## Owns
+Import the listed public entries from each package. The server implements the handlers. The
+web app, extension and mark engine use the contracts directly. The test kit owns shared test
+helpers and fixtures.
 
-- The domain schemas.
-- The typed HTTP groups, one group per folder under `src/http`.
-- The MCP tool shapes.
-- The browser message contracts of the extension and the Desk tab.
-- The OpenAPI description and its generator.
+## Layout and entry points
 
-## Does not own
-
-- Running the API, the store and the served application. They belong to
-  `@easter-review-desk/server`.
-- The HTTP MCP endpoint and tool handlers belong to `@easter-review-desk/server`.
-- The views of the application. They belong to `@easter-review-desk/web`.
-- The picture capture and the live-page submission. They belong to
-  `@easter-review-desk/extension`.
-- The HTML anchoring and drawing code. It belongs to `@easter-review-desk/mark-engine`.
-- Fixtures, golden inputs and test harnesses. They belong to `@easter-review-desk/test-kit`.
-
-## Layout
-
-The package contains the following contract sources and evidence.
-
-- `config.json` and its synchronous decoder in `src/config.ts`
-- `src/domain`
-- `src/http/<group>`
-- `src/mcp`
-- `src/extension`
-- `src/frame`
-- `src/openapi`
-- `test/` with the same sub-folders
-- `openapi.json` in the package root
-
-## Entry points
-
-- The package has no process entry. It is entered through the export map of `package.json`:
-  `@easter-review-desk/contract/<path under src>` resolves to `src/<path>.ts`.
-- `src/openapi/generate.ts` writes the OpenAPI description, and `bun run openapi:generate` starts
-  it.
-- The generated `openapi.json` stands in the package root.
+- `test/` checks the five packages together against independent examples.
+- `bun run openapi:generate` starts `scripts/openapi/write.ts`. It passes the output URL to
+  the HTTP package and writes `openapi.json` in this workspace.
+- The server publishes the same document. This workspace has no runtime exports.
 
 ## Commands
 
@@ -76,16 +48,16 @@ images, build caches, evidence copies and temporary worktrees.
 
 ## Capture message guards
 
-`src/extension/guard.ts` checks the capture requests and replies without the Effect runtime, for the
+`extension-messages/guard` checks the capture requests and replies without the Effect runtime, for the
 bridge script that runs in every frame. It accepts exactly what `captureRequest` and `captureReply`
 accept: a plain object with exactly its own keys, text fields, the known kinds, an ID within
 `envelopeIdLength` and a PNG data URL. Change a schema and its guard together.
 `test/extension/guard.test.ts` compares them for every accepted shape and every violated condition.
-It reads `config.json` without the decoder of `src/config.ts`.
+The guard reads the public `domain-schemas/config.json` without loading Effect.
 
 ## Contract configuration
 
-Edit `packages/contract/config.json`. The source export `contract/config` validates the
+Edit `packages/domain-schemas/config.json`. The source export `domain-schemas/config` validates the
 static JSON import with Effect Schema and freezes the result. Missing or extra keys,
 wrong types, invalid values and conflicting bounds fail at import. All numeric settings
 must be safe integers. Restart long-running processes and rebuild browser and extension
@@ -99,7 +71,7 @@ bundles after changes. Keep both ends of a wire contract in sync.
 | `envelopeIdLength` | 100 | Positive maximum in UTF-16 code units for capture request and reply IDs. Marking limits remain separate. |
 | `taskVersion` | `0.0.0` | Exact SemVer string accepted in MCP task poll and cancellation metadata. |
 | `minHtmlPanes`, `maxHtmlPanes` | 1, 2 | Inclusive HTML pane counts, each 1 or 2 for the two pane IDs. Minimum cannot exceed maximum. |
-| `openApiOutput` | `../../openapi.json` | Relative to `src/openapi/generate.ts`. Only a package-root `openapi.json` or `openapi-<suffix>.json` with lowercase ASCII letters or digits in each hyphen-separated suffix segment. Filename at most 255 characters. |
+| `openApiOutput` | `../../openapi.json` | Relative to `scripts/openapi/write.ts`. Only a package-root `openapi.json` or `openapi-<suffix>.json` with lowercase ASCII letters or digits in each hyphen-separated suffix segment. Filename at most 255 characters. |
 | `openApiIndent` | 2 | Spaces per JSON level, 0 through 10. Zero gives compact output. |
 | `apiVersion` | `0.0.1` | SemVer in the generated document's `info.version`. |
 | `openApiVersion` | `3.1.0` | OpenAPI 3.1 patch 0, 1 or 2. Serialization sets the patch for the same 3.1 schema dialect. |
@@ -117,20 +89,21 @@ panes present. Option bundles are independent. The full range preserves the orig
 OpenAPI bytes. Restricted ranges also publish the limits on upload and decision fields.
 
 Fixed rules stay in source. Import route templates and prefixes from each HTTP group,
-`FrameRound` and `frameReceiptLimit` from `frame/messages`, and `annotationContent`,
-`NormalizedCoordinate` and `coordinateBounds` from `domain/mark`. Validation rejects
-coordinates outside the closed unit interval. Views can clamp with the same bounds.
+`FrameRound` and `frameReceiptLimit` from `@easter-review-desk/frame-messages/frame-messages`,
+and `annotationContent`, `NormalizedCoordinate` and `coordinateBounds` from
+`@easter-review-desk/domain-schemas/mark`. Validation rejects coordinates outside the
+closed unit interval. Views can clamp with the same bounds.
 
 ## Add a user preference
 
-1. Add the key and its string value schema to `preferenceFields` in [fields.ts](src/http/preferences/fields.ts).
-   The [HTTP contract](src/http/preferences/preferences.ts) derives both schemas from those fields.
+1. Add the key and its string value schema to `preferenceFields` in [fields.ts](../http-contract/src/http/preferences/fields.ts).
+   The [HTTP contract](../http-contract/src/http/preferences/preferences.ts) derives both schemas from those fields.
    A full response includes every key, with `null` for an unset choice. A patch contains only changed keys
    and requires at least one value. Use `isPreferences` and `isPreferencesPatch` to reject extra fields.
 2. Keep the cache key in the owning package's configuration. Theme and mode use
-   [theme/config.json](../theme/config.json). The [language schema](src/domain/language.ts) defines the accepted codes.
+   [theme/config.json](../theme/config.json). The [language schema](../domain-schemas/src/domain/language.ts) defines the accepted codes.
    [i18n/config.json](../i18n/config.json) sets the language cache key and default.
-   Use [resolvePreference](src/http/preferences/resolve.ts) to choose the first valid value from the server, cache and default.
+   Use [resolvePreference](../http-contract/src/http/preferences/resolve.ts) to choose the first valid value from the server, cache and default.
 3. Register the value handler and its cache clearing function with [webPreferences](../../apps/web/src/lib/preferences/handlers.ts)
    and [followPreferences](../../apps/extension/src/preferences/follow.ts). Clear each cache on identity changes.
    Each handler receives the full response. The shared event carries only `{ "kind": "preferences" }`.
@@ -143,8 +116,6 @@ Follow the root type assertion ban and unit test every exported type guard as sp
 
 - [The root AGENTS.md](../../AGENTS.md) and [the root REVIEW.md](../../REVIEW.md) hold the common
   rules. Follow them first.
-- A change of an API shape, a tool shape or a message starts here, and the consuming packages
-  follow it.
-- `openapi.json` is the output of `src/openapi/generate.ts`. The generator is edited, and the
-  output is regenerated.
-- Genuine behaviour of a handler or a screen is not written here. This package holds the shape.
+- Change a shape in its own package and check all affected consumers here.
+- Regenerate `openapi.json` through the package command and verify the resulting diff.
+- Keep handlers and screen behaviour in the applications.

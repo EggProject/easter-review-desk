@@ -1,4 +1,4 @@
-import type { Marker, MarkShape } from "@easter-review-desk/contract/domain/mark"
+import type { Marker, MarkShape } from "@easter-review-desk/domain-schemas/mark"
 
 export function markerShape(marker: Pick<Marker, "shape">): MarkShape {
   return marker.shape ?? "rect"

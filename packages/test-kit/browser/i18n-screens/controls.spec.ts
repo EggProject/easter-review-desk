@@ -1,4 +1,4 @@
-import type { Language } from "@easter-review-desk/contract/domain/language"
+import type { Language } from "@easter-review-desk/domain-schemas/domain-schemas"
 import { expect, type Page } from "@playwright/test"
 import { queue } from "../../fixtures/review-flows/shell-navigation/queue.ts"
 import { collect } from "../../src/browser/i18n/collect.ts"

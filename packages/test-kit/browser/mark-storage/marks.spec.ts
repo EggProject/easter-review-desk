@@ -1,7 +1,7 @@
 import { isServeLine } from "../../src/guards.ts"
 import { rendered } from "../../src/browser/rendered.ts"
 import { assetUrl } from "../../../../scripts/browser/assets.ts"
-import { mediaPrefix } from "@easter-review-desk/contract/http/media/group"
+import { mediaPrefix } from "@easter-review-desk/http-contract/media/group"
 import { resolveEvidence, settings } from "./config.ts"
 import { createHash } from "node:crypto"
 import { expect, test } from "@playwright/test"

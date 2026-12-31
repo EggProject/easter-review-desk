@@ -1,4 +1,4 @@
-import { submissionsRoutes } from "@easter-review-desk/contract/http/submissions/group"
+import { submissionsRoutes } from "@easter-review-desk/http-contract/submissions/group"
 import { expect } from "@playwright/test"
 import { test, pinChrome } from "../../src/browser/pinned-theme.ts"
 import { fileURLToPath } from "node:url"

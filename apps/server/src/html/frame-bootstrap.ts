@@ -2,7 +2,7 @@
 
 import { anchorCore } from "@easter-review-desk/mark-engine/anchor"
 import { frameMarks } from "@easter-review-desk/mark-engine/frame-marks"
-import type { BoundFrameReady } from "@easter-review-desk/contract/frame/messages"
+import type { BoundFrameReady } from "@easter-review-desk/frame-messages/frame-messages"
 
 const script = document.currentScript
 if (script instanceof HTMLScriptElement) {

@@ -1,6 +1,6 @@
 import { connect } from "./http.ts"
 import { join } from "node:path"
-import { ReviewSendResult } from "@easter-review-desk/contract/mcp/review-send"
+import { ReviewSendResult } from "@easter-review-desk/mcp-contract/review-send"
 import { tempFolder } from "@easter-review-desk/test-kit/effect/temp-folder"
 import { expect, it } from "@effect/vitest"
 import { Effect, Schema } from "effect"

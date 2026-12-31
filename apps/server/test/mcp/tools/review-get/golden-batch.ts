@@ -1,4 +1,4 @@
-import { UploadMeta } from "@easter-review-desk/contract/http/reviews/requests"
+import { UploadMeta } from "@easter-review-desk/http-contract/reviews/requests"
 import { expect } from "@effect/vitest"
 import { Effect, Schema } from "effect"
 import { patchFrame } from "../../../reviews/batch/requests.ts"

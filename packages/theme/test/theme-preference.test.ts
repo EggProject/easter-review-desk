@@ -1,4 +1,4 @@
-import { resolvePreference } from "@easter-review-desk/contract/http/preferences/resolve"
+import { resolvePreference } from "@easter-review-desk/http-contract/preferences/resolve"
 import { afterEach, expect, it } from "@effect/vitest"
 import { runInNewContext } from "node:vm"
 import { vi } from "vitest"

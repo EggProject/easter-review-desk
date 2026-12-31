@@ -1,5 +1,5 @@
-import type { Refused, ReviewNotFound } from "@easter-review-desk/contract/http/reviews/responses"
-import type { SubmissionInputRefused } from "@easter-review-desk/contract/http/submissions/responses"
+import type { Refused, ReviewNotFound } from "@easter-review-desk/http-contract/reviews/responses"
+import type { SubmissionInputRefused } from "@easter-review-desk/http-contract/submissions/responses"
 import type { TFunction } from "./runtime.ts"
 
 const refused = {

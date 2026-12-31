@@ -6,7 +6,7 @@ import { observeDeskChoices } from "@/live/submit/observe.ts"
 import { followPreferences } from "@/preferences/follow.ts"
 import { fakeStorage } from "../support/fake-storage.ts"
 
-vi.mock(import("@easter-review-desk/contract/http/preferences/fields"), async importOriginal => {
+vi.mock(import("@easter-review-desk/http-contract/preferences/fields"), async importOriginal => {
   const fields = await importOriginal()
   const { Schema } = await import("effect")
   return { ...fields, preferenceFields: { ...fields.preferenceFields, density: Schema.Literals(["normal", "compact"]) } }
@@ -14,7 +14,7 @@ vi.mock(import("@easter-review-desk/contract/http/preferences/fields"), async im
 
 afterEach(() => {
   vi.unstubAllGlobals()
-  vi.doUnmock("@easter-review-desk/contract/http/preferences/fields")
+  vi.doUnmock("@easter-review-desk/http-contract/preferences/fields")
 })
 
 it("delivers an added contract field to registered handlers and clears it on a Chrome key change", async () => {

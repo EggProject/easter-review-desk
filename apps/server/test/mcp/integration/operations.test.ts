@@ -3,7 +3,7 @@ import samples from "../../../../../packages/contract/test/mcp/tools.json" with 
 import { openSession } from "../session.ts"
 import { SqlClient } from "effect/sql"
 import { snapshot } from "../../reviews/batch/snapshot.ts"
-import { tools } from "@easter-review-desk/contract/mcp/tools"
+import { tools } from "@easter-review-desk/mcp-contract/mcp-contract"
 import { tempFolder } from "@easter-review-desk/test-kit/effect/temp-folder"
 import { beforeAll, expect, it } from "@effect/vitest"
 import { Effect, Schema } from "effect"

@@ -1,4 +1,4 @@
-import { UploadMeta } from "@easter-review-desk/contract/http/reviews/requests"
+import { UploadMeta } from "@easter-review-desk/http-contract/reviews/requests"
 import { tempFolder } from "@easter-review-desk/test-kit/effect/temp-folder"
 import { BunFileSystem } from "@effect/platform-bun"
 import { Effect, Schema } from "effect"

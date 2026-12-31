@@ -1,4 +1,4 @@
-import type { SubmitRequest } from "@easter-review-desk/contract/http/submissions/requests"
+import type { SubmitRequest } from "@easter-review-desk/http-contract/submissions/requests"
 import { Effect } from "effect"
 import { imageBytes } from "../reviews/marks/samples.ts"
 

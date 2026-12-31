@@ -1,4 +1,4 @@
-import type { Language } from "@easter-review-desk/contract/domain/language"
+import type { Language } from "@easter-review-desk/domain-schemas/domain-schemas"
 import { catalogues } from "../../app-routes/decision-language.ts"
 import { expect, type Page } from "@playwright/test"
 import { firstDecision, firstRound, historyKey, secondRound, secondUploadAt } from "../../../fixtures/extension-flows/history.ts"

@@ -1,5 +1,5 @@
 import { useTranslation } from "@easter-review-desk/i18n/runtime"
-import type { MarkColor } from "@easter-review-desk/contract/domain/mark"
+import type { MarkColor } from "@easter-review-desk/domain-schemas/mark"
 import { Button } from "@easter-review-desk/web/ui/button"
 import { Card, CardAction, CardContent, CardHeader } from "@easter-review-desk/web/ui/card"
 import { Field, FieldLabel } from "@easter-review-desk/web/ui/field"

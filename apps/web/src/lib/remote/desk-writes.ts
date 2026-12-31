@@ -1,6 +1,6 @@
-import { ReviewsGroup } from "@easter-review-desk/contract/http/reviews/group"
+import { ReviewsGroup } from "@easter-review-desk/http-contract/reviews/group"
 import { errorText } from "@/lib/feedback"
-import { SubmissionsGroup } from "@easter-review-desk/contract/http/submissions/group"
+import { SubmissionsGroup } from "@easter-review-desk/http-contract/submissions/group"
 import { Effect } from "effect"
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http"
 import { HttpApi, HttpApiClient } from "effect/http-api"

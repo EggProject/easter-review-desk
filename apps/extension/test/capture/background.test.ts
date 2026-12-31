@@ -1,5 +1,5 @@
 /// <reference lib="es2024.promise" />
-import { contractConfig } from "@easter-review-desk/contract/config"
+import { contractConfig } from "@easter-review-desk/domain-schemas/config"
 import { expect, it, vi } from "@effect/vitest"
 import { createBackgroundHandler } from "@/capture/background.ts"
 import { saveServerAddress } from "@/config/server-address.ts"

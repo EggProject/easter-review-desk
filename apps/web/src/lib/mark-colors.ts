@@ -1,6 +1,6 @@
 import type { TFunction } from "@easter-review-desk/i18n/runtime"
 import { config } from "../config"
-import type { MarkColor, Marker } from "@easter-review-desk/contract/domain/mark"
+import type { MarkColor, Marker } from "@easter-review-desk/domain-schemas/mark"
 
 export function markColors(t: TFunction<"web">): { color: MarkColor; name: string }[] {
   return [

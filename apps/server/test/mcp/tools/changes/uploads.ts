@@ -1,4 +1,4 @@
-import type { UploadMeta } from "@easter-review-desk/contract/http/reviews/requests"
+import type { UploadMeta } from "@easter-review-desk/http-contract/reviews/requests"
 import { Effect } from "effect"
 import { member, picture, zipFile } from "../../../reviews/intake/assets.ts"
 import { base, form } from "../../../reviews/intake/requests.ts"

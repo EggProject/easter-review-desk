@@ -138,6 +138,8 @@ function referencesOf(file: string): ReadonlySet<string> {
     const serverCwd = generated && /cwd:.*new URL\("([^"]*\/)?apps\/server\/?"/.test(text)
     for (const { fileName } of ts.preProcessFile(content, true, true).importedFiles) {
       if (generated && fileName.startsWith(".") && !serverCwd) continue
+      const entry = workspaces.publicEntry(fileName)
+      if (entry) paths.add(entry.target.folder + "/package.json")
       const dependency = modulePath(serverCwd ? "apps/server/package.json" : file, fileName)
       if (dependency !== undefined) paths.add(dependency)
     }

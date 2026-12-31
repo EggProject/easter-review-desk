@@ -1,4 +1,4 @@
-import { Refused } from "@easter-review-desk/contract/http/reviews/responses"
+import { Refused } from "@easter-review-desk/http-contract/reviews/responses"
 import { expect, it } from "@effect/vitest"
 import { spawnSync } from "node:child_process"
 import { mkdtempDisposableSync, writeFileSync } from "node:fs"

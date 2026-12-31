@@ -1,4 +1,4 @@
-import { ReviewDeskApi } from "@easter-review-desk/contract/http/api"
+import { ReviewDeskApi } from "@easter-review-desk/http-contract/http-contract"
 import { Clock, Context, Effect, FileSystem, Layer } from "effect"
 import { HttpRouter, HttpServer } from "effect/http"
 import { SqlClient } from "effect/sql"

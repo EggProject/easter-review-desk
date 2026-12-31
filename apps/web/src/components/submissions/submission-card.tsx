@@ -1,6 +1,6 @@
 import { Fragment } from "react"
 import { Trans, useTranslation } from "@easter-review-desk/i18n/runtime"
-import type { Submission } from "@easter-review-desk/contract/domain/submission"
+import type { Submission } from "@easter-review-desk/domain-schemas/submission"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"

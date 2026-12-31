@@ -1,0 +1,35 @@
+{
+  "name": "@easter-review-desk/mcp-contract",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun -e \"import './package.json'\"",
+    "test": "if [ \"$CI\" = true ] && [ -z \"$REVIEW_DESK_TEST_CONFIGS\" ]; then REVIEW_DESK_TEST_CONFIGS=../../.turbo/selection; fi; if [ -n \"$REVIEW_DESK_TEST_CONFIGS\" ]; then set -- --config \"$REVIEW_DESK_TEST_CONFIGS/mcp-contract.mjs\"; else set -- --passWithNoTests; fi; vitest run --pool=threads \"$@\"",
+    "typecheck": "tsc --project tsconfig.json",
+    "lint": "eslint \"**/*.{ts,tsx,mts,cts}\" --no-error-on-unmatched-pattern"
+  },
+  "dependencies": {
+    "@easter-review-desk/domain-schemas": "workspace:*",
+    "@easter-review-desk/http-contract": "workspace:*",
+    "effect": "4.2.3"
+  },
+  "devDependencies": {
+    "@effect/vitest": "4.2.3",
+    "@types/node": "26.6.12",
+    "vitest": "5.1.2"
+  },
+  "exports": {
+    "./decision-row": "./src/mcp/decision-row.ts",
+    "./decisions-search": "./src/mcp/decisions-search.ts",
+    "./errors": "./src/mcp/errors.ts",
+    "./markers": "./src/mcp/markers.ts",
+    "./mcp-contract": "./src/mcp-contract.ts",
+    "./review-annotate": "./src/mcp/review-annotate.ts",
+    "./review-get": "./src/mcp/review-get.ts",
+    "./review-send": "./src/mcp/review-send.ts",
+    "./review-withdraw": "./src/mcp/review-withdraw.ts",
+    "./send-media": "./src/mcp/send-media.ts",
+    "./tasks": "./src/mcp/tasks.ts",
+    "./wire-values": "./src/mcp/wire-values.ts"
+  }
+}

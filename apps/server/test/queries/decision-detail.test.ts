@@ -2,10 +2,10 @@ import { storage } from "../../src/config.ts"
 import { spawnSync } from "node:child_process"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
-import { noOptionLabel } from "@easter-review-desk/contract/domain/decision"
-import { DecisionDetail } from "@easter-review-desk/contract/http/queries/shapes"
-import { UploadMeta } from "@easter-review-desk/contract/http/reviews/requests"
-import { SnapshotResponse } from "@easter-review-desk/contract/http/reviews/responses"
+import { noOptionLabel } from "@easter-review-desk/domain-schemas/decision"
+import { DecisionDetail } from "@easter-review-desk/http-contract/queries/shapes"
+import { UploadMeta } from "@easter-review-desk/http-contract/reviews/requests"
+import { SnapshotResponse } from "@easter-review-desk/http-contract/reviews/responses"
 import { tempFolder } from "@easter-review-desk/test-kit/effect/temp-folder"
 import { expect, it } from "@effect/vitest"
 import { Effect, FileSystem, Schema } from "effect"
@@ -30,7 +30,7 @@ const readDetail = Effect.fnUntraced(function* (request: QueryRequest, id: strin
 const readInNewBun = (folder: string, id: string) => {
   const result = spawnSync(process.execPath, ["--eval", `
     import { Effect, Schema } from "effect"
-    import { DecisionDetail } from "@easter-review-desk/contract/http/queries/shapes"
+    import { DecisionDetail } from "@easter-review-desk/http-contract/queries/shapes"
     import { openBatchStore } from ${JSON.stringify(fileURLToPath(new URL("../reviews/batch/store.ts", import.meta.url)))}
     import { openQueryHttp } from ${JSON.stringify(fileURLToPath(new URL("./http.ts", import.meta.url)))}
     const [folder, id] = Schema.decodeUnknownSync(Schema.Tuple([Schema.String, Schema.String]))(

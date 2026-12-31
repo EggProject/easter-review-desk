@@ -34,19 +34,19 @@ const cases: [string, string[], string][] = [
   ["six", consumers, "test-kit#lint test-kit#test test-kit#typecheck"],
   [commit, [commit], "test-kit#lint test-kit#test test-kit#typecheck"],
   [helper, [commit], "test-kit#lint test-kit#test test-kit#typecheck"],
-  [catalogue, [catalogueTest], "contract#build deploy#build extension#build extension#lint extension#typecheck i18n#build i18n#lint i18n#test i18n#typecheck mark-engine#build test-kit#lint test-kit#typecheck theme#build web#build web#lint web#typecheck"],
-  [source, [server], "contract#build deploy#build i18n#build mark-engine#build server#build server#lint server#test server#typecheck test-kit#lint test-kit#typecheck theme#build web#build"],
-  ["apps/server/src/index.ts", [integration, server], "contract#build deploy#build i18n#build mark-engine#build server#build server#lint server#test server#typecheck test-kit#lint test-kit#typecheck theme#build web#build"],
-  ["apps/server/test/media/images/interior-crop.json", [golden], "contract#build i18n#build mark-engine#build server#build server#lint server#test server#typecheck theme#build web#build"],
-  ["apps/server/test/mcp/skill/expected.md", [skill], "contract#build i18n#build mark-engine#build server#build server#lint server#test server#typecheck test-kit#lint test-kit#typecheck theme#build web#build"],
+  [catalogue, [catalogueTest], "domain-schemas#build extension-messages#build frame-messages#build http-contract#build deploy#build extension#build extension#lint extension#typecheck i18n#build i18n#lint i18n#test i18n#typecheck mark-engine#build test-kit#lint test-kit#typecheck theme#build web#build web#lint web#typecheck"],
+  [source, [server], "domain-schemas#build extension-messages#build frame-messages#build http-contract#build deploy#build i18n#build mark-engine#build server#build server#lint server#test server#typecheck test-kit#lint test-kit#typecheck theme#build web#build"],
+  ["apps/server/src/index.ts", [integration, server], "domain-schemas#build extension-messages#build frame-messages#build http-contract#build deploy#build i18n#build mark-engine#build server#build server#lint server#test server#typecheck test-kit#lint test-kit#typecheck theme#build web#build"],
+  ["apps/server/test/media/images/interior-crop.json", [golden], "domain-schemas#build extension-messages#build frame-messages#build http-contract#build i18n#build mark-engine#build server#build server#lint server#test server#typecheck theme#build web#build"],
+  ["apps/server/test/mcp/skill/expected.md", [skill], "domain-schemas#build extension-messages#build frame-messages#build http-contract#build i18n#build mark-engine#build server#build server#lint server#test server#typecheck test-kit#lint test-kit#typecheck theme#build web#build"],
   [".github/workflows/ci.yml", [commit, workflow], "test-kit#test"],
-  [shared, [server, integration], "contract#build i18n#build mark-engine#build server#build server#test test-kit#lint test-kit#typecheck theme#build web#build"],
-  ["apps/server/vitest.config.ts", [skill, integration, server, golden], "contract#build i18n#build mark-engine#build server#build server#lint server#test server#typecheck theme#build web#build"],
+  [shared, [server, integration], "domain-schemas#build extension-messages#build frame-messages#build http-contract#build i18n#build mark-engine#build server#build server#test test-kit#lint test-kit#typecheck theme#build web#build"],
+  ["apps/server/vitest.config.ts", [skill, integration, server, golden], "domain-schemas#build extension-messages#build frame-messages#build http-contract#build i18n#build mark-engine#build server#build server#lint server#test server#typecheck theme#build web#build"],
   // The decision-label scan reads every .ts file under the server source tree.
   ["apps/server/src/unused.mts", [], "deploy#build server#build server#lint server#typecheck test-kit#lint test-kit#typecheck"],
-  ["add", ["apps/server/test/new.test.ts"], "contract#build deploy#build i18n#build mark-engine#build server#build server#lint server#test server#typecheck test-kit#lint test-kit#typecheck theme#build web#build"],
-  ["remove", [server], "contract#build deploy#build i18n#build mark-engine#build server#build server#lint server#test server#typecheck test-kit#lint test-kit#typecheck theme#build web#build"],
-  ["rename", ["apps/server/test/renamed.test.ts"], "contract#build deploy#build i18n#build mark-engine#build server#build server#lint server#test server#typecheck test-kit#lint test-kit#typecheck theme#build web#build"],
+  ["add", ["apps/server/test/new.test.ts"], "domain-schemas#build extension-messages#build frame-messages#build http-contract#build deploy#build i18n#build mark-engine#build server#build server#lint server#test server#typecheck test-kit#lint test-kit#typecheck theme#build web#build"],
+  ["remove", [server], "domain-schemas#build extension-messages#build frame-messages#build http-contract#build deploy#build i18n#build mark-engine#build server#build server#lint server#test server#typecheck test-kit#lint test-kit#typecheck theme#build web#build"],
+  ["rename", ["apps/server/test/renamed.test.ts"], "domain-schemas#build extension-messages#build frame-messages#build http-contract#build deploy#build i18n#build mark-engine#build server#build server#lint server#test server#typecheck test-kit#lint test-kit#typecheck theme#build web#build"],
   ["mixed", [commit, planner], "test-kit#lint test-kit#test test-kit#typecheck"],
 ]
 
@@ -519,15 +519,42 @@ it.effect("rejects an unresolved import", () => withFixtureEffect(fixture => {
   expect(result.stderr).toContain("Unresolved dependency ../missing.ts")
 }))
 
+it.effect("resolves a public JSON subpath only from the tracked workspace", () => withFixtureEffect(fixture => {
+  const pkg = "packages/domain-schemas"
+  const input = pkg + "/settings/limits.json"
+  const manifest = (target: string) => JSON.stringify({
+    name: "@easter-review-desk/domain-schemas", exports: { "./config.json": target },
+    scripts: { build: "echo build", test: "echo test" },
+  })
+  fixture.write(pkg + "/package.json", manifest("./settings/limits.json"))
+  fixture.write(input, '{"limit":1}')
+  fixture.write(server, 'import settings from "@easter-review-desk/domain-schemas/config.json" with { type: "json" }')
+  const base = fixture.commit("workspace JSON export")
+  fixture.write(input, '{"limit":2}')
+  const head = fixture.commit("change JSON data")
+  const result = select(fixture.root, [ci.planner.selectionFlag, base, head])
+  expect(result.status, result.stderr).toBe(0)
+  expect(readSelection(result.stdout, [ci.checks.quality], base, head).files).toEqual([
+    { file: server, owner: "@easter-review-desk/server#test", reasons: [input] },
+  ])
+
+  fixture.write(pkg + "/package.json", manifest("./settings/untracked.json"))
+  const broken = fixture.commit("missing exported JSON")
+  fixture.write(pkg + "/settings/untracked.json", "{}")
+  const missing = select(fixture.root, [ci.planner.selectionFlag, head, broken])
+  expect(missing.status).toBe(2)
+  expect(missing.stderr).toContain("Unresolved dependency @easter-review-desk/domain-schemas/config.json")
+}))
+
 it.effect("uses the same workspace graph through a symlinked temporary root", () => withFixtureEffect(fixture => {
-  const pkg = "packages/contract"
+  const pkg = "packages/domain-schemas"
   const input = pkg + "/src/config.ts"
   fixture.write(pkg + "/package.json", JSON.stringify({
-    name: "@easter-review-desk/contract", exports: { "./config": "./src/config.ts" },
+    name: "@easter-review-desk/domain-schemas", exports: { "./config": "./src/config.ts" },
     scripts: { build: "echo build", test: "echo test" },
   }))
   fixture.write(input, "export {}")
-  fixture.write(server, 'import "@easter-review-desk/contract/config"')
+  fixture.write(server, 'import "@easter-review-desk/domain-schemas/config"')
   const base = fixture.commit("workspace export")
   fixture.append(input, "\n")
   const head = fixture.commit("workspace edit")
@@ -869,6 +896,36 @@ it.effect("separates inherited inputs when a test changes package and retains a 
       owner: "@easter-review-desk/theme#test", file: next,
       reasons: [server, manifest, next, shared].sort(), historical: [server, manifest].sort(),
     }])
+  }))
+
+it.effect("keeps a removed workspace in the reasons without charging it to the current consumer", () =>
+  withFixtureEffect(async fixture => {
+    const name = "@easter-review-desk/domain-schemas"
+    const manifest = "packages/domain-schemas/package.json"
+    const input = "packages/domain-schemas/src/domain-schemas.ts"
+    const sharedInput = "packages/domain-schemas/test/sample.json"
+    const consumer = "apps/server/package.json"
+    const settings = { name: "@easter-review-desk/server", scripts: { test: "echo test" } }
+    fixture.write(consumer, JSON.stringify({ ...settings, dependencies: { [name]: "workspace:*" } }))
+    fixture.write(manifest, JSON.stringify({ name, exports: { "./domain-schemas": "./src/domain-schemas.ts" } }))
+    fixture.write(input, 'export const Language = "hu"')
+    fixture.write(sharedInput, "{}")
+    fixture.write(".github/scripts/test-inputs.json", JSON.stringify({ [server]: [sharedInput] }))
+    fixture.write(server, 'import "@easter-review-desk/domain-schemas/domain-schemas"\n' + probe)
+    const base = fixture.commit("consumer uses the former workspace")
+    fixture.write(consumer, JSON.stringify(settings))
+    fixture.write(manifest, JSON.stringify({ name }))
+    fixture.git("rm", input)
+    fixture.write(sharedInput, '{"message":2}')
+    fixture.write(server, probe)
+    const head = fixture.commit("remove the old public entry and its last import")
+    const result = await selectAsync(fixture.root, base, head)
+    expect(result.status, result.stderr).toBe(0)
+    const selected = readSelection(result.stdout, [ci.checks.quality], base, head)
+    expect(selected.files.find(item => item.file === server)).toEqual({
+      file: server, owner: "@easter-review-desk/server#test",
+      reasons: [server, consumer, input, manifest, sharedInput].sort(), historical: [input, manifest].sort(),
+    })
   }))
 
 it.effect("allows a retained test to become manual only when it is explicitly listed", () =>

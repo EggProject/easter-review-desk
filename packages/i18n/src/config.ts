@@ -1,4 +1,4 @@
-import { Language } from "@easter-review-desk/contract/domain/language"
+import { Language } from "@easter-review-desk/domain-schemas/domain-schemas"
 import { Schema } from "effect"
 import settings from "../config.json" with { type: "json" }
 

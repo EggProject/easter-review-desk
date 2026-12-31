@@ -1,8 +1,8 @@
-import { reviewsRoutes } from "@easter-review-desk/contract/http/reviews/group"
+import { reviewsRoutes } from "@easter-review-desk/http-contract/reviews/group"
 import { expect } from "@playwright/test"
 import { test as base } from "../../src/browser/pinned-theme.ts"
 import { Schema } from "effect"
-import { SnapshotResponse } from "@easter-review-desk/contract/http/reviews/responses"
+import { SnapshotResponse } from "@easter-review-desk/http-contract/reviews/responses"
 import { startService } from "../../src/browser/service.ts"
 
 const decodeService = Schema.decodeUnknownSync(Schema.Struct({ origin: Schema.String, reviewId: Schema.String }))

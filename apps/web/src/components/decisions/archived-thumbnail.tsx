@@ -1,7 +1,7 @@
 import { errorText } from "@/lib/feedback"
 import { useTranslation } from "@easter-review-desk/i18n/runtime"
 import { useEffect, useState } from "react"
-import type { Shot } from "@easter-review-desk/contract/domain/media"
+import type { Shot } from "@easter-review-desk/domain-schemas/media"
 import { toast } from "@/components/ui/toast"
 import { readDecisionMedia } from "./decision-reads"
 
