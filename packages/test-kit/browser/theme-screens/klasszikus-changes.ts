@@ -35,6 +35,7 @@ const schema = Schema.Struct({
   feedback: Schema.NonEmptyArray(Schema.Struct(image)),
   branding: Schema.Array(Schema.Struct(image)),
   preferences: Schema.NonEmptyArray(Schema.Struct(image)),
+  extensionGuide: Schema.NonEmptyArray(Schema.Struct({ ...image, pixels: positive, box })),
   language: Schema.Struct({
     screens: Schema.NonEmptyArray(Schema.Struct({ ...image, pixels: positive, box })),
     selectors: Schema.NonEmptyArray(Schema.Struct({ screen: file, after: digest })),
@@ -44,6 +45,8 @@ const schema = Schema.Struct({
 export const changes = Schema.decodeUnknownSync(schema, { onExcessProperty: "error" })(input)
 export const original = (screen: string) => `klasszikus-before/${screen}`
 export const beforePreferences = (screen: string) => original(`preferences/${screen}`)
+const guideScreens = new Set(changes.extensionGuide.map(({ screen }) => screen))
+export const beforeExtensionGuide = (screen: string) => guideScreens.has(screen) ? original(`extension-guide/${screen}`) : screen
 const languageScreens = new Set(changes.language.screens.map(({ screen }) => screen))
 export const beforeLanguage = (screen: string) => languageScreens.has(screen) ? original(`language/${screen}`) : screen
 const revised = new Set(changes.feedback.map(({ screen }) => screen))
@@ -82,6 +85,7 @@ export function archivedPictures(current: readonly { path: string, size: { width
     if (revised.has(path)) archived.push({ path: beforeFeedback(path), size })
     const accepted = afterFeedback(path)
     if (accepted !== beforeLanguage(path)) archived.push({ path: accepted, size })
+    if (guideScreens.has(path)) archived.push({ path: beforeExtensionGuide(path), size })
     if (languageScreens.has(path)) archived.push({ path: beforeLanguage(path), size })
     if (changes.preferences.some(item => item.screen === path)) archived.push({ path: beforePreferences(path), size })
     if (changedScreens.has(path)) archived.push({ path: original(path), size })
