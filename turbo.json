@@ -2712,7 +2712,10 @@
       ],
       "cache": false,
       "inputs": [
-        "$TURBO_ROOT$/vendor/hyper-{core,effect,openapi}/**",
+        "$TURBO_ROOT$/vendor/hyper-{core,effect,openapi}/{LICENSE,package.json}",
+        "$TURBO_ROOT$/vendor/hyper-core/src/{accept,adapters/bun,app,bun-routes,client-ip,context,decorate,dispatch,env,error,example,file,group,hash,hyper,index,infer,middleware,projection,request,resource,response,route,router,security,standard-schema,sub-app,timeout,types,url}.ts",
+        "$TURBO_ROOT$/vendor/hyper-effect/src/{errors,index,middleware,plugin,route,runtime,schema,services,stream}.ts",
+        "$TURBO_ROOT$/vendor/hyper-openapi/src/{converter,generate,index,plugin,scalar,swagger}.ts",
         "$TURBO_ROOT$/apps/extension/public/icon/{128.png,16.png,32.png,48.png}",
         "$TURBO_ROOT$/apps/extension/src/config/key.ts",
         "$TURBO_ROOT$/apps/extension/src/config/preferences.ts",
