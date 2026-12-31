@@ -35,7 +35,7 @@ export function useArchivedReview(
     }
   }, [review, decisionId, feedback])
 
-  if (decisionId === undefined) return { loading: false, review }
+  if (decisionId === undefined || review === undefined) return { loading: false, review }
   if (loaded?.decisionId === decisionId) return { loading: false, review: loaded.review }
   return { loading: true, review: undefined }
 }

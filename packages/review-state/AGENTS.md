@@ -19,7 +19,7 @@ includes the class names defined by the mark palette.
 - React providers and hooks coordinate state. The web application owns the controls and messages.
 - Decode clock, message, video timing, mark, time, image, thumbnail, shortcut, HTML width and drag test precision settings
   from `config.json` in `src/config.ts`. Check both the decoder
-  and the web build when the settings change.
+  and the web build when the settings change. The web build imports the decoder before bundling.
 
 ## Checks
 

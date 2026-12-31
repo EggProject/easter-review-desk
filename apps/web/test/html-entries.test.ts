@@ -1,4 +1,4 @@
-import { feedback } from "@/lib/desk-context"
+import { feedback } from "@/lib/desk-feedback"
 import { LeaveDialog } from "@/components/review/leave-guard"
 import { initialScreenFromSearch } from "@easter-review-desk/desk-navigation/desk-navigation"
 import { testTranslations } from "@easter-review-desk/i18n/testing"

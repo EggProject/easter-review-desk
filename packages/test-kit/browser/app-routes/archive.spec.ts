@@ -9,6 +9,7 @@ import { DecisionResults } from "@easter-review-desk/http-contract/queries/shape
 import { expect, type Page } from "@playwright/test"
 import { Schema } from "effect"
 import {
+  postDecision,
   readDecisionDetail,
   setClock,
   sha256,
@@ -16,7 +17,7 @@ import {
   uploadReview,
   type SavedDecision,
 } from "./api.ts"
-import { archiveHtmlItem, archivePairItem, type FixtureItem } from "./fixtures.ts"
+import { acceptOption, archiveHtmlItem, archivePairItem, type FixtureItem } from "./fixtures.ts"
 import { expectSearchLabels } from "./decision-language.ts"
 import { deskTest } from "./harness.ts"
 import {
@@ -85,6 +86,25 @@ async function prepareRound(round: 1 | 2) {
 type Round = Awaited<ReturnType<typeof prepareRound>>
 const archiveTest = test.extend<object, { rounds: readonly [Round, Round] }>({
   rounds: [async ({}, use) => { await use(await Promise.all([prepareRound(1), prepareRound(2)])) }, { scope: "worker" }],
+})
+
+archiveTest("shows the missing item message when the archived review is absent from the snapshot", async ({
+  deskUrl, page, rounds: [first],
+}) => {
+  const { reviewId } = await uploadReview(deskUrl, first.pair.meta, first.pairFiles, "2026-12-11T19:00:00.000Z")
+  const decision = await postDecision(deskUrl, reviewId, { outcome: "accepted", optionId: acceptOption.id, note: "" },
+    "2026-12-11T19:10:00.000Z")
+  const detail = await readDecisionDetail(deskUrl, decision.id)
+  await openDeskPage(page, `${deskUrl}/?screen=decisions`, deskConditions)
+  await waitForDecisionRows(page, [decision.id])
+  const path = queriesRoutes.decisionDetail.replace(":decisionId", encodeURIComponent(decision.id))
+  await page.route(url => url.pathname === path, route => route.fulfill({
+    json: { ...detail, decision: { ...detail.decision, reviewId: "absent" } },
+  }), { times: 1 })
+  const sheet = await openDecisionSheet(page, decision.id)
+  await sheet.getByRole("button", { name: "Tétel megnyitása", exact: true }).click()
+  await expect(page.getByText("Ez a tétel nem található", { exact: true })).toBeVisible()
+  await expect(page.getByTestId("image-viewer")).toHaveCount(0)
 })
 
 archiveTest("keeps the original decision, question and sources in the archived viewer while the current route shows the second round", async ({

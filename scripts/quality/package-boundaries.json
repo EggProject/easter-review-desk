@@ -71,7 +71,7 @@
       "@/components/ui/textarea",
       "@/components/ui/toast",
       "@/components/ui/tooltip",
-      "@/lib/desk-context",
+      "@/lib/desk-feedback",
       "@/screens/inbox"
     ],
     "package to application: packages/test-kit/browser/assembled-mcp/assembled-mcp.spec.ts": [
@@ -102,7 +102,7 @@
       "@/components/ui/sidebar",
       "@/components/ui/textarea",
       "@/components/ui/tooltip",
-      "@/lib/desk-context",
+      "@/lib/desk-feedback",
       "@/screens/batch"
     ],
     "package to application: packages/test-kit/browser/batch-marking/fixture-entry.ts": [
@@ -111,7 +111,7 @@
       "@/components/review/leave-guard",
       "@/components/theme-provider",
       "@/components/ui/sidebar",
-      "@/lib/desk-context",
+      "@/lib/desk-feedback",
       "@/screens/batch"
     ],
     "package to application: packages/test-kit/browser/batch-marking/fixture.ts": [
@@ -126,7 +126,7 @@
       "@/components/theme-provider",
       "@/components/ui/scroll-area",
       "@/components/ui/sidebar",
-      "@/lib/desk-context",
+      "@/lib/desk-feedback",
       "@/screens/batch",
       "@/screens/inbox"
     ],
@@ -148,7 +148,7 @@
       "@/components/ui/scroll-area",
       "@/components/ui/sidebar",
       "@/components/ui/textarea",
-      "@/lib/desk-context",
+      "@/lib/desk-feedback",
       "@/screens/decisions",
       "@/screens/inbox",
       "@/screens/submissions"
@@ -162,7 +162,7 @@
       "@/components/theme-provider",
       "@/components/ui/scroll-area",
       "@/components/ui/sidebar",
-      "@/lib/desk-context",
+      "@/lib/desk-feedback",
       "@/screens/decisions",
       "@/screens/inbox"
     ],
@@ -179,14 +179,14 @@
       "@/components/ui/scroll-area",
       "@/components/ui/separator",
       "@/components/ui/sidebar",
-      "@/lib/desk-context"
+      "@/lib/desk-feedback"
     ],
     "package to application: packages/test-kit/browser/frame-messages/fixture-view.ts": [
       "@/components/review/html/use-html-marks",
       "@/components/review/leave-guard",
       "@/components/ui/toast",
       "@/components/ui/tooltip",
-      "@/lib/desk-context",
+      "@/lib/desk-feedback",
       "@/screens/review-html"
     ],
     "package to application: packages/test-kit/browser/frame-messages/serve.ts": [
@@ -204,7 +204,7 @@
       "@/components/review/review-frame",
       "@/components/review/review-side-panel",
       "@/components/review/variants/variants-viewer",
-      "@/lib/desk-context",
+      "@/lib/desk-feedback",
       "@/screens/review-html"
     ],
     "package to application: packages/test-kit/browser/html-mark-capture/serve.ts": [
@@ -232,7 +232,7 @@
       "@/components/ui/sidebar",
       "@/components/ui/toast",
       "@/components/ui/tooltip",
-      "@/lib/desk-context",
+      "@/lib/desk-feedback",
       "@/screens/review-html"
     ],
     "package to application: packages/test-kit/browser/html-viewer/project.ts": [
@@ -256,7 +256,7 @@
       "@/components/ui/switch",
       "@/components/ui/toggle",
       "@/components/ui/tooltip",
-      "@/lib/desk-context"
+      "@/lib/desk-feedback"
     ],
     "package to application: packages/test-kit/browser/image-pair/fixture-source.ts": [
       "../../../../apps/web/build-options.ts",
@@ -266,7 +266,7 @@
       "@/components/ui/scroll-area",
       "@/components/ui/toast",
       "@/components/ui/tooltip",
-      "@/lib/desk-context",
+      "@/lib/desk-feedback",
       "@/screens/review-image"
     ],
     "package to application: packages/test-kit/browser/image-variants/fixture-source.ts": [
@@ -276,7 +276,7 @@
       "@/components/theme-provider",
       "@/components/ui/toast",
       "@/components/ui/tooltip",
-      "@/lib/desk-context",
+      "@/lib/desk-feedback",
       "@/screens/review-variants"
     ],
     "package to application: packages/test-kit/browser/live-page-submit/inventory.ts": [
@@ -290,7 +290,7 @@
       "@/components/ui/field",
       "@/components/ui/textarea",
       "@/components/ui/toast",
-      "@/lib/desk-context"
+      "@/lib/desk-feedback"
     ],
     "package to application: packages/test-kit/browser/review-changes/bundle.ts": [
       "../../../../apps/web/build-options.ts",
@@ -302,7 +302,7 @@
       "@/components/theme-provider",
       "@/components/ui/scroll-area",
       "@/components/ui/sidebar",
-      "@/lib/desk-context",
+      "@/lib/desk-feedback",
       "@/screens/decisions",
       "@/screens/inbox",
       "@/screens/review-image"
@@ -341,7 +341,7 @@
       "@/components/ui/textarea",
       "@/components/ui/toggle",
       "@/components/ui/tooltip",
-      "@/lib/desk-context"
+      "@/lib/desk-feedback"
     ],
     "package to application: packages/test-kit/browser/review-send/desk.ts": [
       "../../../../apps/server/src/mcp/media/transfers.ts",
@@ -381,7 +381,7 @@
       "@/components/theme-provider",
       "@/components/ui/scroll-area",
       "@/components/ui/sidebar",
-      "@/lib/desk-context",
+      "@/lib/desk-feedback",
       "@/screens/submissions"
     ],
     "package to application: packages/test-kit/browser/submissions/fixture.ts": [
@@ -394,7 +394,7 @@
       "@/components/theme-provider",
       "@/components/ui/toast",
       "@/components/ui/tooltip",
-      "@/lib/desk-context",
+      "@/lib/desk-feedback",
       "@/screens/review-text"
     ],
     "package to application: packages/test-kit/browser/theme-screens/scenes/auth.ts": [
@@ -406,7 +406,7 @@
       "@/components/theme-provider",
       "@/components/ui/toast",
       "@/components/ui/tooltip",
-      "@/lib/desk-context",
+      "@/lib/desk-feedback",
       "@/screens/review-video"
     ],
     "package to application: packages/test-kit/ci/browser/inputs.ts": [

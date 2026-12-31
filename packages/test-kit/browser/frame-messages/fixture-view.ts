@@ -1,6 +1,6 @@
 export const fixtureView = (htmlOrigin: string) => `import { useCallback, useEffect, useRef, useState } from "react"
 import { flushSync } from "react-dom"
-import { feedback } from "@/lib/desk-context"
+import { feedback } from "@/lib/desk-feedback"
 import { initialScreenFromSearch } from "@easter-review-desk/desk-navigation/desk-navigation"
 import { DeskProvider, useDesk } from "@easter-review-desk/review-state/lib/desk-context"
 import { deskStateFromSnapshot } from "@easter-review-desk/review-state/lib/desk-snapshot"

@@ -8,7 +8,7 @@ import { LeaveGuardProvider } from "@easter-review-desk/review-state/components/
 import { ThemeProvider } from "@/components/theme-provider"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
-import { feedback } from "@/lib/desk-context"
+import { feedback } from "@/lib/desk-feedback"
 import { initialScreenFromSearch } from "@easter-review-desk/desk-navigation/desk-navigation"
 import { DeskProvider } from "@easter-review-desk/review-state/lib/desk-context"
 import { deskStateFromSnapshot } from "@easter-review-desk/review-state/lib/desk-snapshot"

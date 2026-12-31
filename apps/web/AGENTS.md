@@ -122,7 +122,7 @@ messages, video timing, marks, time, images, thumbnails, shortcuts, HTML width a
 [review-state](../../packages/review-state/config.json). Rebuild with `bun run build`. Both files
 become public JavaScript. Keep credentials and private data out. The [web decoder](src/config.ts)
 runs at build and startup. The [review decoder](../../packages/review-state/src/config.ts)
-checks the state settings before rendering. Every key is required and extra keys fail.
+checks the state settings at build and startup. Every key is required and extra keys fail.
 Numbers are safe integers unless a fraction is specified.
 
 | Key | Default | Meaning and constraints |
