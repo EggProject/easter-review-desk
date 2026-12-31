@@ -1,4 +1,4 @@
-import { staticRoutes } from "../../../../scripts/browser/assets.ts"
+import { staticResponse, staticRoutes } from "../../../../scripts/browser/assets.ts"
 import { config } from "@easter-review-desk/browser-harness/config"
 import { fixturePreferences } from "../browser/fixture-preferences.ts"
 import { preferencesPath } from "@easter-review-desk/http-contract/preferences/preferences"
@@ -21,11 +21,13 @@ async function fileRoutes(folder: URL, prefix: string) {
   )
 }
 
+const icons = ["/favicon.ico", "/icon.svg", "/apple-touch-icon.png"]
 const server = Bun.serve({
   hostname: config.fixtures.host,
   port: config.fixtures.port,
   routes: {
     ...staticRoutes("prototype"),
+    ...Object.fromEntries(icons.map(path => [path, { GET: () => staticResponse("prototype", path) }])),
     [preferencesPath]: fixturePreferences(),
     "/api/events": {
       GET: () => new Response(event, {

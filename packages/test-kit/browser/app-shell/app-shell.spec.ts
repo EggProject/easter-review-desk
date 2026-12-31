@@ -81,6 +81,17 @@ test("loads the waiting queue from the fixture server without bundled sample dat
   await openDesk(page, suite.lightScheme)
   await eventsRequested
 
+  for (const path of ["/index.html", "/icon.png", "/icons/favicon.ico"]) {
+    expect((await page.request.get(deskUrl + path)).status(), path).toBe(404)
+  }
+  for (const path of ["/favicon.ico", "/icon.svg", "/apple-touch-icon.png"]) {
+    await expect(page.locator(`link[href="${path}"]`)).toHaveCount(1)
+    const icon = await page.request.get(deskUrl + path)
+    const built = await page.request.get(assetUrl("prototype", path))
+    expect([icon.status(), built.status()], path).toEqual([200, 200])
+    expect(await icon.body(), path).toEqual(await built.body())
+  }
+
   const { waitingIds, forbidden } = await readFixture()
   const renderedIds = await page.evaluate(() =>
     [...document.querySelectorAll('section[aria-label="Várakozók"] [id^="inbox-row-"]')].map(
