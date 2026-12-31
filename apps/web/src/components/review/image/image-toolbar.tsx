@@ -1,6 +1,7 @@
 import { PixelWidth } from "../pixel-width"
 import { useTranslation } from "@easter-review-desk/i18n/runtime"
-import { config } from "@easter-review-desk/review-state/config"
+import { config } from "@/config"
+import { config as reviewConfig } from "@easter-review-desk/review-state/config"
 import { useId, type ReactNode } from "react"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Field, FieldLabel } from "@/components/ui/field"
@@ -201,13 +202,13 @@ function InlineImageToolbar({
         aria-label={t("editors.image.size")}
         value={[String(size)]}
         onValueChange={(values) => {
-          const choice = config.image.zooms.find((zoom) => String(zoom) === values[0])
+          const choice = reviewConfig.image.zooms.find((zoom) => String(zoom) === values[0])
           if (choice !== undefined) setSize(choice)
         }}
         variant="outline"
         className="flex-wrap"
       >
-        {config.image.zooms.map((zoom) => (
+        {reviewConfig.image.zooms.map((zoom) => (
           <Option key={zoom} value={String(zoom)} hint={zoomHint(zoom)}>
             {zoom === "fit" ? t("editors.fit") : `${String(zoom)}%`}
           </Option>

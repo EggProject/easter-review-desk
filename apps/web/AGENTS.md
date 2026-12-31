@@ -116,10 +116,12 @@ the Desk and one stream request stays open (`packages/test-kit/browser/app-route
 
 ## Public application settings
 
-Edit [the shared web settings](../../packages/review-state/config.json) and rebuild with `bun run build`. Vite bundles these
-values into public JavaScript. Keep credentials and private data out. The synchronous
-Effect decoder in [review-state](../../packages/review-state/src/config.ts) runs when Vite loads its build configuration and again before rendering. The package tests
-check settings and interactions. Every key is required and extra keys fail.
+Edit [the web settings](config.json) for the build, controls and splash. Change the clock,
+messages, video timing, marks, time, images, thumbnails, shortcuts, HTML width and drag test precision in
+[review-state](../../packages/review-state/config.json). Rebuild with `bun run build`. Both files
+become public JavaScript. Keep credentials and private data out. The [web decoder](src/config.ts)
+runs at build and startup. The [review decoder](../../packages/review-state/src/config.ts)
+checks the state settings before rendering. Every key is required and extra keys fail.
 Numbers are safe integers unless a fraction is specified.
 
 | Key | Default | Meaning and constraints |
@@ -203,7 +205,7 @@ Follow the root type assertion ban and unit test every exported type guard as sp
   inside `#splash`, for a page with the splash marker, in production and on the development server. It writes the
   settings and the shaders in as constants. The minifier shortens the property names in `splashNames`: a name of the
   splash alone may stand there, never one that the splash reads from the browser or gives to a shader. A module
-  of the splash never imports the review-state config module except through `src/splash/settings.ts`, which the build replaces, and
+  of the splash never imports the web config module except through `src/splash/settings.ts`, which the build replaces, and
   `src/index.css` keeps the folder out of Tailwind.
 - A worker runs the text of the same script and simulates the paper while the opening plays. The crumple starts
   after `app-ready`, the end of the opening and the preparation of the paper, also in the middle of the gold

@@ -74,6 +74,7 @@
     "packages/i18n/{config,i18next-lint-baseline}.json",
     "packages/i18n/locales/**/*.json",
     "packages/i18n/src/**/*.{ts,tsx}",
+    "packages/{desk-navigation,review-state}/src/**/*.{ts,tsx}",
     "apps/web/src/**/*.{ts,tsx}",
     "apps/extension/src/**/*.{ts,tsx}"
   ],
@@ -91,6 +92,7 @@
     "packages/theme/src/themes/eggproject/assets/fonts/*"
   ],
   "packages/theme/test/literals.test.ts": [
+    "packages/{desk-navigation,review-state}/src/**/*.{ts,tsx,css,html}",
     "apps/web/index.html",
     "apps/web/src/**/*.{ts,tsx,css,html}",
     "apps/extension/src/**/*.{ts,tsx,css,html}"

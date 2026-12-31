@@ -136,14 +136,16 @@ it("allows theme roles, mark tokens, alpha, inheritance and transparent or curre
   `)).toEqual([])
 })
 
-it("scans both source trees and the web entry point, including repeated uses in one file", () => {
+it("scans client and package sources and the web entry point, including repeated uses in one file", () => {
   const root = mkdtempSync(join(tmpdir(), "theme-literals-"))
   try {
     const paths = [
-      "apps/web/index.html", strip, "apps/web/src/index.css", "packages/review-state/test/config.test.ts",
+      "apps/web/index.html", strip, "apps/web/src/index.css", "apps/web/src/config.test.ts",
+      "packages/review-state/src/lib/mark-colors.ts", "packages/review-state/src/mark-colors.css",
+      "packages/desk-navigation/src/history.ts",
       "apps/extension/src/entrypoints/options/index.html", "apps/extension/src/panel.tsx",
     ]
-    for (const path of [...paths, "apps/web/public/index.html", "apps/extension/src/data.json"]) {
+    for (const path of [...paths, "apps/web/public/index.html", "apps/extension/src/data.json", "packages/review-state/test/config.test.ts"]) {
       mkdirSync(dirname(join(root, path)), { recursive: true })
       const text = path === strip ? '"bg-white bg-white"' : '"bg-white"'
       writeFileSync(join(root, path), text)

@@ -1,6 +1,6 @@
 import { useTranslation } from "@easter-review-desk/i18n/runtime"
 import { errorText, toastTitle } from "@easter-review-desk/review-state/lib/feedback"
-import { config } from "@easter-review-desk/review-state/config"
+import { config } from "@/config"
 import { reviewsRoutes } from "@easter-review-desk/http-contract/reviews/group"
 import {
   useEffect,

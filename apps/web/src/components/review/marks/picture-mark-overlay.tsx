@@ -1,5 +1,5 @@
 import { useTranslation } from "@easter-review-desk/i18n/runtime"
-import { config } from "@easter-review-desk/review-state/config"
+import { config } from "@/config"
 import { useRef, useState, type PointerEvent } from "react"
 import { cn } from "cn"
 import { Badge } from "@/components/ui/badge"

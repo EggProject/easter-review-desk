@@ -32,7 +32,8 @@ const rootPrefix = "$TURBO_ROOT$/"
 // These entry points reach storage, HTTP MCP, web settings and the installed extension.
 const applications = [
   { app: "server", sources: ["storage/store.ts"] },
-  { app: "review-state", sources: ["lib/review-logic.ts", "lib/mark-colors.ts"] },
+  { app: "web", sources: ["config.ts"] },
+  { app: "review-state", sources: ["config.ts", "lib/review-logic.ts", "lib/mark-colors.ts"] },
   { app: "extension", sources: ["config/server-address.ts"] },
 ]
 
@@ -60,7 +61,7 @@ function discoverConfiguration(suite: string): string[] {
     ...(suiteConfigs.has(suite) ? [`config/${suite}.json`] : []),
     ...applications.flatMap(({ app, sources }) => {
       const base = app === "review-state" ? rootPrefix + "packages/review-state/" : `${rootPrefix}apps/${app}/`
-      const buildsWeb = app === "review-state" && files.includes(`${rootPrefix}apps/web/build-options.ts`)
+      const buildsWeb = app === "web" && files.includes(`${rootPrefix}apps/web/build-options.ts`)
       if (!buildsWeb && !sources.some((file) => files.includes(`${base}src/${file}`))) return []
       const decoder = app === "extension" ? "src/config/settings.ts" : "src/config.ts"
       return [`${base}config.json`, base + decoder]
@@ -222,7 +223,7 @@ it.effect("tracks the mark palette stylesheet in every browser build of the web 
 
 it.effect("selects the warning policy consumers for an isolated policy edit", () => Effect.sync(() => {
   const policy = "scripts/warnings/vite.mts"
-  const buildOptions = "$TURBO_ROOT$/packages/review-state/src/build-options.ts"
+  const buildOptions = "$TURBO_ROOT$/apps/web/src/build-options.ts"
   const registrations = browserEntries(readFileSync(config, "utf8"), "tasks", "@easter-review-desk/test-kit#browser:")
   const consumers = registrations.map(([suite]) => suite).filter((suite) => importedInputs(suite).includes(buildOptions))
   vi.mocked(affectedTasks).mockImplementation((_root, _base, _head, names, only) => affected(names, [policy], only))
@@ -266,8 +267,9 @@ it.effect("rejects a missing runtime read and an extra fixture or component", ()
   const task = browserEntries(readFileSync(config, "utf8"), "tasks", "@easter-review-desk/test-kit#browser:")
     .find(([suite]) => suite === "app-shell")
   const inputs = inputsFor(JSON.parse(task?.[1] ?? "null"))
-  const webConfig = "$TURBO_ROOT$/packages/review-state/config.json"
-  expect(() => { verifyInputs("app-shell", inputs.filter((input) => input !== webConfig)) }).toThrow(webConfig)
+  for (const settings of ["$TURBO_ROOT$/apps/web/config.json", "$TURBO_ROOT$/packages/review-state/config.json"]) {
+    expect(() => { verifyInputs("app-shell", inputs.filter((input) => input !== settings)) }).toThrow(settings)
+  }
   for (const extra of ["config/image-pair.json", "$TURBO_ROOT$/apps/server/src/mcp/config/server.ts"]) {
     expect(() => { verifyInputs("app-shell", [...inputs, extra]) }).toThrow(extra)
   }

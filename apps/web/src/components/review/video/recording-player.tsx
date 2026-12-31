@@ -1,5 +1,6 @@
 import { useTranslation } from "@easter-review-desk/i18n/runtime"
-import { config } from "@easter-review-desk/review-state/config"
+import { config } from "@/config"
+import { config as reviewConfig } from "@easter-review-desk/review-state/config"
 import { createI18n } from "@videojs/react/i18n"
 import "@videojs/react/i18n/locales/hu/register"
 import { useEffect, useRef, type ComponentProps, type KeyboardEvent } from "react"
@@ -120,7 +121,7 @@ export class FrameClock {
       const direction = Math.sign(run)
       for (let distance = run; distance !== 0; distance -= direction) {
         const offset = (this.stepTarget?.offset ?? 0) + distance
-        const time = mediaTime + frameDuration * (offset + config.clock.framePosition)
+        const time = mediaTime + frameDuration * (offset + reviewConfig.clock.framePosition)
         if (time <= 0 || time >= video.duration) continue
         if (time === currentTime) break
         video.currentTime = time
@@ -218,7 +219,7 @@ export function RecordingPlayer({
   }, [])
 
   function stepFrame(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.key !== config.clock.previous && event.key !== config.clock.next) return
+    if (event.key !== reviewConfig.clock.previous && event.key !== reviewConfig.clock.next) return
     if (event.ctrlKey || event.metaKey || event.altKey) return
     const target = event.target
     if (
@@ -242,7 +243,7 @@ export function RecordingPlayer({
     }
     event.preventDefault()
     event.stopPropagation()
-    clockRef.current?.keyStep(video, event.key === config.clock.next ? 1 : -1)
+    clockRef.current?.keyStep(video, event.key === reviewConfig.clock.next ? 1 : -1)
   }
 
   return (

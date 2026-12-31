@@ -1,6 +1,6 @@
 import { Fragment } from "react"
 import { Trans, useTranslation } from "@easter-review-desk/i18n/runtime"
-import { config } from "@easter-review-desk/review-state/config"
+import { config } from "@/config"
 import type { ReactNode } from "react"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import type { Review } from "@easter-review-desk/review-state/lib/types"

@@ -28,6 +28,7 @@ async function traceImports(): Promise<Map<string, string>> {
   const pending = new Set(["src/main.tsx"])
   const decoder = "@easter-review-desk/review-state/config"
   let foundSettings = false
+  let foundWebSettings = false
   for (const importer of pending) {
     const absolute = importer === decoder ? fileURLToPath(import.meta.resolve(decoder)) : join(root, importer)
     const source = await readFile(absolute, "utf8")
@@ -46,9 +47,14 @@ async function traceImports(): Promise<Map<string, string>> {
       const { resolvedModule } = ts.resolveModuleName(specifier, absolute, options, ts.sys)
       if (resolvedModule === undefined) throw new Error(`${importer} cannot resolve ${specifier}`)
       const imported = relative(root, resolvedModule.resolvedFileName)
-      if (importer === decoder && specifier === "../config.json") {
-        expect(resolvedModule.resolvedFileName).toBe(fileURLToPath(import.meta.resolve(settingsPath)))
-        foundSettings = true
+      if ((importer === decoder || importer === "src/config.ts") && specifier === "../config.json") {
+        if (importer === decoder) {
+          expect(resolvedModule.resolvedFileName).toBe(fileURLToPath(import.meta.resolve(settingsPath)))
+          foundSettings = true
+        } else {
+          expect(imported).toBe("config.json")
+          foundWebSettings = true
+        }
         expect(resolvedModule.extension).toBe(ts.Extension.Json)
         const settings: unknown = JSON.parse(await readFile(resolvedModule.resolvedFileName, "utf8"))
         expect(isRecord(settings)).toBe(true)
@@ -60,6 +66,7 @@ async function traceImports(): Promise<Map<string, string>> {
       pending.add(imported)
     }
   }
+  expect(foundWebSettings, "the application reads its web settings").toBe(true)
   expect(foundSettings, "the application reads the public review settings").toBe(true)
   return imports
 }

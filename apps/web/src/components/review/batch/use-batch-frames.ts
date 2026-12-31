@@ -1,4 +1,4 @@
-import { config } from "@easter-review-desk/review-state/config"
+import { config } from "@/config"
 import { useState } from "react"
 import { openFrames, selectedFrame, visibleFrames } from "@easter-review-desk/review-state/lib/batch-view"
 import type { BatchReview } from "@easter-review-desk/review-state/lib/batch-view"

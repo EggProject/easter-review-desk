@@ -267,7 +267,6 @@ export function importedInputs(suite: string, snapshotText?: string): string[] {
   }
   if (suite === "theme-screens") {
     entries.push("scripts/browser/theme-build.ts", themeScreens.probe.file)
-    entries.push("packages/desk-navigation/tsconfig.json", "packages/review-state/tsconfig.json")
     entries.push(...globSync("docs/design/logo/opus/2/*.{svg,png}", { cwd: workspaceRoot }))
   }
   if (suite === "theme-screens" || suite === "i18n-screens") {

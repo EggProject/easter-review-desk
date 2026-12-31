@@ -106,7 +106,8 @@ Edit `packages/theme/config.json`, then verify the affected jobs in GitHub Actio
 
 The package tests check the application sources. `test/literals.test.ts`
 scans `apps/web/index.html` and all `.ts`, `.tsx`, `.css` and `.html` files under
-`apps/web/src/` and `apps/extension/src/`, including nested entry points.
+`apps/web/src/`, `apps/extension/src/`, `packages/desk-navigation/src/` and
+`packages/review-state/src/`, including nested entry points.
 A failure lists the path, line, column and matching text.
 
 Use semantic theme roles or mark tokens. The check reads Tailwind's installed

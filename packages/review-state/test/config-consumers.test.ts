@@ -13,14 +13,10 @@ vi.mock("../config.json", async (original) => {
   const { default: settings } = await original<{ default: typeof import("../config.json") }>()
   return { default: {
     ...settings,
-    splash: { ...settings.splash, bounceCount: 1 },
     clock: { framePosition: 0.4, previous: ".", next: ",", fractionDigits: 2, secondDigits: 1 },
     messages: { minWidthPx: 320, maxWidthPx: 640, maxIds: 1 },
     htmlWidth: 320,
-    batchWidth: 640,
     video: { framesPerSecond: 120, frameEpsilonSeconds: 1e-6, nearestSeconds: 0.125, overlaySeconds: 0.02 },
-    theme: "dark",
-    reviewTab: "comments",
     thumbnails: { list: 1, preview: 3, perSide: 2, minimum: 1 },
     image: { layout: "fade", zoom: 125, zooms: ["fit", 125], opacityPct: 0 },
     marks: { minDrag: 0.25, textMarginPx: 0, imageGapPx: 0, color: "purple" },

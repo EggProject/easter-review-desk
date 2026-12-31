@@ -27,11 +27,9 @@
     "@types/node": "26.6.12",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
-    "vite": "8.4.6",
     "vitest": "5.1.2"
   },
   "exports": {
-    "./build-options": "./src/build-options.ts",
     "./components/decisions/decision-reads": "./src/components/decisions/decision-reads.ts",
     "./components/decisions/decision-thumbnail": "./src/components/decisions/decision-thumbnail.ts",
     "./components/inbox-filter-context": "./src/components/inbox-filter-context.ts",

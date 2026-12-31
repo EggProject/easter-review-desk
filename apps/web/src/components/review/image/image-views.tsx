@@ -1,5 +1,6 @@
 import { useTranslation } from "@easter-review-desk/i18n/runtime"
-import { config } from "@easter-review-desk/review-state/config"
+import { config } from "@/config"
+import { config as reviewConfig } from "@easter-review-desk/review-state/config"
 import { useState } from "react"
 import { cn } from "cn"
 import {
@@ -213,8 +214,8 @@ type ComparisonProps = {
 
 function Comparison({ a, b, shotA, shotB, view, size }: ComparisonProps) {
   const { t } = useTranslation("web")
-  const [opacity, setOpacity] = useState([config.image.opacityPct])
-  const opacityValue = opacity[0] ?? config.image.opacityPct
+  const [opacity, setOpacity] = useState([reviewConfig.image.opacityPct])
+  const opacityValue = opacity[0] ?? reviewConfig.image.opacityPct
   const { stageWidth, stageHeight, dimensions } = comparisonStageDimensions(
     shotA,
     shotB,

@@ -17,7 +17,8 @@ includes the class names defined by the mark palette.
   must leave the state unchanged. A new snapshot keeps the current screen.
 - Keep the stream, cross-tab coordination and server writes in `src/lib/remote`.
 - React providers and hooks coordinate state. The web application owns the controls and messages.
-- Decode public browser settings from `config.json` in `src/config.ts`. Check both the decoder
+- Decode clock, message, video timing, mark, time, image, thumbnail, shortcut, HTML width and drag test precision settings
+  from `config.json` in `src/config.ts`. Check both the decoder
   and the web build when the settings change.
 
 ## Checks

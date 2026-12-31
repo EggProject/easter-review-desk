@@ -1,5 +1,5 @@
 import { useTranslation } from "@easter-review-desk/i18n/runtime"
-import { config } from "@easter-review-desk/review-state/config"
+import { config } from "@/config"
 import { type RefObject } from "react"
 import { Search, X } from "lucide-react"
 import { useInboxFilter } from "@easter-review-desk/review-state/components/inbox-filter-context"

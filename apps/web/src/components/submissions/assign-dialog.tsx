@@ -1,5 +1,5 @@
 import { useTranslation } from "@easter-review-desk/i18n/runtime"
-import { config } from "@easter-review-desk/review-state/config"
+import { config } from "@/config"
 import { useId, useRef, useState, type RefObject } from "react"
 import type { Submission } from "@easter-review-desk/domain-schemas/submission"
 import { Button } from "@/components/ui/button"

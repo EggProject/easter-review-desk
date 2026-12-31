@@ -411,11 +411,6 @@
       "@/lib/desk-context",
       "@/screens/review-video"
     ],
-    "package to application: packages/test-kit/ci/browser/fixture-assets.ts": [
-      "../../../../apps/web/src/lib/image-view.ts",
-      "../../../../apps/web/src/lib/review-logic.ts",
-      "../../../../apps/web/src/lib/review-view.ts"
-    ],
     "package to application: packages/test-kit/ci/browser/inputs.ts": [
       "../../../../apps/server/src/config.ts"
     ],

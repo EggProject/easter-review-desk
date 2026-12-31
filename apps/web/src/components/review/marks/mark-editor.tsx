@@ -1,5 +1,5 @@
 import { useTranslation } from "@easter-review-desk/i18n/runtime"
-import { config } from "@easter-review-desk/review-state/config"
+import { config } from "@/config"
 import { useCallback, useState } from "react"
 import { Pencil, Trash2 } from "lucide-react"
 import { useReportDraft } from "@easter-review-desk/review-state/components/review/leave-guard"

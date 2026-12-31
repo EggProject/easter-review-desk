@@ -1,4 +1,4 @@
-import { config } from "@easter-review-desk/review-state/config"
+import { config } from "../config"
 import { captureReply } from "@easter-review-desk/extension-messages/reply"
 import type { CaptureRequest } from "@easter-review-desk/extension-messages/request"
 import { Option, Schema } from "effect"

@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process"
 import { access, cp, mkdir, mkdtemp, readdir, rm, symlink, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
-import webSettings from "../../packages/review-state/config.json" with { type: "json" }
+import webSettings from "../../apps/web/config.json" with { type: "json" }
 import { bundleArgs } from "../../packages/test-kit/browser/inbox/bundle.ts"
 import { suite as bundleSettings } from "../../packages/test-kit/browser/inbox/config.ts"
 import { settings } from "../../packages/test-kit/browser/theme-screens/settings.ts"
@@ -11,21 +11,12 @@ import { config } from "../../packages/test-kit/src/config.ts"
 const root = resolve(import.meta.dirname, "../..")
 
 // Share installed packages, but keep node_modules/.vite and loader caches private.
-async function linkDependencies(folder: string, project: string, isolated: readonly string[] = []) {
+async function linkDependencies(folder: string, project: string) {
   const source = join(root, project, "node_modules")
   const target = join(folder, project, "node_modules")
   await mkdir(target, { recursive: true })
   for (const name of await readdir(source)) {
-    if (name.startsWith(".") && name !== ".bin") continue
-    if (name !== "@easter-review-desk" || isolated.length === 0) {
-      await symlink(join(source, name), join(target, name))
-      continue
-    }
-    await mkdir(join(target, name))
-    for (const dependency of await readdir(join(source, name))) {
-      const directory = isolated.includes(dependency) ? join(folder, "packages") : join(source, name)
-      await symlink(join(directory, dependency), join(target, name, dependency))
-    }
+    if (!name.startsWith(".") || name === ".bin") await symlink(join(source, name), join(target, name))
   }
 }
 
@@ -35,7 +26,7 @@ function probeConfiguration(extension: boolean) {
   // Keep the production plugin order, including WXT's apply predicate for entrypoint discovery.
   return `import { themePlugin } from "@easter-review-desk/theme/vite/plugin"
 import original from "./${extension ? "wxt" : "vite"}.config.ts"
-${extension ? "" : 'import { config } from "@easter-review-desk/review-state/config"'}
+${extension ? "" : 'import { config } from "./src/config.ts"'}
 function withProbe(options) {
   const theme = themePlugin({
     ${extension ? 'boot: "external", initialMode: "dark"' : 'boot: "inline", initialMode: config.theme'},
@@ -66,16 +57,7 @@ async function buildCopy(destination: string, variant: "light" | "dark" | "exten
     }
     await cp(join(root, "tsconfig.base.json"), join(folder, "tsconfig.base.json"))
     await linkDependencies(folder, "")
-    // The application and navigation hooks must share the same state and theme settings.
-    const isolated = extension ? [] : ["desk-navigation", "review-state"]
-    for (const name of isolated) {
-      const workspace = join("packages", name)
-      for (const path of ["src", "package.json", "tsconfig.json"]) {
-        await cp(join(root, workspace, path), join(folder, workspace, path), { recursive: true })
-      }
-      await linkDependencies(folder, workspace, isolated)
-    }
-    await linkDependencies(folder, project, isolated)
+    await linkDependencies(folder, project)
     const wrapper = "probe.config.ts"
     await writeFile(join(directory, wrapper), probeConfiguration(extension))
     const output = join(directory, extension ? config.extensionBuild : "dist")
@@ -87,7 +69,7 @@ async function buildCopy(destination: string, variant: "light" | "dark" | "exten
     } else {
       const policy = "scripts/warnings/vite.mts"
       await cp(join(root, policy), join(folder, policy))
-      await writeFile(join(folder, "packages/review-state/config.json"), JSON.stringify({ ...webSettings, theme: variant }))
+      await writeFile(join(directory, "config.json"), JSON.stringify({ ...webSettings, theme: variant }))
       execFileSync("bun", [...bundleArgs(output, bundleSettings), "--config", wrapper], { cwd: directory, stdio: "inherit" })
     }
     await access(join(output, extension ? "manifest.json" : "index.html"))

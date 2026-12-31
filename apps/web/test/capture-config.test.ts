@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest"
-import { config } from "@easter-review-desk/review-state/config"
+import { config } from "@/config"
 import { CaptureError } from "@/lib/capture-errors/reason"
 
 it("keeps availability and capture deadlines independent", async () => {

@@ -19,7 +19,7 @@ const resolvedModule = {
 }
 
 const literalGate = {
-  files: ["apps/{web,extension}/src/**/*.{ts,tsx}", "packages/i18n/src/**/*.{ts,tsx}"],
+  files: ["apps/{web,extension}/src/**/*.{ts,tsx}", "packages/{desk-navigation,i18n,review-state}/src/**/*.{ts,tsx}"],
   ignores: ["**/*.test.{ts,tsx}", "packages/i18n/src/{i18next,resources}.d.ts"],
   languageOptions: {
     parser: tseslint.parser,
