@@ -13,6 +13,7 @@ const provenance = {
   upstream: "https://github.com/pontusab/hyper",
   revision: "dd71a388dfeefa8b31a7d1780a662e1e432b5dfc",
   license: "MIT",
+  workspaces: Object.fromEntries(packages.map(name => ["@hyper/" + name, "vendor/hyper-" + name])),
 }
 const licenseDigest = "ebeb93f2197a3a368bbc029512c8ca707bfabe24024b59cfa6ac21892eca923f"
 
@@ -35,7 +36,7 @@ it("rejects incomplete origin, license, missing hashes and changed contents", ()
   const contents = { ...hashes, [source]: "a".repeat(64) }
   const record = { ...provenance, sha256: contents }
   expect(matchesUpstream(record, contents)).toBe(true)
-  for (const field of ["upstream", "revision", "license", "sha256"]) {
+  for (const field of ["upstream", "revision", "license", "workspaces", "sha256"]) {
     const incomplete = Object.fromEntries(Object.entries(record).filter(([key]) => key !== field))
     expect(matchesUpstream(incomplete, contents)).toBe(false)
   }

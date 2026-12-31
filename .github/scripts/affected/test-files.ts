@@ -4,6 +4,7 @@ import { tmpdir } from "node:os"
 import { dirname, join, matchesGlob, relative } from "node:path"
 import { checks, ci, decodeConfig, decodeDiscovery, planner, plannerTest, testDirectories } from "../config.ts"
 import inputs from "../test-inputs.json" with { type: "json" }
+import hyper from "../../../vendor/hyper.json" with { type: "json" }
 import { rootChecks } from "./root-checks.ts"
 import { isTurboConfig, turboConfig } from "./turbo-inputs.ts"
 import type { CommitRange } from "./git-range.mts"
@@ -21,11 +22,7 @@ export function declaredInput(path: string) {
 const ciRoot = dirname(ci.controller.scripts) + "/"
 const legacyRoot = dirname(dirname(ci.controller.legacyWorkflow)) + "/"
 const ledger = ci.controller.scripts + "/test-inputs.json"
-export const hyperWorkspaces = new Map([
-  ["@hyper/core", "vendor/hyper-core"],
-  ["@hyper/effect", "vendor/hyper-effect"],
-  ["@hyper/openapi", "vendor/hyper-openapi"],
-])
+export const hyperWorkspaces = new Map(Object.entries(hyper.workspaces))
 
 export function isInputPath(file: unknown): file is string {
   return typeof file === "string" && !!file && !file.includes("..")

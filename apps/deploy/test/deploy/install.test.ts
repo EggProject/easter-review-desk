@@ -226,6 +226,8 @@ describe("update against the fake DSM", () => {
     expect(exitCode(error)).toBe(65)
     expect(errorText(error)).toContain("BUN_IMAGE: ")
     expect(errorText(error)).toContain(config.defaults.BUN_IMAGE)
+    expect(errorText(error)).toContain("a NAS-on tárolt nas.env fájlban")
+    expect(errorText(error)).toContain(`${nasDir}/nas.env`)
     expect(dsm.calls.some(({ method }) => ["upload", "stop", "create", "update"].includes(method))).toBe(false)
   }))
 

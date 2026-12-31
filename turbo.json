@@ -376,6 +376,7 @@
       ],
       "inputs": [
         "$TURBO_ROOT$/vendor/hyper-*/package.json",
+        "$TURBO_ROOT$/vendor/hyper.json",
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/package.json",
         "$TURBO_ROOT$/tsconfig.base.json",
@@ -507,6 +508,7 @@
     },
     "@easter-review-desk/test-kit#typecheck": {
       "inputs": [
+        "$TURBO_ROOT$/vendor/hyper.json",
         "$TURBO_ROOT$/vendor/hyper-{core,effect}/{package.json,src/**}",
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/package.json",
@@ -651,6 +653,7 @@
     },
     "@easter-review-desk/test-kit#lint": {
       "inputs": [
+        "$TURBO_ROOT$/vendor/hyper.json",
         "$TURBO_ROOT$/vendor/hyper-{core,effect}/{package.json,src/**}",
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/package.json",

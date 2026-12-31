@@ -57,7 +57,8 @@ export const nasFields = {
   BUN_IMAGE: image.check(Schema.makeFilter(value => {
     const expected = config.defaults.BUN_IMAGE ?? ""
     const digest = expected.split("@")[1]
-    return (digest !== undefined && value.endsWith("@" + digest)) || `ehhez a kiadáshoz ezt a Bun-képet használd: ${expected}`
+    return (digest !== undefined && value.endsWith("@" + digest))
+      || `ehhez a kiadáshoz ezt a Bun-képet használd: ${expected}. Frissítéskor a NAS-on tárolt nas.env fájlban módosítsd a BUN_IMAGE sort`
   })),
   RESTIC_BASE_IMAGE: image,
   TAILSCALE_IMAGE: image,

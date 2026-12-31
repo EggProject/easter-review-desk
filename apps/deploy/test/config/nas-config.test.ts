@@ -91,6 +91,7 @@ describe("NAS settings file", () => {
     const message = found[0]?.message ?? ""
     expect(message).toContain(config.defaults.BUN_IMAGE)
     expect(translate(message, "en")).toContain("Use the Bun image for this release")
+    expect(translate(message, "en")).toContain("nas.env on the NAS")
   }))
 
   it.effect("accepts a registry mirror only with the release image digest", () => Effect.sync(() => {

@@ -2,6 +2,11 @@
   "upstream": "https://github.com/pontusab/hyper",
   "revision": "dd71a388dfeefa8b31a7d1780a662e1e432b5dfc",
   "license": "MIT",
+  "workspaces": {
+    "@hyper/core": "vendor/hyper-core",
+    "@hyper/effect": "vendor/hyper-effect",
+    "@hyper/openapi": "vendor/hyper-openapi"
+  },
   "sha256": {
     "vendor/hyper-core/LICENSE": "ebeb93f2197a3a368bbc029512c8ca707bfabe24024b59cfa6ac21892eca923f",
     "vendor/hyper-core/package.json": "d46cd1762a9e4a23cac4972814518b79a924376ff40eab6b50444017deee810a",
