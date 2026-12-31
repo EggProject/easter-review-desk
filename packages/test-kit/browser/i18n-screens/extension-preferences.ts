@@ -2,9 +2,9 @@ import { createReader } from "../../../../scripts/browser/accounts.ts"
 import type { Language } from "@easter-review-desk/domain-schemas/domain-schemas"
 import { preferencesPath } from "@easter-review-desk/http-contract/preferences/preferences"
 import { expect, type Page, type Worker } from "@playwright/test"
-import settings from "../../../i18n/config.json" with { type: "json" }
-import english from "../../../i18n/locales/en/extension.json" with { type: "json" }
-import hungarian from "../../../i18n/locales/hu/extension.json" with { type: "json" }
+import settings from "@easter-review-desk/i18n/config.json" with { type: "json" }
+import english from "@easter-review-desk/translation-catalogues/locales/en/extension.json" with { type: "json" }
+import hungarian from "@easter-review-desk/translation-catalogues/locales/hu/extension.json" with { type: "json" }
 import type { ChromeWithExtension } from "@easter-review-desk/browser-harness/browser/extension-loader"
 import { observe } from "@easter-review-desk/browser-harness/browser/i18n/collect"
 import { userWithKey } from "@easter-review-desk/browser-harness/browser/preferences"

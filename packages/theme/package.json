@@ -22,6 +22,7 @@
   },
   "exports": {
     "./base.css": "./src/base.css",
+    "./config.json": "./config.json",
     "./*": "./src/*.ts"
   }
 }

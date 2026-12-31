@@ -1,6 +1,5 @@
 import { Language } from "@easter-review-desk/domain-schemas/domain-schemas"
 import { Schema } from "effect"
-import settings from "../config.json" with { type: "json" }
 
 const required = Schema.Literal("error")
 const configuration = Schema.Struct({
@@ -33,5 +32,4 @@ const configuration = Schema.Struct({
   namespaces.includes(defaultNamespace) && new Set(namespaces).size === namespaces.length))
 
 export type I18nConfig = typeof configuration.Type
-export const i18nConfig = Schema.decodeUnknownSync(configuration, { onExcessProperty: "error" })(settings)
-export const { defaultLanguage, storageKey } = i18nConfig
+export const decodeI18nConfig = Schema.decodeUnknownSync(configuration, { onExcessProperty: "error" })

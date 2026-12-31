@@ -5,11 +5,11 @@ import { queue } from "@easter-review-desk/test-fixtures/review-flows/shell-navi
 import { classifier } from "@easter-review-desk/browser-harness/browser/i18n/classify"
 import { collect, type Sample } from "@easter-review-desk/browser-harness/browser/i18n/collect"
 import { catalogues } from "../app-routes/decision-language.ts"
-import commonEn from "../../../i18n/locales/en/common.json" with { type: "json" }
-import commonHu from "../../../i18n/locales/hu/common.json" with { type: "json" }
-import extensionEn from "../../../i18n/locales/en/extension.json" with { type: "json" }
-import extensionHu from "../../../i18n/locales/hu/extension.json" with { type: "json" }
-import config from "../../../i18n/config.json" with { type: "json" }
+import commonEn from "@easter-review-desk/translation-catalogues/locales/en/common.json" with { type: "json" }
+import commonHu from "@easter-review-desk/translation-catalogues/locales/hu/common.json" with { type: "json" }
+import extensionEn from "@easter-review-desk/translation-catalogues/locales/en/extension.json" with { type: "json" }
+import extensionHu from "@easter-review-desk/translation-catalogues/locales/hu/extension.json" with { type: "json" }
+import config from "@easter-review-desk/i18n/config.json" with { type: "json" }
 import { type Fixture, settings } from "./config.ts"
 
 export const modes = ["hu", "en", "live"] as const

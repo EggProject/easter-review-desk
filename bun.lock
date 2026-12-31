@@ -45,6 +45,7 @@
         "@easter-review-desk/mark-drawing": "workspace:*",
         "@easter-review-desk/mark-target": "workspace:*",
         "@easter-review-desk/theme": "workspace:*",
+        "@easter-review-desk/translations": "workspace:*",
         "@easter-review-desk/web": "workspace:*",
         "@fontsource-variable/geist": "5.3.1",
         "lucide-react": "1.96.0",
@@ -124,6 +125,7 @@
         "@easter-review-desk/http-contract": "workspace:*",
         "@easter-review-desk/i18n": "workspace:*",
         "@easter-review-desk/theme": "workspace:*",
+        "@easter-review-desk/translations": "workspace:*",
         "@fontsource-variable/geist": "5.3.1",
         "@videojs/react": "10.10.0",
         "better-auth": "1.7.32",
@@ -175,6 +177,17 @@
         "@types/node": "26.6.12",
         "effect": "4.2.3",
         "typescript": "6.0.3",
+        "vitest": "5.1.2",
+      },
+    },
+    "packages/catalogue-checks": {
+      "name": "@easter-review-desk/catalogue-checks",
+      "dependencies": {
+        "effect": "4.2.3",
+      },
+      "devDependencies": {
+        "@effect/vitest": "4.2.3",
+        "@types/node": "26.6.12",
         "vitest": "5.1.2",
       },
     },
@@ -258,12 +271,16 @@
       "name": "@easter-review-desk/i18n",
       "dependencies": {
         "@easter-review-desk/domain-schemas": "workspace:*",
-        "@easter-review-desk/http-contract": "workspace:*",
+        "@easter-review-desk/translations": "workspace:*",
         "i18next": "27.2.16",
         "react": "19.3.1",
         "react-i18next": "18.0.4",
       },
       "devDependencies": {
+        "@easter-review-desk/catalogue-checks": "workspace:*",
+        "@easter-review-desk/http-contract": "workspace:*",
+        "@easter-review-desk/theme": "workspace:*",
+        "@easter-review-desk/translation-catalogues": "workspace:*",
         "@effect/vitest": "4.2.3",
         "@types/node": "26.6.12",
         "@types/react": "19.3.4",
@@ -387,11 +404,13 @@
         "@easter-review-desk/domain-schemas": "workspace:*",
         "@easter-review-desk/extension-messages": "workspace:*",
         "@easter-review-desk/http-contract": "workspace:*",
+        "@easter-review-desk/i18n": "workspace:*",
         "@easter-review-desk/mark-drawing": "workspace:*",
         "@easter-review-desk/mcp-contract": "workspace:*",
         "@easter-review-desk/planner-tests": "workspace:*",
         "@easter-review-desk/test-fixtures": "workspace:*",
         "@easter-review-desk/theme": "workspace:*",
+        "@easter-review-desk/translation-catalogues": "workspace:*",
         "@effect/vitest": "4.2.3",
         "@modelcontextprotocol/client": "2.6.0",
         "@playwright/test": "1.66.1",
@@ -415,6 +434,32 @@
         "@tailwindcss/vite": "4.3.5",
         "@types/node": "26.6.12",
         "vite": "8.4.6",
+        "vitest": "5.1.2",
+      },
+    },
+    "packages/translation-catalogues": {
+      "name": "@easter-review-desk/translation-catalogues",
+      "dependencies": {
+        "@easter-review-desk/domain-schemas": "workspace:*",
+        "i18next": "27.2.16",
+      },
+      "devDependencies": {
+        "@effect/vitest": "4.2.3",
+        "@types/node": "26.6.12",
+        "vitest": "5.1.2",
+      },
+    },
+    "packages/translations": {
+      "name": "@easter-review-desk/translations",
+      "dependencies": {
+        "@easter-review-desk/domain-schemas": "workspace:*",
+        "@easter-review-desk/http-contract": "workspace:*",
+        "@easter-review-desk/translation-catalogues": "workspace:*",
+        "effect": "4.2.3",
+        "i18next": "27.2.16",
+      },
+      "devDependencies": {
+        "@types/node": "26.6.12",
         "vitest": "5.1.2",
       },
     },
@@ -625,6 +670,8 @@
 
     "@easter-review-desk/browser-inputs": ["@easter-review-desk/browser-inputs@workspace:packages/browser-inputs"],
 
+    "@easter-review-desk/catalogue-checks": ["@easter-review-desk/catalogue-checks@workspace:packages/catalogue-checks"],
+
     "@easter-review-desk/contract": ["@easter-review-desk/contract@workspace:packages/contract"],
 
     "@easter-review-desk/deploy": ["@easter-review-desk/deploy@workspace:apps/deploy"],
@@ -664,6 +711,10 @@
     "@easter-review-desk/test-kit": ["@easter-review-desk/test-kit@workspace:packages/test-kit"],
 
     "@easter-review-desk/theme": ["@easter-review-desk/theme@workspace:packages/theme"],
+
+    "@easter-review-desk/translation-catalogues": ["@easter-review-desk/translation-catalogues@workspace:packages/translation-catalogues"],
+
+    "@easter-review-desk/translations": ["@easter-review-desk/translations@workspace:packages/translations"],
 
     "@easter-review-desk/upgrade-checks": ["@easter-review-desk/upgrade-checks@workspace:packages/upgrade-checks"],
 

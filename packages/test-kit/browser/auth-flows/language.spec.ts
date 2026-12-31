@@ -1,7 +1,7 @@
 import { preferencesPath } from "@easter-review-desk/http-contract/preferences/preferences"
 import { themeConfig } from "@easter-review-desk/theme/config"
 import { expect, type Page, type Route } from "@playwright/test"
-import settings from "../../../i18n/config.json" with { type: "json" }
+import settings from "@easter-review-desk/i18n/config.json" with { type: "json" }
 import { createReader } from "../../../../scripts/browser/accounts.ts"
 import { authenticate, signIn } from "@easter-review-desk/browser-harness/browser/login"
 import { chooseMode, chooseTheme, preferenceResponse } from "@easter-review-desk/browser-harness/browser/preferences"

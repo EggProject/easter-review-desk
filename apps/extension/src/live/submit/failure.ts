@@ -1,4 +1,4 @@
-import type { ServerFailure } from "@easter-review-desk/i18n/server"
+import type { ServerFailure } from "@easter-review-desk/translations/server"
 
 export type DeskFailure =
   | Extract<ServerFailure, { _tag: "SubmissionInputRefused" | "RequestFailed" | "InvalidResponse" }>

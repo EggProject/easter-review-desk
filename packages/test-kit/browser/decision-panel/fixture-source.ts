@@ -48,7 +48,7 @@ export default defineConfig(({ command }) => ({
 function mainTsx(): string {
   return `import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
-import { createTranslations } from "@easter-review-desk/i18n/runtime"
+import { createTranslations } from "@easter-review-desk/i18n/react"
 import { ThemeProvider } from "@/components/theme-provider"
 import "./fixture.css"
 import { FixtureRoot } from "./fixture-app"

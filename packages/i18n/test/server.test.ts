@@ -3,8 +3,8 @@ import { Refused } from "@easter-review-desk/http-contract/reviews/responses"
 import { SubmissionInputRefused } from "@easter-review-desk/http-contract/submissions/responses"
 import { afterEach, expect, it } from "@effect/vitest"
 import { vi } from "vitest"
-import { createTranslations, getI18n, setI18n } from "../src/runtime.ts"
-import { serverText } from "../src/server.ts"
+import { createTranslations, getI18n, setI18n } from "../src/react.ts"
+import { serverText } from "@easter-review-desk/translations/server"
 
 const previous = getI18n()
 afterEach(() => {

@@ -81,19 +81,24 @@
     "packages/contract/openapi.json", "packages/{contract,http-contract}/src/openapi/generate.ts"
   ],
   "packages/mark-engine/test/html-anchor/serve.ts": ["packages/mark-engine/test/html-anchor/page.html"],
+  "packages/catalogue-checks/test/**/*.test.ts": ["packages/catalogue-checks/tsconfig.json"],
+  "packages/translation-catalogues/test/**/*.test.ts": ["packages/translation-catalogues/tsconfig.json"],
+  "packages/translations/test/**/*.test.ts": ["packages/translations/tsconfig.json"],
   "packages/i18n/test/**/*.test.ts": ["packages/i18n/tsconfig.json"],
-  "packages/i18n/test/catalogue.test.ts": ["packages/i18n/locales/**/*.json"],
+  "packages/i18n/test/catalogue.test.ts": ["packages/translation-catalogues/src/locales/**/*.json"],
   "packages/i18n/test/cli.test.ts": [
     "packages/i18n/i18next.config.ts",
     "packages/i18n/{config,i18next-lint-baseline}.json",
-    "packages/i18n/locales/**/*.json",
+    "packages/translation-catalogues/src/locales/**/*.json",
     "packages/i18n/src/**/*.{ts,tsx}",
+    "packages/translations/src/**/*.{ts,tsx}",
+    "packages/translation-catalogues/src/{i18next,resources}.d.ts",
     "apps/web/src/**/*.{ts,tsx}",
     "apps/extension/src/**/*.{ts,tsx}"
   ],
   "packages/i18n/test/inventory.test.ts": ["docs/evidence/issue-527/ui-literals.json"],
   "packages/i18n/test/literal-gate.test.ts": ["eslint.config.mjs", "packages/i18n/config.json"],
-  "packages/i18n/test/runtime.test.ts": ["packages/i18n/src/{i18next,resources}.d.ts"],
+  "packages/i18n/test/runtime.test.ts": ["packages/translation-catalogues/src/{i18next,resources}.d.ts"],
   "packages/theme/test/**/*.test.ts": ["packages/theme/tsconfig.json"],
   "packages/theme/test/eggproject-layer.test.ts": [
     ".agents/skills/eggproject-design/colors_and_type.css",

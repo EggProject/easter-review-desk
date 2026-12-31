@@ -1,4 +1,4 @@
-import { useTranslation } from "@easter-review-desk/i18n/runtime"
+import { useTranslation } from "@easter-review-desk/i18n/react"
 import { config } from "@/config"
 import { useState, type ReactNode } from "react"
 import { useLeaveGuard } from "@/components/review/leave-guard"

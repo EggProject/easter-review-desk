@@ -18,6 +18,9 @@
 !packages/extension-messages/**
 !packages/mcp-contract/**
 !packages/i18n/**
+!packages/translation-catalogues/**
+!packages/translations/**
+!packages/catalogue-checks/package.json
 !packages/mark-engine/package.json
 !packages/mark-anchor/**
 !packages/mark-drawing/**

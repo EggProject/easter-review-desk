@@ -1,8 +1,8 @@
 import { Language } from "@easter-review-desk/domain-schemas/domain-schemas"
 import type { Preferences } from "@easter-review-desk/http-contract/preferences/preferences"
 import { resolvePreference } from "@easter-review-desk/http-contract/preferences/resolve"
-import { defaultLanguage, storageKey } from "@easter-review-desk/i18n/config"
-import { createTranslations } from "@easter-review-desk/i18n/runtime"
+import { defaultLanguage, storageKey } from "@easter-review-desk/i18n/runtime"
+import { createTranslations } from "@easter-review-desk/i18n/react"
 import { Schema } from "effect"
 
 const isLanguage = Schema.is(Language)

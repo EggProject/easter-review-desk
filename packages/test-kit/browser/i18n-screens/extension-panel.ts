@@ -3,8 +3,8 @@ import { eventsRoutes } from "@easter-review-desk/http-contract/events/group"
 import { submissionsRoutes } from "@easter-review-desk/http-contract/submissions/group"
 import { expect, type Page } from "@playwright/test"
 import { Schema } from "effect"
-import english from "../../../i18n/locales/en/common.json" with { type: "json" }
-import hungarian from "../../../i18n/locales/hu/common.json" with { type: "json" }
+import english from "@easter-review-desk/translation-catalogues/locales/en/common.json" with { type: "json" }
+import hungarian from "@easter-review-desk/translation-catalogues/locales/hu/common.json" with { type: "json" }
 import type { ChromeWithExtension } from "@easter-review-desk/browser-harness/browser/extension-loader"
 import { collectScript, observe } from "@easter-review-desk/browser-harness/browser/i18n/collect"
 import { contains, matches, rendered, withRelease } from "@easter-review-desk/browser-harness/browser/rendered"

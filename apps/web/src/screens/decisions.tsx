@@ -1,5 +1,5 @@
 import { errorText } from "@/lib/feedback"
-import { useTranslation } from "@easter-review-desk/i18n/runtime"
+import { useTranslation } from "@easter-review-desk/i18n/react"
 import { decisionLabels } from "@/lib/decision-labels"
 import { useEffect, useRef, useState } from "react"
 import { DecisionSheet } from "@/components/decisions/decision-sheet"

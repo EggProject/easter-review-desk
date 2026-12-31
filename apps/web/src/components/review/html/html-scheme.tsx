@@ -1,4 +1,4 @@
-import { useTranslation } from "@easter-review-desk/i18n/runtime"
+import { useTranslation } from "@easter-review-desk/i18n/react"
 import { createContext, use, useState, type ReactNode } from "react"
 import { Moon, Sun } from "lucide-react"
 import type { Mode } from "@easter-review-desk/theme/config"

@@ -8,7 +8,7 @@ const src = join(web, "src")
 
 const entry = `import { useEffect, useState } from "react"
 import { createRoot } from "react-dom/client"
-import { createTranslations } from "@easter-review-desk/i18n/runtime"
+import { createTranslations } from "@easter-review-desk/i18n/react"
 import { AppProviders } from "@/components/app-providers"
 import { AppHeader } from "@/components/app-header"
 import { AppSidebar } from "@/components/app-sidebar"

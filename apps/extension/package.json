@@ -19,6 +19,7 @@
     "@easter-review-desk/mark-drawing": "workspace:*",
     "@easter-review-desk/mark-target": "workspace:*",
     "@easter-review-desk/theme": "workspace:*",
+    "@easter-review-desk/translations": "workspace:*",
     "@easter-review-desk/web": "workspace:*",
     "@fontsource-variable/geist": "5.3.1",
     "lucide-react": "1.96.0",

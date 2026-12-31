@@ -1,4 +1,4 @@
-import type { TFunction } from "@easter-review-desk/i18n/runtime"
+import type { TFunction } from "@easter-review-desk/translations/translations"
 import { config } from "../config"
 import type { Marker } from "@easter-review-desk/domain-schemas/mark"
 import type { Review } from "./types"
