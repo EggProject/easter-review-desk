@@ -2707,7 +2707,7 @@
 {"id":2473,"file":"packages/test-kit/fixtures/upgrade-v0-61-0/media.json","action":"létrehozás","units":[111],"uses":[4005],"checks":[2478,2558,4006,4007],"local":"packages/test-kit"}
 {"id":2474,"file":"packages/test-kit/fixtures/upgrade-v0-61-0/responses.json","action":"létrehozás","units":[111],"uses":[4005],"checks":[2478,2558,4006,4007],"local":"packages/test-kit"}
 {"id":2475,"file":"AGENTS.md","action":"módosítás","units":[111,112,113,114,115,116,126,127,128,129],"uses":[609,2478],"checks":[609,2478],"local":"Integrátor","runtime":[2363],"shared":true}
-{"id":2476,"file":"REVIEW.md","action":"módosítás","units":[111,170],"uses":[609,2478],"checks":[609,2478],"local":"Integrátor","shared":true}
+{"id":2476,"file":"REVIEW.md","action":"módosítás","units":[111,127,170],"uses":[609,2478],"checks":[609,2478],"local":"Integrátor","shared":true}
 {"id":2477,"file":"docs/product/system.md","action":"módosítás","units":[111,115,117],"uses":[3290],"checks":[609,2478],"local":"Integrátor","shared":true}
 {"id":2478,"file":"apps/server/test/storage/release-baseline.test.ts","action":"létrehozás","units":[111,115,117,121,122],"uses":[218],"checks":[2478,2558],"local":"apps/server","rewire":[115,121,122],"shared":true,"kind":"SQLite","note":"A PGlite-próbából kikerül a testDialect vizsgálata. A v0.61.0 kiadás adatait és válaszait továbbra is kétszer ellenőrzi."}
 {"id":2479,"file":"apps/server/test/storage/release-records.ts","action":"létrehozás","units":[111,117],"uses":[588,2558,4005,4007],"checks":[588,2478,2558,4007],"local":"apps/server","api":["Records","releasePermissions","releaseRecords","releaseSchema","restoreRecords"]}

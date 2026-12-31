@@ -104,7 +104,7 @@ closed unit interval. Views can clamp with the same bounds.
    [theme-registry/config.json](../theme-registry/config.json). The [language schema](../domain-schemas/src/domain/language.ts) defines the accepted codes.
    [i18n/config.json](../i18n/config.json) sets the language cache key and default.
    Use [resolvePreference](../http-contract/src/http/preferences/resolve.ts) to choose the first valid value from the server, cache and default.
-3. Register the value handler and its cache clearing function with [webPreferences](../../apps/web/src/lib/preferences/handlers.ts)
+3. Register the value handler and its cache clearing function with [createWebPreferences](../theme-preferences/src/lib/preferences/handlers.ts)
    and [followPreferences](../../apps/extension/src/preferences/follow.ts). Clear each cache on identity changes.
    Each handler receives the full response. The shared event carries only `{ "kind": "preferences" }`.
 4. Test valid and invalid values, partial writes and identity changes. See the
