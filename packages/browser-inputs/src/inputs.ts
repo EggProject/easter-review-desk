@@ -5,6 +5,7 @@ import ts from "typescript"
 import { fontLicenses, themeSheets } from "@easter-review-desk/theme/vite/themes-file"
 import { themeConfig } from "@easter-review-desk/theme/config"
 import { styleImports, themeList, themeRegistry } from "../../../.github/scripts/affected/style-inputs.ts"
+import { resolvedModuleSpecifier } from "../../../scripts/quality/package-inputs.ts"
 import hyper from "../../../vendor/hyper.json" with { type: "json" }
 import { fixtureAssets, type ThumbnailLimits } from "./fixture-assets.ts"
 import { modulePath, workspaceRoot, workspaces } from "./browser-inputs.ts"
@@ -130,14 +131,12 @@ function referencesOf(file: string): ReadonlySet<string> {
   if (file === "scripts/browser/accounts.mts") paths.add("apps/server/test/auth/seed-browser-user.ts")
   // Child process entries, bundle entries and fixture reads can sit outside the import graph.
   function visit(node: ts.Node): void {
-    if (ts.isCallExpression(node) && node.expression.getText(syntax) === "import.meta.resolve") {
-      const [name] = node.arguments
-      if (name && ts.isStringLiteralLike(name)) {
-        const dependency = modulePath(file, name.text)
-        if (dependency) paths.add(dependency)
-        const entry = workspaces.publicEntry(name.text)
-        if (entry) paths.add(entry.target.folder + "/package.json")
-      }
+    const name = resolvedModuleSpecifier(node)
+    if (name !== undefined) {
+      const dependency = modulePath(file, name)
+      if (dependency) paths.add(dependency)
+      const entry = workspaces.publicEntry(name)
+      if (entry) paths.add(entry.target.folder + "/package.json")
     }
     if (ts.isStringLiteralLike(node) || ts.isTemplateHead(node) || ts.isTemplateMiddleOrTemplateTail(node)) {
       const path = node.text

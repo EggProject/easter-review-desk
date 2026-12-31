@@ -5,7 +5,7 @@ import ts from "typescript"
 import manifest from "../../package.json" with { type: "json" }
 import policy from "./package-boundaries.json" with { type: "json" }
 import { styleImports, themeList, themeRegistry } from "../../.github/scripts/affected/style-inputs.ts"
-import { packageInputs } from "./package-inputs.ts"
+import { packageInputs, resolvedModuleSpecifier } from "./package-inputs.ts"
 
 function references(file: string, text: string) {
   const names = new Set<string>()
@@ -17,10 +17,8 @@ function references(file: string, text: string) {
   collect(text)
   // Generated test programs and URL-based entry points bypass the import graph.
   function visit(node: ts.Node) {
-    if (ts.isCallExpression(node) && node.expression.getText() === "import.meta.resolve") {
-      const [name] = node.arguments
-      if (name && ts.isStringLiteralLike(name)) names.add(name.text)
-    }
+    const name = resolvedModuleSpecifier(node)
+    if (name !== undefined) names.add(name)
     if (ts.isStringLiteralLike(node) || ts.isTemplateHead(node) || ts.isTemplateMiddleOrTemplateTail(node)) {
       if (/^\s*(?:import|export)\b/mu.test(node.text)) {
         const call = ts.findAncestor(node, ts.isCallExpression)
