@@ -233,7 +233,7 @@ Follow the root type assertion ban and unit test every exported type guard as sp
   changes only one field. The provider updates the page and cache immediately, disables
   all three controls during the write and rolls back a failed edit before translating the error.
   Other tabs follow storage events.
-- Use the web namespace of `@easter-review-desk/i18n/runtime` for component text.
+- Use the web namespace of `@easter-review-desk/i18n/react` for component text.
   Translate in render so that a language change also updates open dialogs, the active
   video player, the command palette and visible notifications. Preserve original
   content, including text that looks like a translation placeholder.

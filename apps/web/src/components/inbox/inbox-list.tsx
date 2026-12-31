@@ -1,4 +1,4 @@
-import { useTranslation } from "@easter-review-desk/i18n/runtime"
+import { useTranslation } from "@easter-review-desk/i18n/react"
 import { config } from "@easter-review-desk/review-state/config"
 import { useRef, type RefObject } from "react"
 import { ScrollArea as ScrollAreaPrimitive } from "@base-ui/react/scroll-area"

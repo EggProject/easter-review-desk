@@ -1,4 +1,4 @@
-import { useTranslation } from "@easter-review-desk/i18n/runtime"
+import { useTranslation } from "@easter-review-desk/i18n/react"
 import { useRef, type ComponentProps, type RefObject } from "react"
 import type { VariantHtmlEntries } from "@easter-review-desk/desk-navigation/lib/navigation/html-entries"
 import { VariantHtml } from "@/components/review/html/variant-html"

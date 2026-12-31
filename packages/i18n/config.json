@@ -8,18 +8,19 @@
       "../../apps/web/src/**/*.{ts,tsx}",
       "../{desk-navigation,review-state}/src/**/*.{ts,tsx}",
       "../../apps/extension/src/**/*.{ts,tsx}",
-      "src/**/*.{ts,tsx}"
+      "src/**/*.{ts,tsx}",
+      "../translations/src/**/*.{ts,tsx}"
     ],
     "ignore": [
       "{../../,}**/*.d.ts",
       "{../../,}**/*.{test,spec}.{ts,tsx}",
       "{../../,}**/{test,tests,__tests__}/**"
     ],
-    "output": "locales/{{language}}/{{namespace}}.json"
+    "output": "../translation-catalogues/src/locales/{{language}}/{{namespace}}.json"
   },
   "types": {
-    "output": "src/i18next.d.ts",
-    "resourcesFile": "src/resources.d.ts"
+    "output": "../translation-catalogues/src/i18next.d.ts",
+    "resourcesFile": "../translation-catalogues/src/resources.d.ts"
   },
   "lint": {
     "acceptedTags": "all",

@@ -1,4 +1,5 @@
-import { useTranslation, type TFunction } from "@easter-review-desk/i18n/runtime"
+import type { TFunction } from "@easter-review-desk/translations/translations"
+import { useTranslation } from "@easter-review-desk/i18n/react"
 import { DecisionChoice, DecisionNotes } from "@/components/decisions/decision-text"
 import { useLeaveGuard } from "@easter-review-desk/review-state/components/review/leave-guard"
 import { useId, useState } from "react"

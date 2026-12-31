@@ -17,6 +17,7 @@
     "@easter-review-desk/frame-messages": "workspace:*",
     "@easter-review-desk/http-contract": "workspace:*",
     "@easter-review-desk/i18n": "workspace:*",
+    "@easter-review-desk/translations": "workspace:*",
     "better-auth": "1.7.32",
     "effect": "4.2.3",
     "react": "19.3.1",

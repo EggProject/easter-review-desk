@@ -1,5 +1,5 @@
 import { errorText } from "@easter-review-desk/review-state/lib/feedback"
-import { useTranslation } from "@easter-review-desk/i18n/runtime"
+import { useTranslation } from "@easter-review-desk/i18n/react"
 import { useCallback, useEffect, useRef } from "react"
 import { useOptionalLeaveGuard } from "@easter-review-desk/review-state/components/review/leave-guard"
 import { toast } from "@/components/ui/toast"

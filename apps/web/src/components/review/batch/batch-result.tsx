@@ -1,5 +1,5 @@
 import { Fragment } from "react"
-import { Trans, useTranslation } from "@easter-review-desk/i18n/runtime"
+import { Trans, useTranslation } from "@easter-review-desk/i18n/react"
 import { reviewsRoutes } from "@easter-review-desk/http-contract/reviews/group"
 import {
   useEffect,

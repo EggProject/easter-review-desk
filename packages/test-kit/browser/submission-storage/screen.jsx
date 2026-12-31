@@ -1,6 +1,6 @@
 import { cn } from "cn"
 import { createRoot } from "react-dom/client"
-import { createTranslations } from "@easter-review-desk/i18n/runtime"
+import { createTranslations } from "@easter-review-desk/i18n/react"
 import { defaultMarkColor, markColorClasses } from "@easter-review-desk/review-state/lib/mark-colors"
 import { decodeLiveEvent } from "@easter-review-desk/review-state/lib/snapshot-stream"
 import { Badge } from "@/components/ui/badge"

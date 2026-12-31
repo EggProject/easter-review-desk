@@ -1,6 +1,6 @@
 import type { Language } from "@easter-review-desk/domain-schemas/domain-schemas"
 import { preferencesPath, type Preferences } from "@easter-review-desk/http-contract/preferences/preferences"
-import { storageKey } from "@easter-review-desk/i18n/config"
+import { storageKey } from "@easter-review-desk/i18n/runtime"
 import { themeConfig } from "@easter-review-desk/theme/config"
 import { readThemeCache } from "@easter-review-desk/theme/runtime/selection"
 import { createThemePreference, type ThemeChange } from "@easter-review-desk/theme/runtime/theme-preference"

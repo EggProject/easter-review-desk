@@ -1,4 +1,4 @@
-import { useTranslation } from "@easter-review-desk/i18n/runtime"
+import { useTranslation } from "@easter-review-desk/i18n/react"
 
 export function PixelWidth({ width }: { width: number }) {
   const { t } = useTranslation("web")

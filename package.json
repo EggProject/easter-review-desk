@@ -26,6 +26,9 @@
     "packages/deployment-settings",
     "packages/image-build",
     "packages/upgrade-checks",
+    "packages/translation-catalogues",
+    "packages/translations",
+    "packages/catalogue-checks",
     "vendor/hyper-core",
     "vendor/hyper-effect",
     "vendor/hyper-openapi"

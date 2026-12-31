@@ -1,4 +1,4 @@
-import type { TFunction } from "@easter-review-desk/i18n/runtime"
+import type { TFunction } from "@easter-review-desk/translations/translations"
 import type { CaptureReply } from "@easter-review-desk/extension-messages/reply"
 
 const reasons = {

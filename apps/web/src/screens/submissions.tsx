@@ -1,4 +1,4 @@
-import { useTranslation } from "@easter-review-desk/i18n/runtime"
+import { useTranslation } from "@easter-review-desk/i18n/react"
 import { useRef, useState } from "react"
 import type { Submission } from "@easter-review-desk/domain-schemas/submission"
 import { AssignDialog } from "@/components/submissions/assign-dialog"

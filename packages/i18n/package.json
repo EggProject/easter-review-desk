@@ -10,12 +10,16 @@
   },
   "dependencies": {
     "@easter-review-desk/domain-schemas": "workspace:*",
-    "@easter-review-desk/http-contract": "workspace:*",
+    "@easter-review-desk/translations": "workspace:*",
     "i18next": "27.2.16",
     "react": "19.3.1",
     "react-i18next": "18.0.4"
   },
   "devDependencies": {
+    "@easter-review-desk/catalogue-checks": "workspace:*",
+    "@easter-review-desk/http-contract": "workspace:*",
+    "@easter-review-desk/theme": "workspace:*",
+    "@easter-review-desk/translation-catalogues": "workspace:*",
     "@effect/vitest": "4.2.3",
     "@types/node": "26.6.12",
     "@types/react": "19.3.4",
@@ -24,6 +28,8 @@
   },
   "exports": {
     "./testing": "./test/translations.ts",
-    "./*": "./src/*.ts"
+    "./config.json": "./config.json",
+    "./react": "./src/react.ts",
+    "./runtime": "./src/runtime.ts"
   }
 }

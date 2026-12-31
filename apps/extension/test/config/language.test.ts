@@ -1,4 +1,4 @@
-import { storageKey } from "@easter-review-desk/i18n/config"
+import { storageKey } from "@easter-review-desk/i18n/runtime"
 import { expect, it } from "@effect/vitest"
 import { afterEach, vi } from "vitest"
 import { saveDeskSettings } from "@/config/server-address.ts"

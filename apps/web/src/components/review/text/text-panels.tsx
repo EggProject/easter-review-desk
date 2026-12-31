@@ -1,4 +1,4 @@
-import { useTranslation } from "@easter-review-desk/i18n/runtime"
+import { useTranslation } from "@easter-review-desk/i18n/react"
 import type { ReactNode, Ref } from "react"
 import type { Marker, Passage } from "@easter-review-desk/domain-schemas/mark"
 import type { WordDiff } from "@easter-review-desk/review-state/lib/text-view"

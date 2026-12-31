@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslation } from "@easter-review-desk/i18n/runtime";
+import { useTranslation } from "@easter-review-desk/i18n/react";
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
 import { useIsoLayoutEffect } from "@base-ui/utils/useIsoLayoutEffect";

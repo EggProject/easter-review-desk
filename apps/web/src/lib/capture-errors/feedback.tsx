@@ -1,4 +1,4 @@
-import { useTranslation } from "@easter-review-desk/i18n/runtime"
+import { useTranslation } from "@easter-review-desk/i18n/react"
 import { captureReason } from "./reason"
 
 function CaptureFailure({ error }: { error: unknown }) {

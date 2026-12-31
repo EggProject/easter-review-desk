@@ -1,4 +1,5 @@
-import { type TFunction, useTranslation } from "@easter-review-desk/i18n/runtime"
+import type { TFunction } from "@easter-review-desk/translations/translations"
+import { useTranslation } from "@easter-review-desk/i18n/react"
 import { Alert, AlertDescription, AlertTitle } from "@easter-review-desk/web/ui/alert"
 import { Button } from "@easter-review-desk/web/ui/button"
 import { Spinner } from "@easter-review-desk/web/ui/spinner"

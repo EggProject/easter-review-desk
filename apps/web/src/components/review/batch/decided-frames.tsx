@@ -1,6 +1,6 @@
 import { PixelWidth } from "../pixel-width"
 import { Fragment } from "react"
-import { Trans, useTranslation } from "@easter-review-desk/i18n/runtime"
+import { Trans, useTranslation } from "@easter-review-desk/i18n/react"
 import { useId } from "react"
 import type { Frame } from "@easter-review-desk/domain-schemas/media"
 import { Button } from "@/components/ui/button"

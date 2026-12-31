@@ -1,4 +1,4 @@
-import { createTranslations, getI18n, setI18n } from "@easter-review-desk/i18n/runtime"
+import { createTranslations, getI18n, setI18n } from "@easter-review-desk/i18n/react"
 import { afterEach, expect, it } from "@effect/vitest"
 import { renderToStaticMarkup } from "react-dom/server"
 import { Options } from "@/screens/options/options.tsx"

@@ -1,4 +1,4 @@
-import { useTranslation } from "@easter-review-desk/i18n/runtime"
+import { useTranslation } from "@easter-review-desk/i18n/react"
 import { useCallback, useState, type RefObject } from "react"
 import type { Marker } from "@easter-review-desk/domain-schemas/mark"
 import { useReportDraft } from "@easter-review-desk/review-state/components/review/leave-guard"

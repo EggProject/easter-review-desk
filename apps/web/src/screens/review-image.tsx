@@ -1,4 +1,4 @@
-import { useTranslation } from "@easter-review-desk/i18n/runtime"
+import { useTranslation } from "@easter-review-desk/i18n/react"
 import { reportMarkError } from "@/components/review/marks/mark-error"
 import { config } from "@easter-review-desk/review-state/config"
 import { useCallback, useLayoutEffect, useRef, useState, type RefObject } from "react"

@@ -1,4 +1,4 @@
-import { useTranslation } from "@easter-review-desk/i18n/runtime"
+import { useTranslation } from "@easter-review-desk/i18n/react"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { markColorClasses, markColors } from "@easter-review-desk/review-state/lib/mark-colors"
 import { cn } from "cn"

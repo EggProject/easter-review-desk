@@ -1,4 +1,4 @@
-import { useTranslation } from "@easter-review-desk/i18n/runtime"
+import { useTranslation } from "@easter-review-desk/i18n/react"
 import { Account } from "@/components/account"
 import { useOptionalLeaveGuard } from "@easter-review-desk/review-state/components/review/leave-guard"
 import { useDesk } from "@easter-review-desk/review-state/lib/desk-context"

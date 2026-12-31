@@ -1,4 +1,4 @@
-import { Trans, useTranslation } from "@easter-review-desk/i18n/runtime"
+import { Trans, useTranslation } from "@easter-review-desk/i18n/react"
 import type { DeskFailure } from "../../live/submit/failure.ts"
 import { ReviewDeskLogo } from "@easter-review-desk/web/review-desk-logo"
 import { Alert, AlertDescription } from "@easter-review-desk/web/ui/alert"

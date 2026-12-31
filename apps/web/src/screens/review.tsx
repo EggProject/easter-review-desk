@@ -1,4 +1,4 @@
-import { useTranslation } from "@easter-review-desk/i18n/runtime"
+import { useTranslation } from "@easter-review-desk/i18n/react"
 import { reportMarkError } from "@/components/review/marks/mark-error"
 import { useLeaveGuard } from "@easter-review-desk/review-state/components/review/leave-guard"
 import { MarkActionsProvider, type MarkActions } from "@/components/review/marks/mark-actions"

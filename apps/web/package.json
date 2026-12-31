@@ -24,6 +24,7 @@
     "@easter-review-desk/i18n": "workspace:*",
     "@easter-review-desk/review-state": "workspace:*",
     "@easter-review-desk/theme": "workspace:*",
+    "@easter-review-desk/translations": "workspace:*",
     "@fontsource-variable/geist": "5.3.1",
     "@videojs/react": "10.10.0",
     "class-variance-authority": "0.7.1",

@@ -1,4 +1,4 @@
-import { useTranslation } from "@easter-review-desk/i18n/runtime"
+import { useTranslation } from "@easter-review-desk/i18n/react"
 import { cancelNoteOnEscape } from "../marks/note-escape"
 import { useId } from "react"
 import type { Passage } from "@easter-review-desk/domain-schemas/mark"

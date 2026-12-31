@@ -1,4 +1,4 @@
-import { useTranslation } from "@easter-review-desk/i18n/runtime"
+import { useTranslation } from "@easter-review-desk/i18n/react"
 import { useId, useState } from "react"
 import { cancelNoteOnEscape } from "@/components/review/marks/note-escape"
 import { Button } from "@/components/ui/button"

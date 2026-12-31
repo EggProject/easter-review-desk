@@ -1,4 +1,4 @@
-import { useTranslation } from "@easter-review-desk/i18n/runtime"
+import { useTranslation } from "@easter-review-desk/i18n/react"
 import { Fragment, type Ref } from "react"
 import type { Marker, Passage } from "@easter-review-desk/domain-schemas/mark"
 import { Badge } from "@/components/ui/badge"
