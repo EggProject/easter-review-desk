@@ -6,13 +6,9 @@ import { createInterface } from "node:readline"
 import { describe, expect, it } from "@effect/vitest"
 import { onTestFinished } from "vitest"
 import { Effect, Schema } from "effect"
-import { fillTemplate } from "../../src/compose/fill.ts"
-import { nasTemplateValues } from "../../src/compose/nas-values.ts"
-import { parseEnvFile } from "../../src/config/env-file.ts"
-import { validateNasConfig } from "../../src/config/nas-config.ts"
-import { newBuilder } from "../../src/process/builder.ts"
-import { source } from "../../src/paths.ts"
-import { config } from "../../src/settings.ts"
+import { fillTemplate, nasTemplateValues, parseEnvFile, validateNasConfig } from "@easter-review-desk/deployment-settings/deployment-settings"
+import { newBuilder } from "@easter-review-desk/image-build/image-build"
+import { config, source } from "../../src/operations.ts"
 import { nasSettings } from "../support/nas-settings.ts"
 import { recordResource } from "./records.ts"
 
@@ -43,15 +39,15 @@ describe("the Tailscale node of the NAS template", () => {
   ] as const)("$template $service runs tailscale up with only its own one-off key", ({ template, service }) => Effect.gen(function* () {
     const folder = mkdtempSync(join(tmpdir(), "rd-tailscale-"))
     const project = newBuilder()
-    const result = validateNasConfig(parseEnvFile(nasSettings({ PROJECT_NAME: project })).values)
+    const result = validateNasConfig(config, parseEnvFile(nasSettings({ PROJECT_NAME: project })).values)
     if (result._tag === "Invalid") throw new Error(JSON.stringify(result.problems))
-    const values = { ...nasTemplateValues(result.config, "test"), NAS_DIR: folder }
+    const values = { ...nasTemplateValues(config, result.config, "test"), NAS_DIR: folder }
     mkdirSync(join(folder, config.nas.serveFolder))
     writeFileSync(join(folder, config.nas.serveFolder, config.output.serveDesk),
-      yield* fillTemplate(config.sources.serveDesk, readFileSync(source("serveDesk"), "utf8"), values))
+      yield* fillTemplate(config, config.sources.serveDesk, readFileSync(source("serveDesk"), "utf8"), values))
     writeFileSync(join(folder, config.nas.serveFolder, config.output.serveHtml),
-      yield* fillTemplate(config.sources.serveHtml, readFileSync(source("serveHtml"), "utf8"), values))
-    writeFileSync(join(folder, "compose.yaml"), yield* fillTemplate(config.sources[template], readFileSync(source(template), "utf8"), values))
+      yield* fillTemplate(config, config.sources.serveHtml, readFileSync(source("serveHtml"), "utf8"), values))
+    writeFileSync(join(folder, "compose.yaml"), yield* fillTemplate(config, config.sources[template], readFileSync(source(template), "utf8"), values))
     writeFileSync(join(folder, "login.yaml"), `services:\n  ${service}:\n    environment:\n      TS_EXTRA_ARGS: --login-server=http://127.0.0.1:9\n`)
     for (const name of [config.output.authEnv, config.output.resticEnv]) writeFileSync(join(folder, name), "")
     writeFileSync(join(folder, config.output.tailscaleEnv), "TS_AUTHKEY=fake-desk\nTS_AUTHKEY2=fake-html\n")

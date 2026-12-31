@@ -1,15 +1,12 @@
+import { config, deploymentLayer, repositoryRoot } from "../../src/operations.ts"
 import { mkdtempSync, readFileSync } from "node:fs"
 import { homedir, tmpdir } from "node:os"
 import { join } from "node:path"
 import { describe, expect, it } from "@effect/vitest"
 import { BunServices } from "@effect/platform-bun"
 import { Effect, Layer, Schema } from "effect"
-import { parseEnvFile } from "../../src/config/env-file.ts"
-import { validateNasConfig } from "../../src/config/nas-config.ts"
-import { bindSources } from "../../src/compose/model.ts"
-import { preparePackage } from "../../src/package/assemble.ts"
-import { repositoryRoot } from "../../src/paths.ts"
-import { config } from "../../src/settings.ts"
+import { bindSources, parseEnvFile, validateNasConfig } from "@easter-review-desk/deployment-settings/deployment-settings"
+import { imageBuild } from "@easter-review-desk/image-build/image-build"
 import serverSettings from "../../../server/config.json" with { type: "json" }
 import { nasSettings } from "../support/nas-settings.ts"
 import { imageArchive, testTag } from "../support/package-fixture.ts"
@@ -43,12 +40,12 @@ const decodeServe = Schema.decodeUnknownSync(Schema.Struct({
 }))
 
 const build = (changes: Readonly<Record<string, string>>) => Effect.gen(function* () {
-  const result = validateNasConfig(parseEnvFile(nasSettings(changes)).values)
+  const result = validateNasConfig(config, parseEnvFile(nasSettings(changes)).values)
   if (result._tag === "Invalid") throw new Error(JSON.stringify(result.problems))
   const settings = result.config
   stubTools({ platform: settings.PLATFORM, archive: imageArchive([`${settings.APP_IMAGE}:${tag}`, `${settings.BACKUP_IMAGE}:${tag}`], settings.PLATFORM) })
   const folder = mkdtempSync(join(tmpdir(), "nas-package-"))
-  const pkg = yield* preparePackage(settings, folder).pipe(Effect.provide(Layer.mergeAll(BunServices.layer, terminal([]).layer)))
+  const pkg = yield* imageBuild.preparePackage(settings, folder).pipe(Effect.provide(Layer.mergeAll(BunServices.layer, deploymentLayer, terminal([]).layer)))
   const uploaded = readFileSync(pkg.files.compose, "utf8")
   return {
     settings, pkg, uploaded, folder,
@@ -208,7 +205,7 @@ describe("the uploaded NAS compose model with DB=postgres", () => {
   }))
 
   it.effect("rejects SQLite before packaging a NAS deployment", () => Effect.sync(() => {
-    const result = validateNasConfig(parseEnvFile(nasSettings({ DB: "sqlite" })).values)
+    const result = validateNasConfig(config, parseEnvFile(nasSettings({ DB: "sqlite" })).values)
     expect(result._tag === "Invalid" && result.problems.map(({ key }) => key)).toEqual(["DB"])
   }))
 })

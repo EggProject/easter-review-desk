@@ -20,6 +20,9 @@ Review Desk is a review workspace for screenshots, HTML pages, text and video, w
 | `@easter-review-desk/test-kit` | `packages/test-kit` |
 | `@easter-review-desk/theme` | `packages/theme` |
 | `@easter-review-desk/i18n` | `packages/i18n` |
+| `@easter-review-desk/deployment-settings` | `packages/deployment-settings` |
+| `@easter-review-desk/image-build` | `packages/image-build` |
+| `@easter-review-desk/upgrade-checks` | `packages/upgrade-checks` |
 | `@easter-review-desk/translation-catalogues` | `packages/translation-catalogues` |
 | `@easter-review-desk/translations` | `packages/translations` |
 | `@easter-review-desk/catalogue-checks` | `packages/catalogue-checks` |
@@ -33,8 +36,9 @@ The manifest records the original hashes of those two files and the installed SH
 of every source, package manifest and MIT license.
 Run the project checks on their consumers.
 
-Import the public paths declared in each package's `exports` map. The five contract packages list
-these paths explicitly. `packages/contract` holds their integration tests and OpenAPI document.
+Import the public paths declared in each package's `exports` map. The five contract packages and
+three deployment packages list these paths explicitly.
+`packages/contract` holds the contract tests and the OpenAPI document.
 
 The npm reference package in `docs/extension` lives outside the workspaces.
 

@@ -18,6 +18,9 @@
     "packages/test-kit",
     "packages/theme",
     "packages/i18n",
+    "packages/deployment-settings",
+    "packages/image-build",
+    "packages/upgrade-checks",
     "packages/translation-catalogues",
     "packages/translations",
     "packages/catalogue-checks",
@@ -26,7 +29,7 @@
     "vendor/hyper-openapi"
   ],
   "scripts": {
-    "help": "bun apps/deploy/src/cli/help.ts",
+    "help": "bun packages/deployment-settings/src/cli/help.ts",
     "deploy:synology": "bun apps/deploy/src/main.ts deploy:synology",
     "build": "turbo run build",
     "build:extension": "turbo run build --filter=@easter-review-desk/extension",

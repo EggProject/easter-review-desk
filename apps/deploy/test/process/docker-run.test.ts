@@ -7,7 +7,7 @@ import { createInterface } from "node:readline"
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { stubCalls, stubTools } from "../support/stubs.ts"
-import { newBuilder } from "../../src/process/builder.ts"
+import { newBuilder } from "@easter-review-desk/image-build/image-build"
 import { recoverDockerResources, runDockerTests } from "../docker/run.ts"
 
 it.effect.each(["owned", "replaced"] as const)("recovers unfinished builds and Tailscale projects with %s images", state => Effect.sync(() => {

@@ -499,9 +499,6 @@
       "../../../../apps/server/src/config.ts",
       "../../../../apps/server/test/mcp/integration/wire.ts"
     ],
-    "private module: apps/deploy/vitest.config.ts": [
-      "../../packages/test-kit/src/config.ts"
-    ],
     "private module: apps/server/test/decision-history/seed-rounds.ts": [
       "../../../../packages/test-kit/browser/decision-history/cases.ts"
     ],

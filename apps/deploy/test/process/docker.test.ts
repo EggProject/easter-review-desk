@@ -5,7 +5,7 @@ import { BunServices } from "@effect/platform-bun"
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { afterEach, vi } from "vitest"
-import { runDocker } from "../../src/process/docker.ts"
+import { runDocker } from "@easter-review-desk/image-build/image-build"
 
 const failDocker = Effect.fnUntraced(function* (output: string) {
   const folder = yield* Effect.acquireRelease(

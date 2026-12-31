@@ -1,5 +1,7 @@
 import { execFileSync } from "node:child_process"
-import { buildLabel, containsBuilderNode, createBuilder, inspectBuilder, newBuilder, removeBuilder } from "../../src/process/builder.ts"
+import {
+  buildLabel, containsBuilderNode, createBuilder, inspectBuilder, newBuilder, removeBuilder,
+} from "@easter-review-desk/image-build/image-build"
 import { recordResource } from "./records.ts"
 
 const docker = (args: string[]) => execFileSync("docker", args, { encoding: "utf8" })

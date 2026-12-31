@@ -1,16 +1,13 @@
+import { imageBuild } from "@easter-review-desk/image-build/image-build"
+import { ExtraCertificates, Reach, upgradeChecks } from "@easter-review-desk/upgrade-checks/upgrade-checks"
+import { config, deploymentLayer } from "../../src/operations.ts"
 import { mkdtempSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { BunServices } from "@effect/platform-bun"
 import { Effect, Layer, Option } from "effect"
-import { parseEnvFile } from "../../src/config/env-file.ts"
-import { validateNasConfig } from "../../src/config/nas-config.ts"
-import { storedText } from "../../src/config/stored.ts"
-import { deploy } from "../../src/deploy/run.ts"
-import { ExtraCertificates } from "../../src/dsm/client.ts"
-import { WorkRoot } from "../../src/package/work.ts"
-import { config } from "../../src/settings.ts"
-import { Reach } from "../../src/tailnet/reach.ts"
+import { deploy } from "@easter-review-desk/deployment-settings/cli"
+import { parseEnvFile, storedText, validateNasConfig, WorkRoot } from "@easter-review-desk/deployment-settings/deployment-settings"
 import { nasDir, startFakeDsm, type FakeDsm, type FakeDsmScript } from "./fake-dsm.ts"
 import { nasSettings, exampleValues } from "./nas-settings.ts"
 import { imageArchive, testTag } from "./package-fixture.ts"
@@ -60,8 +57,8 @@ export function scenario(options: Scenario = {}) {
     funnel: options.funnel ?? false,
     check: options.check ?? false,
     insecureTls: options.insecureTls ?? false,
-  }).pipe(
-    Effect.provide(Layer.mergeAll(BunServices.layer, io.layer, reachLayer)),
+  }, imageBuild, upgradeChecks).pipe(
+    Effect.provide(Layer.mergeAll(BunServices.layer, deploymentLayer, io.layer, reachLayer)),
     Effect.provideService(ExtraCertificates, dsm.certificate),
     Effect.provideService(WorkRoot, workRoot),
     Effect.ensuring(Effect.promise(() => dsm.stop())),
@@ -76,7 +73,7 @@ export function scenario(options: Scenario = {}) {
 
 // The example settings with changes, as the last install stored them in the project folder.
 export function storedSettings(changes: Readonly<Record<string, string | undefined>> = {}) {
-  const result = validateNasConfig(parseEnvFile(nasSettings(changes)).values)
+  const result = validateNasConfig(config, parseEnvFile(nasSettings(changes)).values)
   if (result._tag === "Invalid") throw new Error(JSON.stringify(result.problems))
   return storedText(result.config)
 }

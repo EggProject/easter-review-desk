@@ -3,7 +3,7 @@ import { once } from "node:events"
 import { mkdirSync, mkdtempSync, readdirSync, rmSync, unlinkSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { containsBuilderNode, inspectBuilder, removeBuilder } from "../../src/process/builder.ts"
+import { containsBuilderNode, inspectBuilder, removeBuilder } from "@easter-review-desk/image-build/image-build"
 import { removeTag } from "./builder.ts"
 
 // Only unfinished tests leave records. Recover each resource independently, even after an error.
