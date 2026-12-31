@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
 import { boundaryViolations, verifyBoundaries } from "./package-boundaries.ts"
+import { packageInputs } from "./package-inputs.ts"
 
 const root = mkdtempSync(join(tmpdir(), "package-boundaries-"))
 const files = new Set<string>()
@@ -31,8 +32,12 @@ try {
     }))
     write(folder + "/src/label.ts", "export type Label = string")
   }
+  for (const paths of [{ "private/*/*": ["../button/src/*"] }, { "private/*": ["../button/src/*/*"] }]) {
+    write("packages/dialog/tsconfig.json", JSON.stringify({ compilerOptions: { paths } }))
+    assert.throws(() => { packageInputs(root, folders) }, /at most one wildcard/)
+  }
   write("packages/dialog/tsconfig.json", JSON.stringify({
-    compilerOptions: { paths: { "private/*": ["../button/src/*"] } },
+    compilerOptions: { paths: { "private/*": ["../button/src/*"], "private-icon": ["../button/src/label.svg"] } },
   }))
   write(entry, source)
   write("packages/dialog/test/setup.ts", "export const test = true")
@@ -40,6 +45,7 @@ try {
   verifyBoundaries(inspect(), [])
   write("packages/button/src/label.svg", "<svg/>")
   check(entry, 'import icon from "private/label.svg"', /private module/)
+  check(entry, 'import icon from "private-icon"', /private module/)
   check(entry, 'export type { Label } from "private/label"', /private module/)
   check(entry, 'import type { Label } from "../../button/src/label.ts"', /private module/)
   check(entry, 'export * from "@desk/button/src/label"', /private module/)
@@ -59,6 +65,20 @@ try {
   check("packages/button/src/button.css", 'body{background:url("../../dialog/src/icon.svg")}', /private module/)
   check("packages/button/src/button.css", '@plugin "../../../apps/web/src/plugin.ts";', /package to application/)
   const definition = "packages/button/package.json"
+  write(definition, JSON.stringify({ name: "@desk/button", exports: { "./*": "./src/*/*.ts" } }))
+  const literal = "part-$&-$`-$'-$$"
+  const icon = "packages/button/src/" + literal + ".svg"
+  write(icon, "<svg/>")
+  const inputs = packageInputs(root, folders)
+  assert.deepEqual([
+    inputs.publicEntry("@desk/button/box")?.file,
+    inputs.publicEntry("@desk/button/" + literal)?.file,
+    inputs.localEntry(entry, "private/" + literal + ".svg"),
+  ], [
+    "packages/button/src/box/box.ts",
+    "packages/button/src/" + literal + "/" + literal + ".ts",
+    icon,
+  ])
   write(definition, JSON.stringify({ name: "@desk/button", exports: { "./*": "./src/*.ts" } }))
   assert.throws(() => { verifyBoundaries(inspect(), []) }, /wildcard export/)
   write(definition, JSON.stringify({ name: "@desk/button", exports: { "./label": "./src/absent.ts" } }))

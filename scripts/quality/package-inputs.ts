@@ -7,6 +7,12 @@ function entries(value: unknown): [string, unknown][] {
   return typeof value === "object" && value !== null && !Array.isArray(value) ? Object.entries(value) : []
 }
 
+// Node repeats the capture for every target wildcard. A callback keeps
+// replacement tokens such as $& literal in file names.
+function expandWildcard(target: string, capture: string) {
+  return target.replaceAll("*", () => capture)
+}
+
 function readPackage(root: string, folder: string) {
   const file = join(root, folder, "package.json")
   const manifest: unknown = JSON.parse(readFileSync(file, "utf8"))
@@ -22,6 +28,14 @@ function readPackage(root: string, folder: string) {
     ? ts.getParsedCommandLineOfConfigFile(configuration, {}, {
       ...ts.sys, onUnRecoverableConfigFileDiagnostic: issue => { throw new Error(ts.flattenDiagnosticMessageText(issue.messageText, "\n")) },
     })?.options : undefined
+  // TypeScript limits both sides of each paths mapping (TS5061 and TS5062).
+  for (const [pattern, substitutions] of Object.entries(options?.paths ?? {})) {
+    for (const path of [pattern, ...substitutions]) {
+      if (path.indexOf("*") !== path.lastIndexOf("*")) {
+        throw new Error(folder + " paths entries allow at most one wildcard: " + path)
+      }
+    }
+  }
   return { name, folder, targets, dependencies, options }
 }
 
@@ -32,7 +46,7 @@ export function packageInputs(root: string, folders: readonly string[]) {
   const byFolder = new Map(packages.map(item => [item.folder, item]))
   const owner = (file: string) => byFolder.get(file.split("/").slice(0, 2).join("/"))
 
-  // Desk exports have one source target. Existing packages also use a single wildcard.
+  // Desk export keys are exact names or end in a single wildcard.
   function publicEntry(name: string) {
     const target = byName.get(name.split("/").slice(0, name.startsWith("@") ? 2 : 1).join("/"))
     if (!target) return
@@ -41,7 +55,7 @@ export function packageInputs(root: string, folders: readonly string[]) {
     if (!target.targets.has(key)) {
       for (const [pattern, value] of target.targets) {
         if (!pattern.endsWith("/*") || !key.startsWith(pattern.slice(0, -1)) || typeof value !== "string") continue
-        path = value.replace("*", key.slice(pattern.length - 1))
+        path = expandWildcard(value, key.slice(pattern.length - 1))
         break
       }
     }
@@ -63,7 +77,8 @@ export function packageInputs(root: string, folders: readonly string[]) {
         if (match) return relative(root, match.resolvedFileName)
         // Non-code imports such as CSS and SVG have no TypeScript source.
         for (const pattern of options.paths[key] ?? []) {
-          const asset = resolve(root, workspace.folder, pattern.replace("*", name.slice(key.length - 1)))
+          const target = key.endsWith("*") ? expandWildcard(pattern, name.slice(key.length - 1)) : pattern
+          const asset = resolve(root, workspace.folder, target)
           if (ts.sys.fileExists(asset)) return relative(root, asset)
         }
       }
