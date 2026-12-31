@@ -1,5 +1,5 @@
-import type { Marker } from "@easter-review-desk/contract/domain/mark"
-import type { DeskMessage } from "@easter-review-desk/contract/frame/messages"
+import type { Marker } from "@easter-review-desk/domain-schemas/mark"
+import type { DeskMessage } from "@easter-review-desk/frame-messages/frame-messages"
 import { markerColor } from "./mark-colors"
 
 export function sameWidth(a: number, b: number) {

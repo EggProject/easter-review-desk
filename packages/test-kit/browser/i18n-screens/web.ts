@@ -1,4 +1,4 @@
-import { preferencesPath } from "@easter-review-desk/contract/http/preferences/preferences"
+import { preferencesPath } from "@easter-review-desk/http-contract/preferences/preferences"
 import { expect, type Page } from "@playwright/test"
 import { observe } from "../../src/browser/i18n/collect.ts"
 import { expectLanguage, saveLanguage } from "../auth-flows/language.ts"

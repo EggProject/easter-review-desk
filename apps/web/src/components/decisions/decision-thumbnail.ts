@@ -1,4 +1,4 @@
-import type { DecisionDetail } from "@easter-review-desk/contract/http/queries/shapes"
+import type { DecisionDetail } from "@easter-review-desk/http-contract/queries/shapes"
 
 export function decisionThumbnail(round: typeof DecisionDetail.Type.round) {
   if (round.sides) {

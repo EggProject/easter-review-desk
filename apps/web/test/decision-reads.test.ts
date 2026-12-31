@@ -1,5 +1,5 @@
-import { encodeDecisionLabels } from "@easter-review-desk/contract/domain/decision-labels"
-import { queriesRoutes } from "@easter-review-desk/contract/http/queries/group"
+import { encodeDecisionLabels } from "@easter-review-desk/domain-schemas/decision-labels"
+import { queriesRoutes } from "@easter-review-desk/http-contract/queries/group"
 import { testTranslations } from "./translations"
 import { afterEach, expect, it, vi } from "vitest"
 import { searchDecisions } from "../src/components/decisions/decision-reads"

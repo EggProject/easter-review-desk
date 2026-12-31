@@ -1,5 +1,5 @@
-import { noOptionLabel, type Decision } from "@easter-review-desk/contract/domain/decision"
-import { fillDecisionLabels } from "@easter-review-desk/contract/domain/decision-labels"
+import { noOptionLabel, type Decision } from "@easter-review-desk/domain-schemas/decision"
+import { fillDecisionLabels } from "@easter-review-desk/domain-schemas/decision-labels"
 import { testTranslations } from "./translations"
 import { renderToStaticMarkup } from "react-dom/server"
 import { expect, it } from "vitest"

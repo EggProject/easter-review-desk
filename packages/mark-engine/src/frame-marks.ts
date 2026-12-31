@@ -1,5 +1,5 @@
 import { record } from "./config.ts"
-import type { DeskMessage, FrameMessage, Rect } from "@easter-review-desk/contract/frame/messages"
+import type { DeskMessage, FrameMessage, Rect } from "@easter-review-desk/frame-messages/frame-messages"
 import type { anchorCore } from "./anchor.ts"
 import { pageMarks } from "./page-marks.ts"
 

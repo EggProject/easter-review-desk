@@ -1,5 +1,5 @@
-import type { HtmlPane, Side } from "@easter-review-desk/contract/domain/media"
-import type { DecisionDetail } from "@easter-review-desk/contract/http/queries/shapes"
+import type { HtmlPane, Side } from "@easter-review-desk/domain-schemas/media"
+import type { DecisionDetail } from "@easter-review-desk/http-contract/queries/shapes"
 import type { Review } from "@/lib/types"
 
 type Detail = typeof DecisionDetail.Type

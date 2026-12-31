@@ -1,5 +1,5 @@
 import { useTranslation } from "@easter-review-desk/i18n/runtime"
-import { bundlePath } from "@easter-review-desk/contract/frame/messages"
+import { bundlePath } from "@easter-review-desk/frame-messages/frame-messages"
 import { useImperativeHandle, type Ref } from "react"
 import { cn } from "cn"
 import { ErrorState } from "@/components/error-state"

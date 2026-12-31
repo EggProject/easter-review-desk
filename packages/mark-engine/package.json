@@ -10,7 +10,9 @@
     "lint": "eslint \"**/*.{ts,tsx,mts,cts}\" --no-error-on-unmatched-pattern"
   },
   "dependencies": {
-    "@easter-review-desk/contract": "workspace:*"
+    "@easter-review-desk/domain-schemas": "workspace:*",
+    "@easter-review-desk/extension-messages": "workspace:*",
+    "@easter-review-desk/frame-messages": "workspace:*"
   },
   "devDependencies": {
     "@effect/vitest": "4.2.3",

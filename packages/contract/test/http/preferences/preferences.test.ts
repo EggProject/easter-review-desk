@@ -1,5 +1,5 @@
 import { expect, it } from "@effect/vitest"
-import { isPreferences, isPreferencesPatch } from "../../../src/http/preferences/preferences.ts"
+import { isPreferences, isPreferencesPatch } from "@easter-review-desk/http-contract/preferences/preferences"
 
 it("accepts full preferences and any non-empty subset of chosen values for a patch", () => {
   for (const language of [null, "hu", "en"]) {

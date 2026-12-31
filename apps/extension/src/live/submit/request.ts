@@ -1,5 +1,5 @@
-import type { MarkColor } from "@easter-review-desk/contract/domain/mark"
-import type { SubmitRequest } from "@easter-review-desk/contract/http/submissions/requests"
+import type { MarkColor } from "@easter-review-desk/domain-schemas/mark"
+import type { SubmitRequest } from "@easter-review-desk/http-contract/submissions/requests"
 import type { LiveMark } from "../capture/messages.ts"
 
 export interface SubmissionMark {

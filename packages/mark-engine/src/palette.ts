@@ -1,4 +1,4 @@
-import type { MarkColor } from "@easter-review-desk/contract/domain/mark"
+import type { MarkColor } from "@easter-review-desk/domain-schemas/mark"
 import input from "../config.json"
 
 export interface Tone {

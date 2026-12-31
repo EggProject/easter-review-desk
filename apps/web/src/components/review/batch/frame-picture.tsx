@@ -1,6 +1,6 @@
 import { useTranslation } from "@easter-review-desk/i18n/runtime"
 import { useState, type ReactNode } from "react"
-import type { Frame } from "@easter-review-desk/contract/domain/media"
+import type { Frame } from "@easter-review-desk/domain-schemas/media"
 import type { useMarkEditing } from "@/components/review/marks/mark-editor"
 import { PictureMarkList } from "@/components/review/marks/picture-mark-list"
 import {

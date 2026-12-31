@@ -1,5 +1,5 @@
 import { config as kit } from "@easter-review-desk/test-kit/config"
-import { contractConfig } from "@easter-review-desk/contract/config"
+import { contractConfig } from "@easter-review-desk/domain-schemas/config"
 import { createMcpHandler, isJSONRPCResponse, McpServer } from "@modelcontextprotocol/server"
 import { randomUUID } from "node:crypto"
 import { Predicate } from "effect"

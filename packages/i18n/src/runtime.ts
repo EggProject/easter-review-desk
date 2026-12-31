@@ -1,4 +1,4 @@
-import { Language } from "@easter-review-desk/contract/domain/language"
+import { Language } from "@easter-review-desk/domain-schemas/domain-schemas"
 import { createInstance, type ResourceLanguage } from "i18next"
 import { initReactI18next } from "react-i18next"
 import englishCommon from "../locales/en/common.json" with { type: "json" }

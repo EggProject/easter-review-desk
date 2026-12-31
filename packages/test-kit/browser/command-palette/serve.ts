@@ -1,6 +1,6 @@
 import { staticRoutes } from "../../../../scripts/browser/assets.ts"
-import { eventsRoutes } from "@easter-review-desk/contract/http/events/group"
-import { queriesRoutes } from "@easter-review-desk/contract/http/queries/group"
+import { eventsRoutes } from "@easter-review-desk/http-contract/events/group"
+import { queriesRoutes } from "@easter-review-desk/http-contract/queries/group"
 import { config } from "../../src/config.ts"
 import { snapshot } from "./snapshot.ts"
 

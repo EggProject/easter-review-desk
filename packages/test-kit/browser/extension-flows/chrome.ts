@@ -1,4 +1,4 @@
-import type { Language } from "@easter-review-desk/contract/domain/language"
+import type { Language } from "@easter-review-desk/domain-schemas/domain-schemas"
 import { catalogues } from "../app-routes/decision-language.ts"
 import { seedDesk } from "../../fixtures/extension-flows/uploads.ts"
 import { queue } from "../../fixtures/review-flows/shell-navigation/queue.ts"

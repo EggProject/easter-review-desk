@@ -1,4 +1,4 @@
-import { isPreferencesPatch, Preferences } from "@easter-review-desk/contract/http/preferences/preferences"
+import { isPreferencesPatch, Preferences } from "@easter-review-desk/http-contract/preferences/preferences"
 import { themeConfig } from "@easter-review-desk/theme/config"
 import { Predicate, Record, Schema } from "effect"
 import type { Identity } from "../identity.ts"

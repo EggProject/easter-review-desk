@@ -1,5 +1,5 @@
-import type { MarkColor } from "@easter-review-desk/contract/domain/mark"
-import { MARK_ID_LIMIT, MARK_SELECTOR_LIMIT } from "@easter-review-desk/contract/extension/mark-limits"
+import type { MarkColor } from "@easter-review-desk/domain-schemas/mark"
+import { MARK_ID_LIMIT, MARK_SELECTOR_LIMIT } from "@easter-review-desk/extension-messages/mark-limits"
 import { isColor } from "@easter-review-desk/mark-engine/palette"
 import * as z from "zod/mini"
 

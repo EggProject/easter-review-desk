@@ -1,4 +1,4 @@
-import { reviewsRoutes } from "@easter-review-desk/contract/http/reviews/group"
+import { reviewsRoutes } from "@easter-review-desk/http-contract/reviews/group"
 import { config as kit } from "@easter-review-desk/test-kit/config"
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"

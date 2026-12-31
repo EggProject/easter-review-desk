@@ -1,5 +1,5 @@
-import { eventsRoutes } from "@easter-review-desk/contract/http/events/group"
-import { submissionsRoutes } from "@easter-review-desk/contract/http/submissions/group"
+import { eventsRoutes } from "@easter-review-desk/http-contract/events/group"
+import { submissionsRoutes } from "@easter-review-desk/http-contract/submissions/group"
 import { expect, it } from "@effect/vitest"
 import { deskOrigin } from "@/capture/origin.ts"
 import { saveServerAddress } from "@/config/server-address.ts"

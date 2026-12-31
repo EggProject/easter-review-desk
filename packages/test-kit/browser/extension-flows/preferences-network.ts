@@ -1,4 +1,4 @@
-import { eventsRoutes } from "@easter-review-desk/contract/http/events/group"
+import { eventsRoutes } from "@easter-review-desk/http-contract/events/group"
 import { expect, type CDPSession, type Page } from "@playwright/test"
 import { readFile } from "node:fs/promises"
 import { join } from "node:path"

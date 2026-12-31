@@ -1,5 +1,5 @@
-import { BatchSummary } from "@easter-review-desk/contract/domain/batch-summary"
-import type { Decision } from "@easter-review-desk/contract/domain/decision"
+import { BatchSummary } from "@easter-review-desk/domain-schemas/batch-summary"
+import type { Decision } from "@easter-review-desk/domain-schemas/decision"
 import { DateTime, Effect, Schema } from "effect"
 import { SqlClient } from "effect/sql"
 import { allocateDecisionId } from "../lifecycle/decision-id.ts"

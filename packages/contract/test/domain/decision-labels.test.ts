@@ -1,9 +1,9 @@
 import { expect, it } from "@effect/vitest"
 import { Schema } from "effect"
-import { BatchSummary } from "../../src/domain/batch-summary.ts"
-import { Decision, isNoOptionRejection, noOptionLabel } from "../../src/domain/decision.ts"
-import { DecisionLabels, encodeDecisionLabels, EncodedDecisionLabels, fillDecisionLabels } from "../../src/domain/decision-labels.ts"
-import { Round } from "../../src/domain/review.ts"
+import { BatchSummary } from "@easter-review-desk/domain-schemas/batch-summary"
+import { Decision, isNoOptionRejection, noOptionLabel } from "@easter-review-desk/domain-schemas/decision"
+import { DecisionLabels, encodeDecisionLabels, EncodedDecisionLabels, fillDecisionLabels } from "@easter-review-desk/domain-schemas/decision-labels"
+import { Round } from "@easter-review-desk/domain-schemas/review"
 
 const sample: Decision = {
   id: "D-1", reviewId: "r", reviewTitle: "Test", issueKey: "1", sessionId: "s",

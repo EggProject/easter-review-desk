@@ -1,4 +1,4 @@
-import type { Language } from "@easter-review-desk/contract/domain/language"
+import type { Language } from "@easter-review-desk/domain-schemas/domain-schemas"
 import { expect, type Page } from "@playwright/test"
 import webSettings from "../../../../apps/web/config.json" with { type: "json" }
 import { video } from "../../fixtures/review-flows/ordinary-viewers/video.ts"

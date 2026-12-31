@@ -1,4 +1,4 @@
-import type { Language } from "@easter-review-desk/contract/domain/language"
+import type { Language } from "@easter-review-desk/domain-schemas/domain-schemas"
 import type { TFunction } from "i18next"
 import type {} from "./i18next.d.ts"
 

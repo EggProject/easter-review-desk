@@ -35,7 +35,8 @@ and MCP access intact.
 ## Does not own
 
 - The API shape, the schemas and the browser message contracts. They belong to
-  `@easter-review-desk/contract`.
+  `@easter-review-desk/http-contract`, `@easter-review-desk/domain-schemas`,
+  `@easter-review-desk/frame-messages` and `@easter-review-desk/extension-messages`.
 - The store, the API serving and the live updates themselves. They belong to
   `@easter-review-desk/server`.
 - The HTML anchoring and drawing code that the framed viewer shares with the extension. It belongs
@@ -249,7 +250,7 @@ Follow the root type assertion ban and unit test every exported type guard as sp
   its own cache on sign-out and successful sign-in, including OAuth.
 - The developed application is the reference of its screens. `docs/prototype` is an earlier
   reference that no longer decides their look or their behaviour.
-- A server shape or a tool shape used here comes from the contract package. A local second
-  definition is a change in the wrong package.
+- Import server shapes through the public entries of the HTTP and domain packages. Keep
+  a single definition of every field.
 - The capture of a picture and the marking of a live page are not written here. They belong to the
   extension package.

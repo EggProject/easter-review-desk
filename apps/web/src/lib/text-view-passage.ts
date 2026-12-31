@@ -1,5 +1,5 @@
 import { config } from "../config"
-import type { Passage } from "@easter-review-desk/contract/domain/mark"
+import type { Passage } from "@easter-review-desk/domain-schemas/mark"
 import {
   sideParts,
   type DiffPart,

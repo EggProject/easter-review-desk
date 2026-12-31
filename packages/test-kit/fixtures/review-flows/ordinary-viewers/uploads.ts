@@ -1,6 +1,6 @@
 import { Struct } from "effect"
-import type { Marker } from "@easter-review-desk/contract/domain/mark"
-import type { Submission } from "@easter-review-desk/contract/domain/submission"
+import type { Marker } from "@easter-review-desk/domain-schemas/mark"
+import type { Submission } from "@easter-review-desk/domain-schemas/submission"
 import { queueUploads, samples, seedQueue } from "../shell-navigation/uploads.ts"
 
 type Upload = Awaited<ReturnType<typeof queueUploads>>[number]

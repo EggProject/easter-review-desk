@@ -1,10 +1,10 @@
-import { encodeDecisionLabels } from "@easter-review-desk/contract/domain/decision-labels"
-import { queriesRoutes } from "@easter-review-desk/contract/http/queries/group"
+import { encodeDecisionLabels } from "@easter-review-desk/domain-schemas/decision-labels"
+import { queriesRoutes } from "@easter-review-desk/http-contract/queries/group"
 import {
   DecisionDetail,
   DecisionResults,
   type DecisionFilters,
-} from "@easter-review-desk/contract/http/queries/shapes"
+} from "@easter-review-desk/http-contract/queries/shapes"
 import { Schema } from "effect"
 import { responseError } from "@/lib/response-error"
 

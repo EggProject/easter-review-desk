@@ -1,6 +1,6 @@
 import { expect, it } from "@effect/vitest"
 import { Effect, Schema } from "effect"
-import { Marker, MarkPicture } from "../../src/domain/mark.ts"
+import { Marker, MarkPicture } from "@easter-review-desk/domain-schemas/mark"
 
 const marker = { id: "m", n: 1, author: "user", x: 0, y: 1, w: 0, h: 1, note: "Note" }
 const picture = { src: "image.png", width: 100, height: 100, x: 0, y: 1, w: 0, h: 1 }

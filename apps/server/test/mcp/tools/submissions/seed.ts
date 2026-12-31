@@ -1,4 +1,4 @@
-import type { Submission } from "@easter-review-desk/contract/domain/submission"
+import type { Submission } from "@easter-review-desk/domain-schemas/submission"
 import { Effect, FileSystem } from "effect"
 import { SqlClient } from "effect/sql"
 import { stagePictures } from "../../../../src/submissions/media.ts"

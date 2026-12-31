@@ -1,4 +1,4 @@
-import { contractConfig } from "../../../src/config.ts"
+import { contractConfig } from "@easter-review-desk/domain-schemas/config"
 import { readFileSync } from "node:fs"
 import { expect, it } from "@effect/vitest"
 import { Effect, FileSystem, Layer, Result, Schema, Sink } from "effect"
@@ -16,7 +16,7 @@ import {
   UploadMeta,
   UploadRequest,
   WithdrawRequest,
-} from "../../../src/http/reviews/requests.ts"
+} from "@easter-review-desk/http-contract/reviews/requests"
 import {
   AnnotationResponse,
   CommentResponse,
@@ -28,8 +28,8 @@ import {
   UploadRefused,
   UploadResponse,
   WithdrawResponse,
-} from "../../../src/http/reviews/responses.ts"
-import { ReviewsGroup } from "../../../src/http/reviews/group.ts"
+} from "@easter-review-desk/http-contract/reviews/responses"
+import { ReviewsGroup } from "@easter-review-desk/http-contract/reviews/group"
 
 const recorded: unknown = JSON.parse(readFileSync(new URL("./samples.json", import.meta.url), "utf8"))
 const Samples = Schema.Struct({

@@ -22,8 +22,8 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { pictureMarks } from "@/lib/mark-view"
-import type { Marker } from "@easter-review-desk/contract/domain/mark"
-import type { Option } from "@easter-review-desk/contract/domain/review"
+import type { Marker } from "@easter-review-desk/domain-schemas/mark"
+import type { Option } from "@easter-review-desk/domain-schemas/review"
 import { markersOfOption } from "./variant-marks"
 import type { VariantsReview } from "./variants-review"
 import { VariantDialog } from "./variant-dialog"

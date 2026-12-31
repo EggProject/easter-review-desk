@@ -1,7 +1,7 @@
-import { mediaRoutes } from "@easter-review-desk/contract/http/media/group"
+import { mediaRoutes } from "@easter-review-desk/http-contract/media/group"
 import { describe, expect, it } from "vitest"
-import type { Marker } from "@easter-review-desk/contract/domain/mark"
-import type { Frame } from "@easter-review-desk/contract/domain/media"
+import type { Marker } from "@easter-review-desk/domain-schemas/mark"
+import type { Frame } from "@easter-review-desk/domain-schemas/media"
 import {
   batchChrome,
   batchProgress,

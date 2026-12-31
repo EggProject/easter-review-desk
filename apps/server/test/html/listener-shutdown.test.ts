@@ -1,4 +1,4 @@
-import { bundlePath } from "@easter-review-desk/contract/frame/messages"
+import { bundlePath } from "@easter-review-desk/frame-messages/frame-messages"
 import { once } from "node:events"
 import { Socket } from "node:net"
 import { expect, it } from "@effect/vitest"

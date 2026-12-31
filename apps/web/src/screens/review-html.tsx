@@ -25,7 +25,7 @@ import { useWideLayout } from "@/hooks/use-min-width"
 import { useScreenKeys } from "@/hooks/use-screen-keys"
 import type { Review } from "@/lib/types"
 import { marksOnPage } from "@/lib/html-marks"
-import type { HtmlPane } from "@easter-review-desk/contract/domain/media"
+import type { HtmlPane } from "@easter-review-desk/domain-schemas/media"
 
 const paneLayout = { side: "side", stack: "stack" } satisfies Record<string, "side" | "stack">
 

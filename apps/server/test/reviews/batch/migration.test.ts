@@ -1,5 +1,5 @@
-import type { BatchSummary } from "@easter-review-desk/contract/domain/batch-summary"
-import { FollowResult } from "@easter-review-desk/contract/http/tasks/results"
+import type { BatchSummary } from "@easter-review-desk/domain-schemas/batch-summary"
+import { FollowResult } from "@easter-review-desk/http-contract/tasks/results"
 import { tempFolder } from "@easter-review-desk/test-kit/effect/temp-folder"
 import { expect, it } from "@effect/vitest"
 import { Effect, Schema } from "effect"

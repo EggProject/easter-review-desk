@@ -1,6 +1,6 @@
 import { expect, it } from "@effect/vitest"
 import { Effect, Result, Schema } from "effect"
-import { DecisionDetail, DecisionParams } from "../../../src/http/queries/shapes.ts"
+import { DecisionDetail, DecisionParams } from "@easter-review-desk/http-contract/queries/shapes"
 
 it.effect("round trips a decision and its first round, including an empty question and no media", () =>
   Effect.sync(() => {

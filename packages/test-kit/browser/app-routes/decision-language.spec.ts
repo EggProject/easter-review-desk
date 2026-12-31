@@ -1,5 +1,5 @@
-import { Language } from "@easter-review-desk/contract/domain/language"
-import { preferencesPath } from "@easter-review-desk/contract/http/preferences/preferences"
+import { Language } from "@easter-review-desk/domain-schemas/domain-schemas"
+import { preferencesPath } from "@easter-review-desk/http-contract/preferences/preferences"
 import { themeConfig } from "@easter-review-desk/theme/config"
 import { expect } from "@playwright/test"
 import { withRelease } from "../../src/browser/rendered.ts"
