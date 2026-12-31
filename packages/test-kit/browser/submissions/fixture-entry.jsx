@@ -19,7 +19,7 @@ import "./fixture.css"
 await createTranslations()
 const root = createRoot(document.getElementById("root"))
 readInitialSnapshot((snapshot) => {
-  const initialState = { ...deskStateFromSnapshot(snapshot, ""), screen: { name: "submissions" } }
+  const initialState = deskStateFromSnapshot(snapshot, { name: "submissions" })
   root.render(
     <ThemeProvider>
       <DeskProvider feedback={feedback} initialScreen={initialScreenFromSearch} initialState={initialState}>

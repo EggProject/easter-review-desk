@@ -93,7 +93,7 @@ function Probe() {
 function App() {
   const [initialState, setInitialState] = useState()
   useEffect(() => readInitialSnapshot((snapshot) => {
-    setInitialState(deskStateFromSnapshot(snapshot, location.search))
+    setInitialState(deskStateFromSnapshot(snapshot, initialScreenFromSearch(location.search, snapshot)))
   }), [])
   if (!initialState) return null
   return (

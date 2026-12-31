@@ -56,6 +56,7 @@
     "./lib/html-marks-messages": "./src/lib/html-marks-messages.ts",
     "./lib/image-view": "./src/lib/image-view.ts",
     "./lib/leave-guard": "./src/lib/leave-guard.ts",
+    "./mark-colors.css": "./src/mark-colors.css",
     "./lib/mark-colors": "./src/lib/mark-colors.ts",
     "./lib/mark-view": "./src/lib/mark-view.ts",
     "./lib/mark-view-drag": "./src/lib/mark-view-drag.ts",

@@ -8,7 +8,8 @@ The navigation package reads this state to open the current review or an archive
 
 Use `@easter-review-desk/review-state/review-state` for `deskStateFromSnapshot`, `reduceDesk`,
 the state types, `AppProviders`, `useDesk` and `useLeaveGuard`. The package manifest lists the
-other supported imports.
+other supported imports. Import the public mark-colors.css sheet in the web entry so Tailwind
+includes the class names defined by the mark palette.
 
 ## Responsibilities
 

@@ -180,7 +180,7 @@ const cases = [
   ] },
   { path: "apps/web/src/screens/review-html.tsx", expected: [
     "app-routes", "app-shell", "assembled-mcp", "auth-flows", "docker-deploy", "extension-flows", "frame-messages",
-    "html-capture-errors", "html-mark-capture", "html-variants", "html-viewer", "i18n-screens", "image-variants", "inbox",
+    "html-capture-errors", "html-mark-capture", "html-variants", "html-viewer", "i18n-screens", "inbox",
     "live-page-marks", "live-page-submit", "review-flows", "review-send", "server-mark-reload",
     "server-restart", "session-announcement", "text-diff", "theme-screens",
   ] },

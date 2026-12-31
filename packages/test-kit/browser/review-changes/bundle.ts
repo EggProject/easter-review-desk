@@ -77,7 +77,7 @@ function Shell() {
 function Fixture() {
   const [state, setState] = useState<DeskState>()
   useEffect(() => readInitialSnapshot((snapshot) =>
-    setState(deskStateFromSnapshot(snapshot, window.location.search, "2026-01-05T00:00:00Z"))
+    setState(deskStateFromSnapshot(snapshot, initialScreenFromSearch(window.location.search, snapshot), "2026-01-05T00:00:00Z"))
   ), [])
   if (!state) return null
   return (

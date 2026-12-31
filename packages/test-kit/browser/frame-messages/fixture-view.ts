@@ -62,7 +62,7 @@ export function FixtureRoot() {
     }
     return () => { delete window.fixtureCommit }
   }, [])
-  useEffect(() => readInitialSnapshot((snapshot) => setState(deskStateFromSnapshot(snapshot, ""))), [])
+  useEffect(() => readInitialSnapshot((snapshot) => setState(deskStateFromSnapshot(snapshot, initialScreenFromSearch("", snapshot)))), [])
   const review = state?.reviews[0]
   if (!state || review?.kind !== "html") return null
   return (

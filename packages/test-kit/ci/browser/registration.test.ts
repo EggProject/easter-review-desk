@@ -32,7 +32,7 @@ const rootPrefix = "$TURBO_ROOT$/"
 // These entry points reach storage, HTTP MCP, web settings and the installed extension.
 const applications = [
   { app: "server", sources: ["storage/store.ts"] },
-  { app: "web", sources: ["lib/review-logic.ts", "lib/mark-colors.ts"] },
+  { app: "review-state", sources: ["lib/review-logic.ts", "lib/mark-colors.ts"] },
   { app: "extension", sources: ["config/server-address.ts"] },
 ]
 
@@ -59,8 +59,9 @@ function discoverConfiguration(suite: string): string[] {
     ...files.filter((file) => file.startsWith("config/") && file.endsWith(".json") && file !== "config/shared.json" && file !== `config/${suite}.json`),
     ...(suiteConfigs.has(suite) ? [`config/${suite}.json`] : []),
     ...applications.flatMap(({ app, sources }) => {
-      const base = `${rootPrefix}apps/${app}/`
-      if (!sources.some((file) => files.includes(`${base}src/${file}`))) return []
+      const base = app === "review-state" ? rootPrefix + "packages/review-state/" : `${rootPrefix}apps/${app}/`
+      const buildsWeb = app === "review-state" && files.includes(`${rootPrefix}apps/web/build-options.ts`)
+      if (!buildsWeb && !sources.some((file) => files.includes(`${base}src/${file}`))) return []
       const decoder = app === "extension" ? "src/config/settings.ts" : "src/config.ts"
       return [`${base}config.json`, base + decoder]
     }),
@@ -212,9 +213,16 @@ it.effect("selects only the consumers of each application and suite configuratio
   }
 }))
 
+it.effect("tracks the mark palette stylesheet in every browser build of the web entry", () => Effect.sync(() => {
+  const ids = browserSuites().map((suite) => "@easter-review-desk/test-kit#browser:" + suite)
+  const consumers = affected(ids, ["apps/web/src/index.css"], true).map(({ taskId }) => taskId)
+  expect(consumers).toContain("@easter-review-desk/test-kit#browser:app-routes")
+  expect(affected(ids, ["packages/review-state/src/mark-colors.css"], true).map(({ taskId }) => taskId)).toEqual(consumers)
+}))
+
 it.effect("selects the warning policy consumers for an isolated policy edit", () => Effect.sync(() => {
   const policy = "scripts/warnings/vite.mts"
-  const buildOptions = "$TURBO_ROOT$/apps/web/src/build-options.ts"
+  const buildOptions = "$TURBO_ROOT$/packages/review-state/src/build-options.ts"
   const registrations = browserEntries(readFileSync(config, "utf8"), "tasks", "@easter-review-desk/test-kit#browser:")
   const consumers = registrations.map(([suite]) => suite).filter((suite) => importedInputs(suite).includes(buildOptions))
   vi.mocked(affectedTasks).mockImplementation((_root, _base, _head, names, only) => affected(names, [policy], only))
@@ -258,7 +266,7 @@ it.effect("rejects a missing runtime read and an extra fixture or component", ()
   const task = browserEntries(readFileSync(config, "utf8"), "tasks", "@easter-review-desk/test-kit#browser:")
     .find(([suite]) => suite === "app-shell")
   const inputs = inputsFor(JSON.parse(task?.[1] ?? "null"))
-  const webConfig = "$TURBO_ROOT$/apps/web/config.json"
+  const webConfig = "$TURBO_ROOT$/packages/review-state/config.json"
   expect(() => { verifyInputs("app-shell", inputs.filter((input) => input !== webConfig)) }).toThrow(webConfig)
   for (const extra of ["config/image-pair.json", "$TURBO_ROOT$/apps/server/src/mcp/config/server.ts"]) {
     expect(() => { verifyInputs("app-shell", [...inputs, extra]) }).toThrow(extra)
@@ -282,14 +290,17 @@ it.effect.each(["html-capture-errors", "html-mark-capture"])("keeps %s on its ca
       .find(([name]) => name === suite)
     const inputs = inputsFor(JSON.parse(task?.[1] ?? "null"))
     const components = "$TURBO_ROOT$/apps/web/src/components/"
-    const providers = `${components}{inbox-filter-context.tsx,theme-provider.tsx}`
+    const themeProvider = `${components}theme-provider.tsx`
+    const inboxFilter = "$TURBO_ROOT$/packages/review-state/src/components/inbox-filter-context.ts"
     const viewer = "browser/html-viewer/{assets.ts,project.ts,samples.ts}"
-    expect(inputs).toEqual(expect.arrayContaining([providers, viewer]))
+    expect(inputs).toEqual(expect.arrayContaining([themeProvider, inboxFilter, viewer]))
     const without = (entry: string, replacement: string) =>
       inputs.map((input) => input === entry ? replacement : input)
-    expect(() => { verifyInputs(suite, without(providers, `${components}inbox-filter-context.tsx`)) }).toThrow(new Error(
-      `${suite} inputs: missing [${components}theme-provider.tsx], extra []`
-    ))
+    for (const provider of [themeProvider, inboxFilter]) {
+      expect(() => { verifyInputs(suite, inputs.filter(input => input !== provider)) }).toThrow(new Error(
+        `${suite} inputs: missing [${provider}], extra []`
+      ))
+    }
     for (const helper of ["assets.ts", "project.ts"]) {
       expect(() => { verifyInputs(suite, without(viewer, viewer.replace(`${helper},`, ""))) }).toThrow(new Error(
         `${suite} inputs: missing [browser/html-viewer/${helper}], extra []`
@@ -509,7 +520,7 @@ const sampleTasks = [
     outputs: [".turbo/vitest-report*.json"] },
   { directory: "packages/upgrade-checks", kind: "test", paths: ["test/upgrade-checks.test.ts", "src/upgrade-checks.ts", "src/deploy/check.ts"],
     outputs: [".turbo/vitest-report*.json"] },
-  ...contractPackages.map(name => ({
+  ...[...contractPackages, "desk-navigation", "review-state"].map(name => ({
     directory: "packages/" + name, kind: "test", paths: ["test/" + name + ".test.ts", "src/" + name + ".ts"],
     outputs: [".turbo/vitest-report*.json"],
   })),
@@ -559,7 +570,7 @@ it.effect("ships registered build sources and the production server's workspace 
   const instructions = readFileSync(file, "utf8").split("\n")
   const contracts = contractPackages.map(name => "packages/" + name)
   for (const path of ["bun.lock", "package.json", "tsconfig.base.json", "apps/web/**", "apps/server/**",
-    "packages/i18n/**", "packages/theme/**", "packages/contract/package.json", "packages/contract/openapi.json",
+    "packages/desk-navigation/**", "packages/review-state/**", "packages/i18n/**", "packages/theme/**", "packages/contract/package.json", "packages/contract/openapi.json",
     "packages/mark-engine/**", ...contracts.map(directory => directory + "/**")]) {
     expect(included).toContain("!" + path)
   }
@@ -573,6 +584,9 @@ it.effect("ships registered build sources and the production server's workspace 
   expect(instructions.filter(line => line.includes("/src/packages/contract/"))).toEqual([
     "COPY --from=deps /src/packages/contract/openapi.json ./packages/contract/openapi.json",
   ])
+  for (const name of ["desk-navigation", "review-state"]) {
+    expect(instructions.some(line => line.includes("/src/packages/" + name + "/"))).toBe(false)
+  }
   const configured = ["apps/server", "packages/theme", "packages/mark-engine", "packages/domain-schemas"]
   for (const directory of new Set([...configured, ...contracts])) {
     for (const folder of ["src", "node_modules"]) {

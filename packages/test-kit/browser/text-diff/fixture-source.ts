@@ -186,7 +186,7 @@ export function FixtureRoot() {
   useEffect(() => {
     const search = window.location.search
     return readInitialSnapshot((snapshot) => {
-      setInitialState(deskStateFromSnapshot(snapshot, search))
+      setInitialState(deskStateFromSnapshot(snapshot, initialScreenFromSearch(search, snapshot)))
     })
   }, [])
 

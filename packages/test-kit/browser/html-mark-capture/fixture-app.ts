@@ -42,7 +42,7 @@ export function FixtureRoot() {
           ? [[option.id, entry(option.id + "/" + option.bundle.entry)]] : []))} />
     </ReviewFrame>
   ) : null
-  const state = deskStateFromSnapshot(snapshot, location.search)
+  const state = deskStateFromSnapshot(snapshot, initialScreenFromSearch(location.search, snapshot))
   return <DeskProvider feedback={feedback} initialScreen={initialScreenFromSearch} initialState={state}><AppShellProviders><LeaveGuardProvider dialog={LeaveDialog}>{body}</LeaveGuardProvider></AppShellProviders></DeskProvider>
 }
 `

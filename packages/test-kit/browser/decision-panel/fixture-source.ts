@@ -173,7 +173,7 @@ export function FixtureRoot() {
     const set = new URLSearchParams(search).get("set") ?? ""
     document.cookie = \`deck-set=\${encodeURIComponent(set)}; path=/\`
     return readInitialSnapshot((snapshot) => {
-      setInitialState(deskStateFromSnapshot(snapshot, search, CLOCK))
+      setInitialState(deskStateFromSnapshot(snapshot, initialScreenFromSearch(search, snapshot), CLOCK))
     })
   }, [])
 
