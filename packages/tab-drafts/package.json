@@ -1,0 +1,30 @@
+{
+  "name": "@easter-review-desk/tab-drafts",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun -e \"import './package.json'\"",
+    "test": "if [ \"$CI\" = true ] && [ -z \"$REVIEW_DESK_TEST_CONFIGS\" ]; then REVIEW_DESK_TEST_CONFIGS=../../.turbo/selection; fi; if [ -n \"$REVIEW_DESK_TEST_CONFIGS\" ]; then set -- --config \"$REVIEW_DESK_TEST_CONFIGS/tab-drafts.mjs\"; else set -- --passWithNoTests; fi; vitest run --pool=threads \"$@\"",
+    "typecheck": "tsc --project tsconfig.json",
+    "lint": "eslint \"**/*.{ts,tsx,mts,cts}\" --no-error-on-unmatched-pattern"
+  },
+  "dependencies": {
+    "@easter-review-desk/domain-schemas": "workspace:*",
+    "@easter-review-desk/extension-sign-in": "workspace:*",
+    "@easter-review-desk/http-contract": "workspace:*",
+    "@easter-review-desk/page-capture": "workspace:*",
+    "effect": "4.2.3"
+  },
+  "devDependencies": {
+    "@effect/vitest": "4.2.3",
+    "@types/node": "26.6.12",
+    "vitest": "5.1.2"
+  },
+  "exports": {
+    "./observe": "./src/live/submit/observe.ts",
+    "./request": "./src/live/submit/request.ts",
+    "./send": "./src/live/submit/send.ts",
+    "./snapshot": "./src/live/submit/snapshot.ts",
+    "./tab-drafts": "./src/tab-drafts.ts"
+  }
+}

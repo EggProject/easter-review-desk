@@ -1,6 +1,7 @@
+import { restrictedPage } from "@easter-review-desk/chrome-integration/page-access"
 import { config } from "@/config/settings.ts"
 import { expect, it, vi } from "@effect/vitest"
-import { createLiveCaptureHandler } from "@/live/capture/background.ts"
+import { createLiveCaptureHandler } from "@easter-review-desk/page-capture/live-background"
 
 const png = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jf2sAAAAASUVORK5CYII="
 const panel = { id: "extension-id", url: "chrome-extension://extension-id/sidepanel.html" }
@@ -13,6 +14,7 @@ function setup(tab: Tab = page) {
   const captureVisibleTab = vi.fn<(windowId: number, options: { format: "png" }) => Promise<string>>()
     .mockResolvedValue(png)
   const browser = {
+    restrictedPage: (url: string | undefined) => restrictedPage(config, url),
     runtime: { id: "extension-id", getURL: (path: string) => `chrome-extension://extension-id/${path}` },
     tabs: { get, captureVisibleTab },
   }
@@ -103,4 +105,15 @@ it("reports a missing tab and a Chrome capture error as failures", async () => {
     reason: "capture",
   })
   expect(refused.get).toHaveBeenCalledTimes(1)
+})
+
+it("discards a picture taken during navigation in the same active tab", async () => {
+  const { handle, get, captureVisibleTab } = setup()
+  get.mockResolvedValueOnce(page).mockResolvedValueOnce({ ...page, url: "https://shop.example/other" })
+  expect(await handle({ live: "capture", id: "c1", tabId: 12 }, panel)).toEqual({
+    live: "refused",
+    id: "c1",
+    reason: "inactive",
+  })
+  expect(captureVisibleTab).toHaveBeenCalledTimes(1)
 })

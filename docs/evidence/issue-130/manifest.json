@@ -1,0 +1,217 @@
+{
+  "chromeForTesting": "161.0.8219.4",
+  "artifact": "review-desk-chrome-extension.zip",
+  "files": 46,
+  "manifestSha256": "6d7b73178b6a14d2305c2f6d10221d2484a4403df65a8f03754897c22cbfaafc",
+  "identitySource": "Chrome derives these unpacked extension IDs from the installation directory. Measure each configured installation before registering its redirect.",
+  "profiles": [
+    {
+      "mode": "Installed from the extracted ZIP with Chrome's Load unpacked picker",
+      "os": "Linux",
+      "runtimeId": "dnklobiifpjkfpggpohjmljoekbgelio",
+      "redirectURL": "https://dnklobiifpjkfpggpohjmljoekbgelio.chromiumapp.org/",
+      "manifest": {
+        "manifest_version": 3,
+        "minimum_chrome_version": "148",
+        "message_serialization": "structured_clone",
+        "permissions": [
+          "storage",
+          "sidePanel",
+          "scripting",
+          "identity"
+        ],
+        "host_permissions": [
+          "<all_urls>"
+        ],
+        "version": "0.1.0"
+      },
+      "granted": {
+        "origins": [
+          "*://*/*",
+          "<all_urls>"
+        ],
+        "permissions": [
+          "identity",
+          "storage",
+          "scripting",
+          "sidePanel"
+        ]
+      },
+      "contentScripts": [
+        [
+          "content-scripts/content.js"
+        ]
+      ],
+      "registeredScripts": [
+        [
+          "live-content.js"
+        ]
+      ],
+      "afterChromeRestart": {
+        "runtimeId": "dnklobiifpjkfpggpohjmljoekbgelio",
+        "redirectURL": "https://dnklobiifpjkfpggpohjmljoekbgelio.chromiumapp.org/",
+        "granted": {
+          "origins": [
+            "*://*/*",
+            "<all_urls>"
+          ],
+          "permissions": [
+            "identity",
+            "storage",
+            "scripting",
+            "sidePanel"
+          ]
+        },
+        "savedDesk": "https://desk.example"
+      }
+    },
+    {
+      "mode": "Loaded from the unpacked WXT output with Chrome DevTools",
+      "os": "macOS",
+      "runtimeId": "lncchehbljndphfcdnkbhfbhlogaogjb",
+      "redirectURL": "https://lncchehbljndphfcdnkbhfbhlogaogjb.chromiumapp.org/",
+      "manifest": {
+        "manifest_version": 3,
+        "minimum_chrome_version": "148",
+        "message_serialization": "structured_clone",
+        "permissions": [
+          "storage",
+          "sidePanel",
+          "scripting",
+          "identity"
+        ],
+        "host_permissions": [
+          "<all_urls>"
+        ],
+        "version": "0.1.0"
+      },
+      "granted": {
+        "origins": [
+          "*://*/*",
+          "<all_urls>"
+        ],
+        "permissions": [
+          "identity",
+          "storage",
+          "scripting",
+          "sidePanel"
+        ]
+      },
+      "contentScripts": [
+        [
+          "content-scripts/content.js"
+        ]
+      ],
+      "registeredScripts": [
+        [
+          "live-content.js"
+        ]
+      ],
+      "savedDeskAfterOptionsReload": "https://desk.example"
+    }
+  ],
+  "bundles": [
+    {
+      "name": "content-scripts/content.js",
+      "bytes": 5668,
+      "sha256": "7ddc757bca1c62734782df1397782068699eeb7e30d5c1209326ea5714473106",
+      "imports": [],
+      "dynamicImports": [],
+      "modules": [
+        "apps/extension/src/config/settings.ts",
+        "wxt/dist/utils/define-content-script.mjs",
+        "packages/domain-schemas/config.json",
+        "packages/extension-messages/src/extension/guard.ts",
+        "packages/page-capture/src/capture/capture-failure.ts",
+        "packages/extension-sign-in/src/address-storage.ts",
+        "packages/extension-sign-in/src/config/server-address.ts",
+        "packages/page-capture/src/capture/origin.ts",
+        "packages/page-capture/src/capture/content.ts",
+        "packages/chrome-integration/src/capture/content.ts",
+        "apps/extension/src/entrypoints/content.ts",
+        "wxt/dist/utils/internal/logger.mjs",
+        "@wxt-dev/browser/src/index.mjs",
+        "wxt/dist/browser.mjs",
+        "wxt/dist/utils/internal/custom-events.mjs",
+        "wxt/dist/utils/internal/location-watcher.mjs",
+        "wxt/dist/utils/content-script-context.mjs",
+        "virtual:wxt-plugins?entrypoint=content",
+        "virtual:wxt-entrypoint/apps/extension/src/entrypoints/content.ts"
+      ]
+    },
+    {
+      "name": "live-content.js",
+      "bytes": 33795,
+      "sha256": "f8ec38bede8193437fee2ae736abf16b0cff93e242d3bab91a8603b9e94e26c1",
+      "imports": [],
+      "dynamicImports": [],
+      "modules": [
+        "packages/mark-drawing/config.json",
+        "packages/mark-drawing/src/config.ts",
+        "packages/mark-anchor/src/anchor.ts",
+        "packages/mark-drawing/src/palette.ts",
+        "packages/mark-target/src/config.ts",
+        "packages/extension-messages/src/extension/mark-limits.ts",
+        "packages/mark-anchor/src/mark-anchor.ts",
+        "packages/mark-drawing/src/mark-drawing.ts",
+        "packages/mark-drawing/src/presented.ts",
+        "packages/mark-target/src/mark-target.ts",
+        "packages/mark-target/src/page-marks.ts",
+        "zod/v4/core/util.js",
+        "zod/v4/core/core.js",
+        "zod/v4/core/errors.js",
+        "zod/v4/core/parse.js",
+        "zod/v4/core/regexes.js",
+        "zod/v4/core/checks.js",
+        "zod/v4/core/versions.js",
+        "zod/v4/core/schemas.js",
+        "zod/v4/core/api.js",
+        "zod/v4/mini/schemas.js",
+        "packages/page-capture/src/live/capture/panel-message.ts",
+        "packages/page-capture/src/live/capture/overlay.ts",
+        "packages/chrome-integration/src/live/capture/content.ts",
+        "wxt/dist/utils/define-unlisted-script.mjs",
+        "apps/extension/src/entrypoints/live-content.ts",
+        "virtual:wxt-plugins?entrypoint=live-content",
+        "virtual:wxt-entrypoint/apps/extension/src/entrypoints/live-content.ts"
+      ]
+    }
+  ],
+  "tabDrafts": [
+    {
+      "fixture": "index.html",
+      "marks": 1,
+      "note": "A számláló lelóg a kosárról.",
+      "pictureDimensions": [
+        1014,
+        932
+      ],
+      "pictureSha256": "7ff0e2814b730ee4616560c5af3ad471af3f971b6ed95da304d5d80a8beee75e",
+      "tabIds": {
+        "light": 48903134,
+        "dark": 48903134
+      },
+      "pageScreenshot": "extension.png",
+      "panelScreenshot": "chrome.png"
+    },
+    {
+      "fixture": "index.html",
+      "marks": 1,
+      "note": "A gombon szerepeljen a végösszeg.",
+      "pictureDimensions": [
+        1014,
+        932
+      ],
+      "pictureSha256": "5b0982ab3314fc4d42fe95605d7fff86c292cb8737738b04d08f5be611d9ea58",
+      "tabIds": {
+        "light": 48903137,
+        "dark": 48903135
+      },
+      "pageScreenshot": "tabs.png",
+      "panelScreenshot": "chrome-dark.png"
+    }
+  ],
+  "artifactSha256": "3575bc4cdceb5e419571d3cca6b11aa95485627e50efb0ff558b96329e7fa6ae",
+  "artifactBytes": 766853,
+  "draftMeasurement": "The two tabs use the same local fixture URL. Each picture hash covers the PNG bytes from the side panel thumbnail. The page screenshots include the visible mark."
+}

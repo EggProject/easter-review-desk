@@ -11,13 +11,12 @@
     "lint": "eslint \"**/*.{ts,tsx,mts,cts}\" --no-error-on-unmatched-pattern"
   },
   "dependencies": {
+    "@easter-review-desk/chrome-integration": "workspace:*",
     "@easter-review-desk/domain-schemas": "workspace:*",
-    "@easter-review-desk/extension-messages": "workspace:*",
-    "@easter-review-desk/http-contract": "workspace:*",
+    "@easter-review-desk/extension-sign-in": "workspace:*",
     "@easter-review-desk/i18n": "workspace:*",
-    "@easter-review-desk/mark-anchor": "workspace:*",
-    "@easter-review-desk/mark-drawing": "workspace:*",
-    "@easter-review-desk/mark-target": "workspace:*",
+    "@easter-review-desk/page-capture": "workspace:*",
+    "@easter-review-desk/tab-drafts": "workspace:*",
     "@easter-review-desk/theme": "workspace:*",
     "@easter-review-desk/translations": "workspace:*",
     "@easter-review-desk/web": "workspace:*",
@@ -26,14 +25,18 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "shadcn": "4.24.1",
-    "tailwindcss": "4.3.5",
-    "zod": "4.6.7"
+    "tailwindcss": "4.3.5"
   },
   "devDependencies": {
     "@easter-review-desk/browser-harness": "workspace:*",
+    "@easter-review-desk/extension-messages": "workspace:*",
+    "@easter-review-desk/http-contract": "workspace:*",
+    "@easter-review-desk/mark-anchor": "workspace:*",
+    "@easter-review-desk/mark-target": "workspace:*",
     "@effect/vitest": "4.2.3",
     "@tailwindcss/vite": "4.3.5",
     "@vitejs/plugin-react": "6.4.0",
+    "effect": "4.2.3",
     "vite": "8.4.6",
     "vitest": "5.1.2",
     "wxt": "0.21.5",

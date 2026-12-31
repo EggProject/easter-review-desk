@@ -173,3 +173,52 @@ await Bun.write("${report}", JSON.stringify(await Promise.all(files.map(file => 
       verifyReports()
     }
   }))
+
+const connection = "extension-sign-in/src/extension-sign-in.ts"
+const capture = "page-capture/src/page-capture.ts"
+const drafts = "tab-drafts/src/tab-drafts.ts"
+const integration = "chrome-integration/src/chrome-integration.ts"
+
+const extensionReaders = [
+  { name: "extension-sign-in", inputs: [connection] },
+  { name: "page-capture", inputs: [connection, capture] },
+  { name: "tab-drafts", inputs: [connection, capture, drafts] },
+  { name: "chrome-integration", inputs: [connection, capture, drafts, integration] },
+]
+
+it.effect("restores each extension report and invalidates only readers of the changed input", () =>
+  withFixtureEffect(fixture => {
+    const report = ".turbo/vitest-report.json"
+    const expected = extensionReaders.map(({ name }) => "@easter-review-desk/" + name + "#test")
+    const environment = { ...process.env }
+    delete environment.TURBO_FORCE
+    fixture.write(".turbo/runs/.keep", "")
+    for (const { name, inputs } of extensionReaders) {
+      const file = "packages/" + name + "/package.json"
+      const manifest: unknown = JSON.parse(readFileSync(join(fixture.root, file), "utf8"))
+      if (!isRecord(manifest) || !isRecord(manifest.scripts)) throw new Error("Missing scripts in " + file)
+      fixture.write(file, JSON.stringify({ ...manifest, scripts: { ...manifest.scripts, test: "bun check.ts" } }))
+      fixture.write("packages/" + name + "/check.ts",
+        `const files = ${JSON.stringify(inputs)}
+await Bun.write("${report}", JSON.stringify(await Promise.all(files.map(file => Bun.file("../" + file).text()))))`)
+    }
+    const changed = [connection, capture, drafts, integration]
+    for (const input of changed) fixture.write("packages/" + input, "{}")
+    fixture.commit("extension reports")
+    function verifyReports(change?: string) {
+      const result = cachedTasks(fixture.root, expected, environment)
+      for (const { name, inputs } of extensionReaders) {
+        const task = "@easter-review-desk/" + name + "#test"
+        const values = inputs.map(file => readFileSync(join(fixture.root, "packages", file), "utf8"))
+        expect(result.get(task), task).toBe(change === undefined || inputs.includes(change) ? "MISS" : "HIT")
+        expect(readFileSync(join(fixture.root, "packages", name, report), "utf8"), name).toBe(JSON.stringify(values))
+      }
+    }
+    verifyReports()
+    for (const { name } of extensionReaders) rmSync(join(fixture.root, "packages", name, report))
+    verifyReports("")
+    for (const input of changed) {
+      fixture.append("packages/" + input, "\n")
+      verifyReports(input)
+    }
+  }))

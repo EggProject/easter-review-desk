@@ -1,10 +1,11 @@
+import { keyConnection } from "@/config/key.ts"
 import { config } from "@/config/settings.ts"
 import { submissionsRoutes } from "@easter-review-desk/http-contract/submissions/group"
 import { mediaPrefix } from "@easter-review-desk/http-contract/media/group"
 import { expect, it, vi } from "@effect/vitest"
 import type { SubmitRequest } from "@easter-review-desk/http-contract/submissions/requests"
-import { saveServerAddress } from "@/config/server-address.ts"
-import { submitToDesk } from "@/live/submit/send.ts"
+import { saveServerAddress } from "@easter-review-desk/extension-sign-in/address-storage"
+import { submitToDesk } from "@easter-review-desk/tab-drafts/send"
 import { fakeStorage } from "../../support/fake-storage.ts"
 
 const png = "data:image/png;base64,iVBORw0KGgo="
@@ -26,7 +27,7 @@ it("posts the exact JSON body to the saved origin and decodes the stored submiss
   const storage = fakeStorage()
   await saveServerAddress(storage, "http://127.0.0.1:4100/other/path")
   const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(Response.json(saved))
-  const outcome = await submitToDesk(storage, request, fetchImpl)
+  const outcome = await submitToDesk(keyConnection(storage), request, fetchImpl)
   expect(outcome).toStrictEqual({
     ok: true, submission: saved, submissionsUrl: "http://127.0.0.1:4100/?screen=submissions",
   })
@@ -53,7 +54,7 @@ it("does not post if the connection changes while its API key is being read", as
   }
   const fetchImpl = vi.fn<typeof fetch>()
   let current = true
-  const submitted = submitToDesk(storage, request, fetchImpl, () => current)
+  const submitted = submitToDesk(keyConnection(storage), request, fetchImpl, () => current)
   const slot = await keyRead.promise
   expect(slot).toBe(config.apiKeyPrefix + address)
   current = false
@@ -73,7 +74,7 @@ it("links to the origin that received the submission even if the address changes
     await saveServerAddress(storage, "https://next.example")
     return Response.json(saved)
   })
-  expect(await submitToDesk(storage, request, fetchImpl, () => current)).toEqual({
+  expect(await submitToDesk(keyConnection(storage), request, fetchImpl, () => current)).toEqual({
     ok: true, submission: saved, submissionsUrl: "https://first.example:8443/?screen=submissions",
   })
 })
@@ -81,7 +82,7 @@ it("links to the origin that received the submission even if the address changes
 it("returns only the contract tag and reason for each submission refusal", async () => {
   const storage = fakeStorage()
   await saveServerAddress(storage, "http://127.0.0.1:4100")
-  const missing = await submitToDesk(storage, request, vi.fn<typeof fetch>().mockResolvedValue(
+  const missing = await submitToDesk(keyConnection(storage), request, vi.fn<typeof fetch>().mockResolvedValue(
     Response.json({
       _tag: "SubmissionInputRefused",
       reason: "missing-or-invalid-screenshot",
@@ -92,7 +93,7 @@ it("returns only the contract tag and reason for each submission refusal", async
     ok: false, failure: { _tag: "SubmissionInputRefused", reason: "missing-or-invalid-screenshot" },
   })
 
-  const emptyTarget = await submitToDesk(storage, request, vi.fn<typeof fetch>().mockResolvedValue(
+  const emptyTarget = await submitToDesk(keyConnection(storage), request, vi.fn<typeof fetch>().mockResolvedValue(
     Response.json({
       _tag: "SubmissionInputRefused",
       reason: "empty-assignment-target",
@@ -113,7 +114,7 @@ it("retains only the HTTP status when the server does not return a valid refusal
     { message: "Untrusted message", detail: "Untrusted detail" },
   ]) {
     const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(Response.json(body, { status: 400 }))
-    expect(await submitToDesk(storage, request, fetchImpl)).toStrictEqual({
+    expect(await submitToDesk(keyConnection(storage), request, fetchImpl)).toStrictEqual({
       ok: false, failure: { _tag: "RequestFailed", status: 400 },
     })
   }
@@ -121,27 +122,27 @@ it("retains only the HTTP status when the server does not return a valid refusal
 
 it("reports a missing address, a network failure and malformed success", async () => {
   const fetchImpl = vi.fn<typeof fetch>()
-  expect(await submitToDesk(fakeStorage(), request, fetchImpl)).toStrictEqual({
+  expect(await submitToDesk(keyConnection(fakeStorage()), request, fetchImpl)).toStrictEqual({
     ok: false,
     failure: { _tag: "MissingDeskAddress" },
   })
-  expect(await submitToDesk({ get: () => Promise.reject(new Error("Cannot read setting")) }, request, fetchImpl))
+  expect(await submitToDesk(keyConnection({ get: () => Promise.reject(new Error("Cannot read setting")) }), request, fetchImpl))
     .toStrictEqual({ ok: false, failure: { _tag: "UnreadableSettings" } })
   expect(fetchImpl).not.toHaveBeenCalled()
 
   const storage = fakeStorage()
   await saveServerAddress(storage, "http://127.0.0.1:4100")
-  expect(await submitToDesk(storage, request, vi.fn<typeof fetch>().mockRejectedValue(new Error("offline")))).toStrictEqual({
+  expect(await submitToDesk(keyConnection(storage), request, vi.fn<typeof fetch>().mockRejectedValue(new Error("offline")))).toStrictEqual({
     ok: false,
     failure: { _tag: "ServerUnavailable" },
   })
-  expect(await submitToDesk(storage, request, vi.fn<typeof fetch>().mockResolvedValue(
+  expect(await submitToDesk(keyConnection(storage), request, vi.fn<typeof fetch>().mockResolvedValue(
     new Response("Internal server error", { status: 500 }),
   ))).toStrictEqual({ ok: false, failure: { _tag: "RequestFailed", status: 500 } })
-  expect(await submitToDesk(storage, request, vi.fn<typeof fetch>().mockResolvedValue(
+  expect(await submitToDesk(keyConnection(storage), request, vi.fn<typeof fetch>().mockResolvedValue(
     new Response("", { status: 500 }),
   ))).toStrictEqual({ ok: false, failure: { _tag: "SubmissionFailed", status: 500 } })
-  expect(await submitToDesk(storage, request, vi.fn<typeof fetch>().mockResolvedValue(
+  expect(await submitToDesk(keyConnection(storage), request, vi.fn<typeof fetch>().mockResolvedValue(
     new Response("{not json", { status: 200 }),
   ))).toStrictEqual({ ok: false, failure: { _tag: "InvalidResponse" } })
 })
@@ -155,7 +156,7 @@ it("reports an unreadable response when reading the body fails", async () => {
     },
   })
   const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(new Response(body))
-  expect(await submitToDesk(storage, request, fetchImpl))
+  expect(await submitToDesk(keyConnection(storage), request, fetchImpl))
     .toStrictEqual({ ok: false, failure: { _tag: "UnreadableResponse" } })
 })
 
@@ -166,7 +167,7 @@ it("only sends the stored key to its own Desk origin", async () => {
   for (const address of [origin, "https://other.invalid"]) {
     await saveServerAddress(storage, address)
     const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(Response.json(saved))
-    await submitToDesk(storage, request, fetchImpl)
+    await submitToDesk(keyConnection(storage), request, fetchImpl)
     const init = fetchImpl.mock.calls[0]?.[1]
     expect(init?.credentials).toBe("omit")
     expect(new Headers(init?.headers).get("x-api-key")).toBe(address === origin ? "stored" : null)

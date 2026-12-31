@@ -6,8 +6,8 @@ import { Field, FieldLabel } from "@easter-review-desk/web/ui/field"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@easter-review-desk/web/ui/select"
 import { Textarea } from "@easter-review-desk/web/ui/textarea"
 import { Trash2 } from "lucide-react"
-import type { SubmissionMark } from "../../live/submit/request.ts"
-import type { PanelSnapshot } from "./tab-draft.ts"
+import type { SubmissionMark } from "@easter-review-desk/tab-drafts/request"
+import type { PanelSnapshot } from "@easter-review-desk/tab-drafts/tab-drafts"
 
 export function MarkCard({ item, position, sending, actions }: {
   item: SubmissionMark

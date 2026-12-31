@@ -1,9 +1,9 @@
 import { expect, it } from "@effect/vitest"
 import { afterEach, vi } from "vitest"
-import { saveDeskSettings } from "@/config/server-address.ts"
+import { keyConnection, saveDeskSettings } from "@/config/key.ts"
 import { config } from "@/config/settings.ts"
-import { observeDeskChoices } from "@/live/submit/observe.ts"
-import { followPreferences } from "@/preferences/follow.ts"
+import { observeDeskChoices } from "@easter-review-desk/tab-drafts/observe"
+import { followPreferences } from "@easter-review-desk/extension-sign-in/follow"
 import { fakeStorage } from "../support/fake-storage.ts"
 
 vi.mock(import("@easter-review-desk/http-contract/preferences/fields"), async importOriginal => {
@@ -34,7 +34,7 @@ it("delivers an added contract field to registered handlers and clears it on a C
     .mockImplementationOnce(() => { loaded.resolve(undefined) })
     .mockImplementationOnce(() => { changed.resolve(undefined) })
   const handler = { apply, clear: vi.fn(), dispose: vi.fn() }
-  const stop = observeDeskChoices({ preferences: followPreferences(storage, [handler], fetchImpl) })
+  const stop = observeDeskChoices(keyConnection(storage), { preferences: followPreferences(keyConnection(storage), [handler], fetchImpl) })
   try {
     await loaded.promise
     expect(apply).toHaveBeenLastCalledWith(first)

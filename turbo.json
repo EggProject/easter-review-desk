@@ -73,6 +73,9 @@
         "$TURBO_ROOT$/tsconfig.base.json",
         "$TURBO_ROOT$/scripts/warnings/**",
         "$TURBO_ROOT$/apps/extension/package.json",
+        "$TURBO_ROOT$/packages/{chrome-integration,extension-sign-in,tab-drafts}/package.json",
+        "$TURBO_ROOT$/packages/page-capture/src/**",
+        "$TURBO_ROOT$/packages/page-capture/{package,tsconfig}.json",
         "$TURBO_ROOT$/packages/{browser-harness,browser-inputs,planner-tests,test-fixtures,test-kit}/package.json",
         "$TURBO_ROOT$/apps/server/src/**",
         "$TURBO_ROOT$/apps/server/{build-frame.ts,config.json,package.json,tsconfig.json}",
@@ -596,6 +599,7 @@
         "$TURBO_ROOT$/tsconfig.base.json",
         "$TURBO_ROOT$/apps/extension/src/**/*.{ts,tsx}",
         "$TURBO_ROOT$/packages/{desk-navigation,review-state}/src/**/*.{ts,tsx}",
+        "$TURBO_ROOT$/packages/{chrome-integration,extension-sign-in,page-capture,tab-drafts}/src/**/*.{ts,tsx}",
         "$TURBO_ROOT$/apps/web/src/**/*.{ts,tsx}",
         "$TURBO_ROOT$/docs/evidence/issue-527/ui-literals.json",
         "$TURBO_ROOT$/eslint.config.mjs",
@@ -629,6 +633,7 @@
         "$TURBO_ROOT$/.agents/skills/eggproject-design/assets/fonts/*",
         "$TURBO_ROOT$/apps/web/index.html",
         "$TURBO_ROOT$/packages/{desk-navigation,review-state}/src/**/*.{ts,tsx,css,html}",
+        "$TURBO_ROOT$/packages/{chrome-integration,extension-sign-in,page-capture,tab-drafts}/src/**/*.{ts,tsx,css,html}",
         "$TURBO_ROOT$/apps/web/src/**/*.{ts,tsx,css,html}",
         "$TURBO_ROOT$/apps/extension/src/**/*.{ts,tsx,css,html}"
       ],
@@ -936,6 +941,91 @@
         "$TURBO_ROOT$/bun.lock",
         "$TURBO_ROOT$/packages/test-kit/fixtures/prototype/{instant.txt,snapshot.json}",
         "$TURBO_ROOT$/packages/i18n/test/translations.ts"
+      ],
+      "outputs": [
+        ".turbo/vitest-report*.json"
+      ]
+    },
+    "@easter-review-desk/chrome-integration#test": {
+      "env": [
+        "CI",
+        "REVIEW_DESK_TEST_SELECTION"
+      ],
+      "passThroughEnv": [
+        "REVIEW_DESK_TEST_CONFIGS"
+      ],
+      "dependsOn": [
+        "^build"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/bun.lock"
+      ],
+      "outputs": [
+        ".turbo/vitest-report*.json"
+      ]
+    },
+    "@easter-review-desk/extension-sign-in#test": {
+      "env": [
+        "CI",
+        "REVIEW_DESK_TEST_SELECTION"
+      ],
+      "passThroughEnv": [
+        "REVIEW_DESK_TEST_CONFIGS"
+      ],
+      "dependsOn": [
+        "^build"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/bun.lock"
+      ],
+      "outputs": [
+        ".turbo/vitest-report*.json"
+      ]
+    },
+    "@easter-review-desk/page-capture#test": {
+      "env": [
+        "CI",
+        "REVIEW_DESK_TEST_SELECTION"
+      ],
+      "passThroughEnv": [
+        "REVIEW_DESK_TEST_CONFIGS"
+      ],
+      "dependsOn": [
+        "^build"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/bun.lock",
+        "$TURBO_ROOT$/packages/i18n/test/translations.ts"
+      ],
+      "outputs": [
+        ".turbo/vitest-report*.json"
+      ]
+    },
+    "@easter-review-desk/tab-drafts#test": {
+      "env": [
+        "CI",
+        "REVIEW_DESK_TEST_SELECTION"
+      ],
+      "passThroughEnv": [
+        "REVIEW_DESK_TEST_CONFIGS"
+      ],
+      "dependsOn": [
+        "^build"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/bun.lock"
       ],
       "outputs": [
         ".turbo/vitest-report*.json"
@@ -1338,6 +1428,90 @@
         "$TURBO_ROOT$/packages/review-state/config.json"
       ]
     },
+    "@easter-review-desk/chrome-integration#typecheck": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/bun.lock",
+        "$TURBO_ROOT$/packages/{domain-schemas,extension-messages,frame-messages,http-contract}/src/**",
+        "$TURBO_ROOT$/packages/{domain-schemas,extension-messages,frame-messages,http-contract}/package.json",
+        "$TURBO_ROOT$/packages/domain-schemas/config.json",
+        "$TURBO_ROOT$/packages/{mark-anchor,mark-drawing,mark-target}/src/**",
+        "$TURBO_ROOT$/packages/{mark-anchor,mark-drawing,mark-target}/package.json",
+        "$TURBO_ROOT$/packages/mark-drawing/config.json",
+        "$TURBO_ROOT$/packages/{extension-sign-in,page-capture,tab-drafts}/src/**",
+        "$TURBO_ROOT$/packages/{extension-sign-in,page-capture,tab-drafts}/package.json",
+        "$TURBO_ROOT$/packages/{translation-catalogues,translations}/src/**",
+        "$TURBO_ROOT$/packages/{translation-catalogues,translations}/package.json"
+      ]
+    },
+    "@easter-review-desk/extension-sign-in#typecheck": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/bun.lock",
+        "$TURBO_ROOT$/packages/{domain-schemas,http-contract}/src/**",
+        "$TURBO_ROOT$/packages/{domain-schemas,http-contract}/package.json",
+        "$TURBO_ROOT$/packages/domain-schemas/config.json",
+        "$TURBO_ROOT$/packages/{i18n,translation-catalogues,translations}/src/**",
+        "$TURBO_ROOT$/packages/{i18n,translation-catalogues,translations}/package.json",
+        "$TURBO_ROOT$/packages/i18n/config.json",
+        "$TURBO_ROOT$/packages/theme/src/**",
+        "$TURBO_ROOT$/packages/theme/package.json",
+        "$TURBO_ROOT$/packages/theme/config.json"
+      ]
+    },
+    "@easter-review-desk/page-capture#typecheck": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/bun.lock",
+        "$TURBO_ROOT$/packages/{domain-schemas,extension-messages,frame-messages}/src/**",
+        "$TURBO_ROOT$/packages/{domain-schemas,extension-messages,frame-messages}/package.json",
+        "$TURBO_ROOT$/packages/domain-schemas/config.json",
+        "$TURBO_ROOT$/packages/{mark-anchor,mark-drawing,mark-target}/src/**",
+        "$TURBO_ROOT$/packages/{mark-anchor,mark-drawing,mark-target}/package.json",
+        "$TURBO_ROOT$/packages/mark-drawing/config.json",
+        "$TURBO_ROOT$/packages/extension-sign-in/src/**",
+        "$TURBO_ROOT$/packages/extension-sign-in/package.json",
+        "$TURBO_ROOT$/packages/{i18n,translation-catalogues,translations}/src/**",
+        "$TURBO_ROOT$/packages/{i18n,translation-catalogues,translations}/package.json",
+        "$TURBO_ROOT$/packages/i18n/config.json",
+        "$TURBO_ROOT$/packages/i18n/test/translations.ts",
+        "$TURBO_ROOT$/packages/review-state/src/**",
+        "$TURBO_ROOT$/packages/review-state/package.json",
+        "$TURBO_ROOT$/packages/review-state/config.json"
+      ]
+    },
+    "@easter-review-desk/tab-drafts#typecheck": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/bun.lock",
+        "$TURBO_ROOT$/packages/{domain-schemas,extension-messages,http-contract}/src/**",
+        "$TURBO_ROOT$/packages/{domain-schemas,extension-messages,http-contract}/package.json",
+        "$TURBO_ROOT$/packages/domain-schemas/config.json",
+        "$TURBO_ROOT$/packages/mark-drawing/src/**",
+        "$TURBO_ROOT$/packages/mark-drawing/package.json",
+        "$TURBO_ROOT$/packages/mark-drawing/config.json",
+        "$TURBO_ROOT$/packages/{extension-sign-in,page-capture}/src/**",
+        "$TURBO_ROOT$/packages/{extension-sign-in,page-capture}/package.json",
+        "$TURBO_ROOT$/packages/{i18n,translation-catalogues,translations}/src/**",
+        "$TURBO_ROOT$/packages/{i18n,translation-catalogues,translations}/package.json",
+        "$TURBO_ROOT$/packages/i18n/config.json",
+        "$TURBO_ROOT$/packages/theme/src/**",
+        "$TURBO_ROOT$/packages/theme/package.json",
+        "$TURBO_ROOT$/packages/theme/config.json"
+      ]
+    },
     "@easter-review-desk/review-state#typecheck": {
       "inputs": [
         "$TURBO_DEFAULT$",
@@ -1383,7 +1557,9 @@
         "$TURBO_ROOT$/packages/{desk-navigation,review-state}/src/**",
         "$TURBO_ROOT$/packages/{desk-navigation,review-state}/package.json",
         "$TURBO_ROOT$/packages/review-state/config.json",
-        "$TURBO_ROOT$/packages/i18n/test/translations.ts"
+        "$TURBO_ROOT$/packages/i18n/test/translations.ts",
+        "$TURBO_ROOT$/packages/page-capture/src/**",
+        "$TURBO_ROOT$/packages/page-capture/package.json"
       ]
     },
     "lint": {
@@ -1594,6 +1770,95 @@
         "$TURBO_ROOT$/packages/review-state/config.json"
       ]
     },
+    "@easter-review-desk/chrome-integration#lint": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/eslint.config.mjs",
+        "$TURBO_ROOT$/bun.lock",
+        "$TURBO_ROOT$/packages/i18n/config.json",
+        "$TURBO_ROOT$/packages/{domain-schemas,extension-messages,frame-messages,http-contract}/src/**",
+        "$TURBO_ROOT$/packages/{domain-schemas,extension-messages,frame-messages,http-contract}/package.json",
+        "$TURBO_ROOT$/packages/domain-schemas/config.json",
+        "$TURBO_ROOT$/packages/{mark-anchor,mark-drawing,mark-target}/src/**",
+        "$TURBO_ROOT$/packages/{mark-anchor,mark-drawing,mark-target}/package.json",
+        "$TURBO_ROOT$/packages/mark-drawing/config.json",
+        "$TURBO_ROOT$/packages/{extension-sign-in,page-capture,tab-drafts}/src/**",
+        "$TURBO_ROOT$/packages/{extension-sign-in,page-capture,tab-drafts}/package.json",
+        "$TURBO_ROOT$/packages/{translation-catalogues,translations}/src/**",
+        "$TURBO_ROOT$/packages/{translation-catalogues,translations}/package.json"
+      ]
+    },
+    "@easter-review-desk/extension-sign-in#lint": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/eslint.config.mjs",
+        "$TURBO_ROOT$/bun.lock",
+        "$TURBO_ROOT$/packages/i18n/config.json",
+        "$TURBO_ROOT$/packages/{domain-schemas,http-contract}/src/**",
+        "$TURBO_ROOT$/packages/{domain-schemas,http-contract}/package.json",
+        "$TURBO_ROOT$/packages/domain-schemas/config.json",
+        "$TURBO_ROOT$/packages/{i18n,translation-catalogues,translations}/src/**",
+        "$TURBO_ROOT$/packages/{i18n,translation-catalogues,translations}/package.json",
+        "$TURBO_ROOT$/packages/theme/src/**",
+        "$TURBO_ROOT$/packages/theme/package.json",
+        "$TURBO_ROOT$/packages/theme/config.json"
+      ]
+    },
+    "@easter-review-desk/page-capture#lint": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/eslint.config.mjs",
+        "$TURBO_ROOT$/bun.lock",
+        "$TURBO_ROOT$/packages/i18n/config.json",
+        "$TURBO_ROOT$/packages/{domain-schemas,extension-messages,frame-messages}/src/**",
+        "$TURBO_ROOT$/packages/{domain-schemas,extension-messages,frame-messages}/package.json",
+        "$TURBO_ROOT$/packages/domain-schemas/config.json",
+        "$TURBO_ROOT$/packages/{mark-anchor,mark-drawing,mark-target}/src/**",
+        "$TURBO_ROOT$/packages/{mark-anchor,mark-drawing,mark-target}/package.json",
+        "$TURBO_ROOT$/packages/mark-drawing/config.json",
+        "$TURBO_ROOT$/packages/extension-sign-in/src/**",
+        "$TURBO_ROOT$/packages/extension-sign-in/package.json",
+        "$TURBO_ROOT$/packages/{i18n,translation-catalogues,translations}/src/**",
+        "$TURBO_ROOT$/packages/{i18n,translation-catalogues,translations}/package.json",
+        "$TURBO_ROOT$/packages/i18n/test/translations.ts",
+        "$TURBO_ROOT$/packages/review-state/src/**",
+        "$TURBO_ROOT$/packages/review-state/package.json",
+        "$TURBO_ROOT$/packages/review-state/config.json"
+      ]
+    },
+    "@easter-review-desk/tab-drafts#lint": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/eslint.config.mjs",
+        "$TURBO_ROOT$/bun.lock",
+        "$TURBO_ROOT$/packages/i18n/config.json",
+        "$TURBO_ROOT$/packages/{domain-schemas,extension-messages,http-contract}/src/**",
+        "$TURBO_ROOT$/packages/{domain-schemas,extension-messages,http-contract}/package.json",
+        "$TURBO_ROOT$/packages/domain-schemas/config.json",
+        "$TURBO_ROOT$/packages/mark-drawing/src/**",
+        "$TURBO_ROOT$/packages/mark-drawing/package.json",
+        "$TURBO_ROOT$/packages/mark-drawing/config.json",
+        "$TURBO_ROOT$/packages/{extension-sign-in,page-capture}/src/**",
+        "$TURBO_ROOT$/packages/{extension-sign-in,page-capture}/package.json",
+        "$TURBO_ROOT$/packages/{i18n,translation-catalogues,translations}/src/**",
+        "$TURBO_ROOT$/packages/{i18n,translation-catalogues,translations}/package.json",
+        "$TURBO_ROOT$/packages/theme/src/**",
+        "$TURBO_ROOT$/packages/theme/package.json",
+        "$TURBO_ROOT$/packages/theme/config.json"
+      ]
+    },
     "@easter-review-desk/review-state#lint": {
       "inputs": [
         "$TURBO_DEFAULT$",
@@ -1641,7 +1906,9 @@
         "$TURBO_ROOT$/packages/{desk-navigation,review-state}/src/**",
         "$TURBO_ROOT$/packages/{desk-navigation,review-state}/package.json",
         "$TURBO_ROOT$/packages/review-state/config.json",
-        "$TURBO_ROOT$/packages/i18n/test/translations.ts"
+        "$TURBO_ROOT$/packages/i18n/test/translations.ts",
+        "$TURBO_ROOT$/packages/page-capture/src/**",
+        "$TURBO_ROOT$/packages/page-capture/package.json"
       ]
     },
     "@easter-review-desk/test-kit#lint": {
@@ -1813,7 +2080,9 @@
         "$TURBO_ROOT$/apps/web/src/components/{review-desk-logo.tsx,ui/**}",
         "$TURBO_ROOT$/packages/review-state/src/**",
         "$TURBO_ROOT$/packages/review-state/package.json",
-        "$TURBO_ROOT$/packages/review-state/config.json"
+        "$TURBO_ROOT$/packages/review-state/config.json",
+        "$TURBO_ROOT$/packages/{chrome-integration,extension-sign-in,page-capture,tab-drafts}/src/**",
+        "$TURBO_ROOT$/packages/{chrome-integration,extension-sign-in,page-capture,tab-drafts}/package.json"
       ]
     },
     "@easter-review-desk/mark-anchor#typecheck": {
@@ -1927,7 +2196,9 @@
         "$TURBO_ROOT$/apps/web/src/components/{review-desk-logo.tsx,ui/**}",
         "$TURBO_ROOT$/packages/review-state/src/**",
         "$TURBO_ROOT$/packages/review-state/package.json",
-        "$TURBO_ROOT$/packages/review-state/config.json"
+        "$TURBO_ROOT$/packages/review-state/config.json",
+        "$TURBO_ROOT$/packages/{chrome-integration,extension-sign-in,page-capture,tab-drafts}/src/**",
+        "$TURBO_ROOT$/packages/{chrome-integration,extension-sign-in,page-capture,tab-drafts}/package.json"
       ]
     },
     "@easter-review-desk/test-kit#browser:assembled-mcp": {
@@ -1936,9 +2207,19 @@
         "@easter-review-desk/test-kit#build",
         "@easter-review-desk/web#build"
       ],
-      "env": ["REVIEW_DESK_VERIFIED_INSTALL"],
-      "passThroughEnv": ["REVIEW_DESK_BROWSER_IMAGE_ID", "REVIEW_DESK_BROWSER_REUSE", "DOCKER_HOST", "DOCKER_CONTEXT", "DOCKER_CONFIG"],
-      "outputs": [".turbo/browser-report-assembled-mcp.json"],
+      "env": [
+        "REVIEW_DESK_VERIFIED_INSTALL"
+      ],
+      "passThroughEnv": [
+        "REVIEW_DESK_BROWSER_IMAGE_ID",
+        "REVIEW_DESK_BROWSER_REUSE",
+        "DOCKER_HOST",
+        "DOCKER_CONTEXT",
+        "DOCKER_CONFIG"
+      ],
+      "outputs": [
+        ".turbo/browser-report-assembled-mcp.json"
+      ],
       "inputs": [
         "$TURBO_ROOT$/apps/server/src/auth/access.ts",
         "$TURBO_ROOT$/apps/server/src/auth/attempts.ts",
@@ -1962,6 +2243,10 @@
         "$TURBO_ROOT$/apps/web/src/lib/preferences/language.ts",
         "$TURBO_ROOT$/apps/web/src/lib/preferences/revision.ts",
         "$TURBO_ROOT$/apps/web/src/screens/sign-in.tsx",
+        "$TURBO_ROOT$/packages/page-capture/package.json",
+        "$TURBO_ROOT$/packages/page-capture/src/lib/{capture-bridge.ts,capture-requests.ts,mark-capture.ts}",
+        "$TURBO_ROOT$/packages/page-capture/src/lib/capture-errors/reason.ts",
+        "$TURBO_ROOT$/packages/page-capture/src/page-capture.ts",
         "$TURBO_ROOT$/packages/contract/openapi.json",
         "$TURBO_ROOT$/packages/contract/test/mcp/tasks.json",
         "$TURBO_ROOT$/packages/domain-schemas/{config.json,package.json}",
@@ -2070,7 +2355,6 @@
         "$TURBO_ROOT$/apps/web/src/components/review/video/{recording-player.tsx,video-marker-editor.tsx,video-markers.tsx,video-viewer.tsx}",
         "$TURBO_ROOT$/apps/web/src/components/submissions/{assign-dialog.tsx,submission-card.tsx}",
         "$TURBO_ROOT$/apps/web/src/components/ui/{alert-dialog.tsx,alert.tsx,avatar.tsx,badge.tsx,breadcrumb.tsx,button-group.tsx,button.tsx,card.tsx,command.tsx,compare-slider.tsx,dialog.tsx,direction.tsx,dropdown-menu.tsx,empty.tsx,field.tsx,input-group.tsx,input.tsx,item.tsx,kbd.tsx,label.tsx,media-player.tsx,progress.tsx,radio-group.tsx,resizable.tsx,scroll-area.tsx,select.tsx,separator.tsx,sheet.tsx,sidebar.tsx,skeleton.tsx,slider.tsx,switch.tsx,table.tsx,tabs.tsx,textarea.tsx,toast.tsx,toggle-group.tsx,toggle.tsx,tooltip.tsx}",
-        "$TURBO_ROOT$/apps/web/src/lib/capture-errors/reason.ts",
         "$TURBO_ROOT$/apps/web/src/screens/{batch.tsx,decisions.tsx,inbox.tsx,review-html.tsx,review-image.tsx,review-text.tsx,review-variants.tsx,review-video.tsx,review.tsx,submissions.tsx}",
         "$TURBO_ROOT$/packages/theme/src/splash.css",
         "$TURBO_ROOT$/{bun.lock,package.json,tsconfig.base.json}",
@@ -2092,7 +2376,7 @@
         "$TURBO_ROOT$/apps/web/src/components/decisions/{archived-thumbnail.tsx,decision-sheet.tsx,decisions-table.tsx,decisions-toolbar.tsx}",
         "$TURBO_ROOT$/apps/web/src/components/review/{leave-guard.tsx,review-decision.tsx,review-details.tsx,review-draft.tsx,review-frame.tsx,review-side-panel.tsx}",
         "$TURBO_ROOT$/apps/web/src/hooks/use-mobile.ts",
-        "$TURBO_ROOT$/apps/web/src/lib/{capture-bridge.ts,capture-requests.ts,desk-feedback.ts,mark-capture.ts}",
+        "$TURBO_ROOT$/apps/web/src/lib/desk-feedback.ts",
         "$TURBO_ROOT$/apps/web/src/lib/capture-errors/feedback.tsx",
         "$TURBO_ROOT$/packages/desk-navigation/package.json",
         "$TURBO_ROOT$/packages/desk-navigation/src/{desk-navigation.ts,history.ts}",
@@ -2190,9 +2474,19 @@
         "@easter-review-desk/test-kit#build",
         "@easter-review-desk/web#build"
       ],
-      "env": ["REVIEW_DESK_VERIFIED_INSTALL"],
-      "passThroughEnv": ["REVIEW_DESK_BROWSER_IMAGE_ID", "REVIEW_DESK_BROWSER_REUSE", "DOCKER_HOST", "DOCKER_CONTEXT", "DOCKER_CONFIG"],
-      "outputs": [".turbo/browser-report-app-routes.json"],
+      "env": [
+        "REVIEW_DESK_VERIFIED_INSTALL"
+      ],
+      "passThroughEnv": [
+        "REVIEW_DESK_BROWSER_IMAGE_ID",
+        "REVIEW_DESK_BROWSER_REUSE",
+        "DOCKER_HOST",
+        "DOCKER_CONTEXT",
+        "DOCKER_CONFIG"
+      ],
+      "outputs": [
+        ".turbo/browser-report-app-routes.json"
+      ],
       "inputs": [
         "$TURBO_ROOT$/apps/server/src/reviews/batch/migrations/batch-summary.ts",
         "$TURBO_ROOT$/apps/server/src/reviews/lifecycle/decision-row.ts",
@@ -2213,6 +2507,10 @@
         "$TURBO_ROOT$/apps/web/src/lib/preferences/language.ts",
         "$TURBO_ROOT$/apps/web/src/lib/preferences/revision.ts",
         "$TURBO_ROOT$/apps/web/src/screens/sign-in.tsx",
+        "$TURBO_ROOT$/packages/page-capture/package.json",
+        "$TURBO_ROOT$/packages/page-capture/src/lib/{capture-bridge.ts,capture-requests.ts,mark-capture.ts}",
+        "$TURBO_ROOT$/packages/page-capture/src/lib/capture-errors/reason.ts",
+        "$TURBO_ROOT$/packages/page-capture/src/page-capture.ts",
         "$TURBO_ROOT$/packages/contract/openapi.json",
         "$TURBO_ROOT$/packages/domain-schemas/{config.json,package.json}",
         "$TURBO_ROOT$/packages/domain-schemas/src/{config.ts,domain-schemas.ts}",
@@ -2297,7 +2595,6 @@
         "$TURBO_ROOT$/apps/web/src/components/review/video/{recording-player.tsx,video-marker-editor.tsx,video-markers.tsx,video-viewer.tsx}",
         "$TURBO_ROOT$/apps/web/src/components/submissions/{assign-dialog.tsx,submission-card.tsx}",
         "$TURBO_ROOT$/apps/web/src/components/ui/{alert-dialog.tsx,alert.tsx,avatar.tsx,badge.tsx,breadcrumb.tsx,button-group.tsx,button.tsx,card.tsx,command.tsx,compare-slider.tsx,dialog.tsx,direction.tsx,dropdown-menu.tsx,empty.tsx,field.tsx,input-group.tsx,input.tsx,item.tsx,kbd.tsx,label.tsx,media-player.tsx,progress.tsx,radio-group.tsx,resizable.tsx,scroll-area.tsx,select.tsx,separator.tsx,sheet.tsx,sidebar.tsx,skeleton.tsx,slider.tsx,switch.tsx,table.tsx,tabs.tsx,textarea.tsx,toast.tsx,toggle-group.tsx,toggle.tsx,tooltip.tsx}",
-        "$TURBO_ROOT$/apps/web/src/lib/capture-errors/reason.ts",
         "$TURBO_ROOT$/apps/web/src/screens/{batch.tsx,decisions.tsx,inbox.tsx,review-html.tsx,review-image.tsx,review-text.tsx,review-variants.tsx,review-video.tsx,review.tsx,submissions.tsx}",
         "$TURBO_ROOT$/apps/web/src/splash.html",
         "$TURBO_ROOT$/apps/web/src/splash/{artwork.ts,close-splash.ts,crumple-in-worker.ts,crumple.ts,main.ts,screen.ts,settings.ts,stage.ts}",
@@ -2329,7 +2626,7 @@
         "$TURBO_ROOT$/apps/web/src/components/decisions/{archived-thumbnail.tsx,decision-sheet.tsx,decisions-table.tsx,decisions-toolbar.tsx}",
         "$TURBO_ROOT$/apps/web/src/components/review/{leave-guard.tsx,review-decision.tsx,review-details.tsx,review-draft.tsx,review-frame.tsx,review-side-panel.tsx}",
         "$TURBO_ROOT$/apps/web/src/hooks/use-mobile.ts",
-        "$TURBO_ROOT$/apps/web/src/lib/{capture-bridge.ts,capture-requests.ts,desk-feedback.ts,mark-capture.ts}",
+        "$TURBO_ROOT$/apps/web/src/lib/desk-feedback.ts",
         "$TURBO_ROOT$/apps/web/src/lib/capture-errors/feedback.tsx",
         "$TURBO_ROOT$/packages/desk-navigation/package.json",
         "$TURBO_ROOT$/packages/desk-navigation/src/{desk-navigation.ts,history.ts}",
@@ -2383,9 +2680,19 @@
         "@easter-review-desk/test-kit#build",
         "@easter-review-desk/web#build"
       ],
-      "env": ["REVIEW_DESK_VERIFIED_INSTALL"],
-      "passThroughEnv": ["REVIEW_DESK_BROWSER_IMAGE_ID", "REVIEW_DESK_BROWSER_REUSE", "DOCKER_HOST", "DOCKER_CONTEXT", "DOCKER_CONFIG"],
-      "outputs": [".turbo/browser-report-app-shell.json"],
+      "env": [
+        "REVIEW_DESK_VERIFIED_INSTALL"
+      ],
+      "passThroughEnv": [
+        "REVIEW_DESK_BROWSER_IMAGE_ID",
+        "REVIEW_DESK_BROWSER_REUSE",
+        "DOCKER_HOST",
+        "DOCKER_CONTEXT",
+        "DOCKER_CONFIG"
+      ],
+      "outputs": [
+        ".turbo/browser-report-app-shell.json"
+      ],
       "inputs": [
         "$TURBO_ROOT$/apps/web/public/{apple-touch-icon.png,favicon.ico,icon.svg}",
         "$TURBO_ROOT$/apps/web/src/assets/{logo-inverse.svg,logo.svg,mark.svg}",
@@ -2407,6 +2714,10 @@
         "$TURBO_ROOT$/apps/web/src/splash/paper/{cells.ts,contacts.ts,crease-pattern.ts,crumpled-sheet.ts,folds.ts,hand.ts,mesh.ts,occlusion.ts,plates.ts,simulate.ts}",
         "$TURBO_ROOT$/apps/web/src/splash/renderer/{crinkle.ts,graphics.ts,renderer.ts,sheet-geometry.ts,webgl-constants.ts}",
         "$TURBO_ROOT$/apps/web/src/splash/renderer/shaders/{compose-fragment.glsl,crinkle-fragment.glsl,crinkle-vertex.glsl,depth-fragment.glsl,drop-fragment.glsl,drop-vertex.glsl,screen-vertex.glsl,sheet-fragment.glsl,sheet-vertex.glsl}",
+        "$TURBO_ROOT$/packages/page-capture/package.json",
+        "$TURBO_ROOT$/packages/page-capture/src/lib/{capture-bridge.ts,capture-requests.ts,mark-capture.ts}",
+        "$TURBO_ROOT$/packages/page-capture/src/lib/capture-errors/reason.ts",
+        "$TURBO_ROOT$/packages/page-capture/src/page-capture.ts",
         "$TURBO_ROOT$/packages/domain-schemas/{config.json,package.json}",
         "$TURBO_ROOT$/packages/domain-schemas/src/{config.ts,domain-schemas.ts}",
         "$TURBO_ROOT$/packages/domain-schemas/src/domain/{batch-summary.ts,decision-labels.ts,decision-query.ts,decision.ts,language.ts,mark.ts,media.ts,review-list.ts,review.ts,session.ts,submission.ts,timestamp.ts}",
@@ -2453,7 +2764,6 @@
         "$TURBO_ROOT$/apps/web/src/components/review/video/{recording-player.tsx,video-marker-editor.tsx,video-markers.tsx,video-viewer.tsx}",
         "$TURBO_ROOT$/apps/web/src/components/submissions/{assign-dialog.tsx,submission-card.tsx}",
         "$TURBO_ROOT$/apps/web/src/components/ui/{alert-dialog.tsx,alert.tsx,avatar.tsx,badge.tsx,breadcrumb.tsx,button-group.tsx,button.tsx,card.tsx,command.tsx,compare-slider.tsx,dialog.tsx,direction.tsx,dropdown-menu.tsx,empty.tsx,field.tsx,input-group.tsx,input.tsx,item.tsx,kbd.tsx,label.tsx,media-player.tsx,progress.tsx,radio-group.tsx,resizable.tsx,scroll-area.tsx,select.tsx,separator.tsx,sheet.tsx,sidebar.tsx,skeleton.tsx,slider.tsx,switch.tsx,table.tsx,tabs.tsx,textarea.tsx,toast.tsx,toggle-group.tsx,toggle.tsx,tooltip.tsx}",
-        "$TURBO_ROOT$/apps/web/src/lib/capture-errors/reason.ts",
         "$TURBO_ROOT$/apps/web/src/screens/{batch.tsx,decisions.tsx,inbox.tsx,review-html.tsx,review-image.tsx,review-text.tsx,review-variants.tsx,review-video.tsx,review.tsx,submissions.tsx}",
         "$TURBO_ROOT$/apps/web/src/{App.tsx,index.css,main.tsx}",
         "$TURBO_ROOT$/apps/web/{index.html,package.json,tsconfig.json,vite.config.ts}",
@@ -2478,7 +2788,7 @@
         "$TURBO_ROOT$/apps/web/src/components/decisions/{archived-thumbnail.tsx,decision-sheet.tsx,decisions-table.tsx,decisions-toolbar.tsx}",
         "$TURBO_ROOT$/apps/web/src/components/review/{leave-guard.tsx,review-decision.tsx,review-details.tsx,review-draft.tsx,review-frame.tsx,review-side-panel.tsx}",
         "$TURBO_ROOT$/apps/web/src/hooks/use-mobile.ts",
-        "$TURBO_ROOT$/apps/web/src/lib/{capture-bridge.ts,capture-requests.ts,desk-feedback.ts,mark-capture.ts}",
+        "$TURBO_ROOT$/apps/web/src/lib/desk-feedback.ts",
         "$TURBO_ROOT$/apps/web/src/lib/capture-errors/feedback.tsx",
         "$TURBO_ROOT$/packages/desk-navigation/package.json",
         "$TURBO_ROOT$/packages/desk-navigation/src/{desk-navigation.ts,history.ts}",
@@ -2756,31 +3066,31 @@
         "@easter-review-desk/test-kit#build",
         "@easter-review-desk/web#build"
       ],
-      "env": ["REVIEW_DESK_VERIFIED_INSTALL"],
-      "passThroughEnv": ["REVIEW_DESK_BROWSER_IMAGE_ID", "REVIEW_DESK_BROWSER_REUSE", "DOCKER_HOST", "DOCKER_CONTEXT", "DOCKER_CONFIG"],
-      "outputs": [".turbo/browser-report-auth-flows.json"],
+      "env": [
+        "REVIEW_DESK_VERIFIED_INSTALL"
+      ],
+      "passThroughEnv": [
+        "REVIEW_DESK_BROWSER_IMAGE_ID",
+        "REVIEW_DESK_BROWSER_REUSE",
+        "DOCKER_HOST",
+        "DOCKER_CONTEXT",
+        "DOCKER_CONFIG"
+      ],
+      "outputs": [
+        ".turbo/browser-report-auth-flows.json"
+      ],
       "inputs": [
         "$TURBO_ROOT$/.github/workflows/ci.yml",
         "$TURBO_ROOT$/apps/extension/config.json",
         "$TURBO_ROOT$/apps/extension/package.json",
         "$TURBO_ROOT$/apps/extension/public/icon/{128.png,16.png,32.png,48.png}",
-        "$TURBO_ROOT$/apps/extension/src/capture/{background.ts,capture-failure.ts,content.ts,origin.ts}",
         "$TURBO_ROOT$/apps/extension/src/config/key.ts",
-        "$TURBO_ROOT$/apps/extension/src/config/preferences.ts",
-        "$TURBO_ROOT$/apps/extension/src/config/server-address.ts",
         "$TURBO_ROOT$/apps/extension/src/config/settings.ts",
-        "$TURBO_ROOT$/apps/extension/src/config/source.ts",
         "$TURBO_ROOT$/apps/extension/src/entrypoints/options/{index.html,main.tsx}",
         "$TURBO_ROOT$/apps/extension/src/entrypoints/sidepanel/{index.html,main.tsx}",
         "$TURBO_ROOT$/apps/extension/src/entrypoints/{background.ts,content.ts,live-content.ts}",
-        "$TURBO_ROOT$/apps/extension/src/live/capture/{active-tab.ts,background.ts,messages.ts,overlay.ts,page-access.ts,panel-message.ts,picture-size.ts,request-picture.ts,send-to-tab.ts}",
-        "$TURBO_ROOT$/apps/extension/src/live/submit/failure.ts",
-        "$TURBO_ROOT$/apps/extension/src/live/submit/{desk-url.ts,observe.ts,request.ts,send.ts,snapshot.ts}",
-        "$TURBO_ROOT$/apps/extension/src/preferences/follow.ts",
-        "$TURBO_ROOT$/apps/extension/src/preferences/language.ts",
         "$TURBO_ROOT$/apps/extension/src/screens/options/{options.tsx,style.css}",
-        "$TURBO_ROOT$/apps/extension/src/screens/sidepanel/desk-failure.ts",
-        "$TURBO_ROOT$/apps/extension/src/screens/sidepanel/{mark-card.tsx,observe-tabs.ts,panel.tsx,style.css,submit-feedback.tsx,tab-draft.ts,target-select.tsx}",
+        "$TURBO_ROOT$/apps/extension/src/screens/sidepanel/{mark-card.tsx,panel.tsx,style.css,submit-feedback.tsx,target-select.tsx}",
         "$TURBO_ROOT$/apps/extension/tsconfig.json",
         "$TURBO_ROOT$/apps/extension/wxt.config.ts",
         "$TURBO_ROOT$/apps/server/build-frame.ts",
@@ -2889,8 +3199,28 @@
         "$TURBO_ROOT$/apps/web/src/components/decisions/{archived-thumbnail.tsx,decision-sheet.tsx,decisions-table.tsx,decisions-toolbar.tsx}",
         "$TURBO_ROOT$/apps/web/src/components/review/{leave-guard.tsx,review-decision.tsx,review-details.tsx,review-draft.tsx,review-frame.tsx,review-side-panel.tsx}",
         "$TURBO_ROOT$/apps/web/src/hooks/use-mobile.ts",
-        "$TURBO_ROOT$/apps/web/src/lib/{capture-bridge.ts,capture-requests.ts,desk-feedback.ts,mark-capture.ts}",
+        "$TURBO_ROOT$/apps/web/src/lib/desk-feedback.ts",
         "$TURBO_ROOT$/apps/web/src/lib/capture-errors/feedback.tsx",
+        "$TURBO_ROOT$/packages/chrome-integration/package.json",
+        "$TURBO_ROOT$/packages/chrome-integration/src/capture/content.ts",
+        "$TURBO_ROOT$/packages/chrome-integration/src/{chrome-integration.ts,storage.ts}",
+        "$TURBO_ROOT$/packages/chrome-integration/src/live/capture/{active-tab.ts,content.ts,page-access.ts,send-to-tab.ts}",
+        "$TURBO_ROOT$/packages/chrome-integration/src/screens/sidepanel/observe-tabs.ts",
+        "$TURBO_ROOT$/packages/extension-sign-in/package.json",
+        "$TURBO_ROOT$/packages/extension-sign-in/src/{address-storage.ts,extension-sign-in.ts}",
+        "$TURBO_ROOT$/packages/extension-sign-in/src/config/{preferences.ts,server-address.ts,settings.ts,source.ts}",
+        "$TURBO_ROOT$/packages/extension-sign-in/src/live/submit/desk-url.ts",
+        "$TURBO_ROOT$/packages/extension-sign-in/src/preferences/{follow.ts,language.ts}",
+        "$TURBO_ROOT$/packages/extension-sign-in/src/screens/sidepanel/desk-failure.ts",
+        "$TURBO_ROOT$/packages/page-capture/package.json",
+        "$TURBO_ROOT$/packages/page-capture/src/capture/{background.ts,capture-failure.ts,content.ts,origin.ts}",
+        "$TURBO_ROOT$/packages/page-capture/src/lib/{capture-bridge.ts,capture-requests.ts,mark-capture.ts}",
+        "$TURBO_ROOT$/packages/page-capture/src/lib/capture-errors/reason.ts",
+        "$TURBO_ROOT$/packages/page-capture/src/live/capture/{background.ts,messages.ts,overlay.ts,panel-message.ts,picture-size.ts,request-picture.ts}",
+        "$TURBO_ROOT$/packages/page-capture/src/page-capture.ts",
+        "$TURBO_ROOT$/packages/tab-drafts/package.json",
+        "$TURBO_ROOT$/packages/tab-drafts/src/live/submit/{failure.ts,observe.ts,request.ts,send.ts,snapshot.ts}",
+        "$TURBO_ROOT$/packages/tab-drafts/src/{tab-draft.ts,tab-drafts.ts}",
         "$TURBO_ROOT$/packages/desk-navigation/package.json",
         "$TURBO_ROOT$/packages/desk-navigation/src/{desk-navigation.ts,history.ts}",
         "$TURBO_ROOT$/packages/desk-navigation/src/hooks/use-screen-keys.ts",
@@ -2910,7 +3240,6 @@
         "$TURBO_ROOT$/packages/review-state/src/lib/notifications/{new-arrivals.ts,report-arrival.ts,system-notification.ts}",
         "$TURBO_ROOT$/packages/review-state/src/lib/remote/{desk-events.ts,desk-share.ts,desk-stream.ts,desk-writes.ts}",
         "$TURBO_ROOT$/apps/web/src/index.css",
-        "$TURBO_ROOT$/apps/web/src/lib/capture-errors/reason.ts",
         "$TURBO_ROOT$/apps/web/src/lib/preferences.ts",
         "$TURBO_ROOT$/apps/web/src/lib/preferences/handlers.ts",
         "$TURBO_ROOT$/apps/web/src/lib/preferences/language.ts",
@@ -3969,11 +4298,6 @@
         "$TURBO_ROOT$/vendor/hyper-openapi/src/{converter,generate,index,plugin,scalar,swagger}.ts",
         "$TURBO_ROOT$/apps/extension/public/icon/{128.png,16.png,32.png,48.png}",
         "$TURBO_ROOT$/apps/extension/src/config/key.ts",
-        "$TURBO_ROOT$/apps/extension/src/config/preferences.ts",
-        "$TURBO_ROOT$/apps/extension/src/live/submit/failure.ts",
-        "$TURBO_ROOT$/apps/extension/src/preferences/follow.ts",
-        "$TURBO_ROOT$/apps/extension/src/preferences/language.ts",
-        "$TURBO_ROOT$/apps/extension/src/screens/sidepanel/desk-failure.ts",
         "$TURBO_ROOT$/apps/server/src/auth/access.ts",
         "$TURBO_ROOT$/apps/server/src/auth/attempts.ts",
         "$TURBO_ROOT$/apps/server/src/auth/html.ts",
@@ -3996,6 +4320,26 @@
         "$TURBO_ROOT$/apps/web/src/lib/preferences/language.ts",
         "$TURBO_ROOT$/apps/web/src/lib/preferences/revision.ts",
         "$TURBO_ROOT$/apps/web/src/screens/sign-in.tsx",
+        "$TURBO_ROOT$/packages/chrome-integration/package.json",
+        "$TURBO_ROOT$/packages/chrome-integration/src/capture/content.ts",
+        "$TURBO_ROOT$/packages/chrome-integration/src/{chrome-integration.ts,storage.ts}",
+        "$TURBO_ROOT$/packages/chrome-integration/src/live/capture/{active-tab.ts,content.ts,page-access.ts,send-to-tab.ts}",
+        "$TURBO_ROOT$/packages/chrome-integration/src/screens/sidepanel/observe-tabs.ts",
+        "$TURBO_ROOT$/packages/extension-sign-in/package.json",
+        "$TURBO_ROOT$/packages/extension-sign-in/src/{address-storage.ts,extension-sign-in.ts}",
+        "$TURBO_ROOT$/packages/extension-sign-in/src/config/{preferences.ts,server-address.ts,settings.ts,source.ts}",
+        "$TURBO_ROOT$/packages/extension-sign-in/src/live/submit/desk-url.ts",
+        "$TURBO_ROOT$/packages/extension-sign-in/src/preferences/{follow.ts,language.ts}",
+        "$TURBO_ROOT$/packages/extension-sign-in/src/screens/sidepanel/desk-failure.ts",
+        "$TURBO_ROOT$/packages/page-capture/package.json",
+        "$TURBO_ROOT$/packages/page-capture/src/capture/{background.ts,capture-failure.ts,content.ts,origin.ts}",
+        "$TURBO_ROOT$/packages/page-capture/src/lib/{capture-bridge.ts,capture-requests.ts,mark-capture.ts}",
+        "$TURBO_ROOT$/packages/page-capture/src/lib/capture-errors/reason.ts",
+        "$TURBO_ROOT$/packages/page-capture/src/live/capture/{background.ts,messages.ts,overlay.ts,panel-message.ts,picture-size.ts,request-picture.ts}",
+        "$TURBO_ROOT$/packages/page-capture/src/page-capture.ts",
+        "$TURBO_ROOT$/packages/tab-drafts/package.json",
+        "$TURBO_ROOT$/packages/tab-drafts/src/live/submit/{failure.ts,observe.ts,request.ts,send.ts,snapshot.ts}",
+        "$TURBO_ROOT$/packages/tab-drafts/src/{tab-draft.ts,tab-drafts.ts}",
         "$TURBO_ROOT$/packages/contract/openapi.json",
         "$TURBO_ROOT$/packages/domain-schemas/{config.json,package.json}",
         "$TURBO_ROOT$/packages/domain-schemas/src/{config.ts,domain-schemas.ts}",
@@ -4046,13 +4390,7 @@
         "$TURBO_ROOT$/apps/deploy/docker/local.env",
         "$TURBO_ROOT$/apps/extension/config.json",
         "$TURBO_ROOT$/apps/extension/package.json",
-        "$TURBO_ROOT$/apps/extension/src/capture/background.ts",
-        "$TURBO_ROOT$/apps/extension/src/capture/capture-failure.ts",
-        "$TURBO_ROOT$/apps/extension/src/capture/content.ts",
-        "$TURBO_ROOT$/apps/extension/src/capture/origin.ts",
-        "$TURBO_ROOT$/apps/extension/src/config/server-address.ts",
         "$TURBO_ROOT$/apps/extension/src/config/settings.ts",
-        "$TURBO_ROOT$/apps/extension/src/config/source.ts",
         "$TURBO_ROOT$/apps/extension/src/entrypoints/background.ts",
         "$TURBO_ROOT$/apps/extension/src/entrypoints/content.ts",
         "$TURBO_ROOT$/apps/extension/src/entrypoints/live-content.ts",
@@ -4060,28 +4398,12 @@
         "$TURBO_ROOT$/apps/extension/src/entrypoints/options/main.tsx",
         "$TURBO_ROOT$/apps/extension/src/entrypoints/sidepanel/index.html",
         "$TURBO_ROOT$/apps/extension/src/entrypoints/sidepanel/main.tsx",
-        "$TURBO_ROOT$/apps/extension/src/live/capture/active-tab.ts",
-        "$TURBO_ROOT$/apps/extension/src/live/capture/background.ts",
-        "$TURBO_ROOT$/apps/extension/src/live/capture/messages.ts",
-        "$TURBO_ROOT$/apps/extension/src/live/capture/overlay.ts",
-        "$TURBO_ROOT$/apps/extension/src/live/capture/page-access.ts",
-        "$TURBO_ROOT$/apps/extension/src/live/capture/panel-message.ts",
-        "$TURBO_ROOT$/apps/extension/src/live/capture/picture-size.ts",
-        "$TURBO_ROOT$/apps/extension/src/live/capture/request-picture.ts",
-        "$TURBO_ROOT$/apps/extension/src/live/capture/send-to-tab.ts",
-        "$TURBO_ROOT$/apps/extension/src/live/submit/desk-url.ts",
-        "$TURBO_ROOT$/apps/extension/src/live/submit/observe.ts",
-        "$TURBO_ROOT$/apps/extension/src/live/submit/request.ts",
-        "$TURBO_ROOT$/apps/extension/src/live/submit/send.ts",
-        "$TURBO_ROOT$/apps/extension/src/live/submit/snapshot.ts",
         "$TURBO_ROOT$/apps/extension/src/screens/options/options.tsx",
         "$TURBO_ROOT$/apps/extension/src/screens/options/style.css",
         "$TURBO_ROOT$/apps/extension/src/screens/sidepanel/mark-card.tsx",
-        "$TURBO_ROOT$/apps/extension/src/screens/sidepanel/observe-tabs.ts",
         "$TURBO_ROOT$/apps/extension/src/screens/sidepanel/panel.tsx",
         "$TURBO_ROOT$/apps/extension/src/screens/sidepanel/style.css",
         "$TURBO_ROOT$/apps/extension/src/screens/sidepanel/submit-feedback.tsx",
-        "$TURBO_ROOT$/apps/extension/src/screens/sidepanel/tab-draft.ts",
         "$TURBO_ROOT$/apps/extension/src/screens/sidepanel/target-select.tsx",
         "$TURBO_ROOT$/apps/extension/tsconfig.json",
         "$TURBO_ROOT$/apps/extension/wxt.config.ts",
@@ -4355,11 +4677,7 @@
         "$TURBO_ROOT$/packages/review-state/src/lib/remote/{desk-events.ts,desk-share.ts,desk-stream.ts,desk-writes.ts}",
         "$TURBO_ROOT$/apps/web/src/hooks/use-mobile.ts",
         "$TURBO_ROOT$/apps/web/src/index.css",
-        "$TURBO_ROOT$/apps/web/src/lib/capture-bridge.ts",
-        "$TURBO_ROOT$/apps/web/src/lib/capture-errors/reason.ts",
-        "$TURBO_ROOT$/apps/web/src/lib/capture-requests.ts",
         "$TURBO_ROOT$/apps/web/src/lib/desk-feedback.ts",
-        "$TURBO_ROOT$/apps/web/src/lib/mark-capture.ts",
         "$TURBO_ROOT$/apps/web/src/main.tsx",
         "$TURBO_ROOT$/apps/web/src/screens/batch.tsx",
         "$TURBO_ROOT$/apps/web/src/screens/decisions.tsx",
@@ -4474,29 +4792,47 @@
         "@easter-review-desk/extension#build",
         "@easter-review-desk/test-kit#build"
       ],
-      "env": ["REVIEW_DESK_VERIFIED_INSTALL"],
-      "passThroughEnv": ["REVIEW_DESK_BROWSER_IMAGE_ID", "REVIEW_DESK_BROWSER_REUSE", "DOCKER_HOST", "DOCKER_CONTEXT", "DOCKER_CONFIG"],
-      "outputs": [".turbo/browser-report-extension-capture.json"],
+      "env": [
+        "REVIEW_DESK_VERIFIED_INSTALL"
+      ],
+      "passThroughEnv": [
+        "REVIEW_DESK_BROWSER_IMAGE_ID",
+        "REVIEW_DESK_BROWSER_REUSE",
+        "DOCKER_HOST",
+        "DOCKER_CONTEXT",
+        "DOCKER_CONFIG"
+      ],
+      "outputs": [
+        ".turbo/browser-report-extension-capture.json"
+      ],
       "inputs": [
         "$TURBO_ROOT$/apps/web/package.json",
         "$TURBO_ROOT$/apps/extension/public/icon/{128.png,16.png,32.png,48.png}",
         "$TURBO_ROOT$/apps/extension/src/config/key.ts",
         "$TURBO_ROOT$/.github/workflows/ci.yml",
-        "$TURBO_ROOT$/apps/extension/src/config/preferences.ts",
         "$TURBO_ROOT$/apps/extension/src/entrypoints/{background.ts,content.ts,live-content.ts}",
-        "$TURBO_ROOT$/apps/extension/src/capture/{background.ts,capture-failure.ts,content.ts,origin.ts}",
-        "$TURBO_ROOT$/apps/extension/src/config/{server-address.ts,source.ts}",
-        "$TURBO_ROOT$/apps/extension/src/live/capture/{active-tab.ts,background.ts,messages.ts,overlay.ts,page-access.ts,panel-message.ts,picture-size.ts,request-picture.ts,send-to-tab.ts}",
-        "$TURBO_ROOT$/apps/extension/src/live/submit/failure.ts",
-        "$TURBO_ROOT$/apps/extension/src/live/submit/{desk-url.ts,observe.ts,request.ts,send.ts,snapshot.ts}",
-        "$TURBO_ROOT$/apps/extension/src/preferences/follow.ts",
-        "$TURBO_ROOT$/apps/extension/src/preferences/language.ts",
         "$TURBO_ROOT$/apps/extension/src/screens/options/{options.tsx,style.css}",
-        "$TURBO_ROOT$/apps/extension/src/screens/sidepanel/desk-failure.ts",
-        "$TURBO_ROOT$/apps/extension/src/screens/sidepanel/{mark-card.tsx,observe-tabs.ts,panel.tsx,style.css,submit-feedback.tsx,tab-draft.ts,target-select.tsx}",
+        "$TURBO_ROOT$/apps/extension/src/screens/sidepanel/{mark-card.tsx,panel.tsx,style.css,submit-feedback.tsx,target-select.tsx}",
         "$TURBO_ROOT$/apps/extension/{package.json,tsconfig.json,wxt.config.ts}",
         "$TURBO_ROOT$/apps/web/src/assets/{logo-inverse.svg,logo.svg,mark.svg}",
         "$TURBO_ROOT$/apps/web/src/components/review-desk-logo.tsx",
+        "$TURBO_ROOT$/packages/chrome-integration/package.json",
+        "$TURBO_ROOT$/packages/chrome-integration/src/capture/content.ts",
+        "$TURBO_ROOT$/packages/chrome-integration/src/{chrome-integration.ts,storage.ts}",
+        "$TURBO_ROOT$/packages/chrome-integration/src/live/capture/{active-tab.ts,content.ts,page-access.ts,send-to-tab.ts}",
+        "$TURBO_ROOT$/packages/chrome-integration/src/screens/sidepanel/observe-tabs.ts",
+        "$TURBO_ROOT$/packages/extension-sign-in/package.json",
+        "$TURBO_ROOT$/packages/extension-sign-in/src/{address-storage.ts,extension-sign-in.ts}",
+        "$TURBO_ROOT$/packages/extension-sign-in/src/config/{preferences.ts,server-address.ts,settings.ts,source.ts}",
+        "$TURBO_ROOT$/packages/extension-sign-in/src/live/submit/desk-url.ts",
+        "$TURBO_ROOT$/packages/extension-sign-in/src/preferences/{follow.ts,language.ts}",
+        "$TURBO_ROOT$/packages/extension-sign-in/src/screens/sidepanel/desk-failure.ts",
+        "$TURBO_ROOT$/packages/page-capture/package.json",
+        "$TURBO_ROOT$/packages/page-capture/src/capture/{background.ts,capture-failure.ts,content.ts,origin.ts}",
+        "$TURBO_ROOT$/packages/page-capture/src/live/capture/{background.ts,messages.ts,overlay.ts,panel-message.ts,picture-size.ts,request-picture.ts}",
+        "$TURBO_ROOT$/packages/tab-drafts/package.json",
+        "$TURBO_ROOT$/packages/tab-drafts/src/live/submit/{failure.ts,observe.ts,request.ts,send.ts,snapshot.ts}",
+        "$TURBO_ROOT$/packages/tab-drafts/src/{tab-draft.ts,tab-drafts.ts}",
         "$TURBO_ROOT$/packages/domain-schemas/{config.json,package.json}",
         "$TURBO_ROOT$/packages/domain-schemas/src/{config.ts,domain-schemas.ts}",
         "$TURBO_ROOT$/packages/domain-schemas/src/domain/{batch-summary.ts,decision.ts,language.ts,mark.ts,media.ts,review.ts,session.ts,submission.ts}",
@@ -4569,31 +4905,31 @@
         "@easter-review-desk/test-kit#build",
         "@easter-review-desk/web#build"
       ],
-      "env": ["REVIEW_DESK_VERIFIED_INSTALL"],
-      "passThroughEnv": ["REVIEW_DESK_BROWSER_IMAGE_ID", "REVIEW_DESK_BROWSER_REUSE", "DOCKER_HOST", "DOCKER_CONTEXT", "DOCKER_CONFIG"],
-      "outputs": [".turbo/browser-report-extension-flows.json"],
+      "env": [
+        "REVIEW_DESK_VERIFIED_INSTALL"
+      ],
+      "passThroughEnv": [
+        "REVIEW_DESK_BROWSER_IMAGE_ID",
+        "REVIEW_DESK_BROWSER_REUSE",
+        "DOCKER_HOST",
+        "DOCKER_CONTEXT",
+        "DOCKER_CONFIG"
+      ],
+      "outputs": [
+        ".turbo/browser-report-extension-flows.json"
+      ],
       "inputs": [
         "$TURBO_ROOT$/.github/workflows/ci.yml",
         "$TURBO_ROOT$/apps/extension/config.json",
         "$TURBO_ROOT$/apps/extension/package.json",
         "$TURBO_ROOT$/apps/extension/public/icon/{128.png,16.png,32.png,48.png}",
-        "$TURBO_ROOT$/apps/extension/src/capture/{background.ts,capture-failure.ts,content.ts,origin.ts}",
         "$TURBO_ROOT$/apps/extension/src/config/key.ts",
-        "$TURBO_ROOT$/apps/extension/src/config/preferences.ts",
-        "$TURBO_ROOT$/apps/extension/src/config/server-address.ts",
         "$TURBO_ROOT$/apps/extension/src/config/settings.ts",
-        "$TURBO_ROOT$/apps/extension/src/config/source.ts",
         "$TURBO_ROOT$/apps/extension/src/entrypoints/options/{index.html,main.tsx}",
         "$TURBO_ROOT$/apps/extension/src/entrypoints/sidepanel/{index.html,main.tsx}",
         "$TURBO_ROOT$/apps/extension/src/entrypoints/{background.ts,content.ts,live-content.ts}",
-        "$TURBO_ROOT$/apps/extension/src/live/capture/{active-tab.ts,background.ts,messages.ts,overlay.ts,page-access.ts,panel-message.ts,picture-size.ts,request-picture.ts,send-to-tab.ts}",
-        "$TURBO_ROOT$/apps/extension/src/live/submit/failure.ts",
-        "$TURBO_ROOT$/apps/extension/src/live/submit/{desk-url.ts,observe.ts,request.ts,send.ts,snapshot.ts}",
-        "$TURBO_ROOT$/apps/extension/src/preferences/follow.ts",
-        "$TURBO_ROOT$/apps/extension/src/preferences/language.ts",
         "$TURBO_ROOT$/apps/extension/src/screens/options/{options.tsx,style.css}",
-        "$TURBO_ROOT$/apps/extension/src/screens/sidepanel/desk-failure.ts",
-        "$TURBO_ROOT$/apps/extension/src/screens/sidepanel/{mark-card.tsx,observe-tabs.ts,panel.tsx,style.css,submit-feedback.tsx,tab-draft.ts,target-select.tsx}",
+        "$TURBO_ROOT$/apps/extension/src/screens/sidepanel/{mark-card.tsx,panel.tsx,style.css,submit-feedback.tsx,target-select.tsx}",
         "$TURBO_ROOT$/apps/extension/tsconfig.json",
         "$TURBO_ROOT$/apps/extension/wxt.config.ts",
         "$TURBO_ROOT$/apps/server/build-frame.ts",
@@ -4708,8 +5044,32 @@
         "$TURBO_ROOT$/apps/web/src/components/decisions/{archived-thumbnail.tsx,decision-sheet.tsx,decisions-table.tsx,decisions-toolbar.tsx}",
         "$TURBO_ROOT$/apps/web/src/components/review/{leave-guard.tsx,review-decision.tsx,review-details.tsx,review-draft.tsx,review-frame.tsx,review-side-panel.tsx}",
         "$TURBO_ROOT$/apps/web/src/hooks/use-mobile.ts",
-        "$TURBO_ROOT$/apps/web/src/lib/{capture-bridge.ts,capture-requests.ts,desk-feedback.ts,mark-capture.ts}",
+        "$TURBO_ROOT$/apps/web/src/lib/desk-feedback.ts",
         "$TURBO_ROOT$/apps/web/src/lib/capture-errors/feedback.tsx",
+        "$TURBO_ROOT$/packages/browser-harness/config/extension-install.json",
+        "$TURBO_ROOT$/packages/browser-harness/src/browser/extension-install/chrome/{profile.ts,wait.ts}",
+        "$TURBO_ROOT$/packages/browser-harness/src/browser/extension-install/cli/install-error.ts",
+        "$TURBO_ROOT$/packages/browser-harness/src/browser/extension-install/settings.ts",
+        "$TURBO_ROOT$/packages/chrome-integration/package.json",
+        "$TURBO_ROOT$/packages/chrome-integration/src/capture/content.ts",
+        "$TURBO_ROOT$/packages/chrome-integration/src/{chrome-integration.ts,storage.ts}",
+        "$TURBO_ROOT$/packages/chrome-integration/src/live/capture/{active-tab.ts,content.ts,page-access.ts,send-to-tab.ts}",
+        "$TURBO_ROOT$/packages/chrome-integration/src/screens/sidepanel/observe-tabs.ts",
+        "$TURBO_ROOT$/packages/extension-sign-in/package.json",
+        "$TURBO_ROOT$/packages/extension-sign-in/src/{address-storage.ts,extension-sign-in.ts}",
+        "$TURBO_ROOT$/packages/extension-sign-in/src/config/{preferences.ts,server-address.ts,settings.ts,source.ts}",
+        "$TURBO_ROOT$/packages/extension-sign-in/src/live/submit/desk-url.ts",
+        "$TURBO_ROOT$/packages/extension-sign-in/src/preferences/{follow.ts,language.ts}",
+        "$TURBO_ROOT$/packages/extension-sign-in/src/screens/sidepanel/desk-failure.ts",
+        "$TURBO_ROOT$/packages/page-capture/package.json",
+        "$TURBO_ROOT$/packages/page-capture/src/capture/{background.ts,capture-failure.ts,content.ts,origin.ts}",
+        "$TURBO_ROOT$/packages/page-capture/src/lib/{capture-bridge.ts,capture-requests.ts,mark-capture.ts}",
+        "$TURBO_ROOT$/packages/page-capture/src/lib/capture-errors/reason.ts",
+        "$TURBO_ROOT$/packages/page-capture/src/live/capture/{background.ts,messages.ts,overlay.ts,panel-message.ts,picture-size.ts,request-picture.ts}",
+        "$TURBO_ROOT$/packages/page-capture/src/page-capture.ts",
+        "$TURBO_ROOT$/packages/tab-drafts/package.json",
+        "$TURBO_ROOT$/packages/tab-drafts/src/live/submit/{failure.ts,observe.ts,request.ts,send.ts,snapshot.ts}",
+        "$TURBO_ROOT$/packages/tab-drafts/src/{tab-draft.ts,tab-drafts.ts}",
         "$TURBO_ROOT$/packages/desk-navigation/package.json",
         "$TURBO_ROOT$/packages/desk-navigation/src/{desk-navigation.ts,history.ts}",
         "$TURBO_ROOT$/packages/desk-navigation/src/hooks/use-screen-keys.ts",
@@ -4729,7 +5089,6 @@
         "$TURBO_ROOT$/packages/review-state/src/lib/notifications/{new-arrivals.ts,report-arrival.ts,system-notification.ts}",
         "$TURBO_ROOT$/packages/review-state/src/lib/remote/{desk-events.ts,desk-share.ts,desk-stream.ts,desk-writes.ts}",
         "$TURBO_ROOT$/apps/web/src/index.css",
-        "$TURBO_ROOT$/apps/web/src/lib/capture-errors/reason.ts",
         "$TURBO_ROOT$/apps/web/src/lib/preferences.ts",
         "$TURBO_ROOT$/apps/web/src/lib/preferences/handlers.ts",
         "$TURBO_ROOT$/apps/web/src/lib/preferences/language.ts",
@@ -4879,9 +5238,19 @@
         "@easter-review-desk/server#build",
         "@easter-review-desk/test-kit#build"
       ],
-      "env": ["REVIEW_DESK_VERIFIED_INSTALL"],
-      "passThroughEnv": ["REVIEW_DESK_BROWSER_IMAGE_ID", "REVIEW_DESK_BROWSER_REUSE", "DOCKER_HOST", "DOCKER_CONTEXT", "DOCKER_CONFIG"],
-      "outputs": [".turbo/browser-report-frame-messages.json"],
+      "env": [
+        "REVIEW_DESK_VERIFIED_INSTALL"
+      ],
+      "passThroughEnv": [
+        "REVIEW_DESK_BROWSER_IMAGE_ID",
+        "REVIEW_DESK_BROWSER_REUSE",
+        "DOCKER_HOST",
+        "DOCKER_CONTEXT",
+        "DOCKER_CONFIG"
+      ],
+      "outputs": [
+        ".turbo/browser-report-frame-messages.json"
+      ],
       "inputs": [
         "$TURBO_ROOT$/apps/server/src/reviews/batch/finish.ts",
         "$TURBO_ROOT$/apps/server/src/reviews/batch/migrations/{batch-summary.ts,batch.ts,owner-marks.ts}",
@@ -4904,6 +5273,10 @@
         "$TURBO_ROOT$/apps/web/src/lib/preferences/handlers.ts",
         "$TURBO_ROOT$/apps/web/src/lib/preferences/language.ts",
         "$TURBO_ROOT$/apps/web/src/lib/preferences/revision.ts",
+        "$TURBO_ROOT$/packages/page-capture/package.json",
+        "$TURBO_ROOT$/packages/page-capture/src/lib/{capture-bridge.ts,capture-requests.ts,mark-capture.ts}",
+        "$TURBO_ROOT$/packages/page-capture/src/lib/capture-errors/reason.ts",
+        "$TURBO_ROOT$/packages/page-capture/src/page-capture.ts",
         "$TURBO_ROOT$/packages/domain-schemas/{config.json,package.json}",
         "$TURBO_ROOT$/packages/domain-schemas/src/{config.ts,domain-schemas.ts}",
         "$TURBO_ROOT$/packages/domain-schemas/src/domain/{batch-summary.ts,decision-labels.ts,decision.ts,language.ts,mark.ts,media.ts,review.ts,session.ts,submission.ts}",
@@ -4971,7 +5344,6 @@
         "$TURBO_ROOT$/apps/web/src/components/review/marks/{mark-actions.tsx,mark-color-picker.tsx,mark-editor.tsx,mark-shape-picker.tsx,note-escape.ts,picture-mark-form.tsx}",
         "$TURBO_ROOT$/apps/web/src/components/ui/{alert-dialog.tsx,alert.tsx,avatar.tsx,badge.tsx,breadcrumb.tsx,button.tsx,dialog.tsx,empty.tsx,field.tsx,input.tsx,item.tsx,kbd.tsx,label.tsx,radio-group.tsx,resizable.tsx,scroll-area.tsx,separator.tsx,sheet.tsx,sidebar.tsx,skeleton.tsx,switch.tsx,tabs.tsx,textarea.tsx,toast.tsx,toggle-group.tsx,toggle.tsx,tooltip.tsx}",
         "$TURBO_ROOT$/apps/web/src/index.css",
-        "$TURBO_ROOT$/apps/web/src/lib/capture-errors/reason.ts",
         "$TURBO_ROOT$/apps/web/src/screens/review-html.tsx",
         "$TURBO_ROOT$/apps/web/src/splash.html",
         "$TURBO_ROOT$/apps/web/src/splash/{artwork.ts,close-splash.ts,crumple-in-worker.ts,crumple.ts,main.ts,screen.ts,settings.ts,stage.ts}",
@@ -4998,7 +5370,7 @@
         "$TURBO_ROOT$/apps/web/src/components/{app-header.tsx,app-sidebar.tsx,nav-main.tsx,theme-provider.tsx}",
         "$TURBO_ROOT$/apps/web/src/components/review/{leave-guard.tsx,review-decision.tsx,review-details.tsx,review-draft.tsx,review-frame.tsx,review-side-panel.tsx}",
         "$TURBO_ROOT$/apps/web/src/hooks/use-mobile.ts",
-        "$TURBO_ROOT$/apps/web/src/lib/{capture-bridge.ts,capture-requests.ts,desk-feedback.ts,mark-capture.ts}",
+        "$TURBO_ROOT$/apps/web/src/lib/desk-feedback.ts",
         "$TURBO_ROOT$/apps/web/src/lib/capture-errors/feedback.tsx",
         "$TURBO_ROOT$/packages/desk-navigation/package.json",
         "$TURBO_ROOT$/packages/desk-navigation/src/{desk-navigation.ts,history.ts}",
@@ -5086,18 +5458,23 @@
         "@easter-review-desk/server#build",
         "@easter-review-desk/test-kit#build"
       ],
-      "env": ["REVIEW_DESK_VERIFIED_INSTALL"],
-      "passThroughEnv": ["REVIEW_DESK_BROWSER_IMAGE_ID", "REVIEW_DESK_BROWSER_REUSE", "DOCKER_HOST", "DOCKER_CONTEXT", "DOCKER_CONFIG"],
-      "outputs": [".turbo/browser-report-html-capture-errors.json"],
+      "env": [
+        "REVIEW_DESK_VERIFIED_INSTALL"
+      ],
+      "passThroughEnv": [
+        "REVIEW_DESK_BROWSER_IMAGE_ID",
+        "REVIEW_DESK_BROWSER_REUSE",
+        "DOCKER_HOST",
+        "DOCKER_CONTEXT",
+        "DOCKER_CONFIG"
+      ],
+      "outputs": [
+        ".turbo/browser-report-html-capture-errors.json"
+      ],
       "inputs": [
         "$TURBO_ROOT$/apps/extension/public/icon/{128.png,16.png,32.png,48.png}",
         "$TURBO_ROOT$/apps/extension/src/config/key.ts",
         "$TURBO_ROOT$/.github/workflows/ci.yml",
-        "$TURBO_ROOT$/apps/extension/src/config/preferences.ts",
-        "$TURBO_ROOT$/apps/extension/src/live/submit/failure.ts",
-        "$TURBO_ROOT$/apps/extension/src/preferences/follow.ts",
-        "$TURBO_ROOT$/apps/extension/src/preferences/language.ts",
-        "$TURBO_ROOT$/apps/extension/src/screens/sidepanel/desk-failure.ts",
         "$TURBO_ROOT$/apps/server/package.json",
         "$TURBO_ROOT$/apps/server/src/events/{arrival.ts,live.ts}",
         "$TURBO_ROOT$/apps/server/build-frame.ts",
@@ -5152,7 +5529,6 @@
         "$TURBO_ROOT$/apps/web/src/components/review/pixel-width.tsx",
         "$TURBO_ROOT$/apps/web/src/components/review/variants/{use-variant-mark-store.ts,variant-dialog.tsx,variant-marks.ts,variant-picture.tsx,variants-review.ts,variants-viewer.tsx}",
         "$TURBO_ROOT$/apps/web/src/components/ui/{alert-dialog.tsx,alert.tsx,avatar.tsx,badge.tsx,button.tsx,card.tsx,compare-slider.tsx,dialog.tsx,empty.tsx,field.tsx,item.tsx,kbd.tsx,label.tsx,radio-group.tsx,resizable.tsx,scroll-area.tsx,separator.tsx,skeleton.tsx,spinner.tsx,switch.tsx,tabs.tsx,textarea.tsx,toast.tsx,toggle-group.tsx,toggle.tsx,tooltip.tsx}",
-        "$TURBO_ROOT$/apps/web/src/lib/capture-errors/reason.ts",
         "$TURBO_ROOT$/apps/web/src/lib/preferences.ts",
         "$TURBO_ROOT$/apps/web/src/lib/preferences/handlers.ts",
         "$TURBO_ROOT$/apps/web/src/lib/preferences/language.ts",
@@ -5168,15 +5544,31 @@
         "$TURBO_ROOT$/apps/web/src/splash/renderer/shaders/{compose-fragment.glsl,crinkle-fragment.glsl,crinkle-vertex.glsl,depth-fragment.glsl,drop-fragment.glsl,drop-vertex.glsl,screen-vertex.glsl,sheet-fragment.glsl,sheet-vertex.glsl}",
         "goldens/extension-flows/bovitmeny-jeloles-kep.png",
         "$TURBO_ROOT$/apps/extension/src/entrypoints/{background.ts,content.ts,live-content.ts}",
-        "$TURBO_ROOT$/apps/extension/src/capture/{background.ts,capture-failure.ts,content.ts,origin.ts}",
-        "$TURBO_ROOT$/apps/extension/src/config/{server-address.ts,source.ts}",
-        "$TURBO_ROOT$/apps/extension/src/live/capture/{active-tab.ts,background.ts,messages.ts,overlay.ts,page-access.ts,panel-message.ts,picture-size.ts,request-picture.ts,send-to-tab.ts}",
-        "$TURBO_ROOT$/apps/extension/src/live/submit/{desk-url.ts,observe.ts,request.ts,send.ts,snapshot.ts}",
         "$TURBO_ROOT$/apps/extension/src/screens/options/{options.tsx,style.css}",
-        "$TURBO_ROOT$/apps/extension/src/screens/sidepanel/{mark-card.tsx,observe-tabs.ts,panel.tsx,style.css,submit-feedback.tsx,tab-draft.ts,target-select.tsx}",
+        "$TURBO_ROOT$/apps/extension/src/screens/sidepanel/{mark-card.tsx,panel.tsx,style.css,submit-feedback.tsx,target-select.tsx}",
         "$TURBO_ROOT$/apps/extension/{package.json,tsconfig.json,wxt.config.ts}",
         "fixtures/cart-bundle.ts",
         "fixtures/prototype/snapshot.json",
+        "$TURBO_ROOT$/packages/chrome-integration/package.json",
+        "$TURBO_ROOT$/packages/chrome-integration/src/capture/content.ts",
+        "$TURBO_ROOT$/packages/chrome-integration/src/{chrome-integration.ts,storage.ts}",
+        "$TURBO_ROOT$/packages/chrome-integration/src/live/capture/{active-tab.ts,content.ts,page-access.ts,send-to-tab.ts}",
+        "$TURBO_ROOT$/packages/chrome-integration/src/screens/sidepanel/observe-tabs.ts",
+        "$TURBO_ROOT$/packages/extension-sign-in/package.json",
+        "$TURBO_ROOT$/packages/extension-sign-in/src/{address-storage.ts,extension-sign-in.ts}",
+        "$TURBO_ROOT$/packages/extension-sign-in/src/config/{preferences.ts,server-address.ts,settings.ts,source.ts}",
+        "$TURBO_ROOT$/packages/extension-sign-in/src/live/submit/desk-url.ts",
+        "$TURBO_ROOT$/packages/extension-sign-in/src/preferences/{follow.ts,language.ts}",
+        "$TURBO_ROOT$/packages/extension-sign-in/src/screens/sidepanel/desk-failure.ts",
+        "$TURBO_ROOT$/packages/page-capture/package.json",
+        "$TURBO_ROOT$/packages/page-capture/src/capture/{background.ts,capture-failure.ts,content.ts,origin.ts}",
+        "$TURBO_ROOT$/packages/page-capture/src/lib/{capture-bridge.ts,capture-requests.ts,mark-capture.ts}",
+        "$TURBO_ROOT$/packages/page-capture/src/lib/capture-errors/reason.ts",
+        "$TURBO_ROOT$/packages/page-capture/src/live/capture/{background.ts,messages.ts,overlay.ts,panel-message.ts,picture-size.ts,request-picture.ts}",
+        "$TURBO_ROOT$/packages/page-capture/src/page-capture.ts",
+        "$TURBO_ROOT$/packages/tab-drafts/package.json",
+        "$TURBO_ROOT$/packages/tab-drafts/src/live/submit/{failure.ts,observe.ts,request.ts,send.ts,snapshot.ts}",
+        "$TURBO_ROOT$/packages/tab-drafts/src/{tab-draft.ts,tab-drafts.ts}",
         "$TURBO_ROOT$/packages/domain-schemas/{config.json,package.json}",
         "$TURBO_ROOT$/packages/domain-schemas/src/{config.ts,domain-schemas.ts}",
         "$TURBO_ROOT$/packages/domain-schemas/src/domain/{batch-summary.ts,decision-labels.ts,decision-query.ts,decision.ts,language.ts,mark.ts,media.ts,review-list.ts,review.ts,session.ts,submission.ts,timestamp.ts}",
@@ -5234,7 +5626,7 @@
         "$TURBO_ROOT$/apps/web/src/config.ts",
         "$TURBO_ROOT$/apps/web/src/components/review/{leave-guard.tsx,review-decision.tsx,review-details.tsx,review-draft.tsx,review-frame.tsx,review-side-panel.tsx}",
         "$TURBO_ROOT$/apps/web/src/components/theme-provider.tsx",
-        "$TURBO_ROOT$/apps/web/src/lib/{capture-bridge.ts,capture-requests.ts,desk-feedback.ts,mark-capture.ts}",
+        "$TURBO_ROOT$/apps/web/src/lib/desk-feedback.ts",
         "$TURBO_ROOT$/apps/web/src/lib/capture-errors/feedback.tsx",
         "$TURBO_ROOT$/packages/desk-navigation/package.json",
         "$TURBO_ROOT$/packages/desk-navigation/src/{desk-navigation.ts,history.ts}",
@@ -5288,18 +5680,23 @@
         "@easter-review-desk/server#build",
         "@easter-review-desk/test-kit#build"
       ],
-      "env": ["REVIEW_DESK_VERIFIED_INSTALL"],
-      "passThroughEnv": ["REVIEW_DESK_BROWSER_IMAGE_ID", "REVIEW_DESK_BROWSER_REUSE", "DOCKER_HOST", "DOCKER_CONTEXT", "DOCKER_CONFIG"],
-      "outputs": [".turbo/browser-report-html-mark-capture.json"],
+      "env": [
+        "REVIEW_DESK_VERIFIED_INSTALL"
+      ],
+      "passThroughEnv": [
+        "REVIEW_DESK_BROWSER_IMAGE_ID",
+        "REVIEW_DESK_BROWSER_REUSE",
+        "DOCKER_HOST",
+        "DOCKER_CONTEXT",
+        "DOCKER_CONFIG"
+      ],
+      "outputs": [
+        ".turbo/browser-report-html-mark-capture.json"
+      ],
       "inputs": [
         "$TURBO_ROOT$/apps/extension/public/icon/{128.png,16.png,32.png,48.png}",
         "$TURBO_ROOT$/apps/extension/src/config/key.ts",
         "$TURBO_ROOT$/.github/workflows/ci.yml",
-        "$TURBO_ROOT$/apps/extension/src/config/preferences.ts",
-        "$TURBO_ROOT$/apps/extension/src/live/submit/failure.ts",
-        "$TURBO_ROOT$/apps/extension/src/preferences/follow.ts",
-        "$TURBO_ROOT$/apps/extension/src/preferences/language.ts",
-        "$TURBO_ROOT$/apps/extension/src/screens/sidepanel/desk-failure.ts",
         "$TURBO_ROOT$/apps/server/package.json",
         "$TURBO_ROOT$/apps/server/src/events/{arrival.ts,live.ts}",
         "$TURBO_ROOT$/apps/server/build-frame.ts",
@@ -5354,7 +5751,6 @@
         "$TURBO_ROOT$/apps/web/src/components/review/pixel-width.tsx",
         "$TURBO_ROOT$/apps/web/src/components/review/variants/{use-variant-mark-store.ts,variant-dialog.tsx,variant-marks.ts,variant-picture.tsx,variants-review.ts,variants-viewer.tsx}",
         "$TURBO_ROOT$/apps/web/src/components/ui/{alert-dialog.tsx,alert.tsx,avatar.tsx,badge.tsx,button.tsx,card.tsx,compare-slider.tsx,dialog.tsx,empty.tsx,field.tsx,item.tsx,kbd.tsx,label.tsx,radio-group.tsx,resizable.tsx,scroll-area.tsx,separator.tsx,skeleton.tsx,spinner.tsx,switch.tsx,tabs.tsx,textarea.tsx,toast.tsx,toggle-group.tsx,toggle.tsx,tooltip.tsx}",
-        "$TURBO_ROOT$/apps/web/src/lib/capture-errors/reason.ts",
         "$TURBO_ROOT$/apps/web/src/lib/preferences.ts",
         "$TURBO_ROOT$/apps/web/src/lib/preferences/handlers.ts",
         "$TURBO_ROOT$/apps/web/src/lib/preferences/language.ts",
@@ -5370,15 +5766,31 @@
         "$TURBO_ROOT$/apps/web/src/splash/renderer/shaders/{compose-fragment.glsl,crinkle-fragment.glsl,crinkle-vertex.glsl,depth-fragment.glsl,drop-fragment.glsl,drop-vertex.glsl,screen-vertex.glsl,sheet-fragment.glsl,sheet-vertex.glsl}",
         "goldens/extension-flows/bovitmeny-jeloles-kep.png",
         "$TURBO_ROOT$/apps/extension/src/entrypoints/{background.ts,content.ts,live-content.ts}",
-        "$TURBO_ROOT$/apps/extension/src/capture/{background.ts,capture-failure.ts,content.ts,origin.ts}",
-        "$TURBO_ROOT$/apps/extension/src/config/{server-address.ts,source.ts}",
-        "$TURBO_ROOT$/apps/extension/src/live/capture/{active-tab.ts,background.ts,messages.ts,overlay.ts,page-access.ts,panel-message.ts,picture-size.ts,request-picture.ts,send-to-tab.ts}",
-        "$TURBO_ROOT$/apps/extension/src/live/submit/{desk-url.ts,observe.ts,request.ts,send.ts,snapshot.ts}",
         "$TURBO_ROOT$/apps/extension/src/screens/options/{options.tsx,style.css}",
-        "$TURBO_ROOT$/apps/extension/src/screens/sidepanel/{mark-card.tsx,observe-tabs.ts,panel.tsx,style.css,submit-feedback.tsx,tab-draft.ts,target-select.tsx}",
+        "$TURBO_ROOT$/apps/extension/src/screens/sidepanel/{mark-card.tsx,panel.tsx,style.css,submit-feedback.tsx,target-select.tsx}",
         "$TURBO_ROOT$/apps/extension/{package.json,tsconfig.json,wxt.config.ts}",
         "fixtures/cart-bundle.ts",
         "fixtures/prototype/snapshot.json",
+        "$TURBO_ROOT$/packages/chrome-integration/package.json",
+        "$TURBO_ROOT$/packages/chrome-integration/src/capture/content.ts",
+        "$TURBO_ROOT$/packages/chrome-integration/src/{chrome-integration.ts,storage.ts}",
+        "$TURBO_ROOT$/packages/chrome-integration/src/live/capture/{active-tab.ts,content.ts,page-access.ts,send-to-tab.ts}",
+        "$TURBO_ROOT$/packages/chrome-integration/src/screens/sidepanel/observe-tabs.ts",
+        "$TURBO_ROOT$/packages/extension-sign-in/package.json",
+        "$TURBO_ROOT$/packages/extension-sign-in/src/{address-storage.ts,extension-sign-in.ts}",
+        "$TURBO_ROOT$/packages/extension-sign-in/src/config/{preferences.ts,server-address.ts,settings.ts,source.ts}",
+        "$TURBO_ROOT$/packages/extension-sign-in/src/live/submit/desk-url.ts",
+        "$TURBO_ROOT$/packages/extension-sign-in/src/preferences/{follow.ts,language.ts}",
+        "$TURBO_ROOT$/packages/extension-sign-in/src/screens/sidepanel/desk-failure.ts",
+        "$TURBO_ROOT$/packages/page-capture/package.json",
+        "$TURBO_ROOT$/packages/page-capture/src/capture/{background.ts,capture-failure.ts,content.ts,origin.ts}",
+        "$TURBO_ROOT$/packages/page-capture/src/lib/{capture-bridge.ts,capture-requests.ts,mark-capture.ts}",
+        "$TURBO_ROOT$/packages/page-capture/src/lib/capture-errors/reason.ts",
+        "$TURBO_ROOT$/packages/page-capture/src/live/capture/{background.ts,messages.ts,overlay.ts,panel-message.ts,picture-size.ts,request-picture.ts}",
+        "$TURBO_ROOT$/packages/page-capture/src/page-capture.ts",
+        "$TURBO_ROOT$/packages/tab-drafts/package.json",
+        "$TURBO_ROOT$/packages/tab-drafts/src/live/submit/{failure.ts,observe.ts,request.ts,send.ts,snapshot.ts}",
+        "$TURBO_ROOT$/packages/tab-drafts/src/{tab-draft.ts,tab-drafts.ts}",
         "$TURBO_ROOT$/packages/domain-schemas/{config.json,package.json}",
         "$TURBO_ROOT$/packages/domain-schemas/src/{config.ts,domain-schemas.ts}",
         "$TURBO_ROOT$/packages/domain-schemas/src/domain/{batch-summary.ts,decision-labels.ts,decision-query.ts,decision.ts,language.ts,mark.ts,media.ts,review-list.ts,review.ts,session.ts,submission.ts,timestamp.ts}",
@@ -5436,7 +5848,7 @@
         "$TURBO_ROOT$/apps/web/src/config.ts",
         "$TURBO_ROOT$/apps/web/src/components/review/{leave-guard.tsx,review-decision.tsx,review-details.tsx,review-draft.tsx,review-frame.tsx,review-side-panel.tsx}",
         "$TURBO_ROOT$/apps/web/src/components/theme-provider.tsx",
-        "$TURBO_ROOT$/apps/web/src/lib/{capture-bridge.ts,capture-requests.ts,desk-feedback.ts,mark-capture.ts}",
+        "$TURBO_ROOT$/apps/web/src/lib/desk-feedback.ts",
         "$TURBO_ROOT$/apps/web/src/lib/capture-errors/feedback.tsx",
         "$TURBO_ROOT$/packages/desk-navigation/package.json",
         "$TURBO_ROOT$/packages/desk-navigation/src/{desk-navigation.ts,history.ts}",
@@ -5570,9 +5982,19 @@
         "@easter-review-desk/server#build",
         "@easter-review-desk/test-kit#build"
       ],
-      "env": ["REVIEW_DESK_VERIFIED_INSTALL"],
-      "passThroughEnv": ["REVIEW_DESK_BROWSER_IMAGE_ID", "REVIEW_DESK_BROWSER_REUSE", "DOCKER_HOST", "DOCKER_CONTEXT", "DOCKER_CONFIG"],
-      "outputs": [".turbo/browser-report-html-variants.json"],
+      "env": [
+        "REVIEW_DESK_VERIFIED_INSTALL"
+      ],
+      "passThroughEnv": [
+        "REVIEW_DESK_BROWSER_IMAGE_ID",
+        "REVIEW_DESK_BROWSER_REUSE",
+        "DOCKER_HOST",
+        "DOCKER_CONTEXT",
+        "DOCKER_CONFIG"
+      ],
+      "outputs": [
+        ".turbo/browser-report-html-variants.json"
+      ],
       "inputs": [
         "$TURBO_ROOT$/apps/server/src/reviews/batch/migrations/batch-summary.ts",
         "$TURBO_ROOT$/apps/server/src/reviews/lifecycle/decision-row.ts",
@@ -5637,7 +6059,6 @@
         "$TURBO_ROOT$/apps/web/src/components/review/variants/{use-variant-mark-store.ts,variant-dialog.tsx,variant-marks.ts,variant-picture.tsx,variants-review.ts,variants-viewer.tsx}",
         "$TURBO_ROOT$/apps/web/src/components/ui/{alert-dialog.tsx,alert.tsx,avatar.tsx,badge.tsx,breadcrumb.tsx,button.tsx,card.tsx,compare-slider.tsx,dialog.tsx,empty.tsx,field.tsx,input.tsx,item.tsx,kbd.tsx,label.tsx,radio-group.tsx,resizable.tsx,scroll-area.tsx,separator.tsx,sheet.tsx,sidebar.tsx,skeleton.tsx,switch.tsx,tabs.tsx,textarea.tsx,toast.tsx,toggle-group.tsx,toggle.tsx,tooltip.tsx}",
         "$TURBO_ROOT$/apps/web/src/index.css",
-        "$TURBO_ROOT$/apps/web/src/lib/capture-errors/reason.ts",
         "$TURBO_ROOT$/apps/web/src/lib/preferences.ts",
         "$TURBO_ROOT$/apps/web/src/lib/preferences/handlers.ts",
         "$TURBO_ROOT$/apps/web/src/lib/preferences/language.ts",
@@ -5651,6 +6072,10 @@
         "$TURBO_ROOT$/apps/web/src/splash/renderer/{crinkle.ts,graphics.ts,renderer.ts,sheet-geometry.ts,webgl-constants.ts}",
         "$TURBO_ROOT$/apps/web/src/splash/renderer/shaders/{compose-fragment.glsl,crinkle-fragment.glsl,crinkle-vertex.glsl,depth-fragment.glsl,drop-fragment.glsl,drop-vertex.glsl,screen-vertex.glsl,sheet-fragment.glsl,sheet-vertex.glsl}",
         "fixtures/cart-bundle.ts",
+        "$TURBO_ROOT$/packages/page-capture/package.json",
+        "$TURBO_ROOT$/packages/page-capture/src/lib/{capture-bridge.ts,capture-requests.ts,mark-capture.ts}",
+        "$TURBO_ROOT$/packages/page-capture/src/lib/capture-errors/reason.ts",
+        "$TURBO_ROOT$/packages/page-capture/src/page-capture.ts",
         "$TURBO_ROOT$/packages/domain-schemas/{config.json,package.json}",
         "$TURBO_ROOT$/packages/domain-schemas/src/{config.ts,domain-schemas.ts}",
         "$TURBO_ROOT$/packages/domain-schemas/src/domain/{batch-summary.ts,decision-labels.ts,decision-query.ts,decision.ts,language.ts,mark.ts,media.ts,review-list.ts,review.ts,session.ts,submission.ts,timestamp.ts}",
@@ -5704,7 +6129,7 @@
         "$TURBO_ROOT$/apps/web/src/components/{app-header.tsx,app-providers.tsx,app-sidebar.tsx,nav-main.tsx,theme-provider.tsx}",
         "$TURBO_ROOT$/apps/web/src/components/review/{leave-guard.tsx,review-decision.tsx,review-details.tsx,review-draft.tsx,review-frame.tsx,review-side-panel.tsx}",
         "$TURBO_ROOT$/apps/web/src/hooks/use-mobile.ts",
-        "$TURBO_ROOT$/apps/web/src/lib/{capture-bridge.ts,capture-requests.ts,desk-feedback.ts,mark-capture.ts}",
+        "$TURBO_ROOT$/apps/web/src/lib/desk-feedback.ts",
         "$TURBO_ROOT$/apps/web/src/lib/capture-errors/feedback.tsx",
         "$TURBO_ROOT$/packages/desk-navigation/package.json",
         "$TURBO_ROOT$/packages/desk-navigation/src/{desk-navigation.ts,history.ts}",
@@ -5752,9 +6177,19 @@
         "@easter-review-desk/server#build",
         "@easter-review-desk/test-kit#build"
       ],
-      "env": ["REVIEW_DESK_VERIFIED_INSTALL"],
-      "passThroughEnv": ["REVIEW_DESK_BROWSER_IMAGE_ID", "REVIEW_DESK_BROWSER_REUSE", "DOCKER_HOST", "DOCKER_CONTEXT", "DOCKER_CONFIG"],
-      "outputs": [".turbo/browser-report-html-viewer.json"],
+      "env": [
+        "REVIEW_DESK_VERIFIED_INSTALL"
+      ],
+      "passThroughEnv": [
+        "REVIEW_DESK_BROWSER_IMAGE_ID",
+        "REVIEW_DESK_BROWSER_REUSE",
+        "DOCKER_HOST",
+        "DOCKER_CONTEXT",
+        "DOCKER_CONFIG"
+      ],
+      "outputs": [
+        ".turbo/browser-report-html-viewer.json"
+      ],
       "inputs": [
         "$TURBO_ROOT$/apps/server/src/reviews/batch/finish.ts",
         "$TURBO_ROOT$/apps/server/src/reviews/batch/migrations/{batch-summary.ts,batch.ts,owner-marks.ts}",
@@ -5809,7 +6244,6 @@
         "$TURBO_ROOT$/apps/web/src/components/review/marks/{mark-actions.tsx,mark-color-picker.tsx,mark-editor.tsx,mark-shape-picker.tsx,note-escape.ts,picture-mark-form.tsx}",
         "$TURBO_ROOT$/apps/web/src/components/ui/{alert-dialog.tsx,alert.tsx,avatar.tsx,badge.tsx,breadcrumb.tsx,button.tsx,dialog.tsx,empty.tsx,field.tsx,input.tsx,item.tsx,kbd.tsx,label.tsx,radio-group.tsx,resizable.tsx,scroll-area.tsx,separator.tsx,sheet.tsx,sidebar.tsx,skeleton.tsx,switch.tsx,tabs.tsx,textarea.tsx,toast.tsx,toggle-group.tsx,toggle.tsx,tooltip.tsx}",
         "$TURBO_ROOT$/apps/web/src/index.css",
-        "$TURBO_ROOT$/apps/web/src/lib/capture-errors/reason.ts",
         "$TURBO_ROOT$/apps/web/src/lib/preferences.ts",
         "$TURBO_ROOT$/apps/web/src/lib/preferences/handlers.ts",
         "$TURBO_ROOT$/apps/web/src/lib/preferences/language.ts",
@@ -5822,6 +6256,10 @@
         "$TURBO_ROOT$/apps/web/src/splash/paper/{cells.ts,contacts.ts,crease-pattern.ts,crumpled-sheet.ts,folds.ts,hand.ts,mesh.ts,occlusion.ts,plates.ts,simulate.ts}",
         "$TURBO_ROOT$/apps/web/src/splash/renderer/{crinkle.ts,graphics.ts,renderer.ts,sheet-geometry.ts,webgl-constants.ts}",
         "$TURBO_ROOT$/apps/web/src/splash/renderer/shaders/{compose-fragment.glsl,crinkle-fragment.glsl,crinkle-vertex.glsl,depth-fragment.glsl,drop-fragment.glsl,drop-vertex.glsl,screen-vertex.glsl,sheet-fragment.glsl,sheet-vertex.glsl}",
+        "$TURBO_ROOT$/packages/page-capture/package.json",
+        "$TURBO_ROOT$/packages/page-capture/src/lib/{capture-bridge.ts,capture-requests.ts,mark-capture.ts}",
+        "$TURBO_ROOT$/packages/page-capture/src/lib/capture-errors/reason.ts",
+        "$TURBO_ROOT$/packages/page-capture/src/page-capture.ts",
         "$TURBO_ROOT$/packages/domain-schemas/{config.json,package.json}",
         "$TURBO_ROOT$/packages/domain-schemas/src/{config.ts,domain-schemas.ts}",
         "$TURBO_ROOT$/packages/domain-schemas/src/domain/{batch-summary.ts,decision-labels.ts,decision.ts,language.ts,mark.ts,media.ts,review.ts,session.ts,submission.ts}",
@@ -5871,7 +6309,7 @@
         "$TURBO_ROOT$/apps/web/src/components/{app-header.tsx,app-sidebar.tsx,nav-main.tsx,theme-provider.tsx}",
         "$TURBO_ROOT$/apps/web/src/components/review/{leave-guard.tsx,review-decision.tsx,review-details.tsx,review-draft.tsx,review-frame.tsx,review-side-panel.tsx}",
         "$TURBO_ROOT$/apps/web/src/hooks/use-mobile.ts",
-        "$TURBO_ROOT$/apps/web/src/lib/{capture-bridge.ts,capture-requests.ts,desk-feedback.ts,mark-capture.ts}",
+        "$TURBO_ROOT$/apps/web/src/lib/desk-feedback.ts",
         "$TURBO_ROOT$/apps/web/src/lib/capture-errors/feedback.tsx",
         "$TURBO_ROOT$/packages/desk-navigation/package.json",
         "$TURBO_ROOT$/packages/desk-navigation/src/{desk-navigation.ts,history.ts}",
@@ -5923,28 +6361,31 @@
         "@easter-review-desk/test-kit#build",
         "@easter-review-desk/web#build"
       ],
-      "env": ["REVIEW_DESK_VERIFIED_INSTALL"],
-      "passThroughEnv": ["REVIEW_DESK_BROWSER_IMAGE_ID", "REVIEW_DESK_BROWSER_REUSE", "DOCKER_HOST", "DOCKER_CONTEXT", "DOCKER_CONFIG"],
-      "outputs": [".turbo/browser-report-i18n-screens.json"],
+      "env": [
+        "REVIEW_DESK_VERIFIED_INSTALL"
+      ],
+      "passThroughEnv": [
+        "REVIEW_DESK_BROWSER_IMAGE_ID",
+        "REVIEW_DESK_BROWSER_REUSE",
+        "DOCKER_HOST",
+        "DOCKER_CONTEXT",
+        "DOCKER_CONFIG"
+      ],
+      "outputs": [
+        ".turbo/browser-report-i18n-screens.json"
+      ],
       "inputs": [
         "$TURBO_ROOT$/.github/workflows/ci.yml",
         "$TURBO_ROOT$/apps/extension/config.json",
         "$TURBO_ROOT$/apps/extension/package.json",
         "$TURBO_ROOT$/apps/extension/public/icon/{128.png,16.png,32.png,48.png}",
-        "$TURBO_ROOT$/apps/extension/src/capture/{background.ts,capture-failure.ts,content.ts,origin.ts}",
         "$TURBO_ROOT$/apps/extension/src/config/key.ts",
-        "$TURBO_ROOT$/apps/extension/src/config/preferences.ts",
-        "$TURBO_ROOT$/apps/extension/src/config/server-address.ts",
         "$TURBO_ROOT$/apps/extension/src/config/settings.ts",
-        "$TURBO_ROOT$/apps/extension/src/config/source.ts",
         "$TURBO_ROOT$/apps/extension/src/entrypoints/options/{index.html,main.tsx}",
         "$TURBO_ROOT$/apps/extension/src/entrypoints/sidepanel/{index.html,main.tsx}",
         "$TURBO_ROOT$/apps/extension/src/entrypoints/{background.ts,content.ts,live-content.ts}",
-        "$TURBO_ROOT$/apps/extension/src/live/capture/{active-tab.ts,background.ts,messages.ts,overlay.ts,page-access.ts,panel-message.ts,picture-size.ts,request-picture.ts,send-to-tab.ts}",
-        "$TURBO_ROOT$/apps/extension/src/live/submit/{desk-url.ts,failure.ts,observe.ts,request.ts,send.ts,snapshot.ts}",
-        "$TURBO_ROOT$/apps/extension/src/preferences/{follow.ts,language.ts}",
         "$TURBO_ROOT$/apps/extension/src/screens/options/{options.tsx,style.css}",
-        "$TURBO_ROOT$/apps/extension/src/screens/sidepanel/{desk-failure.ts,mark-card.tsx,observe-tabs.ts,panel.tsx,style.css,submit-feedback.tsx,tab-draft.ts,target-select.tsx}",
+        "$TURBO_ROOT$/apps/extension/src/screens/sidepanel/{mark-card.tsx,panel.tsx,style.css,submit-feedback.tsx,target-select.tsx}",
         "$TURBO_ROOT$/apps/extension/tsconfig.json",
         "$TURBO_ROOT$/apps/extension/wxt.config.ts",
         "$TURBO_ROOT$/apps/server/build-frame.ts",
@@ -6037,8 +6478,28 @@
         "$TURBO_ROOT$/apps/web/src/components/decisions/{archived-thumbnail.tsx,decision-sheet.tsx,decision-text.tsx,decisions-table.tsx,decisions-toolbar.tsx}",
         "$TURBO_ROOT$/apps/web/src/components/review/{leave-guard.tsx,review-decision.tsx,review-details.tsx,review-draft.tsx,review-frame.tsx,review-side-panel.tsx}",
         "$TURBO_ROOT$/apps/web/src/hooks/use-mobile.ts",
-        "$TURBO_ROOT$/apps/web/src/lib/{capture-bridge.ts,capture-requests.ts,desk-feedback.ts,mark-capture.ts,preferences.ts}",
+        "$TURBO_ROOT$/apps/web/src/lib/{desk-feedback.ts,preferences.ts}",
         "$TURBO_ROOT$/apps/web/src/lib/capture-errors/feedback.tsx",
+        "$TURBO_ROOT$/packages/chrome-integration/package.json",
+        "$TURBO_ROOT$/packages/chrome-integration/src/capture/content.ts",
+        "$TURBO_ROOT$/packages/chrome-integration/src/{chrome-integration.ts,storage.ts}",
+        "$TURBO_ROOT$/packages/chrome-integration/src/live/capture/{active-tab.ts,content.ts,page-access.ts,send-to-tab.ts}",
+        "$TURBO_ROOT$/packages/chrome-integration/src/screens/sidepanel/observe-tabs.ts",
+        "$TURBO_ROOT$/packages/extension-sign-in/package.json",
+        "$TURBO_ROOT$/packages/extension-sign-in/src/{address-storage.ts,extension-sign-in.ts}",
+        "$TURBO_ROOT$/packages/extension-sign-in/src/config/{preferences.ts,server-address.ts,settings.ts,source.ts}",
+        "$TURBO_ROOT$/packages/extension-sign-in/src/live/submit/desk-url.ts",
+        "$TURBO_ROOT$/packages/extension-sign-in/src/preferences/{follow.ts,language.ts}",
+        "$TURBO_ROOT$/packages/extension-sign-in/src/screens/sidepanel/desk-failure.ts",
+        "$TURBO_ROOT$/packages/page-capture/package.json",
+        "$TURBO_ROOT$/packages/page-capture/src/capture/{background.ts,capture-failure.ts,content.ts,origin.ts}",
+        "$TURBO_ROOT$/packages/page-capture/src/lib/{capture-bridge.ts,capture-requests.ts,mark-capture.ts}",
+        "$TURBO_ROOT$/packages/page-capture/src/lib/capture-errors/reason.ts",
+        "$TURBO_ROOT$/packages/page-capture/src/live/capture/{background.ts,messages.ts,overlay.ts,panel-message.ts,picture-size.ts,request-picture.ts}",
+        "$TURBO_ROOT$/packages/page-capture/src/page-capture.ts",
+        "$TURBO_ROOT$/packages/tab-drafts/package.json",
+        "$TURBO_ROOT$/packages/tab-drafts/src/live/submit/{failure.ts,observe.ts,request.ts,send.ts,snapshot.ts}",
+        "$TURBO_ROOT$/packages/tab-drafts/src/{tab-draft.ts,tab-drafts.ts}",
         "$TURBO_ROOT$/packages/desk-navigation/package.json",
         "$TURBO_ROOT$/packages/desk-navigation/src/{desk-navigation.ts,history.ts}",
         "$TURBO_ROOT$/packages/desk-navigation/src/hooks/use-screen-keys.ts",
@@ -6058,7 +6519,6 @@
         "$TURBO_ROOT$/packages/review-state/src/lib/notifications/{new-arrivals.ts,report-arrival.ts,system-notification.ts}",
         "$TURBO_ROOT$/packages/review-state/src/lib/remote/{desk-events.ts,desk-share.ts,desk-stream.ts,desk-writes.ts}",
         "$TURBO_ROOT$/apps/web/src/index.css",
-        "$TURBO_ROOT$/apps/web/src/lib/capture-errors/reason.ts",
         "$TURBO_ROOT$/apps/web/src/lib/preferences/{handlers.ts,language.ts,revision.ts}",
         "$TURBO_ROOT$/apps/web/src/main.tsx",
         "$TURBO_ROOT$/apps/web/src/screens/{authorize.tsx,batch.tsx,consent.tsx,decisions.tsx,inbox.tsx,review-html.tsx,review-image.tsx,review-text.tsx,review-variants.tsx,review-video.tsx,review.tsx,session-error.tsx,sign-in.tsx,submissions.tsx}",
@@ -6125,6 +6585,7 @@
         "browser/app-routes/{bundle.ts,decision-cases.ts,decision-language.ts,decision-views.ts,fixtures.ts,harness.ts,reads.ts,server.ts}",
         "browser/auth-flows/{language.ts,preferences.ts}",
         "browser/batch-results/editor.ts",
+        "browser/extension-flows/manifest.ts",
         "browser/extension-flows/cards.ts",
         "browser/extension-flows/chrome.ts",
         "browser/extension-flows/{frames.ts,preferences-fixture.ts}",
@@ -6501,9 +6962,19 @@
       "dependsOn": [
         "@easter-review-desk/test-kit#build"
       ],
-      "env": ["REVIEW_DESK_VERIFIED_INSTALL"],
-      "passThroughEnv": ["REVIEW_DESK_BROWSER_IMAGE_ID", "REVIEW_DESK_BROWSER_REUSE", "DOCKER_HOST", "DOCKER_CONTEXT", "DOCKER_CONFIG"],
-      "outputs": [".turbo/browser-report-image-variants.json"],
+      "env": [
+        "REVIEW_DESK_VERIFIED_INSTALL"
+      ],
+      "passThroughEnv": [
+        "REVIEW_DESK_BROWSER_IMAGE_ID",
+        "REVIEW_DESK_BROWSER_REUSE",
+        "DOCKER_HOST",
+        "DOCKER_CONTEXT",
+        "DOCKER_CONFIG"
+      ],
+      "outputs": [
+        ".turbo/browser-report-image-variants.json"
+      ],
       "inputs": [
         "$TURBO_ROOT$/apps/server/src/reviews/batch/migrations/{batch-summary.ts,batch.ts,owner-marks.ts}",
         "$TURBO_ROOT$/apps/server/src/reviews/batch/{errors.ts,finish.ts,read.ts,results.ts}",
@@ -6520,6 +6991,10 @@
         "$TURBO_ROOT$/apps/web/src/lib/preferences/handlers.ts",
         "$TURBO_ROOT$/apps/web/src/lib/preferences/language.ts",
         "$TURBO_ROOT$/apps/web/src/lib/preferences/revision.ts",
+        "$TURBO_ROOT$/packages/page-capture/package.json",
+        "$TURBO_ROOT$/packages/page-capture/src/lib/{capture-bridge.ts,capture-requests.ts,mark-capture.ts}",
+        "$TURBO_ROOT$/packages/page-capture/src/lib/capture-errors/reason.ts",
+        "$TURBO_ROOT$/packages/page-capture/src/page-capture.ts",
         "$TURBO_ROOT$/packages/domain-schemas/{config.json,package.json}",
         "$TURBO_ROOT$/packages/domain-schemas/src/{config.ts,domain-schemas.ts}",
         "$TURBO_ROOT$/packages/domain-schemas/src/domain/{batch-summary.ts,decision-labels.ts,decision.ts,language.ts,mark.ts,media.ts,review.ts,session.ts,submission.ts}",
@@ -6581,7 +7056,6 @@
         "$TURBO_ROOT$/apps/web/src/components/theme-provider.tsx",
         "$TURBO_ROOT$/apps/web/src/components/ui/{alert-dialog.tsx,alert.tsx,avatar.tsx,badge.tsx,button.tsx,card.tsx,compare-slider.tsx,dialog.tsx,empty.tsx,field.tsx,item.tsx,kbd.tsx,label.tsx,radio-group.tsx,resizable.tsx,scroll-area.tsx,separator.tsx,skeleton.tsx,switch.tsx,tabs.tsx,textarea.tsx,toast.tsx,toggle-group.tsx,toggle.tsx,tooltip.tsx}",
         "$TURBO_ROOT$/apps/web/src/index.css",
-        "$TURBO_ROOT$/apps/web/src/lib/capture-errors/reason.ts",
         "$TURBO_ROOT$/apps/web/src/splash.html",
         "$TURBO_ROOT$/apps/web/src/splash/{artwork.ts,close-splash.ts,crumple-in-worker.ts,crumple.ts,main.ts,screen.ts,settings.ts,stage.ts}",
         "$TURBO_ROOT$/apps/web/src/splash/flight/{ball.ts,body.ts,flight.ts,play-state.ts,shake.ts}",
@@ -6607,7 +7081,7 @@
         "$TURBO_ROOT$/apps/web/config.json",
         "$TURBO_ROOT$/apps/web/src/config.ts",
         "$TURBO_ROOT$/apps/web/src/components/review/{leave-guard.tsx,review-decision.tsx,review-details.tsx,review-draft.tsx,review-frame.tsx,review-side-panel.tsx}",
-        "$TURBO_ROOT$/apps/web/src/lib/{capture-bridge.ts,capture-requests.ts,desk-feedback.ts,mark-capture.ts}",
+        "$TURBO_ROOT$/apps/web/src/lib/desk-feedback.ts",
         "$TURBO_ROOT$/apps/web/src/lib/capture-errors/feedback.tsx",
         "$TURBO_ROOT$/apps/web/src/screens/review-variants.tsx",
         "$TURBO_ROOT$/packages/desk-navigation/package.json",
@@ -6653,9 +7127,19 @@
         "@easter-review-desk/test-kit#build",
         "@easter-review-desk/web#build"
       ],
-      "env": ["REVIEW_DESK_VERIFIED_INSTALL"],
-      "passThroughEnv": ["REVIEW_DESK_BROWSER_IMAGE_ID", "REVIEW_DESK_BROWSER_REUSE", "DOCKER_HOST", "DOCKER_CONTEXT", "DOCKER_CONFIG"],
-      "outputs": [".turbo/browser-report-inbox.json"],
+      "env": [
+        "REVIEW_DESK_VERIFIED_INSTALL"
+      ],
+      "passThroughEnv": [
+        "REVIEW_DESK_BROWSER_IMAGE_ID",
+        "REVIEW_DESK_BROWSER_REUSE",
+        "DOCKER_HOST",
+        "DOCKER_CONTEXT",
+        "DOCKER_CONFIG"
+      ],
+      "outputs": [
+        ".turbo/browser-report-inbox.json"
+      ],
       "inputs": [
         "$TURBO_ROOT$/apps/web/public/{apple-touch-icon.png,favicon.ico,icon.svg}",
         "$TURBO_ROOT$/apps/web/src/assets/{logo-inverse.svg,logo.svg,mark.svg}",
@@ -6685,7 +7169,6 @@
         "$TURBO_ROOT$/apps/web/src/components/review/video/{recording-player.tsx,video-marker-editor.tsx,video-markers.tsx,video-viewer.tsx}",
         "$TURBO_ROOT$/apps/web/src/components/submissions/{assign-dialog.tsx,submission-card.tsx}",
         "$TURBO_ROOT$/apps/web/src/components/ui/{alert-dialog.tsx,alert.tsx,avatar.tsx,badge.tsx,breadcrumb.tsx,button-group.tsx,button.tsx,card.tsx,command.tsx,compare-slider.tsx,dialog.tsx,direction.tsx,dropdown-menu.tsx,empty.tsx,field.tsx,input-group.tsx,input.tsx,item.tsx,kbd.tsx,label.tsx,media-player.tsx,progress.tsx,radio-group.tsx,resizable.tsx,scroll-area.tsx,select.tsx,separator.tsx,sheet.tsx,sidebar.tsx,skeleton.tsx,slider.tsx,switch.tsx,table.tsx,tabs.tsx,textarea.tsx,toast.tsx,toggle-group.tsx,toggle.tsx,tooltip.tsx}",
-        "$TURBO_ROOT$/apps/web/src/lib/capture-errors/reason.ts",
         "$TURBO_ROOT$/apps/web/src/screens/{batch.tsx,decisions.tsx,inbox.tsx,review-html.tsx,review-image.tsx,review-text.tsx,review-variants.tsx,review-video.tsx,review.tsx,submissions.tsx}",
         "$TURBO_ROOT$/apps/web/src/splash.html",
         "$TURBO_ROOT$/apps/web/src/splash/{artwork.ts,close-splash.ts,crumple-in-worker.ts,crumple.ts,main.ts,screen.ts,settings.ts,stage.ts}",
@@ -6696,6 +7179,10 @@
         "$TURBO_ROOT$/apps/web/src/splash/renderer/shaders/{compose-fragment.glsl,crinkle-fragment.glsl,crinkle-vertex.glsl,depth-fragment.glsl,drop-fragment.glsl,drop-vertex.glsl,screen-vertex.glsl,sheet-fragment.glsl,sheet-vertex.glsl}",
         "$TURBO_ROOT$/apps/web/src/{App.tsx,index.css,main.tsx}",
         "$TURBO_ROOT$/apps/web/{index.html,package.json,tsconfig.json,vite.config.ts}",
+        "$TURBO_ROOT$/packages/page-capture/package.json",
+        "$TURBO_ROOT$/packages/page-capture/src/lib/{capture-bridge.ts,capture-requests.ts,mark-capture.ts}",
+        "$TURBO_ROOT$/packages/page-capture/src/lib/capture-errors/reason.ts",
+        "$TURBO_ROOT$/packages/page-capture/src/page-capture.ts",
         "$TURBO_ROOT$/packages/domain-schemas/{config.json,package.json}",
         "$TURBO_ROOT$/packages/domain-schemas/src/{config.ts,domain-schemas.ts}",
         "$TURBO_ROOT$/packages/domain-schemas/src/domain/{batch-summary.ts,decision-labels.ts,decision-query.ts,decision.ts,language.ts,mark.ts,media.ts,review-list.ts,review.ts,session.ts,submission.ts,timestamp.ts}",
@@ -6746,7 +7233,7 @@
         "$TURBO_ROOT$/apps/web/src/components/decisions/{archived-thumbnail.tsx,decision-sheet.tsx,decisions-table.tsx,decisions-toolbar.tsx}",
         "$TURBO_ROOT$/apps/web/src/components/review/{leave-guard.tsx,review-decision.tsx,review-details.tsx,review-draft.tsx,review-frame.tsx,review-side-panel.tsx}",
         "$TURBO_ROOT$/apps/web/src/hooks/use-mobile.ts",
-        "$TURBO_ROOT$/apps/web/src/lib/{capture-bridge.ts,capture-requests.ts,desk-feedback.ts,mark-capture.ts}",
+        "$TURBO_ROOT$/apps/web/src/lib/desk-feedback.ts",
         "$TURBO_ROOT$/apps/web/src/lib/capture-errors/feedback.tsx",
         "$TURBO_ROOT$/packages/desk-navigation/package.json",
         "$TURBO_ROOT$/packages/desk-navigation/src/{desk-navigation.ts,history.ts}",
@@ -6919,18 +7406,23 @@
         "@easter-review-desk/test-kit#build",
         "@easter-review-desk/web#build"
       ],
-      "env": ["REVIEW_DESK_VERIFIED_INSTALL"],
-      "passThroughEnv": ["REVIEW_DESK_BROWSER_IMAGE_ID", "REVIEW_DESK_BROWSER_REUSE", "DOCKER_HOST", "DOCKER_CONTEXT", "DOCKER_CONFIG"],
-      "outputs": [".turbo/browser-report-live-page-marks.json"],
+      "env": [
+        "REVIEW_DESK_VERIFIED_INSTALL"
+      ],
+      "passThroughEnv": [
+        "REVIEW_DESK_BROWSER_IMAGE_ID",
+        "REVIEW_DESK_BROWSER_REUSE",
+        "DOCKER_HOST",
+        "DOCKER_CONTEXT",
+        "DOCKER_CONFIG"
+      ],
+      "outputs": [
+        ".turbo/browser-report-live-page-marks.json"
+      ],
       "inputs": [
         "$TURBO_ROOT$/apps/extension/public/icon/{128.png,16.png,32.png,48.png}",
         "$TURBO_ROOT$/apps/extension/src/config/key.ts",
         "$TURBO_ROOT$/.github/workflows/ci.yml",
-        "$TURBO_ROOT$/apps/extension/src/config/preferences.ts",
-        "$TURBO_ROOT$/apps/extension/src/live/submit/failure.ts",
-        "$TURBO_ROOT$/apps/extension/src/preferences/follow.ts",
-        "$TURBO_ROOT$/apps/extension/src/preferences/language.ts",
-        "$TURBO_ROOT$/apps/extension/src/screens/sidepanel/desk-failure.ts",
         "$TURBO_ROOT$/apps/web/package.json",
         "$TURBO_ROOT$/apps/web/public/{apple-touch-icon.png,favicon.ico,icon.svg}",
         "$TURBO_ROOT$/apps/web/src/assets/{logo-inverse.svg,logo.svg,mark.svg}",
@@ -6942,12 +7434,8 @@
         "$TURBO_ROOT$/apps/web/src/components/{app-ready.tsx,review-desk-logo.tsx}",
         "$TURBO_ROOT$/apps/web/src/index.css",
         "$TURBO_ROOT$/apps/extension/src/entrypoints/{background.ts,content.ts,live-content.ts}",
-        "$TURBO_ROOT$/apps/extension/src/capture/{background.ts,capture-failure.ts,content.ts,origin.ts}",
-        "$TURBO_ROOT$/apps/extension/src/config/{server-address.ts,source.ts}",
-        "$TURBO_ROOT$/apps/extension/src/live/capture/{active-tab.ts,background.ts,messages.ts,overlay.ts,page-access.ts,panel-message.ts,picture-size.ts,request-picture.ts,send-to-tab.ts}",
-        "$TURBO_ROOT$/apps/extension/src/live/submit/{desk-url.ts,observe.ts,request.ts,send.ts,snapshot.ts}",
         "$TURBO_ROOT$/apps/extension/src/screens/options/{options.tsx,style.css}",
-        "$TURBO_ROOT$/apps/extension/src/screens/sidepanel/{mark-card.tsx,observe-tabs.ts,panel.tsx,style.css,submit-feedback.tsx,tab-draft.ts,target-select.tsx}",
+        "$TURBO_ROOT$/apps/extension/src/screens/sidepanel/{mark-card.tsx,panel.tsx,style.css,submit-feedback.tsx,target-select.tsx}",
         "$TURBO_ROOT$/apps/extension/{package.json,tsconfig.json,wxt.config.ts}",
         "$TURBO_ROOT$/apps/web/src/lib/preferences.ts",
         "$TURBO_ROOT$/apps/web/src/lib/preferences/handlers.ts",
@@ -6960,6 +7448,26 @@
         "$TURBO_ROOT$/apps/web/src/splash/paper/{cells.ts,contacts.ts,crease-pattern.ts,crumpled-sheet.ts,folds.ts,hand.ts,mesh.ts,occlusion.ts,plates.ts,simulate.ts}",
         "$TURBO_ROOT$/apps/web/src/splash/renderer/{crinkle.ts,graphics.ts,renderer.ts,sheet-geometry.ts,webgl-constants.ts}",
         "$TURBO_ROOT$/apps/web/src/splash/renderer/shaders/{compose-fragment.glsl,crinkle-fragment.glsl,crinkle-vertex.glsl,depth-fragment.glsl,drop-fragment.glsl,drop-vertex.glsl,screen-vertex.glsl,sheet-fragment.glsl,sheet-vertex.glsl}",
+        "$TURBO_ROOT$/packages/chrome-integration/package.json",
+        "$TURBO_ROOT$/packages/chrome-integration/src/capture/content.ts",
+        "$TURBO_ROOT$/packages/chrome-integration/src/{chrome-integration.ts,storage.ts}",
+        "$TURBO_ROOT$/packages/chrome-integration/src/live/capture/{active-tab.ts,content.ts,page-access.ts,send-to-tab.ts}",
+        "$TURBO_ROOT$/packages/chrome-integration/src/screens/sidepanel/observe-tabs.ts",
+        "$TURBO_ROOT$/packages/extension-sign-in/package.json",
+        "$TURBO_ROOT$/packages/extension-sign-in/src/{address-storage.ts,extension-sign-in.ts}",
+        "$TURBO_ROOT$/packages/extension-sign-in/src/config/{preferences.ts,server-address.ts,settings.ts,source.ts}",
+        "$TURBO_ROOT$/packages/extension-sign-in/src/live/submit/desk-url.ts",
+        "$TURBO_ROOT$/packages/extension-sign-in/src/preferences/{follow.ts,language.ts}",
+        "$TURBO_ROOT$/packages/extension-sign-in/src/screens/sidepanel/desk-failure.ts",
+        "$TURBO_ROOT$/packages/page-capture/package.json",
+        "$TURBO_ROOT$/packages/page-capture/src/capture/{background.ts,capture-failure.ts,content.ts,origin.ts}",
+        "$TURBO_ROOT$/packages/page-capture/src/lib/{capture-bridge.ts,capture-requests.ts,mark-capture.ts}",
+        "$TURBO_ROOT$/packages/page-capture/src/lib/capture-errors/reason.ts",
+        "$TURBO_ROOT$/packages/page-capture/src/live/capture/{background.ts,messages.ts,overlay.ts,panel-message.ts,picture-size.ts,request-picture.ts}",
+        "$TURBO_ROOT$/packages/page-capture/src/page-capture.ts",
+        "$TURBO_ROOT$/packages/tab-drafts/package.json",
+        "$TURBO_ROOT$/packages/tab-drafts/src/live/submit/{failure.ts,observe.ts,request.ts,send.ts,snapshot.ts}",
+        "$TURBO_ROOT$/packages/tab-drafts/src/{tab-draft.ts,tab-drafts.ts}",
         "$TURBO_ROOT$/packages/domain-schemas/{config.json,package.json}",
         "$TURBO_ROOT$/packages/domain-schemas/src/{config.ts,domain-schemas.ts}",
         "$TURBO_ROOT$/packages/domain-schemas/src/domain/{batch-summary.ts,decision-labels.ts,decision-query.ts,decision.ts,language.ts,mark.ts,media.ts,review-list.ts,review.ts,session.ts,submission.ts,timestamp.ts}",
@@ -7019,7 +7527,7 @@
         "$TURBO_ROOT$/apps/web/src/components/decisions/{archived-thumbnail.tsx,decision-sheet.tsx,decisions-table.tsx,decisions-toolbar.tsx}",
         "$TURBO_ROOT$/apps/web/src/components/review/{leave-guard.tsx,review-decision.tsx,review-details.tsx,review-draft.tsx,review-frame.tsx,review-side-panel.tsx}",
         "$TURBO_ROOT$/apps/web/src/hooks/use-mobile.ts",
-        "$TURBO_ROOT$/apps/web/src/lib/{capture-bridge.ts,capture-requests.ts,desk-feedback.ts,mark-capture.ts}",
+        "$TURBO_ROOT$/apps/web/src/lib/desk-feedback.ts",
         "$TURBO_ROOT$/apps/web/src/lib/capture-errors/feedback.tsx",
         "$TURBO_ROOT$/packages/desk-navigation/package.json",
         "$TURBO_ROOT$/packages/desk-navigation/src/{desk-navigation.ts,history.ts}",
@@ -7050,7 +7558,6 @@
         "$TURBO_ROOT$/apps/web/src/components/review/video/{recording-player.tsx,video-marker-editor.tsx,video-markers.tsx,video-viewer.tsx}",
         "$TURBO_ROOT$/apps/web/src/components/submissions/{assign-dialog.tsx,submission-card.tsx}",
         "$TURBO_ROOT$/apps/web/src/components/ui/{alert-dialog.tsx,alert.tsx,avatar.tsx,badge.tsx,breadcrumb.tsx,button-group.tsx,card.tsx,command.tsx,compare-slider.tsx,dialog.tsx,direction.tsx,dropdown-menu.tsx,empty.tsx,input-group.tsx,input.tsx,item.tsx,kbd.tsx,media-player.tsx,progress.tsx,radio-group.tsx,resizable.tsx,select.tsx,sheet.tsx,sidebar.tsx,skeleton.tsx,slider.tsx,switch.tsx,table.tsx,tabs.tsx,toast.tsx,toggle-group.tsx,tooltip.tsx}",
-        "$TURBO_ROOT$/apps/web/src/lib/capture-errors/reason.ts",
         "$TURBO_ROOT$/apps/web/src/screens/{authorize.tsx,batch.tsx,consent.tsx,decisions.tsx,inbox.tsx,review-html.tsx,review-image.tsx,review-text.tsx,review-variants.tsx,review-video.tsx,review.tsx,sign-in.tsx,submissions.tsx}",
         "$TURBO_ROOT$/packages/theme/src/{base.css,marks-plugin.ts}",
         "$TURBO_ROOT$/packages/theme/src/themes/klasszikus.css",
@@ -7079,17 +7586,22 @@
         "@easter-review-desk/test-kit#build",
         "@easter-review-desk/web#build"
       ],
-      "env": ["REVIEW_DESK_VERIFIED_INSTALL"],
-      "passThroughEnv": ["REVIEW_DESK_BROWSER_IMAGE_ID", "REVIEW_DESK_BROWSER_REUSE", "DOCKER_HOST", "DOCKER_CONTEXT", "DOCKER_CONFIG"],
-      "outputs": [".turbo/browser-report-live-page-submit.json"],
+      "env": [
+        "REVIEW_DESK_VERIFIED_INSTALL"
+      ],
+      "passThroughEnv": [
+        "REVIEW_DESK_BROWSER_IMAGE_ID",
+        "REVIEW_DESK_BROWSER_REUSE",
+        "DOCKER_HOST",
+        "DOCKER_CONTEXT",
+        "DOCKER_CONFIG"
+      ],
+      "outputs": [
+        ".turbo/browser-report-live-page-submit.json"
+      ],
       "inputs": [
         "$TURBO_ROOT$/apps/extension/public/icon/{128.png,16.png,32.png,48.png}",
         "$TURBO_ROOT$/apps/extension/src/config/key.ts",
-        "$TURBO_ROOT$/apps/extension/src/config/preferences.ts",
-        "$TURBO_ROOT$/apps/extension/src/live/submit/failure.ts",
-        "$TURBO_ROOT$/apps/extension/src/preferences/follow.ts",
-        "$TURBO_ROOT$/apps/extension/src/preferences/language.ts",
-        "$TURBO_ROOT$/apps/extension/src/screens/sidepanel/desk-failure.ts",
         "$TURBO_ROOT$/apps/server/src/auth/access.ts",
         "$TURBO_ROOT$/apps/server/src/auth/attempts.ts",
         "$TURBO_ROOT$/apps/server/src/auth/html.ts",
@@ -7112,6 +7624,26 @@
         "$TURBO_ROOT$/apps/web/src/lib/preferences/language.ts",
         "$TURBO_ROOT$/apps/web/src/lib/preferences/revision.ts",
         "$TURBO_ROOT$/apps/web/src/screens/sign-in.tsx",
+        "$TURBO_ROOT$/packages/chrome-integration/package.json",
+        "$TURBO_ROOT$/packages/chrome-integration/src/capture/content.ts",
+        "$TURBO_ROOT$/packages/chrome-integration/src/{chrome-integration.ts,storage.ts}",
+        "$TURBO_ROOT$/packages/chrome-integration/src/live/capture/{active-tab.ts,content.ts,page-access.ts,send-to-tab.ts}",
+        "$TURBO_ROOT$/packages/chrome-integration/src/screens/sidepanel/observe-tabs.ts",
+        "$TURBO_ROOT$/packages/extension-sign-in/package.json",
+        "$TURBO_ROOT$/packages/extension-sign-in/src/{address-storage.ts,extension-sign-in.ts}",
+        "$TURBO_ROOT$/packages/extension-sign-in/src/config/{preferences.ts,server-address.ts,settings.ts,source.ts}",
+        "$TURBO_ROOT$/packages/extension-sign-in/src/live/submit/desk-url.ts",
+        "$TURBO_ROOT$/packages/extension-sign-in/src/preferences/{follow.ts,language.ts}",
+        "$TURBO_ROOT$/packages/extension-sign-in/src/screens/sidepanel/desk-failure.ts",
+        "$TURBO_ROOT$/packages/page-capture/package.json",
+        "$TURBO_ROOT$/packages/page-capture/src/capture/{background.ts,capture-failure.ts,content.ts,origin.ts}",
+        "$TURBO_ROOT$/packages/page-capture/src/lib/{capture-bridge.ts,capture-requests.ts,mark-capture.ts}",
+        "$TURBO_ROOT$/packages/page-capture/src/lib/capture-errors/reason.ts",
+        "$TURBO_ROOT$/packages/page-capture/src/live/capture/{background.ts,messages.ts,overlay.ts,panel-message.ts,picture-size.ts,request-picture.ts}",
+        "$TURBO_ROOT$/packages/page-capture/src/page-capture.ts",
+        "$TURBO_ROOT$/packages/tab-drafts/package.json",
+        "$TURBO_ROOT$/packages/tab-drafts/src/live/submit/{failure.ts,observe.ts,request.ts,send.ts,snapshot.ts}",
+        "$TURBO_ROOT$/packages/tab-drafts/src/{tab-draft.ts,tab-drafts.ts}",
         "$TURBO_ROOT$/packages/contract/openapi.json",
         "$TURBO_ROOT$/packages/domain-schemas/{config.json,package.json}",
         "$TURBO_ROOT$/packages/domain-schemas/src/{config.ts,domain-schemas.ts}",
@@ -7222,7 +7754,6 @@
         "$TURBO_ROOT$/apps/web/src/components/{command-palette.tsx,keyboard-help.tsx}",
         "$TURBO_ROOT$/apps/web/src/hooks/use-mobile.ts",
         "$TURBO_ROOT$/apps/web/src/index.css",
-        "$TURBO_ROOT$/apps/web/src/lib/capture-errors/reason.ts",
         "$TURBO_ROOT$/apps/web/src/screens/submissions.tsx",
         "$TURBO_ROOT$/apps/web/src/screens/{batch.tsx,decisions.tsx,inbox.tsx,review-html.tsx,review-image.tsx,review-text.tsx,review-variants.tsx,review-video.tsx,review.tsx}",
         "$TURBO_ROOT$/apps/web/src/splash.html",
@@ -7235,12 +7766,8 @@
         "$TURBO_ROOT$/apps/web/src/{App.tsx,main.tsx}",
         "$TURBO_ROOT$/apps/web/{index.html,tsconfig.json,vite.config.ts}",
         "$TURBO_ROOT$/apps/extension/src/entrypoints/{background.ts,content.ts,live-content.ts}",
-        "$TURBO_ROOT$/apps/extension/src/capture/{background.ts,capture-failure.ts,content.ts,origin.ts}",
-        "$TURBO_ROOT$/apps/extension/src/config/{server-address.ts,source.ts}",
-        "$TURBO_ROOT$/apps/extension/src/live/capture/{active-tab.ts,background.ts,messages.ts,overlay.ts,page-access.ts,panel-message.ts,picture-size.ts,request-picture.ts,send-to-tab.ts}",
-        "$TURBO_ROOT$/apps/extension/src/live/submit/{desk-url.ts,observe.ts,request.ts,send.ts,snapshot.ts}",
         "$TURBO_ROOT$/apps/extension/src/screens/options/{options.tsx,style.css}",
-        "$TURBO_ROOT$/apps/extension/src/screens/sidepanel/{mark-card.tsx,observe-tabs.ts,panel.tsx,style.css,submit-feedback.tsx,tab-draft.ts,target-select.tsx}",
+        "$TURBO_ROOT$/apps/extension/src/screens/sidepanel/{mark-card.tsx,panel.tsx,style.css,submit-feedback.tsx,target-select.tsx}",
         "$TURBO_ROOT$/apps/extension/{package.json,tsconfig.json,wxt.config.ts}",
         "scripts/browser/**",
         "$TURBO_ROOT$/packages/theme/src/splash.css",
@@ -7265,7 +7792,7 @@
         "$TURBO_ROOT$/apps/web/src/components/{app-header.tsx,app-sidebar.tsx,nav-main.tsx,theme-provider.tsx}",
         "$TURBO_ROOT$/apps/web/src/components/decisions/{archived-thumbnail.tsx,decision-sheet.tsx,decisions-table.tsx,decisions-toolbar.tsx}",
         "$TURBO_ROOT$/apps/web/src/components/review/{review-decision.tsx,review-details.tsx,review-draft.tsx,review-frame.tsx,review-side-panel.tsx}",
-        "$TURBO_ROOT$/apps/web/src/lib/{capture-bridge.ts,capture-requests.ts,desk-feedback.ts,mark-capture.ts}",
+        "$TURBO_ROOT$/apps/web/src/lib/desk-feedback.ts",
         "$TURBO_ROOT$/apps/web/src/lib/capture-errors/feedback.tsx",
         "$TURBO_ROOT$/packages/desk-navigation/package.json",
         "$TURBO_ROOT$/packages/desk-navigation/src/{desk-navigation.ts,history.ts}",
@@ -7944,8 +8471,12 @@
         "$TURBO_ROOT$/apps/web/src/components/decisions/{archived-thumbnail.tsx,decision-sheet.tsx,decisions-table.tsx,decisions-toolbar.tsx}",
         "$TURBO_ROOT$/apps/web/src/components/review/{leave-guard.tsx,review-decision.tsx,review-details.tsx,review-draft.tsx,review-frame.tsx,review-side-panel.tsx}",
         "$TURBO_ROOT$/apps/web/src/hooks/use-mobile.ts",
-        "$TURBO_ROOT$/apps/web/src/lib/{capture-bridge.ts,capture-requests.ts,desk-feedback.ts,mark-capture.ts}",
+        "$TURBO_ROOT$/apps/web/src/lib/desk-feedback.ts",
         "$TURBO_ROOT$/apps/web/src/lib/capture-errors/feedback.tsx",
+        "$TURBO_ROOT$/packages/page-capture/package.json",
+        "$TURBO_ROOT$/packages/page-capture/src/lib/{capture-bridge.ts,capture-requests.ts,mark-capture.ts}",
+        "$TURBO_ROOT$/packages/page-capture/src/lib/capture-errors/reason.ts",
+        "$TURBO_ROOT$/packages/page-capture/src/page-capture.ts",
         "$TURBO_ROOT$/packages/desk-navigation/package.json",
         "$TURBO_ROOT$/packages/desk-navigation/src/{desk-navigation.ts,history.ts}",
         "$TURBO_ROOT$/packages/desk-navigation/src/hooks/use-screen-keys.ts",
@@ -7965,7 +8496,6 @@
         "$TURBO_ROOT$/packages/review-state/src/lib/notifications/{new-arrivals.ts,report-arrival.ts,system-notification.ts}",
         "$TURBO_ROOT$/packages/review-state/src/lib/remote/{desk-events.ts,desk-share.ts,desk-stream.ts,desk-writes.ts}",
         "$TURBO_ROOT$/apps/web/src/index.css",
-        "$TURBO_ROOT$/apps/web/src/lib/capture-errors/reason.ts",
         "$TURBO_ROOT$/apps/web/src/lib/preferences.ts",
         "$TURBO_ROOT$/apps/web/src/lib/preferences/handlers.ts",
         "$TURBO_ROOT$/apps/web/src/lib/preferences/language.ts",
@@ -8186,9 +8716,19 @@
         "@easter-review-desk/test-kit#build",
         "@easter-review-desk/web#build"
       ],
-      "env": ["REVIEW_DESK_VERIFIED_INSTALL"],
-      "passThroughEnv": ["REVIEW_DESK_BROWSER_IMAGE_ID", "REVIEW_DESK_BROWSER_REUSE", "DOCKER_HOST", "DOCKER_CONTEXT", "DOCKER_CONFIG"],
-      "outputs": [".turbo/browser-report-review-send.json"],
+      "env": [
+        "REVIEW_DESK_VERIFIED_INSTALL"
+      ],
+      "passThroughEnv": [
+        "REVIEW_DESK_BROWSER_IMAGE_ID",
+        "REVIEW_DESK_BROWSER_REUSE",
+        "DOCKER_HOST",
+        "DOCKER_CONTEXT",
+        "DOCKER_CONFIG"
+      ],
+      "outputs": [
+        ".turbo/browser-report-review-send.json"
+      ],
       "inputs": [
         "$TURBO_ROOT$/apps/server/src/mcp/tools/decision-labels.ts",
         "$TURBO_ROOT$/apps/server/src/reviews/batch/migrations/batch-summary.ts",
@@ -8210,6 +8750,10 @@
         "$TURBO_ROOT$/apps/web/src/lib/preferences/language.ts",
         "$TURBO_ROOT$/apps/web/src/lib/preferences/revision.ts",
         "$TURBO_ROOT$/apps/web/src/screens/sign-in.tsx",
+        "$TURBO_ROOT$/packages/page-capture/package.json",
+        "$TURBO_ROOT$/packages/page-capture/src/lib/{capture-bridge.ts,capture-requests.ts,mark-capture.ts}",
+        "$TURBO_ROOT$/packages/page-capture/src/lib/capture-errors/reason.ts",
+        "$TURBO_ROOT$/packages/page-capture/src/page-capture.ts",
         "$TURBO_ROOT$/packages/contract/openapi.json",
         "$TURBO_ROOT$/packages/contract/test/mcp/tools.json",
         "$TURBO_ROOT$/packages/domain-schemas/{config.json,package.json}",
@@ -8298,7 +8842,6 @@
         "$TURBO_ROOT$/apps/web/src/components/review/video/{recording-player.tsx,video-marker-editor.tsx,video-markers.tsx,video-viewer.tsx}",
         "$TURBO_ROOT$/apps/web/src/components/submissions/{assign-dialog.tsx,submission-card.tsx}",
         "$TURBO_ROOT$/apps/web/src/components/ui/{alert-dialog.tsx,alert.tsx,avatar.tsx,badge.tsx,breadcrumb.tsx,button-group.tsx,button.tsx,card.tsx,command.tsx,compare-slider.tsx,dialog.tsx,direction.tsx,dropdown-menu.tsx,empty.tsx,field.tsx,input-group.tsx,input.tsx,item.tsx,kbd.tsx,label.tsx,media-player.tsx,progress.tsx,radio-group.tsx,resizable.tsx,scroll-area.tsx,select.tsx,separator.tsx,sheet.tsx,sidebar.tsx,skeleton.tsx,slider.tsx,switch.tsx,table.tsx,tabs.tsx,textarea.tsx,toast.tsx,toggle-group.tsx,toggle.tsx,tooltip.tsx}",
-        "$TURBO_ROOT$/apps/web/src/lib/capture-errors/reason.ts",
         "$TURBO_ROOT$/apps/web/src/screens/{batch.tsx,decisions.tsx,inbox.tsx,review-html.tsx,review-image.tsx,review-text.tsx,review-variants.tsx,review-video.tsx,review.tsx,submissions.tsx}",
         "$TURBO_ROOT$/apps/web/src/splash.html",
         "$TURBO_ROOT$/apps/web/src/splash/{artwork.ts,close-splash.ts,crumple-in-worker.ts,crumple.ts,main.ts,screen.ts,settings.ts,stage.ts}",
@@ -8331,7 +8874,7 @@
         "$TURBO_ROOT$/apps/web/src/components/decisions/{archived-thumbnail.tsx,decision-sheet.tsx,decisions-table.tsx,decisions-toolbar.tsx}",
         "$TURBO_ROOT$/apps/web/src/components/review/{leave-guard.tsx,review-decision.tsx,review-details.tsx,review-draft.tsx,review-frame.tsx,review-side-panel.tsx}",
         "$TURBO_ROOT$/apps/web/src/hooks/use-mobile.ts",
-        "$TURBO_ROOT$/apps/web/src/lib/{capture-bridge.ts,capture-requests.ts,desk-feedback.ts,mark-capture.ts}",
+        "$TURBO_ROOT$/apps/web/src/lib/desk-feedback.ts",
         "$TURBO_ROOT$/apps/web/src/lib/capture-errors/feedback.tsx",
         "$TURBO_ROOT$/packages/desk-navigation/package.json",
         "$TURBO_ROOT$/packages/desk-navigation/src/{desk-navigation.ts,history.ts}",
@@ -8399,9 +8942,19 @@
         "@easter-review-desk/test-kit#build",
         "@easter-review-desk/web#build"
       ],
-      "env": ["REVIEW_DESK_VERIFIED_INSTALL"],
-      "passThroughEnv": ["REVIEW_DESK_BROWSER_IMAGE_ID", "REVIEW_DESK_BROWSER_REUSE", "DOCKER_HOST", "DOCKER_CONTEXT", "DOCKER_CONFIG"],
-      "outputs": [".turbo/browser-report-server-mark-reload.json"],
+      "env": [
+        "REVIEW_DESK_VERIFIED_INSTALL"
+      ],
+      "passThroughEnv": [
+        "REVIEW_DESK_BROWSER_IMAGE_ID",
+        "REVIEW_DESK_BROWSER_REUSE",
+        "DOCKER_HOST",
+        "DOCKER_CONTEXT",
+        "DOCKER_CONFIG"
+      ],
+      "outputs": [
+        ".turbo/browser-report-server-mark-reload.json"
+      ],
       "inputs": [
         "$TURBO_ROOT$/apps/server/src/reviews/batch/migrations/batch-summary.ts",
         "$TURBO_ROOT$/apps/server/src/reviews/lifecycle/decision-row.ts",
@@ -8422,6 +8975,10 @@
         "$TURBO_ROOT$/apps/web/src/lib/preferences/language.ts",
         "$TURBO_ROOT$/apps/web/src/lib/preferences/revision.ts",
         "$TURBO_ROOT$/apps/web/src/screens/sign-in.tsx",
+        "$TURBO_ROOT$/packages/page-capture/package.json",
+        "$TURBO_ROOT$/packages/page-capture/src/lib/{capture-bridge.ts,capture-requests.ts,mark-capture.ts}",
+        "$TURBO_ROOT$/packages/page-capture/src/lib/capture-errors/reason.ts",
+        "$TURBO_ROOT$/packages/page-capture/src/page-capture.ts",
         "$TURBO_ROOT$/packages/contract/openapi.json",
         "$TURBO_ROOT$/packages/domain-schemas/{config.json,package.json}",
         "$TURBO_ROOT$/packages/domain-schemas/src/{config.ts,domain-schemas.ts}",
@@ -8505,7 +9062,6 @@
         "$TURBO_ROOT$/apps/web/src/components/review/video/{recording-player.tsx,video-marker-editor.tsx,video-markers.tsx,video-viewer.tsx}",
         "$TURBO_ROOT$/apps/web/src/components/submissions/{assign-dialog.tsx,submission-card.tsx}",
         "$TURBO_ROOT$/apps/web/src/components/ui/{alert-dialog.tsx,alert.tsx,avatar.tsx,badge.tsx,breadcrumb.tsx,button-group.tsx,button.tsx,card.tsx,command.tsx,compare-slider.tsx,dialog.tsx,direction.tsx,dropdown-menu.tsx,empty.tsx,field.tsx,input-group.tsx,input.tsx,item.tsx,kbd.tsx,label.tsx,media-player.tsx,progress.tsx,radio-group.tsx,resizable.tsx,scroll-area.tsx,select.tsx,separator.tsx,sheet.tsx,sidebar.tsx,skeleton.tsx,slider.tsx,switch.tsx,table.tsx,tabs.tsx,textarea.tsx,toast.tsx,toggle-group.tsx,toggle.tsx,tooltip.tsx}",
-        "$TURBO_ROOT$/apps/web/src/lib/capture-errors/reason.ts",
         "$TURBO_ROOT$/apps/web/src/screens/{batch.tsx,decisions.tsx,inbox.tsx,review-html.tsx,review-image.tsx,review-text.tsx,review-variants.tsx,review-video.tsx,review.tsx,submissions.tsx}",
         "$TURBO_ROOT$/apps/web/src/splash.html",
         "$TURBO_ROOT$/apps/web/src/splash/{artwork.ts,close-splash.ts,crumple-in-worker.ts,crumple.ts,main.ts,screen.ts,settings.ts,stage.ts}",
@@ -8537,7 +9093,7 @@
         "$TURBO_ROOT$/apps/web/src/components/decisions/{archived-thumbnail.tsx,decision-sheet.tsx,decisions-table.tsx,decisions-toolbar.tsx}",
         "$TURBO_ROOT$/apps/web/src/components/review/{leave-guard.tsx,review-decision.tsx,review-details.tsx,review-draft.tsx,review-frame.tsx,review-side-panel.tsx}",
         "$TURBO_ROOT$/apps/web/src/hooks/use-mobile.ts",
-        "$TURBO_ROOT$/apps/web/src/lib/{capture-bridge.ts,capture-requests.ts,desk-feedback.ts,mark-capture.ts}",
+        "$TURBO_ROOT$/apps/web/src/lib/desk-feedback.ts",
         "$TURBO_ROOT$/apps/web/src/lib/capture-errors/feedback.tsx",
         "$TURBO_ROOT$/packages/desk-navigation/package.json",
         "$TURBO_ROOT$/packages/desk-navigation/src/{desk-navigation.ts,history.ts}",
@@ -8592,9 +9148,19 @@
         "@easter-review-desk/test-kit#build",
         "@easter-review-desk/web#build"
       ],
-      "env": ["REVIEW_DESK_VERIFIED_INSTALL"],
-      "passThroughEnv": ["REVIEW_DESK_BROWSER_IMAGE_ID", "REVIEW_DESK_BROWSER_REUSE", "DOCKER_HOST", "DOCKER_CONTEXT", "DOCKER_CONFIG"],
-      "outputs": [".turbo/browser-report-server-restart.json"],
+      "env": [
+        "REVIEW_DESK_VERIFIED_INSTALL"
+      ],
+      "passThroughEnv": [
+        "REVIEW_DESK_BROWSER_IMAGE_ID",
+        "REVIEW_DESK_BROWSER_REUSE",
+        "DOCKER_HOST",
+        "DOCKER_CONTEXT",
+        "DOCKER_CONFIG"
+      ],
+      "outputs": [
+        ".turbo/browser-report-server-restart.json"
+      ],
       "inputs": [
         "$TURBO_ROOT$/apps/server/src/auth/access.ts",
         "$TURBO_ROOT$/apps/server/src/auth/attempts.ts",
@@ -8618,6 +9184,10 @@
         "$TURBO_ROOT$/apps/web/src/lib/preferences/language.ts",
         "$TURBO_ROOT$/apps/web/src/lib/preferences/revision.ts",
         "$TURBO_ROOT$/apps/web/src/screens/sign-in.tsx",
+        "$TURBO_ROOT$/packages/page-capture/package.json",
+        "$TURBO_ROOT$/packages/page-capture/src/lib/{capture-bridge.ts,capture-requests.ts,mark-capture.ts}",
+        "$TURBO_ROOT$/packages/page-capture/src/lib/capture-errors/reason.ts",
+        "$TURBO_ROOT$/packages/page-capture/src/page-capture.ts",
         "$TURBO_ROOT$/packages/contract/openapi.json",
         "$TURBO_ROOT$/packages/contract/test/mcp/tools.json",
         "$TURBO_ROOT$/packages/domain-schemas/{config.json,package.json}",
@@ -8716,7 +9286,6 @@
         "$TURBO_ROOT$/apps/web/src/components/review/video/{recording-player.tsx,video-marker-editor.tsx,video-markers.tsx,video-viewer.tsx}",
         "$TURBO_ROOT$/apps/web/src/components/submissions/{assign-dialog.tsx,submission-card.tsx}",
         "$TURBO_ROOT$/apps/web/src/components/ui/{alert-dialog.tsx,alert.tsx,avatar.tsx,badge.tsx,breadcrumb.tsx,button-group.tsx,button.tsx,card.tsx,command.tsx,compare-slider.tsx,dialog.tsx,direction.tsx,dropdown-menu.tsx,empty.tsx,field.tsx,input-group.tsx,input.tsx,item.tsx,kbd.tsx,label.tsx,media-player.tsx,progress.tsx,radio-group.tsx,resizable.tsx,scroll-area.tsx,select.tsx,separator.tsx,sheet.tsx,sidebar.tsx,skeleton.tsx,slider.tsx,switch.tsx,table.tsx,tabs.tsx,textarea.tsx,toast.tsx,toggle-group.tsx,toggle.tsx,tooltip.tsx}",
-        "$TURBO_ROOT$/apps/web/src/lib/capture-errors/reason.ts",
         "$TURBO_ROOT$/apps/web/src/screens/{batch.tsx,decisions.tsx,inbox.tsx,review-html.tsx,review-image.tsx,review-text.tsx,review-variants.tsx,review-video.tsx,review.tsx,submissions.tsx}",
         "$TURBO_ROOT$/apps/web/build-options.ts",
         "$TURBO_ROOT$/apps/web/src/splash.html",
@@ -8751,7 +9320,7 @@
         "$TURBO_ROOT$/apps/web/src/components/decisions/{archived-thumbnail.tsx,decision-sheet.tsx,decisions-table.tsx,decisions-toolbar.tsx}",
         "$TURBO_ROOT$/apps/web/src/components/review/{leave-guard.tsx,review-decision.tsx,review-details.tsx,review-draft.tsx,review-frame.tsx,review-side-panel.tsx}",
         "$TURBO_ROOT$/apps/web/src/hooks/use-mobile.ts",
-        "$TURBO_ROOT$/apps/web/src/lib/{capture-bridge.ts,capture-requests.ts,desk-feedback.ts,mark-capture.ts}",
+        "$TURBO_ROOT$/apps/web/src/lib/desk-feedback.ts",
         "$TURBO_ROOT$/apps/web/src/lib/capture-errors/feedback.tsx",
         "$TURBO_ROOT$/packages/desk-navigation/package.json",
         "$TURBO_ROOT$/packages/desk-navigation/src/{desk-navigation.ts,history.ts}",
@@ -8847,9 +9416,19 @@
         "@easter-review-desk/test-kit#build",
         "@easter-review-desk/web#build"
       ],
-      "env": ["REVIEW_DESK_VERIFIED_INSTALL"],
-      "passThroughEnv": ["REVIEW_DESK_BROWSER_IMAGE_ID", "REVIEW_DESK_BROWSER_REUSE", "DOCKER_HOST", "DOCKER_CONTEXT", "DOCKER_CONFIG"],
-      "outputs": [".turbo/browser-report-session-announcement.json"],
+      "env": [
+        "REVIEW_DESK_VERIFIED_INSTALL"
+      ],
+      "passThroughEnv": [
+        "REVIEW_DESK_BROWSER_IMAGE_ID",
+        "REVIEW_DESK_BROWSER_REUSE",
+        "DOCKER_HOST",
+        "DOCKER_CONTEXT",
+        "DOCKER_CONFIG"
+      ],
+      "outputs": [
+        ".turbo/browser-report-session-announcement.json"
+      ],
       "inputs": [
         "$TURBO_ROOT$/apps/server/src/reviews/batch/migrations/batch-summary.ts",
         "$TURBO_ROOT$/apps/server/src/reviews/lifecycle/decision-row.ts",
@@ -8922,7 +9501,6 @@
         "$TURBO_ROOT$/apps/web/src/components/review/video/{recording-player.tsx,video-marker-editor.tsx,video-markers.tsx,video-viewer.tsx}",
         "$TURBO_ROOT$/apps/web/src/components/submissions/{assign-dialog.tsx,submission-card.tsx}",
         "$TURBO_ROOT$/apps/web/src/components/ui/{alert-dialog.tsx,alert.tsx,avatar.tsx,badge.tsx,breadcrumb.tsx,button-group.tsx,button.tsx,card.tsx,command.tsx,compare-slider.tsx,dialog.tsx,direction.tsx,dropdown-menu.tsx,empty.tsx,field.tsx,input-group.tsx,input.tsx,item.tsx,kbd.tsx,label.tsx,media-player.tsx,progress.tsx,radio-group.tsx,resizable.tsx,scroll-area.tsx,select.tsx,separator.tsx,sheet.tsx,sidebar.tsx,skeleton.tsx,slider.tsx,switch.tsx,table.tsx,tabs.tsx,textarea.tsx,toast.tsx,toggle-group.tsx,toggle.tsx,tooltip.tsx}",
-        "$TURBO_ROOT$/apps/web/src/lib/capture-errors/reason.ts",
         "$TURBO_ROOT$/apps/web/src/screens/{batch.tsx,decisions.tsx,inbox.tsx,review-html.tsx,review-image.tsx,review-text.tsx,review-variants.tsx,review-video.tsx,review.tsx,submissions.tsx}",
         "$TURBO_ROOT$/apps/web/src/splash.html",
         "$TURBO_ROOT$/apps/web/src/splash/{artwork.ts,close-splash.ts,crumple-in-worker.ts,crumple.ts,main.ts,screen.ts,settings.ts,stage.ts}",
@@ -8933,6 +9511,10 @@
         "$TURBO_ROOT$/apps/web/src/splash/renderer/shaders/{compose-fragment.glsl,crinkle-fragment.glsl,crinkle-vertex.glsl,depth-fragment.glsl,drop-fragment.glsl,drop-vertex.glsl,screen-vertex.glsl,sheet-fragment.glsl,sheet-vertex.glsl}",
         "$TURBO_ROOT$/apps/web/src/{App.tsx,index.css,main.tsx}",
         "$TURBO_ROOT$/apps/web/{index.html,package.json,tsconfig.json,vite.config.ts}",
+        "$TURBO_ROOT$/packages/page-capture/package.json",
+        "$TURBO_ROOT$/packages/page-capture/src/lib/{capture-bridge.ts,capture-requests.ts,mark-capture.ts}",
+        "$TURBO_ROOT$/packages/page-capture/src/lib/capture-errors/reason.ts",
+        "$TURBO_ROOT$/packages/page-capture/src/page-capture.ts",
         "$TURBO_ROOT$/packages/domain-schemas/{config.json,package.json}",
         "$TURBO_ROOT$/packages/domain-schemas/src/{config.ts,domain-schemas.ts}",
         "$TURBO_ROOT$/packages/domain-schemas/src/domain/{batch-summary.ts,decision-labels.ts,decision-query.ts,decision.ts,language.ts,mark.ts,media.ts,review-list.ts,review.ts,session.ts,submission.ts,timestamp.ts}",
@@ -8987,7 +9569,7 @@
         "$TURBO_ROOT$/apps/web/src/components/decisions/{archived-thumbnail.tsx,decision-sheet.tsx,decisions-table.tsx,decisions-toolbar.tsx}",
         "$TURBO_ROOT$/apps/web/src/components/review/{leave-guard.tsx,review-decision.tsx,review-details.tsx,review-draft.tsx,review-frame.tsx,review-side-panel.tsx}",
         "$TURBO_ROOT$/apps/web/src/hooks/use-mobile.ts",
-        "$TURBO_ROOT$/apps/web/src/lib/{capture-bridge.ts,capture-requests.ts,desk-feedback.ts,mark-capture.ts}",
+        "$TURBO_ROOT$/apps/web/src/lib/desk-feedback.ts",
         "$TURBO_ROOT$/apps/web/src/lib/capture-errors/feedback.tsx",
         "$TURBO_ROOT$/packages/desk-navigation/package.json",
         "$TURBO_ROOT$/packages/desk-navigation/src/{desk-navigation.ts,history.ts}",
@@ -9575,9 +10157,19 @@
         "@easter-review-desk/test-kit#build",
         "@easter-review-desk/web#build"
       ],
-      "env": ["REVIEW_DESK_VERIFIED_INSTALL"],
-      "passThroughEnv": ["REVIEW_DESK_BROWSER_IMAGE_ID", "REVIEW_DESK_BROWSER_REUSE", "DOCKER_HOST", "DOCKER_CONTEXT", "DOCKER_CONFIG"],
-      "outputs": [".turbo/browser-report-text-diff.json"],
+      "env": [
+        "REVIEW_DESK_VERIFIED_INSTALL"
+      ],
+      "passThroughEnv": [
+        "REVIEW_DESK_BROWSER_IMAGE_ID",
+        "REVIEW_DESK_BROWSER_REUSE",
+        "DOCKER_HOST",
+        "DOCKER_CONTEXT",
+        "DOCKER_CONFIG"
+      ],
+      "outputs": [
+        ".turbo/browser-report-text-diff.json"
+      ],
       "inputs": [
         "$TURBO_ROOT$/apps/server/src/reviews/batch/migrations/batch-summary.ts",
         "$TURBO_ROOT$/apps/server/src/reviews/lifecycle/decision-row.ts",
@@ -9598,6 +10190,10 @@
         "$TURBO_ROOT$/apps/web/src/lib/preferences/language.ts",
         "$TURBO_ROOT$/apps/web/src/lib/preferences/revision.ts",
         "$TURBO_ROOT$/apps/web/src/screens/sign-in.tsx",
+        "$TURBO_ROOT$/packages/page-capture/package.json",
+        "$TURBO_ROOT$/packages/page-capture/src/lib/{capture-bridge.ts,capture-requests.ts,mark-capture.ts}",
+        "$TURBO_ROOT$/packages/page-capture/src/lib/capture-errors/reason.ts",
+        "$TURBO_ROOT$/packages/page-capture/src/page-capture.ts",
         "$TURBO_ROOT$/packages/contract/openapi.json",
         "$TURBO_ROOT$/packages/domain-schemas/{config.json,package.json}",
         "$TURBO_ROOT$/packages/domain-schemas/src/{config.ts,domain-schemas.ts}",
@@ -9683,7 +10279,6 @@
         "$TURBO_ROOT$/apps/web/src/components/review/video/{recording-player.tsx,video-marker-editor.tsx,video-markers.tsx,video-viewer.tsx}",
         "$TURBO_ROOT$/apps/web/src/components/submissions/{assign-dialog.tsx,submission-card.tsx}",
         "$TURBO_ROOT$/apps/web/src/components/ui/{alert-dialog.tsx,alert.tsx,avatar.tsx,badge.tsx,breadcrumb.tsx,button-group.tsx,button.tsx,card.tsx,command.tsx,compare-slider.tsx,dialog.tsx,direction.tsx,dropdown-menu.tsx,empty.tsx,field.tsx,input-group.tsx,input.tsx,item.tsx,kbd.tsx,label.tsx,media-player.tsx,progress.tsx,radio-group.tsx,resizable.tsx,scroll-area.tsx,select.tsx,separator.tsx,sheet.tsx,sidebar.tsx,skeleton.tsx,slider.tsx,switch.tsx,table.tsx,tabs.tsx,textarea.tsx,toast.tsx,toggle-group.tsx,toggle.tsx,tooltip.tsx}",
-        "$TURBO_ROOT$/apps/web/src/lib/capture-errors/reason.ts",
         "$TURBO_ROOT$/apps/web/src/screens/{batch.tsx,decisions.tsx,inbox.tsx,review-html.tsx,review-image.tsx,review-text.tsx,review-variants.tsx,review-video.tsx,review.tsx,submissions.tsx}",
         "$TURBO_ROOT$/apps/web/src/splash.html",
         "$TURBO_ROOT$/apps/web/src/splash/{artwork.ts,close-splash.ts,crumple-in-worker.ts,crumple.ts,main.ts,screen.ts,settings.ts,stage.ts}",
@@ -9716,7 +10311,7 @@
         "$TURBO_ROOT$/apps/web/src/components/decisions/{archived-thumbnail.tsx,decision-sheet.tsx,decisions-table.tsx,decisions-toolbar.tsx}",
         "$TURBO_ROOT$/apps/web/src/components/review/{leave-guard.tsx,review-decision.tsx,review-details.tsx,review-draft.tsx,review-frame.tsx,review-side-panel.tsx}",
         "$TURBO_ROOT$/apps/web/src/hooks/use-mobile.ts",
-        "$TURBO_ROOT$/apps/web/src/lib/{capture-bridge.ts,capture-requests.ts,desk-feedback.ts,mark-capture.ts}",
+        "$TURBO_ROOT$/apps/web/src/lib/desk-feedback.ts",
         "$TURBO_ROOT$/apps/web/src/lib/capture-errors/feedback.tsx",
         "$TURBO_ROOT$/packages/desk-navigation/package.json",
         "$TURBO_ROOT$/packages/desk-navigation/src/{desk-navigation.ts,history.ts}",
@@ -9780,24 +10375,13 @@
         "$TURBO_ROOT$/apps/extension/config.json",
         "$TURBO_ROOT$/apps/extension/package.json",
         "$TURBO_ROOT$/apps/extension/public/icon/{128.png,16.png,32.png,48.png}",
-        "$TURBO_ROOT$/apps/extension/src/capture/{background.ts,capture-failure.ts,content.ts,origin.ts}",
         "$TURBO_ROOT$/apps/extension/src/config/key.ts",
-        "$TURBO_ROOT$/apps/extension/src/config/preferences.ts",
-        "$TURBO_ROOT$/apps/extension/src/config/server-address.ts",
         "$TURBO_ROOT$/apps/extension/src/config/settings.ts",
-        "$TURBO_ROOT$/apps/extension/src/config/source.ts",
         "$TURBO_ROOT$/apps/extension/src/entrypoints/options/{index.html,main.tsx}",
         "$TURBO_ROOT$/apps/extension/src/entrypoints/sidepanel/{index.html,main.tsx}",
         "$TURBO_ROOT$/apps/extension/src/entrypoints/{background.ts,content.ts,live-content.ts}",
-        "$TURBO_ROOT$/apps/extension/src/live/capture/send-to-tab.ts",
-        "$TURBO_ROOT$/apps/extension/src/live/capture/{active-tab.ts,background.ts,messages.ts,overlay.ts,page-access.ts,panel-message.ts,picture-size.ts,request-picture.ts}",
-        "$TURBO_ROOT$/apps/extension/src/live/submit/failure.ts",
-        "$TURBO_ROOT$/apps/extension/src/live/submit/{desk-url.ts,observe.ts,request.ts,send.ts,snapshot.ts}",
-        "$TURBO_ROOT$/apps/extension/src/preferences/follow.ts",
-        "$TURBO_ROOT$/apps/extension/src/preferences/language.ts",
         "$TURBO_ROOT$/apps/extension/src/screens/options/{options.tsx,style.css}",
-        "$TURBO_ROOT$/apps/extension/src/screens/sidepanel/desk-failure.ts",
-        "$TURBO_ROOT$/apps/extension/src/screens/sidepanel/{mark-card.tsx,observe-tabs.ts,panel.tsx,style.css,submit-feedback.tsx,tab-draft.ts,target-select.tsx}",
+        "$TURBO_ROOT$/apps/extension/src/screens/sidepanel/{mark-card.tsx,panel.tsx,style.css,submit-feedback.tsx,target-select.tsx}",
         "$TURBO_ROOT$/apps/extension/tsconfig.json",
         "$TURBO_ROOT$/apps/extension/wxt.config.ts",
         "$TURBO_ROOT$/apps/server/build-frame.ts",
@@ -9903,12 +10487,32 @@
         "$TURBO_ROOT$/apps/web/src/components/ui/{table.tsx,tabs.tsx,textarea.tsx,toast.tsx,toggle-group.tsx,toggle.tsx,tooltip.tsx}",
         "$TURBO_ROOT$/apps/web/src/components/{app-ready.tsx,review-desk-logo.tsx}",
         "$TURBO_ROOT$/apps/web/src/config.ts",
+        "$TURBO_ROOT$/packages/chrome-integration/package.json",
+        "$TURBO_ROOT$/packages/chrome-integration/src/capture/content.ts",
+        "$TURBO_ROOT$/packages/chrome-integration/src/{chrome-integration.ts,storage.ts}",
+        "$TURBO_ROOT$/packages/chrome-integration/src/live/capture/{active-tab.ts,content.ts,page-access.ts,send-to-tab.ts}",
+        "$TURBO_ROOT$/packages/chrome-integration/src/screens/sidepanel/observe-tabs.ts",
+        "$TURBO_ROOT$/packages/extension-sign-in/package.json",
+        "$TURBO_ROOT$/packages/extension-sign-in/src/{address-storage.ts,extension-sign-in.ts}",
+        "$TURBO_ROOT$/packages/extension-sign-in/src/config/{preferences.ts,server-address.ts,settings.ts,source.ts}",
+        "$TURBO_ROOT$/packages/extension-sign-in/src/live/submit/desk-url.ts",
+        "$TURBO_ROOT$/packages/extension-sign-in/src/preferences/{follow.ts,language.ts}",
+        "$TURBO_ROOT$/packages/extension-sign-in/src/screens/sidepanel/desk-failure.ts",
+        "$TURBO_ROOT$/packages/page-capture/package.json",
+        "$TURBO_ROOT$/packages/page-capture/src/capture/{background.ts,capture-failure.ts,content.ts,origin.ts}",
+        "$TURBO_ROOT$/packages/page-capture/src/lib/{capture-bridge.ts,capture-requests.ts,mark-capture.ts}",
+        "$TURBO_ROOT$/packages/page-capture/src/lib/capture-errors/reason.ts",
+        "$TURBO_ROOT$/packages/page-capture/src/live/capture/{background.ts,messages.ts,overlay.ts,panel-message.ts,picture-size.ts,request-picture.ts}",
+        "$TURBO_ROOT$/packages/page-capture/src/page-capture.ts",
+        "$TURBO_ROOT$/packages/tab-drafts/package.json",
+        "$TURBO_ROOT$/packages/tab-drafts/src/live/submit/{failure.ts,observe.ts,request.ts,send.ts,snapshot.ts}",
+        "$TURBO_ROOT$/packages/tab-drafts/src/{tab-draft.ts,tab-drafts.ts}",
         "$TURBO_ROOT$/packages/desk-navigation/package.json",
         "$TURBO_ROOT$/apps/web/src/components/{account.tsx,app-header.tsx,app-providers.tsx,app-sidebar.tsx,command-palette.tsx,keyboard-help.tsx,nav-main.tsx}",
         "$TURBO_ROOT$/apps/web/src/components/decisions/{archived-thumbnail.tsx,decision-sheet.tsx,decisions-table.tsx,decisions-toolbar.tsx}",
         "$TURBO_ROOT$/apps/web/src/components/review/{leave-guard.tsx,review-decision.tsx,review-details.tsx,review-draft.tsx,review-frame.tsx,review-side-panel.tsx}",
         "$TURBO_ROOT$/apps/web/src/hooks/use-mobile.ts",
-        "$TURBO_ROOT$/apps/web/src/lib/{capture-bridge.ts,capture-requests.ts,desk-feedback.ts,mark-capture.ts}",
+        "$TURBO_ROOT$/apps/web/src/lib/desk-feedback.ts",
         "$TURBO_ROOT$/apps/web/src/lib/capture-errors/feedback.tsx",
         "$TURBO_ROOT$/packages/desk-navigation/src/{desk-navigation.ts,history.ts}",
         "$TURBO_ROOT$/packages/desk-navigation/src/hooks/use-screen-keys.ts",
@@ -9928,7 +10532,6 @@
         "$TURBO_ROOT$/packages/review-state/src/lib/notifications/{new-arrivals.ts,report-arrival.ts,system-notification.ts}",
         "$TURBO_ROOT$/packages/review-state/src/lib/remote/{desk-events.ts,desk-share.ts,desk-stream.ts,desk-writes.ts}",
         "$TURBO_ROOT$/apps/web/src/index.css",
-        "$TURBO_ROOT$/apps/web/src/lib/capture-errors/reason.ts",
         "$TURBO_ROOT$/apps/web/src/lib/preferences.ts",
         "$TURBO_ROOT$/apps/web/src/lib/preferences/handlers.ts",
         "$TURBO_ROOT$/apps/web/src/lib/preferences/language.ts",
@@ -9997,6 +10600,7 @@
         "browser/app-routes/{bundle.ts,fixtures.ts,reads.ts,server.ts}",
         "browser/auth-flows/language.ts",
         "browser/batch-results/editor.ts",
+        "browser/extension-flows/manifest.ts",
         "browser/extension-flows/{cards.ts,chrome.ts,frames.ts}",
         "browser/inbox/{bundle.ts,config.ts,read.ts}",
         "browser/live-page-marks/{app.js,config.ts,harness.ts,index.html,panel.ts,style.css}",

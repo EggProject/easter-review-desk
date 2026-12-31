@@ -1,6 +1,6 @@
 import { expect, it, vi } from "@effect/vitest"
-import { saveDeskSettings } from "@/config/server-address.ts"
-import { followPreferences } from "@/preferences/follow.ts"
+import { keyConnection, saveDeskSettings } from "@/config/key.ts"
+import { followPreferences } from "@easter-review-desk/extension-sign-in/follow"
 import { fakeStorage } from "../support/fake-storage.ts"
 
 it("applies only the most recent request even when the previous response arrives last", async () => {
@@ -14,7 +14,7 @@ it("applies only the most recent request even when the previous response arrives
     started.resolve(undefined)
     return pending.promise
   }).mockResolvedValueOnce(Response.json(latest))
-  const preferences = followPreferences(storage, [handler], fetchImpl)
+  const preferences = followPreferences(keyConnection(storage), [handler], fetchImpl)
   try {
     expect(handler.apply).toHaveBeenCalledExactlyOnceWith(undefined)
     const previous = preferences.refresh()
@@ -42,7 +42,7 @@ it("clears every setting before reading a new identity and ignores responses aft
     .mockResolvedValueOnce(Response.json(first, { status: 401 }))
     .mockImplementationOnce(() => pending.promise)
   const handlers = Array.from({ length: 2 }, () => ({ apply: vi.fn(), clear: vi.fn(), dispose: vi.fn() }))
-  const preferences = followPreferences(storage, handlers, fetchImpl)
+  const preferences = followPreferences(keyConnection(storage), handlers, fetchImpl)
   await preferences.refresh()
   await preferences.refresh()
   await saveDeskSettings(storage, address, "second")

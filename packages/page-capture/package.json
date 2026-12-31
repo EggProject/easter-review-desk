@@ -1,0 +1,44 @@
+{
+  "name": "@easter-review-desk/page-capture",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun -e \"import './package.json'\"",
+    "test": "if [ \"$CI\" = true ] && [ -z \"$REVIEW_DESK_TEST_CONFIGS\" ]; then REVIEW_DESK_TEST_CONFIGS=../../.turbo/selection; fi; if [ -n \"$REVIEW_DESK_TEST_CONFIGS\" ]; then set -- --config \"$REVIEW_DESK_TEST_CONFIGS/page-capture.mjs\"; else set -- --passWithNoTests; fi; vitest run --pool=threads \"$@\"",
+    "typecheck": "tsc --project tsconfig.json",
+    "lint": "eslint \"**/*.{ts,tsx,mts,cts}\" --no-error-on-unmatched-pattern"
+  },
+  "dependencies": {
+    "@easter-review-desk/domain-schemas": "workspace:*",
+    "@easter-review-desk/extension-messages": "workspace:*",
+    "@easter-review-desk/extension-sign-in": "workspace:*",
+    "@easter-review-desk/frame-messages": "workspace:*",
+    "@easter-review-desk/mark-anchor": "workspace:*",
+    "@easter-review-desk/mark-drawing": "workspace:*",
+    "@easter-review-desk/mark-target": "workspace:*",
+    "@easter-review-desk/review-state": "workspace:*",
+    "@easter-review-desk/translations": "workspace:*",
+    "effect": "4.2.3",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@easter-review-desk/i18n": "workspace:*",
+    "@effect/vitest": "4.2.3",
+    "@types/node": "26.6.12",
+    "vitest": "5.1.2"
+  },
+  "exports": {
+    "./background": "./src/capture/background.ts",
+    "./capture-errors": "./src/lib/capture-errors/reason.ts",
+    "./content": "./src/capture/content.ts",
+    "./live-background": "./src/live/capture/background.ts",
+    "./mark-capture": "./src/lib/mark-capture.ts",
+    "./messages": "./src/live/capture/messages.ts",
+    "./origin": "./src/capture/origin.ts",
+    "./overlay": "./src/live/capture/overlay.ts",
+    "./page-capture": "./src/page-capture.ts",
+    "./panel-message": "./src/live/capture/panel-message.ts",
+    "./picture-size": "./src/live/capture/picture-size.ts",
+    "./request-picture": "./src/live/capture/request-picture.ts"
+  }
+}

@@ -1,10 +1,11 @@
+import { keyConnection } from "@/config/key.ts"
 import { mediaPrefix } from "@easter-review-desk/http-contract/media/group"
 import { afterEach, expect, it, vi } from "vitest"
 import { config } from "@/config/settings.ts"
-import type { CaptureRequest, LiveMark } from "@/live/capture/messages.ts"
-import type { PanelMessage } from "@/live/capture/panel-message.ts"
-import { observePanelTabs } from "@/screens/sidepanel/observe-tabs.ts"
-import type { PanelSnapshot } from "@/screens/sidepanel/tab-draft.ts"
+import type { CaptureRequest, LiveMark } from "@easter-review-desk/page-capture/messages"
+import type { PanelMessage } from "@easter-review-desk/page-capture/panel-message"
+import { observePanelTabs } from "@easter-review-desk/chrome-integration/observe-tabs"
+import type { PanelSnapshot } from "@easter-review-desk/tab-drafts/tab-drafts"
 
 afterEach(() => { vi.unstubAllGlobals() })
 
@@ -64,7 +65,7 @@ async function openPanel() {
 
   let pending = Promise.withResolvers<PanelSnapshot>()
   let visible: PanelSnapshot | undefined
-  const tabs = observePanelTabs(snapshot => {
+  const tabs = observePanelTabs(keyConnection(storage), config, snapshot => {
     visible = snapshot
     if (snapshot) pending.resolve(snapshot)
   })

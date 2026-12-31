@@ -1,10 +1,11 @@
+import { preferenceStorage } from "@easter-review-desk/chrome-integration/storage"
 import { storageKey } from "@easter-review-desk/i18n/runtime"
 import { expect, it } from "@effect/vitest"
 import { afterEach, vi } from "vitest"
-import { saveDeskSettings } from "@/config/server-address.ts"
+import { keyConnection, saveDeskSettings } from "@/config/key.ts"
 import { config } from "@/config/settings.ts"
-import { followPagePreferences, followPreferences } from "@/preferences/follow.ts"
-import { createLanguagePreference } from "@/preferences/language.ts"
+import { followPagePreferences, followPreferences } from "@easter-review-desk/extension-sign-in/follow"
+import { createLanguagePreference } from "@easter-review-desk/extension-sign-in/language"
 import { fakeStorage } from "../support/fake-storage.ts"
 
 afterEach(() => {
@@ -38,9 +39,9 @@ it("starts both pages in the cached language and follows only the local language
   const { local, listeners, emit } = extensionStorage()
   await local.set({ [storageKey]: "en" })
   const options = page()
-  const first = await followPagePreferences("options")
+  const first = await followPagePreferences("options", keyConnection(local), preferenceStorage(config.storageArea))
   const panel = page()
-  const second = await followPagePreferences("sidePanel")
+  const second = await followPagePreferences("sidePanel", keyConnection(local), preferenceStorage(config.storageArea))
   try {
     expect(options).toMatchObject({ title: "Settings • Review Desk", documentElement: { lang: "en" } })
     expect(panel).toMatchObject({ title: "Marks • Review Desk", documentElement: { lang: "en" } })
@@ -67,13 +68,13 @@ it("uses Hungarian with no valid or readable cache and keeps changes arriving du
   local.get.mockResolvedValueOnce({}).mockResolvedValueOnce({ [storageKey]: "de" }).mockRejectedValueOnce(new Error())
   for (let index = 0; index < 3; index++) {
     target.documentElement.lang = ""
-    const language = await createLanguagePreference("options")
+    const language = await createLanguagePreference("options", preferenceStorage(config.storageArea))
     language.dispose()
     expect(target.documentElement.lang).toBe("hu")
   }
   const pending = Promise.withResolvers<Record<string, unknown>>()
   local.get.mockReturnValueOnce(pending.promise)
-  const startup = createLanguagePreference("sidePanel")
+  const startup = createLanguagePreference("sidePanel", preferenceStorage(config.storageArea))
   emit({ [storageKey]: { newValue: "en" } })
   pending.resolve({ [storageKey]: "hu" })
   const language = await startup
@@ -90,7 +91,7 @@ it("writes the valid server choice, waits for Chrome's event and keeps it across
     .mockResolvedValueOnce(Response.json({ theme: null, mode: "light", language: "en" }))
     .mockResolvedValueOnce(Response.json({ theme: null, mode: null, language: null }))
     .mockRejectedValueOnce(new Error("offline"))
-  const preferences = followPreferences(local, [await createLanguagePreference("sidePanel")], fetchImpl)
+  const preferences = followPreferences(keyConnection(local), [await createLanguagePreference("sidePanel", preferenceStorage(config.storageArea))], fetchImpl)
   try {
     await preferences.refresh()
     expect(local.set).toHaveBeenCalledExactlyOnceWith({ [storageKey]: "en" })
@@ -125,7 +126,7 @@ it("finishes an old write and clears it before any new account request, includin
   const fetchImpl = vi.fn<typeof fetch>()
     .mockResolvedValueOnce(Response.json({ theme: null, mode: "dark", language: "en" }))
     .mockResolvedValueOnce(Response.json({ theme: null, mode: null, language: null }))
-  const preferences = followPreferences(local, [await createLanguagePreference("sidePanel")], fetchImpl)
+  const preferences = followPreferences(keyConnection(local), [await createLanguagePreference("sidePanel", preferenceStorage(config.storageArea))], fetchImpl)
   try {
     const previous = preferences.refresh()
     await writing.promise
@@ -155,7 +156,7 @@ it("applies the current choice on this page even if the storage write or removal
   const target = page()
   local.set.mockRejectedValueOnce(new Error())
   local.remove.mockRejectedValueOnce(new Error())
-  const language = await createLanguagePreference("options")
+  const language = await createLanguagePreference("options", preferenceStorage(config.storageArea))
   try {
     await language.apply({ theme: null, mode: null, language: "en" })
     expect(target.documentElement.lang).toBe("en")
@@ -172,7 +173,7 @@ it("clears the in-memory choice even if the failed write left no key to remove",
   const { local } = extensionStorage()
   const target = page()
   local.set.mockRejectedValueOnce(new Error())
-  const language = await createLanguagePreference("sidePanel")
+  const language = await createLanguagePreference("sidePanel", preferenceStorage(config.storageArea))
   try {
     await language.apply({ theme: null, mode: "light", language: "en" })
     expect(target.documentElement.lang).toBe("en")

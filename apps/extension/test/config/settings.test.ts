@@ -1,6 +1,21 @@
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
-import { config, decodeConfig } from "@/config/settings.ts"
+import { config } from "@/config/settings.ts"
+import { decodeConfig } from "@easter-review-desk/extension-sign-in/settings"
+
+const required = ["identity", "scripting", "sidePanel", "storage"] as const
+
+it("requires exactly the four extension permissions in any order", () => {
+  expect([...config.permissions].sort()).toEqual(required)
+  expect(decodeConfig({ ...config, permissions: required }).permissions).toEqual(required)
+  expect(decodeConfig({ ...config, permissions: required.toReversed() }).permissions).toEqual(required.toReversed())
+  for (const permission of required) {
+    const remaining = required.filter(value => value !== permission)
+    for (const permissions of [remaining, [...required, permission], [...remaining, "tabs"]]) {
+      expect(() => decodeConfig({ ...config, permissions }), permissions.join(", ")).toThrow()
+    }
+  }
+})
 
 it.effect("requires every setting and rejects unknown keys", () => Effect.sync(() => {
   for (const key of Object.keys(config)) {
