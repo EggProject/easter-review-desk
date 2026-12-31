@@ -77,6 +77,7 @@
     "@easter-review-desk/domain-schemas": "workspace:*",
     "@easter-review-desk/extension-messages": "workspace:*",
     "@easter-review-desk/http-contract": "workspace:*",
+    "@easter-review-desk/mark-drawing": "workspace:*",
     "@easter-review-desk/mcp-contract": "workspace:*",
     "@easter-review-desk/review-state": "workspace:*",
     "@easter-review-desk/theme": "workspace:*",

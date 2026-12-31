@@ -1,21 +1,6 @@
-import input from "../config.json"
-import { decodePalette } from "./palette.ts"
-
-function fields(value: unknown, ...keys: string[]): Record<string, unknown> {
-  if (!record(value) || Object.keys(value).length !== keys.length ||
-    !Object.keys(value).every((key) => keys.includes(key))) {
-    throw new TypeError(`Expected mark-engine fields: ${keys.join(", ")}`)
-  }
-  return value
-}
-
-export function record(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value)
-}
-
-export function integer(value: unknown, minimum: number, maximum = Number.MAX_SAFE_INTEGER): value is number {
-  return typeof value === "number" && Number.isSafeInteger(value) && value >= minimum && value <= maximum
-}
+import input from "@easter-review-desk/mark-drawing/config.json"
+import { decodeGeometry, fields, integer } from "@easter-review-desk/mark-drawing/config"
+import { decodePalette } from "@easter-review-desk/mark-drawing/palette"
 
 export function widths(value: unknown): value is [number, ...number[]] {
   return Array.isArray(value) && value.length > 0 &&
@@ -28,10 +13,8 @@ export function decodeConfig(value: unknown) {
   if (!integer(redrawMs, 0, 0x7fffffff))
     throw new RangeError("Invalid mark-engine timing")
 
-  const { dragPx, widthTolerancePx, edgeTolerancePx } =
-    fields(root.geometry, "dragPx", "widthTolerancePx", "edgeTolerancePx")
-  if (!integer(dragPx, 0) || !integer(widthTolerancePx, 0) || !integer(edgeTolerancePx, 0))
-    throw new RangeError("Invalid mark-engine geometry")
+  const geometry = decodeGeometry(root.geometry)
+  const { widthTolerancePx } = geometry
 
   const { zIndex, shadowMode, visible, picking, revealBlock } =
     fields(root.overlay, "zIndex", "shadowMode", "visible", "picking", "revealBlock")
@@ -56,7 +39,7 @@ export function decodeConfig(value: unknown) {
 
   return Object.freeze({
     timing: Object.freeze({ redrawMs }),
-    geometry: Object.freeze({ dragPx, widthTolerancePx, edgeTolerancePx }),
+    geometry,
     overlay: Object.freeze({ zIndex, shadowMode, visible, picking, revealBlock } as const),
     cancel: Object.freeze({ key, event } as const),
     palette: decodePalette(root.palette),

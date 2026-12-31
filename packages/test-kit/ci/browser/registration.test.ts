@@ -415,9 +415,17 @@ it.effect("checks prepared and supplied image IDs and builds only for standalone
 }))
 
 it.effect.each([
-  "packages/mark-engine/config.json",
-  "packages/mark-engine/src/config.ts",
-  "packages/mark-engine/src/palette.ts",
+  "packages/mark-anchor/src/anchor.ts",
+  "packages/mark-anchor/src/mark-anchor.ts",
+  "packages/mark-drawing/config.json",
+  "packages/mark-drawing/src/config.ts",
+  "packages/mark-drawing/src/mark-drawing.ts",
+  "packages/mark-drawing/src/palette.ts",
+  "packages/mark-drawing/src/presented.ts",
+  "packages/mark-target/src/config.ts",
+  "packages/mark-target/src/frame-marks.ts",
+  "packages/mark-target/src/mark-target.ts",
+  "packages/mark-target/src/page-marks.ts",
   "packages/mark-engine/test/html-anchor/page.html",
   "packages/mark-engine/test/html-anchor/serve.ts",
 ])(
@@ -431,8 +439,12 @@ it.effect.each([
     expect(selected.map(({ taskId }) => taskId.slice(prefix.length)).sort()).toEqual(consumers.sort())
     if (path.includes("/test/"))
       expect(consumers).toEqual(["extension-flows", "html-anchor", "html-capture-errors", "html-mark-capture"])
-    else
-      expect(consumers).toEqual(expect.arrayContaining(["html-anchor", "html-mark-capture", "live-page-marks"]))
+    else if (path.endsWith("/frame-marks.ts")) {
+      expect(consumers).toEqual(expect.arrayContaining(["extension-flows", "html-anchor", "html-mark-capture"]))
+      expect(consumers).not.toContain("live-page-marks")
+    } else {
+      expect(consumers).toEqual(expect.arrayContaining(["extension-flows", "html-anchor", "html-mark-capture", "live-page-marks"]))
+    }
   }),
 )
 
@@ -499,6 +511,7 @@ interface TaskSettings {
   readonly dependsOn?: readonly string[]
 }
 
+const markingPackages = ["mark-anchor", "mark-drawing", "mark-target"]
 const contractPackages = ["domain-schemas", "http-contract", "frame-messages", "extension-messages", "mcp-contract"]
 
 it.effect.each(["events", "submissions", "tasks"])(
@@ -522,7 +535,7 @@ const sampleTasks = [
     outputs: [".turbo/vitest-report*.json"] },
   { directory: "packages/upgrade-checks", kind: "test", paths: ["test/upgrade-checks.test.ts", "src/upgrade-checks.ts", "src/deploy/check.ts"],
     outputs: [".turbo/vitest-report*.json"] },
-  ...[...contractPackages, "desk-navigation", "review-state"].map(name => ({
+  ...[...contractPackages, ...markingPackages, "desk-navigation", "review-state"].map(name => ({
     directory: "packages/" + name, kind: "test", paths: ["test/" + name + ".test.ts", "src/" + name + ".ts"],
     outputs: [".turbo/vitest-report*.json"],
   })),
@@ -570,10 +583,10 @@ it.effect("ships registered build sources and the production server's workspace 
   const file = join(root, "apps/deploy/docker/Dockerfile")
   const included = readFileSync(file + ".dockerignore", "utf8").split("\n")
   const instructions = readFileSync(file, "utf8").split("\n")
-  const contracts = contractPackages.map(name => "packages/" + name)
+  const packages = [...contractPackages, ...markingPackages].map(name => "packages/" + name)
   for (const path of ["bun.lock", "package.json", "tsconfig.base.json", "apps/web/**", "apps/server/**",
     "packages/desk-navigation/**", "packages/review-state/**", "packages/i18n/**", "packages/theme/**", "packages/contract/package.json", "packages/contract/openapi.json",
-    "packages/mark-engine/**", ...contracts.map(directory => directory + "/**")]) {
+    "packages/mark-engine/package.json", ...packages.map(directory => directory + "/**")]) {
     expect(included).toContain("!" + path)
   }
   for (const name of ["deployment-settings", "image-build", "upgrade-checks"]) {
@@ -589,8 +602,9 @@ it.effect("ships registered build sources and the production server's workspace 
   for (const name of ["desk-navigation", "review-state"]) {
     expect(instructions.some(line => line.includes("/src/packages/" + name + "/"))).toBe(false)
   }
-  const configured = ["apps/server", "packages/theme", "packages/mark-engine", "packages/domain-schemas"]
-  for (const directory of new Set([...configured, ...contracts])) {
+  expect(instructions.some(line => line.includes("/src/packages/mark-engine/"))).toBe(false)
+  const configured = ["apps/server", "packages/theme", "packages/mark-drawing", "packages/domain-schemas"]
+  for (const directory of new Set([...configured, ...packages])) {
     for (const folder of ["src", "node_modules"]) {
       expect(instructions).toContain(`COPY --from=deps /src/${directory}/${folder} ./${directory}/${folder}`)
     }

@@ -39,7 +39,9 @@
         "@easter-review-desk/extension-messages": "workspace:*",
         "@easter-review-desk/http-contract": "workspace:*",
         "@easter-review-desk/i18n": "workspace:*",
-        "@easter-review-desk/mark-engine": "workspace:*",
+        "@easter-review-desk/mark-anchor": "workspace:*",
+        "@easter-review-desk/mark-drawing": "workspace:*",
+        "@easter-review-desk/mark-target": "workspace:*",
         "@easter-review-desk/theme": "workspace:*",
         "@easter-review-desk/web": "workspace:*",
         "@fontsource-variable/geist": "5.3.1",
@@ -73,7 +75,8 @@
         "@easter-review-desk/domain-schemas": "workspace:*",
         "@easter-review-desk/frame-messages": "workspace:*",
         "@easter-review-desk/http-contract": "workspace:*",
-        "@easter-review-desk/mark-engine": "workspace:*",
+        "@easter-review-desk/mark-anchor": "workspace:*",
+        "@easter-review-desk/mark-target": "workspace:*",
         "@easter-review-desk/mcp-contract": "workspace:*",
         "@easter-review-desk/theme": "workspace:*",
         "@effect/platform-bun": "4.2.3",
@@ -116,7 +119,6 @@
         "@easter-review-desk/frame-messages": "workspace:*",
         "@easter-review-desk/http-contract": "workspace:*",
         "@easter-review-desk/i18n": "workspace:*",
-        "@easter-review-desk/mark-engine": "workspace:*",
         "@easter-review-desk/review-state": "workspace:*",
         "@easter-review-desk/theme": "workspace:*",
         "@fontsource-variable/geist": "5.3.1",
@@ -269,15 +271,50 @@
         "vitest": "5.1.2",
       },
     },
+    "packages/mark-anchor": {
+      "name": "@easter-review-desk/mark-anchor",
+      "dependencies": {
+        "@easter-review-desk/mark-drawing": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/node": "26.6.12",
+        "vitest": "5.1.2",
+      },
+    },
+    "packages/mark-drawing": {
+      "name": "@easter-review-desk/mark-drawing",
+      "dependencies": {
+        "@easter-review-desk/domain-schemas": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/node": "26.6.12",
+        "vitest": "5.1.2",
+      },
+    },
     "packages/mark-engine": {
       "name": "@easter-review-desk/mark-engine",
-      "dependencies": {
+      "devDependencies": {
         "@easter-review-desk/domain-schemas": "workspace:*",
         "@easter-review-desk/extension-messages": "workspace:*",
         "@easter-review-desk/frame-messages": "workspace:*",
+        "@easter-review-desk/mark-anchor": "workspace:*",
+        "@easter-review-desk/mark-drawing": "workspace:*",
+        "@easter-review-desk/mark-target": "workspace:*",
+        "@effect/vitest": "4.2.3",
+        "@types/node": "26.6.12",
+        "effect": "4.2.3",
+        "vitest": "5.1.2",
+      },
+    },
+    "packages/mark-target": {
+      "name": "@easter-review-desk/mark-target",
+      "dependencies": {
+        "@easter-review-desk/extension-messages": "workspace:*",
+        "@easter-review-desk/frame-messages": "workspace:*",
+        "@easter-review-desk/mark-anchor": "workspace:*",
+        "@easter-review-desk/mark-drawing": "workspace:*",
       },
       "devDependencies": {
-        "@effect/vitest": "4.2.3",
         "@types/node": "26.6.12",
         "vitest": "5.1.2",
       },
@@ -326,6 +363,7 @@
         "@easter-review-desk/domain-schemas": "workspace:*",
         "@easter-review-desk/extension-messages": "workspace:*",
         "@easter-review-desk/http-contract": "workspace:*",
+        "@easter-review-desk/mark-drawing": "workspace:*",
         "@easter-review-desk/mcp-contract": "workspace:*",
         "@easter-review-desk/review-state": "workspace:*",
         "@easter-review-desk/theme": "workspace:*",
@@ -344,7 +382,7 @@
       "name": "@easter-review-desk/theme",
       "dependencies": {
         "@easter-review-desk/http-contract": "workspace:*",
-        "@easter-review-desk/mark-engine": "workspace:*",
+        "@easter-review-desk/mark-drawing": "workspace:*",
         "tailwindcss": "4.3.5",
       },
       "devDependencies": {
@@ -580,7 +618,13 @@
 
     "@easter-review-desk/image-build": ["@easter-review-desk/image-build@workspace:packages/image-build"],
 
+    "@easter-review-desk/mark-anchor": ["@easter-review-desk/mark-anchor@workspace:packages/mark-anchor"],
+
+    "@easter-review-desk/mark-drawing": ["@easter-review-desk/mark-drawing@workspace:packages/mark-drawing"],
+
     "@easter-review-desk/mark-engine": ["@easter-review-desk/mark-engine@workspace:packages/mark-engine"],
+
+    "@easter-review-desk/mark-target": ["@easter-review-desk/mark-target@workspace:packages/mark-target"],
 
     "@easter-review-desk/mcp-contract": ["@easter-review-desk/mcp-contract@workspace:packages/mcp-contract"],
 

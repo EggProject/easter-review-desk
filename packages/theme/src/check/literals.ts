@@ -1,4 +1,4 @@
-import { isColor } from "@easter-review-desk/mark-engine/palette"
+import { isColor } from "@easter-review-desk/mark-drawing/palette"
 import { readdirSync, readFileSync } from "node:fs"
 import { join, relative, sep } from "node:path"
 import colors from "tailwindcss/colors"

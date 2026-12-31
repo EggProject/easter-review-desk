@@ -1,6 +1,7 @@
 import { expect, it } from "@effect/vitest"
-import { integer, record, widths } from "../src/config.ts"
-import { incoming, rect } from "../src/frame-marks.ts"
+import { integer, record } from "@easter-review-desk/mark-drawing/config"
+import { widths } from "@easter-review-desk/mark-target/config"
+import { incoming, rect } from "@easter-review-desk/mark-target/frame-marks"
 
 it("recognizes records, bounded safe integers and distinct positive widths", () => {
   for (const value of [undefined, null, "1", false]) {

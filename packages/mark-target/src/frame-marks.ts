@@ -1,6 +1,6 @@
-import { record } from "./config.ts"
+import { record } from "@easter-review-desk/mark-drawing/config"
 import type { DeskMessage, FrameMessage, Rect } from "@easter-review-desk/frame-messages/frame-messages"
-import type { anchorCore } from "./anchor.ts"
+import type { anchorCore } from "@easter-review-desk/mark-anchor/anchor"
 import { pageMarks } from "./page-marks.ts"
 
 type ContractMarks = Extract<DeskMessage, { desk: "marks" }>

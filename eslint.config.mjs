@@ -50,7 +50,7 @@ export default defineConfig(
     files: [
       "apps/{web,server,mcp,deploy}/**/*.{ts,tsx,mts,cts}",
       "apps/extension/**/*.{ts,tsx,mts,cts}",
-      "packages/{contract,deployment-settings,i18n,image-build,mark-engine,test-kit,theme,upgrade-checks}/**/*.{ts,tsx,mts,cts}",
+      "packages/{contract,deployment-settings,i18n,image-build,mark-anchor,mark-drawing,mark-engine,mark-target,test-kit,theme,upgrade-checks}/**/*.{ts,tsx,mts,cts}",
       "packages/{domain-schemas,extension-messages,frame-messages,http-contract,mcp-contract}/**/*.{ts,tsx,mts,cts}",
       "packages/{desk-navigation,review-state}/**/*.{ts,tsx,mts,cts}",
       "scripts/**/*.{ts,tsx,mts,cts}",
