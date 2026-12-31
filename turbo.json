@@ -224,7 +224,6 @@
         "$TURBO_ROOT$/packages/theme/src/vite/themes-file.ts",
         "$TURBO_ROOT$/scripts/quality/{package-boundaries.json,package-inputs.ts}",
         "$TURBO_ROOT$/vendor/hyper.json",
-        "$TURBO_ROOT$/scripts/quality/{package-inputs.ts,package-boundaries.json}",
         "$TURBO_ROOT$/{apps,packages}/*/{package,tsconfig}.json",
         "$TURBO_ROOT$/packages/test-kit/browser/**",
         "$TURBO_ROOT$/packages/test-kit/fixtures/prototype/snapshot.json",

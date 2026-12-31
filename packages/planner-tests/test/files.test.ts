@@ -387,6 +387,27 @@ it.effect("follows imports of scanned text only for the test executing it", () =
   expect(invalid.stderr).toContain("Unresolved dependency @/missing in " + view)
 }))
 
+it.effect("keeps the suite inventory independent of imports run by another test", () => withFixtureEffect(fixture => {
+  const inventory = "packages/browser-inputs/test/browser-inputs.test.ts"
+  const scenario = kit + "/browser/sample/scenario.spec.ts"
+  const loaded = kit + "/test/loaded.test.ts"
+  fixture.write(inventory, 'import "../src/suites.ts"')
+  fixture.write("packages/browser-inputs/src/suites.ts", "export {}")
+  fixture.write(loaded, 'import "../browser/sample/scenario.spec.ts"')
+  fixture.write(scenario, 'import "../../src/shared.ts"')
+  fixture.write(shared, "export {}")
+  const base = fixture.commit("discover and execute a browser suite")
+  fixture.append(shared, "\n")
+  fixture.append(scenario, "\n")
+  const head = fixture.commit("change both the listed file and its dependency")
+  const result = select(fixture.root, [ci.planner.selectionFlag, base, head])
+  expect(result.status, result.stderr).toBe(0)
+  expect(readSelection(result.stdout, [ci.checks.quality], base, head).files).toEqual([
+    { file: inventory, owner: "@easter-review-desk/browser-inputs#test", reasons: [scenario] },
+    { file: loaded, owner: "@easter-review-desk/test-kit#test", reasons: [scenario, shared] },
+  ])
+}))
+
 it.effect("links runtime inputs matched by single-character and class globs", () => withFixtureEffect(fixture => {
   fixture.write(server, probe)
   fixture.write(integration, probe)

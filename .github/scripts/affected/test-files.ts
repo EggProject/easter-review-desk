@@ -254,10 +254,11 @@ async function graph(root: string, revision: string, directory: string, current?
       }
       for (const { pattern, patterns, files } of declarations) {
         if (matchesGlob(file, pattern)) for (const input of files) {
-          // A literal scan reads the matched text only. Another test can still
-          // import the same module and must resolve its dependencies normally.
-          const readsText = pattern === "packages/theme/test/literals.test.ts" || pattern === "packages/i18n/test/cli.test.ts"
-          if (readsText && !patterns.includes(input)) {
+          // Literal scans and suite discovery read text or names. A test that
+          // executes the same module still follows its imports independently.
+          const scans = pattern === "packages/theme/test/literals.test.ts" || pattern === "packages/i18n/test/cli.test.ts"
+            || pattern === "packages/browser-inputs/src/suites.ts"
+          if (scans && !patterns.includes(input)) {
             edge(file, input, textReaders)
             continue
           }
