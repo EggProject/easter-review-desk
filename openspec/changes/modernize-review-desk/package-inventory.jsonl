@@ -3601,3 +3601,5 @@
 {"id":3368,"file":"packages/image-build/tsconfig.json","action":"létrehozás","units":[116],"uses":[2550],"checks":[2553],"owner":"image-build"}
 {"id":3369,"file":"packages/upgrade-checks/tsconfig.json","action":"létrehozás","units":[116],"uses":[2554],"checks":[2557],"owner":"upgrade-checks"}
 {"id":3370,"file":"docs/deployment/docker.md","action":"módosítás","units":[116],"checks":[122],"local":"Integrátor","uses":[1]}
+{"id":3371,"file":"docs/evidence/issue-116/chrome.png","action":"létrehozás","units":[116],"checks":[1218],"local":"Integrátor"}
+{"id":3372,"file":"docs/evidence/issue-116/chrome-dark.png","action":"létrehozás","units":[116],"checks":[1218],"local":"Integrátor"}
