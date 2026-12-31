@@ -26,7 +26,7 @@
   "apps/server/test/mcp/tools/review-send/intake.test.ts": ["packages/test-kit/fixtures/prototype/media/recording.mp4"],
   "apps/server/test/mcp/tools/review-send/samples.ts": ["packages/contract/test/mcp/tools.json"],
   "apps/server/test/auth/seed.test.ts": ["apps/server/src/auth/seed.ts"],
-  "apps/server/test/http/media/fixtures.ts": ["docs/prototype/src/assets/samples/skeleton-load.mp4"],
+  "apps/server/test/http/media/fixtures.ts": ["packages/test-kit/fixtures/prototype/media/recording.mp4"],
   "apps/server/test/media/images/service.test.ts": ["apps/server/test/media/images/interior-crop.json"],
   "apps/server/test/queries/{decision-detail,decisions}.test.ts": ["apps/server/test/reviews/batch/store.ts", "apps/server/test/queries/http.ts"],
   "apps/server/test/reviews/lifecycle/restart.test.ts": ["apps/server/test/reviews/lifecycle/restart-entry.ts"],
@@ -50,7 +50,6 @@
   "apps/server/test/submissions/cart.ts": ["packages/test-kit/fixtures/prototype/media/picture-55.png"],
   "apps/server/test/tasks/process.ts": ["apps/server/test/tasks/restart-entry.ts"],
   "apps/web/src/lib/desk-snapshot.test.ts": ["packages/test-kit/fixtures/prototype/media/**"],
-  "apps/web/src/lib/text-view.test.ts": ["docs/prototype/src/lib/sample-data.ts"],
   "apps/web/src/lib/{compiler-runtime,build-warnings}.test.ts": ["apps/web/test/**", "apps/web/build-options.ts"],
   "apps/web/src/lib/{desk-snapshot,search/search-all}.test.ts": ["packages/test-kit/fixtures/prototype/instant.txt"],
   "apps/web/src/lib/{review-logic,text-view,desk-snapshot,search/search-all}.test.ts": ["packages/test-kit/fixtures/prototype/snapshot.json"],
@@ -121,6 +120,7 @@
   ],
   "packages/test-kit/ci/browser/inputs.ts": [
     "packages/test-kit/browser/**",
+    "packages/test-kit/fixtures/cart-bundle.ts",
     "packages/test-kit/fixtures/prototype/snapshot.json",
     "packages/test-kit/fixtures/theme-screens/probe.css",
     "scripts/browser/theme-build.ts"

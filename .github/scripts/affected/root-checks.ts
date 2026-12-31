@@ -1,10 +1,10 @@
 import { checks, ci, planner } from "../config.ts"
 
-const { scripts, qualityDir, qualityFiles, ciDirs, warningPolicy, prototype, skillTests } = ci.root
+const { scripts, qualityDir, qualityFiles, ciDirs, warningPolicy, skillTests } = ci.root
 export const qualityPath = `${scripts}/${qualityDir}`
 export const skillTestPattern = `${skillTests.folder}/*/${skillTests.scripts}/${skillTests.pattern}`
 export const rootCheckIds = Object.freeze([
-  checks.typecheck, checks.lint, checks.quality, checks.affected, checks.prototype, checks.skillTests,
+  checks.typecheck, checks.lint, checks.quality, checks.affected, checks.skillTests,
 ])
 
 export type RootCheckId = (typeof rootCheckIds)[number]
@@ -49,9 +49,6 @@ export function rootChecks(changedFiles: readonly string[], workspaces: readonly
     // The selection tests read the real task graph, so a graph change must rerun them.
     if (ciDirs.some((dir) => under(file, dir)) || isFile(file, [planner.graph, `${scripts}/${warningPolicy}`])) {
       selected.add(checks.affected)
-    }
-    if (under(file, prototype)) {
-      selected.add(checks.prototype)
     }
     // Some skill tests also read documents and settings outside the scripts folders.
     if (isSkillScript(file) || skillTests.inputs.some((input) => under(file, input))) {

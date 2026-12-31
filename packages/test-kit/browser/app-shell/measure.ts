@@ -4,8 +4,7 @@ import { rendered } from "../../src/browser/rendered.ts"
 import { suite } from "./config.ts"
 import type { Locator, Page } from "@playwright/test"
 
-// The shared shadcn theme token names both themes define. The suite reads their computed
-// values on the product, the recorder on the prototype, and the two must agree.
+// The computed shadcn tokens of both themes must match the recorded values.
 export const themeTokenNames = [
   "--background",
   "--foreground",

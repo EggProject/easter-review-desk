@@ -1,5 +1,5 @@
 {
-  "fixtureAliases": { "packages/test-kit/browser": "apps/web", "docs/prototype/src": "apps/web" },
+  "fixtureAliases": { "packages/test-kit/browser": "apps/web" },
   "testPackages": ["packages/test-kit"],
   "wildcards": {
     "apps/web": "./ui/*",

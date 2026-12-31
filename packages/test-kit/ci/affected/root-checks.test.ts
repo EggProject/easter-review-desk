@@ -16,7 +16,7 @@ const workspaces = [
 ]
 
 const rootInputs = [
-  "docs/prototype/src/assets/samples/**",
+  "packages/test-kit/fixtures/prototype/media/**",
   ".releaserc.json",
   "tsconfig.base.json",
 ]
@@ -53,12 +53,11 @@ it.effect("maps changed root files to the checks that read them", () =>
     expect(rootChecks([planner.graph])).toEqual([checks.affected])
     expect(rootChecks([".github/workflows/ci.yml"])).toEqual([checks.affected])
     expect(rootChecks([".github/scripts/affected/select.ts"])).toEqual([checks.lint, checks.affected])
-    expect(rootChecks([`${ci.root.prototype}/src/index.html`])).toEqual([checks.prototype])
-    expect(rootChecks([`${ci.root.scripts}/${ci.root.qualityDir}/run.ts`, `${ci.root.prototype}/src/index.html`, "tsconfig.base.json"])).toEqual([
+    expect(rootChecks(["docs/sample/src/index.html"])).toEqual([])
+    expect(rootChecks([`${ci.root.scripts}/${ci.root.qualityDir}/run.ts`, "docs/sample/src/index.html", "tsconfig.base.json"])).toEqual([
       checks.typecheck,
       checks.lint,
       checks.quality,
-      checks.prototype,
     ])
   }))
 
@@ -98,10 +97,10 @@ it.effect("needs dependencies only when some work can be selected", () =>
     expect(needsDependencies([planner.lockfile], [], workspaces, rootInputs)).toBe(true)
     expect(needsDependencies([planner.graph], [], workspaces, rootInputs)).toBe(true)
     expect(needsDependencies([".releaserc.json"], [], workspaces, rootInputs)).toBe(true)
-    expect(needsDependencies([`${ci.root.prototype}/src/assets/samples/skeleton-load.mp4`], [], workspaces, rootInputs)).toBe(
+    expect(needsDependencies(["packages/test-kit/fixtures/prototype/media/recording.mp4"], [], workspaces, rootInputs)).toBe(
       true,
     )
-    expect(needsDependencies([`${ci.root.prototype}/src/index.html`], [], workspaces, rootInputs)).toBe(false)
+    expect(needsDependencies(["docs/sample/src/index.html"], [], workspaces, rootInputs)).toBe(false)
     expect(needsDependencies(["policy.txt"], [], workspaces, ["policy.txt"])).toBe(true)
     expect(needsDependencies(["elsewhere.txt"], [], workspaces, ["policy.txt"])).toBe(false)
     expect(needsDependencies(["README.md"], [checks.quality], workspaces, rootInputs)).toBe(true)

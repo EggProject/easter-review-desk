@@ -76,7 +76,7 @@
       "markers?": {"shape": "variantMark[]", "source": "tools-56"},
       "options": {"shape": "option[]", "source": "tools-55"},
       "upload?": {"shape": "string", "source": "tools-71"},
-      "current?": {"shape": "shot", "source": "docs/prototype/src/lib/types.ts:199-200"}
+      "current?": {"shape": "shot", "source": "git:95fe35de19057d473d62dd0e96bf82a0236102cc:199-200"}
     },
     "text": {
       "title": {"shape": "string", "source": "tools-50"},
@@ -141,7 +141,7 @@
       "commit": {"shape": "string", "source": "tools-54"}
     },
     "option": {
-      "id": {"shape": "string", "source": "docs/prototype/src/lib/types.ts:134-139"},
+      "id": {"shape": "string", "source": "git:95fe35de19057d473d62dd0e96bf82a0236102cc:134-139"},
       "label": {"shape": "string", "source": "tools-55"},
       "description": {"shape": "string", "source": "tools-55"},
       "recommended": {"shape": "boolean", "source": "tools-55"},
@@ -149,17 +149,17 @@
       "bundle?": {"shape": "bundle", "source": "tools-55"}
     },
     "bundle": {
-      "flavor": {"shape": "flavor", "source": "docs/prototype/src/lib/types.ts:53-62"},
+      "flavor": {"shape": "flavor", "source": "git:95fe35de19057d473d62dd0e96bf82a0236102cc:53-62"},
       "folder": {"shape": "archivePath", "source": "tools-71"},
       "entry": {"shape": "archivePath", "source": "tools-71"},
-      "widths": {"shape": "integer[]", "source": "docs/prototype/src/lib/types.ts:61-62"}
+      "widths": {"shape": "integer[]", "source": "git:95fe35de19057d473d62dd0e96bf82a0236102cc:61-62"}
     },
     "textSide": {
-      "label": {"shape": "string", "source": "docs/prototype/src/lib/types.ts:203-206"},
-      "text": {"shape": "string", "source": "docs/prototype/src/lib/types.ts:203-206"}
+      "label": {"shape": "string", "source": "git:95fe35de19057d473d62dd0e96bf82a0236102cc:203-206"},
+      "text": {"shape": "string", "source": "git:95fe35de19057d473d62dd0e96bf82a0236102cc:203-206"}
     },
     "frame": {
-      "id": {"shape": "string", "source": "docs/prototype/src/lib/types.ts:163-169"},
+      "id": {"shape": "string", "source": "git:95fe35de19057d473d62dd0e96bf82a0236102cc:163-169"},
       "page": {"shape": "string", "source": "tools-58"},
       "shot": {"shape": "frameShot", "source": "tools-58"}
     },
@@ -173,7 +173,7 @@
       "widths": {"shape": "integer[]", "source": "tools-59"}
     },
     "pane": {
-      "id": {"shape": "side", "source": "docs/prototype/src/lib/types.ts:65-68"},
+      "id": {"shape": "side", "source": "git:95fe35de19057d473d62dd0e96bf82a0236102cc:65-68"},
       "label": {"shape": "string", "source": "tools-59"},
       "folder": {"shape": "archivePath", "source": "tools-59"},
       "entry": {"shape": "archivePath", "source": "tools-59"}
@@ -250,14 +250,14 @@
       "n": {"shape": "integer", "source": "tools-56"},
       "note": {"shape": "string", "source": "tools-56"},
       "color?": {"shape": "color", "source": "tools-56"},
-      "optionId": {"shape": "string", "source": "docs/prototype/src/components/review/html/variant-html.tsx:25"},
+      "optionId": {"shape": "string", "source": "git:def752ffb7f8a4a1955793251c4f9245ac374fc7:25"},
       "anchor": {"shape": "anchor", "source": "tools-56"}
     },
     "optionHtmlArea": {
       "n": {"shape": "integer", "source": "tools-56"},
       "note": {"shape": "string", "source": "tools-56"},
       "color?": {"shape": "color", "source": "tools-56"},
-      "optionId": {"shape": "string", "source": "docs/prototype/src/components/review/html/variant-html.tsx:25"},
+      "optionId": {"shape": "string", "source": "git:def752ffb7f8a4a1955793251c4f9245ac374fc7:25"},
       "anchor": {"shape": "anchor", "source": "tools-56"},
       "x": {"shape": "fraction", "source": "marks-214"},
       "y": {"shape": "fraction", "source": "marks-214"},
@@ -311,8 +311,8 @@
     "savedPassage": {
       "side": {"shape": "passageSide", "source": "marks-212"},
       "quote": {"shape": "string", "source": "marks-212"},
-      "start": {"shape": "integer", "source": "docs/prototype/src/lib/types.ts:91-95"},
-      "end": {"shape": "integer", "source": "docs/prototype/src/lib/types.ts:91-95"}
+      "start": {"shape": "integer", "source": "git:95fe35de19057d473d62dd0e96bf82a0236102cc:91-95"},
+      "end": {"shape": "integer", "source": "git:95fe35de19057d473d62dd0e96bf82a0236102cc:91-95"}
     },
     "savedStateMark": ["savedSideHtml","savedSideHtmlArea"],
     "savedVariantMark": ["savedOptionHtml","savedOptionHtmlArea"],
@@ -342,7 +342,7 @@
       "n": {"shape": "integer", "source": "tools-56"},
       "note": {"shape": "string", "source": "tools-56"},
       "color?": {"shape": "color", "source": "tools-56"},
-      "optionId": {"shape": "string", "source": "docs/prototype/src/components/review/html/variant-html.tsx:25"},
+      "optionId": {"shape": "string", "source": "git:def752ffb7f8a4a1955793251c4f9245ac374fc7:25"},
       "width": {"shape": "integer", "source": "marks-214"},
       "anchor": {"shape": "savedAnchor", "source": "marks-214"},
       "picture": {"shape": "picture", "source": "marks-214"}
@@ -351,7 +351,7 @@
       "n": {"shape": "integer", "source": "tools-56"},
       "note": {"shape": "string", "source": "tools-56"},
       "color?": {"shape": "color", "source": "tools-56"},
-      "optionId": {"shape": "string", "source": "docs/prototype/src/components/review/html/variant-html.tsx:25"},
+      "optionId": {"shape": "string", "source": "git:def752ffb7f8a4a1955793251c4f9245ac374fc7:25"},
       "width": {"shape": "integer", "source": "marks-214"},
       "anchor": {"shape": "savedAnchor", "source": "marks-214"},
       "picture": {"shape": "picture", "source": "marks-214"},
@@ -417,10 +417,10 @@
       "frames": {"shape": "frameResult[]", "source": "tools-124"}
     },
     "frameResult": {
-      "id": {"shape": "string", "source": "docs/prototype/src/lib/types.ts:163-169"},
-      "page": {"shape": "string", "source": "docs/prototype/src/lib/types.ts:163-169"},
-      "verdict": {"shape": "verdict", "source": "docs/prototype/src/lib/types.ts:163-169"},
-      "note?": {"shape": "string", "source": "docs/prototype/src/lib/types.ts:163-169"}
+      "id": {"shape": "string", "source": "git:95fe35de19057d473d62dd0e96bf82a0236102cc:163-169"},
+      "page": {"shape": "string", "source": "git:95fe35de19057d473d62dd0e96bf82a0236102cc:163-169"},
+      "verdict": {"shape": "verdict", "source": "git:95fe35de19057d473d62dd0e96bf82a0236102cc:163-169"},
+      "note?": {"shape": "string", "source": "git:95fe35de19057d473d62dd0e96bf82a0236102cc:163-169"}
     },
     "item": ["itemStatus","itemDecision","batchDecision"],
     "getProduct": ["reviewList","item"],
@@ -458,8 +458,8 @@
     },
     "submission": {
       "id": {"shape": "string", "source": "tools-144"},
-      "pageUrl": {"shape": "string", "source": "docs/prototype/src/components/submissions/submission-card.tsx:66-69"},
-      "pageTitle": {"shape": "string", "source": "docs/prototype/src/components/submissions/submission-card.tsx:66-69"},
+      "pageUrl": {"shape": "string", "source": "git:9ac585428634effad5e22433b1b5b9bbd6da7f4a:66-69"},
+      "pageTitle": {"shape": "string", "source": "git:9ac585428634effad5e22433b1b5b9bbd6da7f4a:66-69"},
       "sentAt": {"shape": "timestamp", "source": "tools-144"},
       "marks": {"shape": "submissionMark[]", "source": "tools-144"},
       "sessionId?": {"shape": "string", "source": "tools-144"},
@@ -700,16 +700,16 @@
     "marks-213": "A megjegyzés és az időpont.",
     "marks-214": "A megjegyzés, az elem útvonala és szövege, a terület az elem arányában, a szélesség, és a kijelöléskor készült képernyőkép útvonala a jelölés helyével.",
     "marks-218": "Az agent a saját jelölését ugyanígy küldi: HTML oldalon az elem útvonalát és egy mondatot ad meg, szövegen az idézetet, képen a területet.",
-    "docs/prototype/src/components/submissions/submission-card.tsx:66-69": "<CardTitle>{submission.pageTitle}</CardTitle>",
-    "docs/prototype/src/components/review/html/variant-html.tsx:25": "location: { optionId: option.id },",
-    "docs/prototype/src/lib/types.ts:134-139": "id: string",
-    "docs/prototype/src/lib/types.ts:163-169": "verdict?: \"ok\" | \"change\"",
-    "docs/prototype/src/lib/types.ts:199-200": "current?: Shot",
-    "docs/prototype/src/lib/types.ts:203-206": "before: { label: string; text: string }",
-    "docs/prototype/src/lib/types.ts:53-62": "flavor: \"mockup\" | \"prototype\"",
-    "docs/prototype/src/lib/types.ts:61-62": "widths: number[]",
-    "docs/prototype/src/lib/types.ts:65-68": "id: \"a\" | \"b\"",
-    "docs/prototype/src/lib/types.ts:91-95": "export interface Passage {",
+    "git:9ac585428634effad5e22433b1b5b9bbd6da7f4a:66-69": "<CardTitle>{submission.pageTitle}</CardTitle>",
+    "git:def752ffb7f8a4a1955793251c4f9245ac374fc7:25": "location: { optionId: option.id },",
+    "git:95fe35de19057d473d62dd0e96bf82a0236102cc:134-139": "id: string",
+    "git:95fe35de19057d473d62dd0e96bf82a0236102cc:163-169": "verdict?: \"ok\" | \"change\"",
+    "git:95fe35de19057d473d62dd0e96bf82a0236102cc:199-200": "current?: Shot",
+    "git:95fe35de19057d473d62dd0e96bf82a0236102cc:203-206": "before: { label: string; text: string }",
+    "git:95fe35de19057d473d62dd0e96bf82a0236102cc:53-62": "flavor: \"mockup\" | \"prototype\"",
+    "git:95fe35de19057d473d62dd0e96bf82a0236102cc:61-62": "widths: number[]",
+    "git:95fe35de19057d473d62dd0e96bf82a0236102cc:65-68": "id: \"a\" | \"b\"",
+    "git:95fe35de19057d473d62dd0e96bf82a0236102cc:91-95": "export interface Passage {",
     "https://modelcontextprotocol.io/specification/2025-11-25/schema#calltoolresult": "content: ContentBlock[]",
     "https://modelcontextprotocol.io/specification/2025-11-25/schema#imagecontent": "The base64-encoded image data.",
     "https://modelcontextprotocol.io/specification/2025-11-25/schema#textcontent": "The text content of the message.",

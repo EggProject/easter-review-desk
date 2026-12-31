@@ -270,7 +270,7 @@ it.effect("rejects a missing runtime read and an extra fixture or component", ()
   }).toThrow("missing [fixtures/prototype/media/picture-15.svg]")
   for (const extra of [
     "fixtures/prototype/media/picture-55.png",
-    "$TURBO_ROOT$/docs/prototype/src/components/ui/spinner.tsx",
+    "fixtures/cart-bundle.ts",
   ]) {
     expect(() => { verifyInputs("app-shell", [...inputs, extra]) }).toThrow(extra)
   }

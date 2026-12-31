@@ -95,7 +95,7 @@ test("loads the waiting queue from the fixture server without bundled sample dat
   await expectCleanBundle(page.request, deskUrl, [...forbidden, golden.light.preview.question])
 })
 
-test("matches the prototype shell in light theme after one J press", async ({ page }) => {
+test("matches the recorded shell in light theme after one J press", async ({ page }) => {
   await openDesk(page, suite.darkScheme)
   await chooseTheme(page, "Világos")
   const tokens = await readThemeTokens(page)
@@ -150,7 +150,7 @@ test("matches the prototype shell in light theme after one J press", async ({ pa
   )
 })
 
-test("matches the prototype shell in dark theme after choosing Sötét", async ({ page }) => {
+test("matches the recorded shell in dark theme after choosing Sötét", async ({ page }) => {
   await openDesk(page, suite.lightScheme)
   await page.reload()
   await page.waitForSelector('section[aria-label="Várakozók"] [data-slot="item-title"]')
@@ -220,7 +220,7 @@ test("scrolls the overflowing queue inside the shadcn scroll area without moving
   await checkQueueScroll(page, "Munkamenet")
 })
 
-test("keeps the original queue geometry with the prototype's shorter session label", async ({ page }) => {
+test("keeps the original queue geometry with the shorter recorded session label", async ({ page }) => {
   await checkQueueScroll(page, "Session")
 })
 
@@ -257,7 +257,7 @@ async function checkQueueScroll(page: Page, sessionLabel: "Munkamenet" | "Sessio
   expect(rows).toEqual({ heights: [28, 28], gap: "8px", offset: extraHeight })
 
   const list = await readViewportOverflow(page, listViewport)
-  // Session ids can wrap differently from the prototype's names inside the scrolling content.
+  // Session ids can wrap differently from the recorded names inside the scrolling content.
   expect(list.scrollHeight).toBeGreaterThan(list.clientHeight)
   expect(list.clientHeight).toBe(golden.scroll.list.clientHeight - extraHeight)
   const preview = await readViewportOverflow(page, previewViewport)
@@ -392,94 +392,91 @@ test("binds the ui sources to the shadcn registries with one token set for both 
 })
 
 test.describe("shell provenance guard", () => {
-  for (const [component, source, original, changed] of [
-    ["alert", "app", "text-danger-fg", "text-warning-fg"],
-    ["field", "app", '"./label"', '"./separator"'],
-    ["select", "app", "ChevronDownIcon", "ChevronUpIcon"],
-    ["toggle", "app", "aria-pressed:ring-input", "aria-pressed:ring-border"],
-    ["breadcrumb", "app", "ui.breadcrumb", "ui.more"],
-    ["command", "app", "ui.suggestions", "ui.palette"],
-    ["dialog", "app", "ui.close", "ui.more"],
-    ["item", "app", "slot: ITEM_SLOT", 'slot: "group"'],
-    ["media-player", "app", "video.playPause", "video.mute"],
-    ["media-player", "app", "key={i18n.language}", 'key="fixed"'],
-    ["media-player", "prototype", "value <= 1", "value < 1"],
-    ["media-player", "prototype", "Play or pause", "Pause only"],
-    ["sheet", "app", "ui.close", "ui.more"],
-    ["sidebar", "app", "ui.mobileSidebar", "ui.sidebar"],
-    ["progress", "app", "data-slot={PROGRESS_SLOT}", 'data-slot="progress-track"'],
-    ["slider", "app", "data-slot={SLIDER_SLOT}", 'data-slot="slider-track"'],
-    ["spinner", "app", "ui.loading", "ui.more"],
-    ["toast", "app", "sonner.custom", "sonner.error"],
-    ["toast", "prototype", "ToastPrimitive.createToastManager", "ToastPrimitive.Provider"],
+  for (const [component, original, changed] of [
+    ["alert", "text-danger-fg", "text-warning-fg"],
+    ["field", '"./label"', '"./separator"'],
+    ["select", "ChevronDownIcon", "ChevronUpIcon"],
+    ["toggle", "aria-pressed:ring-input", "aria-pressed:ring-border"],
+    ["breadcrumb", "ui.breadcrumb", "ui.more"],
+    ["command", "ui.suggestions", "ui.palette"],
+    ["dialog", "ui.close", "ui.more"],
+    ["item", "slot: ITEM_SLOT", 'slot: "group"'],
+    ["media-player", "video.playPause", "video.mute"],
+    ["media-player", "key={i18n.language}", 'key="fixed"'],
+    ["media-player", "PLAY_PAUSE_KEY.toUpperCase()", "PLAY_PAUSE_KEY.toLowerCase()"],
+    ["sheet", "ui.close", "ui.more"],
+    ["sidebar", "ui.mobileSidebar", "ui.sidebar"],
+    ["progress", "data-slot={PROGRESS_SLOT}", 'data-slot="progress-track"'],
+    ["slider", "data-slot={SLIDER_SLOT}", 'data-slot="slider-track"'],
+    ["spinner", "ui.loading", "ui.more"],
+    ["toast", "sonner.custom", "sonner.error"],
+    ["toast", "sonner.dismiss(id)", "sonner.dismiss()"],
   ] as const) {
-    test(`rejects a changed ${source} ${component} source (${original})`, async () => {
+    test(`rejects a changed ${component} source (${original})`, async () => {
       const path = `src/components/ui/${component}.tsx`
-      await expect(compareRegistrySource(path, (side, _, text) =>
-        side === source ? text.replace(original, changed) : text)).rejects.toThrow(path)
+      await expect(compareRegistrySource(path, (_, text) => text.replace(original, changed))).rejects.toThrow(path)
     })
   }
+
+  test("rejects a changed boundary in the media player guards", async () => {
+    const path = "src/lib/media-player-guards.ts"
+    await expect(compareRegistrySource(path, (_, text) => text.replace("value <= 1", "value < 1"))).rejects.toThrow(path)
+  })
 
   const content = "ScrollAreaPrimitive.Content"
   type Rejection = { name: string, message: RegExp, edit: SourceEdit }
   const rejects: readonly Rejection[] = [
-    ...["accept", "edit"].map((action): Rejection => ({
+    ...["accept", "edit", "palette"].map((action): Rejection => ({
       name: `a different ${action} shortcut default`,
-      message: new RegExp(`keys[.]${action} default matches the prototype batch shortcut`),
-      edit: (source, path, text) => source === "app" && path === "config.json"
+      message: new RegExp(`keys[.]${action} default`),
+      edit: (path, text) => path === "config.json"
         ? text.replace(new RegExp(`"${action}"\\s*:\\s*"[a-z]"`), `"${action}": "p"`) : text,
     })),
     {
-      name: "a palette default that differs from the prototype",
-      message: /keys\.palette default matches the prototype search shortcut/,
-      edit: (source, path, text) => source === "app" && path === "config.json"
-        ? text.replace(/"palette"\s*:\s*"k"/, '"palette": "p"') : text,
-    },
-    {
       name: "a different shortcut binding in the search button",
       message: /src\/App\.tsx AppShell/,
-      edit: (source, path, text) => source === "app" && path === "src/App.tsx"
+      edit: (path, text) => path === "src/App.tsx"
         ? text.replace("config.keys.palette", "config.keys.edit") : text,
     },
     {
       name: "a different translation key in the search button",
       message: /src\/App\.tsx AppShell/,
-      edit: (source, path, text) => source === "app" && path === "src/App.tsx"
+      edit: (path, text) => path === "src/App.tsx"
         ? text.replace("navigation.search", "navigation.sessions") : text,
     },
     {
       name: "a different count in the translated session label",
       message: /src\/components\/app-sidebar\.tsx AppSidebar/,
-      edit: (source, path, text) => source === "app" && path === "src/components/app-sidebar.tsx"
+      edit: (path, text) => path === "src/components/app-sidebar.tsx"
         ? text.replace("count={state.sessions.length}", "count={1}") : text,
     },
     {
       name: "a different translation key in the sidebar footer",
       message: /src\/components\/app-sidebar\.tsx AppSidebarFooter/,
-      edit: (source, path, text) => source === "app" && path === "src/components/app-sidebar.tsx"
+      edit: (path, text) => path === "src/components/app-sidebar.tsx"
         ? text.replace("navigation.keys.title", "navigation.search") : text,
     },
     ...["import type { ScrollArea", "import { type ScrollArea"].map((replacement): Rejection => ({
       name: `a type-only primitive via ${replacement}`,
       message: /imports ScrollArea as ScrollAreaPrimitive/,
-      edit: (source, path, text) => source === "app" && path === "src/App.tsx"
+      edit: (path, text) => path === "src/App.tsx"
         ? text.replace("import { ScrollArea as ScrollAreaPrimitive", replacement + " as ScrollAreaPrimitive")
         : text,
     })),
     {
       name: "a wrong wrapper element",
       message: /src\/App\.tsx AppShell/,
-      edit: (source, path, text) => source === "app" && path === "src/App.tsx" ? text.replaceAll(content, "ScrollAreaPrimitive.Viewport") : text,
+      edit: (path, text) => path === "src/App.tsx" ? text.replaceAll(content, "ScrollAreaPrimitive.Viewport") : text,
     },
     {
       name: "a wrong wrapper style",
       message: /src\/App\.tsx AppShell/,
-      edit: (source, path, text) => source === "app" && path === "src/App.tsx" ? text.replace('minWidth: "auto"', "minWidth: 0") : text,
+      edit: (path, text) => path === "src/App.tsx" ? text.replace('minWidth: "auto"', "minWidth: 0") : text,
     },
     {
-      name: "a prototype with two inner divs in the ScrollArea",
-      message: /expected exactly one match, found 2/,
-      edit: (source, path, text) => source === "prototype" && path === "src/App.tsx" ? text.replace("</ScrollArea>", "<div />\n</ScrollArea>") : text,
+      name: "an extra child in the ScrollArea",
+      message: /src\/App\.tsx AppShell/,
+      edit: (path, text) => path === "src/App.tsx" ? text.replace("</ScrollArea>", "<div />\n</ScrollArea>") : text,
     },
   ]
   for (const { name, message, edit } of rejects) {

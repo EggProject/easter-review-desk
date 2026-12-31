@@ -643,6 +643,54 @@ it.effect("validates the full discovery subtree even when reading an older revis
   ]) expect(() => decode({ ...discovery, ...change })).toThrow()
 }))
 
+it.effect("uses a retired npm check only for deletions from its merge base directory", () => withFixtureEffect(fixture => {
+  const settings = ".github/scripts/config.json"
+  const graph = turboConfig(fixture.root)
+  const name = "prototype"
+  const directory = "docs/" + name
+  const page = directory + "/index.html"
+  const neighbor = directory + "-next/index.html"
+  const previous = {
+    ...ci, checks: { ...ci.checks, [name]: name },
+    root: { ...ci.root, [name]: directory, [name + "Steps"]: [["ci"], ["run", "build"]] },
+  }
+  fixture.write(page, "original")
+  fixture.write(settings, JSON.stringify(previous))
+  const missingTask = fixture.commit("directory without its task")
+  fixture.write(ci.planner.graph, JSON.stringify({ ...graph, tasks: { ...graph.tasks, ["//#check:" + name]: {} } }))
+  fixture.write(settings, JSON.stringify(ci))
+  const missingCheck = fixture.commit("task without its root check")
+  fixture.write(settings, JSON.stringify({ ...previous, root: { ...previous.root, [name + "Steps"]: [["run"]] } }))
+  const missingScript = fixture.commit("npm step without a script")
+  fixture.write(settings, JSON.stringify(previous))
+  const base = fixture.commit("npm check for the documentation package")
+  fixture.write(neighbor, "different directory")
+  const adjacent = fixture.commit("neighboring package")
+  fixture.git("rm", neighbor)
+  fixture.write(ci.planner.graph, JSON.stringify(graph))
+  fixture.write(settings, JSON.stringify(ci))
+  fixture.append(page, "changed")
+  const changed = fixture.commit("orphaned page")
+  fixture.git("rm", page)
+  const removed = fixture.commit("remove package and check")
+  const added = directory + "/new.html"
+  fixture.write(added, "original")
+  const renamed = fixture.commit("same bytes at an unclassified path")
+  for (const [from, to, input] of [
+    [missingTask, removed, page], [missingCheck, removed, page], [missingScript, removed, page], [adjacent, removed, neighbor],
+    [base, changed, page], [base, renamed, added],
+  ] as const) {
+    const invalid = select(fixture.root, [ci.planner.selectionFlag, from, to])
+    expect(invalid.status, invalid.stderr).toBe(2)
+    expect(invalid.stderr).toContain("Unclassified test input " + input)
+  }
+  for (const flag of [ci.planner.planFlag, ci.planner.selectionFlag]) {
+    const result = select(fixture.root, [flag, base, removed])
+    expect(result.status, result.stderr).toBe(0)
+    expect(result.checks).not.toContain(name)
+  }
+}))
+
 it.effect("uses the merge base browser inputs only for deleted files", () => withFixtureEffect(fixture => {
   const graph = turboConfig(fixture.root)
   // A .ts file would still belong to the colour literal scan.
