@@ -51,18 +51,29 @@ test("the built content scripts contain no i18next runtime", async () => {
 for (const browserLanguage of Language.literals) {
   const locale = extensionSettings.locales[browserLanguage]
   const suffix = browserLanguage === "hu" ? "" : "-chrome-en"
+  const startExtensionSession = () => joinDeskAndChrome(
+    startProductionDesk(),
+    launchChromeWithExtension(extension, null, [
+      settings.rasterFlag,
+      `--window-size=${String(suite.width)},${String(suite.height)}`,
+      `--force-device-scale-factor=${String(suite.scale)}`,
+    ], "light", locale),
+  )
   for (const mode of modes) {
-    test(`extension screens in ${mode} with Chrome in ${browserLanguage}`, async ({ page: desk, browser }) => {
-      const initial = mode === "en" ? "en" : "hu"
-      const { loaded, service } = await joinDeskAndChrome(
-        startProductionDesk(),
-        launchChromeWithExtension(extension, null, [
-          settings.rasterFlag,
-          `--window-size=${String(suite.width)},${String(suite.height)}`,
-          `--force-device-scale-factor=${String(suite.scale)}`,
-        ], "light", locale),
-      )
-      await withRelease(async () => {
+    // Each case owns a fresh Desk and profile. Teardown can await even a late startup.
+    test.describe(() => {
+      let startup: ReturnType<typeof startExtensionSession>
+      test.beforeAll(async () => {
+        startup = startExtensionSession()
+        await startup
+      })
+      test.afterAll(async () => {
+        const { loaded, service } = await startup
+        await withRelease(() => loaded.close(), () => service.stop())
+      })
+      test(`extension screens in ${mode} with Chrome in ${browserLanguage}`, async ({ page: desk, browser }) => {
+        const initial = mode === "en" ? "en" : "hu"
+        const { loaded, service } = await startup
         const { context, extensionId } = loaded
         const worker = await workerFor(context, extensionId)
         const key = await prepareUser(desk, service, initial)
@@ -103,7 +114,7 @@ for (const browserLanguage of Language.literals) {
             expect(navigations).toEqual([])
           })
         }, () => opened.close())
-      }, () => Promise.all([loaded.close(), service.stop()]))
+      })
     })
   }
 }
