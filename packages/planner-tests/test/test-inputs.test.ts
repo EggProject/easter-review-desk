@@ -30,6 +30,11 @@ const testOwners = {
   "apps/web": "web",
   "apps/extension": "extension",
   "apps/server": "server",
+  "packages/event-delivery": "event-delivery",
+  "packages/identity": "identity",
+  "packages/review-operations": "review-operations",
+  "packages/storage": "storage",
+  "packages/submission-access": "submission-access",
 }
 
 for (const [folder, name] of Object.entries(testOwners)) describe(`test edits in ${folder}`, () => {

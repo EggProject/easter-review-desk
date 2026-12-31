@@ -2,8 +2,7 @@ import { Refused } from "@easter-review-desk/http-contract/reviews/responses"
 import { Effect } from "effect"
 import { HttpApiError } from "effect/http-api"
 import type { SqlError } from "effect/sql"
-import type { MarkRefusal, MissingMark } from "../../reviews/marks/errors.ts"
-import type { MissingReview } from "../../reviews/lifecycle/errors.ts"
+import type { MarkRefusal, MissingMark, MissingReview } from "@easter-review-desk/review-operations/review-operations"
 
 export const markHttpError = (error: MarkRefusal | MissingMark | MissingReview | SqlError.SqlError):
   Effect.Effect<never, Refused | HttpApiError.NotFound> => {

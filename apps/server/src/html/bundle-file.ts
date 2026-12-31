@@ -2,8 +2,8 @@ import { UploadMeta, uploadNeedsZip } from "@easter-review-desk/http-contract/re
 import { Effect, Schema } from "effect"
 import { HttpApiError } from "effect/http-api"
 import { SqlClient } from "effect/sql"
-import { openMedia, readBytes } from "../media/files/read.ts"
-import { RoundMedia } from "../reviews/intake/media.ts"
+import { openMedia, readBytes } from "@easter-review-desk/storage/files"
+import { RoundMedia } from "@easter-review-desk/review-operations/review-operations"
 
 const decodeRound = Schema.decodeUnknownSync(Schema.Struct({
   content: Schema.fromJsonString(UploadMeta),

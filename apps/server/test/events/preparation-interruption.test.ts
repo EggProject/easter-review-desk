@@ -3,10 +3,9 @@ import { join } from "node:path"
 import { expect, it } from "@effect/vitest"
 import { Effect, Fiber, FileSystem, Schema } from "effect"
 import { Multipart } from "effect/http"
-import { LiveEvents } from "../../src/events/live.ts"
-import { ImageService } from "../../src/media/images/service.ts"
-import { prepareSave } from "../../src/reviews/intake/save.ts"
-import { prepareSubmission } from "../../src/submissions/save.ts"
+import { LiveEvents } from "@easter-review-desk/event-delivery/live"
+import { ImageService } from "@easter-review-desk/review-operations/images"
+import { prepareSave, prepareSubmission } from "@easter-review-desk/review-operations/review-operations"
 import { member, zipFile } from "@easter-review-desk/test-fixtures/server/reviews/intake/assets"
 import { base, textItem } from "@easter-review-desk/test-fixtures/server/reviews/intake/requests"
 import { inBatchStore } from "../reviews/batch/store.ts"
@@ -66,14 +65,14 @@ const cases = [
   {
     name: "a picture of a submission is measured",
     prepare: (folder: string, step: Held) => Effect.flatMap(submittedPage, (page) =>
-      holdMeasure(step, prepareSubmission(folder, page))),
+      holdMeasure(step, prepareSubmission(folder, page, "desk"))),
   },
   {
     name: "a picture of a submission is written",
     prepare: (folder: string, step: Held) => Effect.flatMap(submittedPage, (page) =>
       holdFileSystem((fs) => ({
         writeFile: (path, data, options) => step.hold(fs.writeFile(path, data, options)),
-      }), prepareSubmission(folder, page))),
+      }), prepareSubmission(folder, page, "desk"))),
   },
 ]
 

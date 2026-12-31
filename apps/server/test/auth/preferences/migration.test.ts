@@ -5,9 +5,9 @@ import { betterAuth } from "better-auth"
 import { getMigrations } from "better-auth/db/migration"
 import { Clock, Effect } from "effect"
 import { SqlClient } from "effect/sql"
-import { identityOptions } from "../../../src/auth/identity.ts"
+import { identityOptions } from "@easter-review-desk/identity/identity"
 import { config, decodeConfig } from "../../../src/config.ts"
-import { hasColumn } from "../../../src/storage/sql/columns.ts"
+import { hasColumn } from "@easter-review-desk/storage/sql-columns"
 import { openFrames } from "../../events/frames.ts"
 import { inBatchStore } from "../../reviews/batch/store.ts"
 import { cartSubmission } from "../../submissions/cart.ts"
@@ -27,7 +27,7 @@ it.live("adds nullable columns to a populated store and keeps old and new keys u
     const database = yield* authDatabase
     const secret = randomUUID()
     const clock = yield* Clock.Clock
-    const current = yield* Effect.promise(() => identityOptions(database, "http://localhost", secret, () => clock.currentTimeMillisUnsafe()))
+    const current = yield* Effect.promise(() => identityOptions(database, "http://localhost", secret, () => clock.currentTimeMillisUnsafe(), config))
     const legacy = {
       ...current,
       user: {},
@@ -66,7 +66,7 @@ it.live("adds language to an existing account without replacing its theme or mod
     const database = yield* authDatabase
     const secret = randomUUID()
     const clock = yield* Clock.Clock
-    const current = yield* Effect.promise(() => identityOptions(database, "http://localhost", secret, () => clock.currentTimeMillisUnsafe()))
+    const current = yield* Effect.promise(() => identityOptions(database, "http://localhost", secret, () => clock.currentTimeMillisUnsafe(), config))
     const { theme, mode } = current.user.additionalFields
     const legacy = { ...current, user: { additionalFields: { theme, mode } } }
     const migrations = yield* Effect.promise(() => getMigrations(legacy))

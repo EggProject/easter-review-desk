@@ -5,7 +5,7 @@ import { expect, it } from "@effect/vitest"
 import { Effect, Schema, Struct } from "effect"
 import { SqlClient } from "effect/sql"
 import sharp from "sharp"
-import { hasMarkNumber } from "../../../src/reviews/marks/rows.ts"
+import { hasMarkNumber } from "@easter-review-desk/review-operations/marks"
 import { member, zipFile } from "@easter-review-desk/test-fixtures/server/reviews/intake/assets"
 import { base, form, json, upload } from "@easter-review-desk/test-fixtures/server/reviews/intake/requests"
 import { webMarks } from "./http.ts"
@@ -13,7 +13,7 @@ import { changeMark, getCapture, send } from "./requests.ts"
 import { asAgent, htmlBundle, htmlMarkup, htmlSample, image, imageBytes, imageSide, region, textItem, textMark } from "./samples.ts"
 import { readFixtureState } from "./state.ts"
 import { inMarkStore } from "./store.ts"
-import { jsonField } from "../../../src/storage/sql/json.ts"
+import { jsonField } from "@easter-review-desk/storage/sql-json"
 
 const options = [
   { id: "first", label: "First", description: "", recommended: false },

@@ -4,9 +4,8 @@ import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-fold
 import { expect, it } from "@effect/vitest"
 import { Effect, FileSystem } from "effect"
 import sharp from "sharp"
-import type { PixelArea } from "../../../src/media/images/area.ts"
-import { CropAreaError } from "../../../src/media/images/area.ts"
-import { ImageDecodeError, ImageService } from "../../../src/media/images/service.ts"
+import { CropAreaError, type PixelArea } from "@easter-review-desk/review-operations/areas"
+import { ImageDecodeError, ImageService } from "@easter-review-desk/review-operations/images"
 import { withStore } from "../../storage/fixtures.ts"
 import { gridHeight, gridRaw, gridWidth, renderGridPng } from "./grid.ts"
 

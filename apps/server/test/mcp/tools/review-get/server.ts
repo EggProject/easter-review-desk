@@ -1,3 +1,4 @@
+import type { StorageSettings } from "@easter-review-desk/storage/settings"
 import { config } from "../../../../src/config.ts"
 import { config as kit } from "@easter-review-desk/browser-harness/config"
 import { MediaGroup } from "@easter-review-desk/http-contract/media/group"
@@ -20,9 +21,9 @@ import { saveMarkHandler } from "../../../../src/http/marks/save.ts"
 import { mediaHandlers } from "../../../../src/http/media/handler.ts"
 import { reviewSnapshotHandler } from "../../../../src/http/queries/review.ts"
 import { queryHandlers } from "../../../../src/http/queries/search-and-list.ts"
-import { ImageService } from "../../../../src/media/images/service.ts"
-import { IntakeFolder } from "../../../../src/reviews/intake/save.ts"
-import { MediaFinalizer } from "../../../../src/storage/media.ts"
+import { ImageService } from "@easter-review-desk/review-operations/images"
+import { IntakeFolder } from "@easter-review-desk/review-operations/review-operations"
+import { MediaFinalizer } from "@easter-review-desk/storage/media"
 import { inBatchStore } from "../../../reviews/batch/store.ts"
 
 const api = HttpApi.make("review-desk").add(QueriesGroup, ReviewsGroup, MediaGroup)
@@ -41,7 +42,7 @@ const reviews = HttpApiBuilder.group(api, "reviews", (group) => group
 
 const openServer = Effect.fnUntraced(function* (folder: string) {
   const services = yield* Effect.context<
-    FileSystem.FileSystem | SqlClient.SqlClient | IntakeFolder | ImageService | MediaFinalizer
+    FileSystem.FileSystem | SqlClient.SqlClient | IntakeFolder | ImageService | MediaFinalizer | StorageSettings
   >()
   const routes = deskRoutes(api).pipe(
     Layer.provide([reviews, queryHandlers, mediaHandlers(folder)]),

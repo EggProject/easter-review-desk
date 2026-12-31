@@ -2,8 +2,7 @@ import { ReviewsGroup } from "@easter-review-desk/http-contract/reviews/group"
 import { Refused } from "@easter-review-desk/http-contract/reviews/responses"
 import { Effect } from "effect"
 import { HttpApi, HttpApiBuilder, HttpApiError } from "effect/http-api"
-import { finishBatch } from "../../reviews/batch/finish.ts"
-import { setFrameResult } from "../../reviews/batch/set-result.ts"
+import { finishBatch, setFrameResult } from "@easter-review-desk/review-operations/review-operations"
 
 const api = HttpApi.make("review-desk").add(ReviewsGroup)
 const notFound = () => new HttpApiError.NotFound()

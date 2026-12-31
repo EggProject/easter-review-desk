@@ -1,6 +1,6 @@
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
-import { readLifecycle, readWaiting } from "../../../src/reviews/lifecycle/read.ts"
+import { readLifecycle, readWaiting } from "@easter-review-desk/review-operations/review-operations"
 import { choiceFacts, inFixtureStore, sampleFacts, seedRound } from "./fixtures.ts"
 import { webLifecycle } from "./http.ts"
 

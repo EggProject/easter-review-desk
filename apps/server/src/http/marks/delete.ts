@@ -1,6 +1,6 @@
 import { Effect } from "effect"
 import { HttpApiBuilder } from "effect/http-api"
-import { deleteMark } from "../../reviews/marks/delete.ts"
+import { deleteMark } from "@easter-review-desk/review-operations/review-operations"
 import { marksApi } from "./api.ts"
 import { markHttpError } from "./errors.ts"
 

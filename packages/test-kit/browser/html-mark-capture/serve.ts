@@ -1,3 +1,4 @@
+import type { StorageSettings } from "@easter-review-desk/storage/settings"
 import { staticRoutes } from "../../../../scripts/browser/assets.ts"
 import { reviewsPrefix } from "@easter-review-desk/http-contract/reviews/group"
 import { options } from "./config.ts"
@@ -23,7 +24,7 @@ const program = inBatchStore((folder) => Effect.gen(function* () {
     Effect.sync(() => Bun.serve({ hostname: shared.fixtures.host, port: shared.fixtures.port, fetch: (request) => api.handler(request) })),
     (server) => Effect.promise(() => server.stop(true)),
   )
-  const services = yield* Effect.context<FileSystem.FileSystem | SqlClient.SqlClient>()
+  const services = yield* Effect.context<FileSystem.FileSystem | SqlClient.SqlClient | StorageSettings>()
   const htmlWeb = yield* Effect.acquireRelease(
     Effect.sync(() => HttpRouter.toWebHandler(htmlRoutes(folder, desk.url).pipe(
       Layer.provideMerge(Layer.mergeAll(HttpServer.layerServices, Layer.succeedContext(services))),

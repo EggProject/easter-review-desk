@@ -46,9 +46,6 @@
       "@easter-review-desk/web/ui/field",
       "@easter-review-desk/web/ui/select"
     ],
-    "application to application: apps/server/package.json": [
-      "devDependencies/@easter-review-desk/web"
-    ],
     "package to application: packages/test-kit/browser/arrival-notification/bundle.ts": [
       "../../../../apps/web/build-options.ts"
     ],

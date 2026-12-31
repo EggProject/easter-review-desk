@@ -46,7 +46,7 @@ A [helyi telepítő](../deployment/docker.md#indítás) először a PostgreSQL-t
 
 Élő oldali beküldéshez nem kell külön kapcsoló. A szerver egy Chrome-bővítmény eredetéről érkező írások közül csak a `POST /api/submissions/` kérést engedi át.
 
-[Az adatbázis kapcsolói](../../apps/server/src/runtime/database-config.ts) · [A szerver kapcsolói](../../apps/server/src/runtime/config.ts) · [Engedélyezett kérések](../../apps/server/src/runtime/request-trust.ts#L12-L47)
+[Az adatbázis kapcsolói](../../packages/storage/src/runtime/database-config.ts) · [A szerver kapcsolói](../../apps/server/src/runtime/config.ts) · [Engedélyezett kérések](../../apps/server/src/runtime/request-trust.ts#L12-L47)
 
 ## HTML-csomag feltöltése
 
@@ -112,7 +112,7 @@ A példafutásban a szerver HTTP 200 választ adott. Új feltöltéskor a saját
 
 A `sha256sum old/main.html` első mezője `4a3e6ba2081d0266c590f63794065e2f1e7e9a823eadb469c45f06e48c4af6fe`. Ugyanez volt a kicsomagolt fájl SHA-256 értéke a `review_intake.media` mezőben és a lemezről visszaolvasva is. A feltöltési válasz nem tartalmazza a hash-t. [Tárolási ellenőrzés](../../packages/test-kit/test/docs/walkthrough.test.ts#L60-L72)
 
-[Multipart kérés](../../apps/server/test/reviews/intake/requests.ts#L8-L36) · [HTML-minta és válasz](../../apps/server/test/reviews/intake/kinds.test.ts#L23-L62) · [Azonosító](../../apps/server/src/reviews/intake/save.ts#L32) · [Hash](../../apps/server/src/reviews/intake/media.ts#L43-L47)
+[Multipart kérés](../../packages/test-fixtures/src/server/reviews/intake/requests.ts#L7-L36) · [HTML-minta és válasz](../../apps/server/test/reviews/intake/kinds.test.ts#L23-L62) · [Azonosító](../../packages/review-operations/src/reviews/intake/save.ts#L35) · [Hash](../../packages/review-operations/src/reviews/intake/media.ts#L44-L47)
 
 ## MCP
 

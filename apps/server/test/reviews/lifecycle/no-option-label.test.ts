@@ -3,9 +3,9 @@ import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-fold
 import { expect, it } from "@effect/vitest"
 import { Effect, Schema } from "effect"
 import { SqlClient } from "effect/sql"
-import { migrations } from "../../../src/runtime/migrations.ts"
-import { migrate } from "../../../src/storage/migrator.ts"
-import { hasColumn } from "../../../src/storage/sql/columns.ts"
+import { migrations } from "../../../src/runtime/store.ts"
+import { migrate } from "@easter-review-desk/storage/storage"
+import { hasColumn } from "@easter-review-desk/storage/sql-columns"
 import { sampleFacts, seedRound, withStore } from "./fixtures.ts"
 
 const throughTen = migrations.slice(0, 10)

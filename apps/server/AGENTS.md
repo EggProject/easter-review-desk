@@ -10,19 +10,19 @@ build, and sends live updates to the open window.
 
 ## Owns
 
-- The store: one PostgreSQL database and one media folder.
-- The upload, archive and image handling of submitted content.
-- The review domain: intake, lifecycle, marks, batch state and queries.
-- The HTTP API, the served HTML of an item, submissions, sessions and tasks.
-- The live update stream of the open window.
-- The runtime that starts and wires these parts.
-
+- The HTTP endpoints for reviews, submissions, sessions, tasks, HTML and live updates.
+- The runtime that connects the five server packages, serves the built client and starts the listener.
 - The server exposes Streamable HTTP at `/mcp`. Keep OAuth in Better Auth, tool registration in `src/mcp` and transport tests in `test/mcp`.
   Use the SDK's stateless transport for Codex clients initializing with 2025-06-18.
   Preserve 2026-07-28 discovery and apply the same OAuth resource and scope checks to both paths.
 
 ## Does not own
 
+- [Storage](../../packages/storage/AGENTS.md) manages the PostgreSQL store, migrations and media files.
+- [Identity](../../packages/identity/AGENTS.md) verifies sessions, API keys, OAuth grants and HTML tickets.
+- [Submission access](../../packages/submission-access/AGENTS.md) checks extension targets against the shared Desk.
+- [Review operations](../../packages/review-operations/AGENTS.md) handles intake, archives, images, lifecycle, marks, queries, submissions and tasks.
+- [Event delivery](../../packages/event-delivery/AGENTS.md) publishes committed changes and supplies snapshots.
 - The API shape, the schemas and the tool shapes. They belong to
   `@easter-review-desk/http-contract`, `@easter-review-desk/domain-schemas` and `@easter-review-desk/mcp-contract`.
 - The views of the application. They belong to `@easter-review-desk/web`.
@@ -35,15 +35,10 @@ build, and sends live updates to the open window.
 
 ## Layout
 
-- `src/storage` (with its migrations), `src/uploads` (with the archive checks) and `src/media`
-  (files and images)
-- `src/reviews` (`intake`, `lifecycle`, `marks`, `batch`), `src/queries` and `src/events`
-- `src/http` (one folder per route group), `src/html` and `src/submissions`
-- `src/sessions` (the ID-only session store and its migration)
-- `src/tasks` (the follow tasks and their migrations)
-- `test/` with the same sub-folders, and `test/decision-history` for the decision log suite
-
-`src/runtime` wires the persistent store, handlers and listener.
+- `src/http` groups handlers by route. `src/html` serves HTML files and binds frames.
+- `src/mcp` registers the tools and adapts their requests and responses.
+- `src/runtime` configures the services, migrations and listeners. Supply the web build and the OpenAPI document as files.
+- `test/` holds the server and integration suites. Keep the decision log suite in `test/decision-history`.
 
 ## Entry points
 
@@ -140,6 +135,8 @@ The released extension with a valid API key can read `GET /api/events` and `GET 
 For writes, the origin check allows `chrome-extension://` with a 32-letter (a–p) ID
 only on `POST /api/submissions/`. No flag names the extension.
 
+An extension may omit both targets. An empty identifier returns 400. Every supplied session and issue must appear in the shared Desk snapshot when the operation saves the submission. If either target is missing, return 403 without storing the submission or publishing an event. Desk sessions can still introduce labels.
+
 ## Extension access after migration
 
 Review the [access policy](../../openspec/changes/modernize-review-desk/specs/extension-access/spec.md)
@@ -174,12 +171,12 @@ never authorize decisions, account or key management, or MCP access.
 ## Store a user preference
 
 Add the key and its string value schema to [the contract fields](../../packages/http-contract/src/http/preferences/fields.ts).
-[fields.ts](src/auth/preferences/fields.ts) derives one nullable Better Auth user column per key.
+[fields.ts](../../packages/identity/src/auth/preferences/fields.ts) derives one nullable Better Auth user column per key.
 At startup, `getMigrations` adds new columns to PostgreSQL. Existing users start with
 `null` until they choose a value. Run `test/auth/preferences` after a change.
 
 In the released API, `GET /api/preferences` returns the session user's or API key owner's values with `Cache-Control: no-store`.
-Only a Desk session can send a same-origin `PATCH`. The [handler](src/auth/preferences/handler.ts) validates
+Only a Desk session can send a same-origin `PATCH`. The [handler](../../packages/identity/src/auth/preferences/handler.ts) validates
 the submitted keys, checks theme membership through `@easter-review-desk/theme-registry/theme-registry`
 and calls `auth.api.updateUser`. Keep the Better Auth
 update endpoint private. After a successful write, each listener receives a `preferences` event
@@ -241,7 +238,7 @@ wire responses against the files in `test/mcp/tools/review-get/goldens`.
 
 ### PostgreSQL queries and migrations
 
-Quote camelCase aliases. The helpers under `src/storage/sql/` read JSON fields with `->>`,
+Quote camelCase aliases. The helpers under `../../packages/storage/src/storage/sql/` read JSON fields with `->>`,
 build ordered arrays with `json_agg`, inspect `information_schema.columns` and install PL/pgSQL
 trigger functions. Use numbered migrations for schema and data changes.
 

@@ -83,7 +83,8 @@ export default interface Resources {
       "reloadHint": "Töltsd újra az oldalt a jelöléshez",
       "restricted": "Ezen az oldalon a Chrome nem engedi a jelölést.",
       "session": "Munkamenet",
-      "start": "<intro>Kapcsold be a rajzolást. </intro>Kattints egy elemre az oldalon, vagy húzz keretet egy terület köré. A rajzolást az <key>Esc</key> billentyűvel állíthatod le."
+      "start": "<intro>Kapcsold be a rajzolást. </intro>Kattints egy elemre az oldalon, vagy húzz keretet egy terület köré. A rajzolást az <key>Esc</key> billentyűvel állíthatod le.",
+      "unavailableTarget": "Ez a cél már nem érhető el. Válassz másikat, vagy töröld a kiválasztást."
     },
     "submit": {
       "addMark": "A beküldéshez adj hozzá legalább egy jelölést.",

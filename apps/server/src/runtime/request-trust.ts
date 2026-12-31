@@ -1,4 +1,4 @@
-import { redeemPath } from "../auth/html.ts"
+import { redeemPath } from "@easter-review-desk/identity/html"
 import { htmlPrefix, frameBindingPath } from "@easter-review-desk/frame-messages/frame-messages"
 import { queriesPrefix } from "@easter-review-desk/http-contract/queries/group"
 import { submissionsRoutes } from "@easter-review-desk/http-contract/submissions/group"

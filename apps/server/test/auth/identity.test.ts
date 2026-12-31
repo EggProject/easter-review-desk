@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto"
 import { expect, it } from "@effect/vitest"
 import { Clock, Effect } from "effect"
 import { TestClock } from "effect/testing"
-import { identity } from "../../src/auth/identity.ts"
+import { identity } from "@easter-review-desk/identity/identity"
 import { config } from "../../src/config.ts"
 
 const origin = "http://localhost"
@@ -12,7 +12,7 @@ const email = "admin@example.invalid"
 it.effect("migrates and authenticates on PostgreSQL with atomic per-address lockout", () => Effect.gen(function* () {
   const clock = yield* Clock.Clock
   const { pglite, database } = yield* identityDatabase
-  const auth = yield* Effect.promise(() => identity(database, origin, randomUUID(), () => clock.currentTimeMillisUnsafe()))
+  const auth = yield* Effect.promise(() => identity(database, origin, randomUUID(), () => clock.currentTimeMillisUnsafe(), config))
   // A second process can open the store as soon as the server announces readiness.
   const resources = 'SELECT identifier FROM "oauthResource"'
   const registered = (yield* Effect.promise(() => pglite.query(resources))).rows

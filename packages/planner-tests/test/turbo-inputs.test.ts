@@ -192,3 +192,63 @@ await Bun.write("${report}", JSON.stringify(await Promise.all(files.map(file => 
       verifyReports()
     }
   }))
+
+const storage = "storage/src/storage.ts"
+const identity = "identity/src/identity.ts"
+const access = "submission-access/src/targets.ts"
+const operations = "review-operations/src/review-operations.ts"
+const delivery = "event-delivery/src/event-delivery.ts"
+
+it.effect.each([
+  {
+    label: "server",
+    readers: [
+      { name: "storage", inputs: [storage] },
+      { name: "identity", inputs: [storage, identity] },
+      { name: "submission-access", inputs: [access] },
+      { name: "review-operations", inputs: [storage, access, operations] },
+      { name: "event-delivery", inputs: [storage, access, operations, delivery] },
+    ],
+  },
+])("restores each $label report and invalidates only readers of the changed input", ({ label, readers }) =>
+  withFixtureEffect(fixture => {
+    const report = ".turbo/vitest-report.json"
+    const expected = readers.map(({ name }) => "@easter-review-desk/" + name + "#test")
+    const environment = { ...process.env }
+    delete environment.TURBO_FORCE
+    const execute = () => cachedTasks(fixture.root, expected, environment)
+    fixture.write(".turbo/runs/.keep", "")
+    for (const { name, inputs } of readers) {
+      const file = "packages/" + name + "/package.json"
+      const manifest: unknown = JSON.parse(readFileSync(join(fixture.root, file), "utf8"))
+      if (!isRecord(manifest) || !isRecord(manifest.scripts)) throw new Error("Missing scripts in " + file)
+      fixture.write(file, JSON.stringify({ ...manifest, scripts: { ...manifest.scripts, test: "bun check.ts" } }))
+      fixture.write("packages/" + name + "/check.ts",
+        `const files = ${JSON.stringify(inputs)}
+await Bun.write("${report}", JSON.stringify(await Promise.all(files.map(file => Bun.file("../" + file).text()))))`)
+    }
+    const changed = new Set(readers.flatMap(reader => reader.inputs))
+    for (const input of changed) fixture.write("packages/" + input, "{}")
+    fixture.commit(label + " reports")
+    const cold = execute()
+    for (const task of expected) expect(cold.get(task), task).toBe("MISS")
+    for (const { name } of readers) rmSync(join(fixture.root, "packages", name, report))
+    function verifyReports() {
+      for (const { name, inputs } of readers) {
+        const values = inputs.map(file => readFileSync(join(fixture.root, "packages", file), "utf8"))
+        expect(readFileSync(join(fixture.root, "packages", name, report), "utf8"), name).toBe(JSON.stringify(values))
+      }
+    }
+    const warm = execute()
+    for (const task of expected) expect(warm.get(task), task).toBe("HIT")
+    verifyReports()
+    for (const input of changed) {
+      fixture.append("packages/" + input, "\n")
+      const result = execute()
+      for (const { name, inputs } of readers) {
+        const task = "@easter-review-desk/" + name + "#test"
+        expect(result.get(task), task + " for " + input).toBe(inputs.includes(input) ? "MISS" : "HIT")
+      }
+      verifyReports()
+    }
+  }))

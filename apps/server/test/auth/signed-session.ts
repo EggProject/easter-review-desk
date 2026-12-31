@@ -1,14 +1,15 @@
+import { config } from "../../src/config.ts"
 import { openTestPostgres } from "../runtime/postgres.ts"
 import { randomUUID } from "node:crypto"
 import { Effect } from "effect"
-import { openIdentity } from "../../src/auth/open.ts"
+import { openIdentity } from "@easter-review-desk/identity/identity"
 
 export const desk = "http://localhost:3000"
 export const htmlOrigin = "http://127.0.0.1:3001"
 
 export const openAuth = Effect.fnUntraced(function* (dataFolder: string) {
   const database = yield* openTestPostgres(dataFolder)
-  return yield* openIdentity({ dataFolder, host: "127.0.0.1", port: 0, database }, new URL(desk))
+  return yield* openIdentity({ dataFolder, database }, new URL(desk), config)
 })
 
 // A new reader's Desk session and the cookie that carries it.

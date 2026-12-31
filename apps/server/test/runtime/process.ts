@@ -1,7 +1,7 @@
 import { openTestPostgres, postgresFlags } from "./postgres.ts"
 import { client } from "../auth/client.ts"
 import { config as settings } from "../../src/config.ts"
-import type { DatabaseConfig } from "../../src/storage/database.ts"
+import type { DatabaseConfig } from "@easter-review-desk/storage/storage"
 import { fileURLToPath } from "node:url"
 import { Effect, Schema } from "effect"
 

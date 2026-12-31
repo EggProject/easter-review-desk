@@ -5,12 +5,13 @@ import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-fold
 import { BunFileSystem } from "@effect/platform-bun"
 import { expect, it } from "@effect/vitest"
 import { Effect, type FileSystem, Layer, Schema } from "effect"
+import type { StorageSettings } from "@easter-review-desk/storage/settings"
 import type { SqlClient } from "effect/sql"
-import { ImageService } from "../../src/media/images/service.ts"
-import { IntakeFolder } from "../../src/reviews/intake/save.ts"
-import { migrations } from "../../src/runtime/migrations.ts"
-import { MediaFinalizer } from "../../src/storage/media.ts"
-import { migrate, type StoreMigrator } from "../../src/storage/migrator.ts"
+import { ImageService } from "@easter-review-desk/review-operations/images"
+import { IntakeFolder } from "@easter-review-desk/review-operations/review-operations"
+import { migrations } from "../../src/runtime/store.ts"
+import { MediaFinalizer } from "@easter-review-desk/storage/media"
+import { migrate, type StoreMigrator } from "@easter-review-desk/storage/storage"
 import { openQueryHttp, type QueryRequest } from "../queries/http.ts"
 import { decodeDecision, patchFrame, send } from "../reviews/batch/requests.ts"
 import { batchUpload, ownMark } from "../reviews/batch/samples.ts"
@@ -96,7 +97,7 @@ const scenario = (folder: string) => Effect.gen(function* () {
   })
 })
 
-const run = <E>(store: (folder: string) => Layer.Layer<SqlClient.SqlClient | StoreMigrator, E, FileSystem.FileSystem>) => Effect.scoped(Effect.gen(function* () {
+const run = <E>(store: (folder: string) => Layer.Layer<SqlClient.SqlClient | StoreMigrator | StorageSettings, E, FileSystem.FileSystem>) => Effect.scoped(Effect.gen(function* () {
   const folder = yield* tempFolder
   return yield* migrate(migrations).pipe(Effect.andThen(scenario(folder)), Effect.provide(Layer.mergeAll(
     store(folder), MediaFinalizer.layer, ImageService.layer, Layer.succeed(IntakeFolder, folder),

@@ -47,7 +47,7 @@ const rootPrefix = "$TURBO_ROOT$/"
 
 // These entry points reach storage, HTTP MCP, web settings and the installed extension.
 const applications = [
-  { app: "server", sources: ["storage/store.ts"] },
+  { app: "server", sources: ["config.ts"] },
   { app: "web", sources: ["config.ts"] },
   { app: "review-state", sources: ["config.ts", "lib/review-logic.ts", "lib/mark-colors.ts"] },
   { app: "extension", sources: ["config/server-address.ts"] },
@@ -531,6 +531,7 @@ interface TaskSettings {
 }
 
 const markingPackages = ["mark-anchor", "mark-drawing", "mark-target"]
+const serverPackages = ["storage", "identity", "submission-access", "event-delivery", "review-operations"]
 const contractPackages = ["domain-schemas", "http-contract", "frame-messages", "extension-messages", "mcp-contract"]
 
 it.effect("tracks the browser account type and its export map in both deployment checks", () => Effect.sync(() => {
@@ -554,6 +555,11 @@ it.effect.each(["events", "submissions", "tasks"])(
 )
 
 const sampleTasks = [
+  ...serverPackages.map(name => {
+    const entry = name === "submission-access" ? "targets" : name
+    return { directory: "packages/" + name, kind: "test", paths: ["test/" + entry + ".test.ts", "src/" + entry + ".ts"],
+      outputs: [".turbo/vitest-report*.json"] }
+  }),
   { directory: "packages/deployment-settings", kind: "test",
     paths: ["test/deployment-settings.test.ts", "src/deployment-settings.ts", "src/cli.ts", "src/terminal/prompt-layer.ts",
       "src/locales/messages.json", "src/cli/catalog.json"],
@@ -646,4 +652,17 @@ it.effect("ships registered build sources and the production server's workspace 
     if (configured.includes(directory)) expect(manifestCopy).toContain("/src/" + directory + "/config.json ")
     expect(manifestCopy?.endsWith(" ./" + directory + "/")).toBe(true)
   }
+}))
+
+it.effect.each(serverPackages)("ships the %s server package and its runtime dependencies", (name) => Effect.sync(() => {
+  const file = join(root, "apps/deploy/docker/Dockerfile")
+  const included = readFileSync(file + ".dockerignore", "utf8").split("\n")
+  const instructions = readFileSync(file, "utf8").split("\n")
+  const folder = "packages/" + name
+  expect(included).toContain("!" + folder + "/**")
+  expect(instructions.filter(line => line.includes("/src/" + folder + "/"))).toEqual([
+    `COPY --from=deps /src/${folder}/node_modules ./${folder}/node_modules`,
+    `COPY --from=deps /src/${folder}/package.json ./${folder}/`,
+    `COPY --from=deps /src/${folder}/src ./${folder}/src`,
+  ])
 }))

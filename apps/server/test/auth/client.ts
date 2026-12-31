@@ -2,8 +2,8 @@ import { testDatabase } from "../runtime/postgres.ts"
 import { Effect } from "effect"
 import { randomUUID } from "node:crypto"
 import { frameBindingPath, htmlPrefix } from "@easter-review-desk/frame-messages/frame-messages"
-import { openIdentity } from "../../src/auth/open.ts"
-import { htmlSession } from "../../src/auth/html.ts"
+import { openIdentity } from "@easter-review-desk/identity/identity"
+import { htmlSession } from "@easter-review-desk/identity/html"
 import { isExtensionOrigin, config as settings } from "../../src/config.ts"
 
 function cookie(response: Response) {
@@ -17,8 +17,8 @@ export const client = Effect.fnUntraced(function* (dataFolder: string, url: URL,
   const desk = new URL(origin("--desk-origin"))
   const html = origin("--html-origin")
   const { auth, secret } = yield* openIdentity({
-    dataFolder, host: url.hostname, port: Number(url.port), database: testDatabase(dataFolder),
-  }, desk)
+    dataFolder, database: testDatabase(dataFolder),
+  }, desk, settings)
   const email = randomUUID() + "@example.invalid"
   const password = randomUUID()
   const body = { email, password }
