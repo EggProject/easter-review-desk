@@ -1,6 +1,6 @@
 import { mkdirSync } from "node:fs"
 import type { Stack } from "./stack.ts"
-import { createReader } from "../../../../scripts/browser/accounts.ts"
+import { createReader } from "../../../../scripts/browser/accounts.mts"
 import { deskFetch } from "@easter-review-desk/browser-harness/browser/login"
 import { Schema } from "effect"
 

@@ -1,4 +1,4 @@
-import { login } from "../../../../scripts/browser/accounts.ts"
+import { login } from "../../../../scripts/browser/accounts.mts"
 import { spawn } from "node:child_process"
 import { mkdtempSync } from "node:fs"
 import { tmpdir } from "node:os"

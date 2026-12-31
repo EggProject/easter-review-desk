@@ -1,4 +1,4 @@
-import { login } from "../../../../scripts/browser/accounts.ts"
+import { login } from "../../../../scripts/browser/accounts.mts"
 import { execFileSync } from "node:child_process"
 import { existsSync, readFileSync, writeFileSync } from "node:fs"
 import { describe, expect, it } from "@effect/vitest"

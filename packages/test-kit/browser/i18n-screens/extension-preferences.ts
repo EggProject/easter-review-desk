@@ -1,4 +1,4 @@
-import { createReader } from "../../../../scripts/browser/accounts.ts"
+import { createReader } from "../../../../scripts/browser/accounts.mts"
 import type { Language } from "@easter-review-desk/domain-schemas/domain-schemas"
 import { preferencesPath } from "@easter-review-desk/http-contract/preferences/preferences"
 import { expect, type Page, type Worker } from "@playwright/test"

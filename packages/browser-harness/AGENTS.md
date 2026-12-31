@@ -5,7 +5,7 @@ Use this package to launch a test process or control a real Chrome session.
 - `src/browser-harness.ts` starts a process from the repository root.
   The child sends one JSON line when ready. Always await `stop()` during teardown.
 - `src/browser` contains Chrome, extension, login and rendering helpers.
-  Supply the reader account from the test. The root script `scripts/browser/accounts.ts` creates it.
+  Supply the reader account from the test. The root script `scripts/browser/accounts.mts` creates it.
   The installation CLI uses the test kit's probe pages.
 - `src/effect` manages temporary directories and reads expected results.
   `src/config.ts` validates this package's shared settings.

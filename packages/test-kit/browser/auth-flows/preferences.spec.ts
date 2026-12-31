@@ -1,7 +1,7 @@
 import { preferencesPath } from "@easter-review-desk/http-contract/preferences/preferences"
 import { themeConfig } from "@easter-review-desk/theme/config"
 import { expect, type Route } from "@playwright/test"
-import { createReader } from "../../../../scripts/browser/accounts.ts"
+import { createReader } from "../../../../scripts/browser/accounts.mts"
 import { signIn } from "@easter-review-desk/browser-harness/browser/login"
 import { chooseMode, chooseTheme, modeControl, preferenceResponse, themeControl, waitForTheme } from "@easter-review-desk/browser-harness/browser/preferences"
 import { withRelease } from "@easter-review-desk/browser-harness/browser/rendered"

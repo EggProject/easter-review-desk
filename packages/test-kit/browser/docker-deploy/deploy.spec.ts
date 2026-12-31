@@ -1,4 +1,4 @@
-import { createReader, login } from "../../../../scripts/browser/accounts.ts"
+import { createReader, login } from "../../../../scripts/browser/accounts.mts"
 import { signIn } from "@easter-review-desk/browser-harness/browser/login"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"

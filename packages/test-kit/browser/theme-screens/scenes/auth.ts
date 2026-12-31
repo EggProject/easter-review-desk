@@ -1,4 +1,4 @@
-import { seedBrowserUser } from "../../../../../scripts/browser/accounts.ts"
+import { seedBrowserUser } from "../../../../../scripts/browser/accounts.mts"
 import { createHash, randomBytes, randomUUID } from "node:crypto"
 import { expect, type Page } from "@playwright/test"
 

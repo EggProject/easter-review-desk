@@ -1,6 +1,6 @@
 import { expect } from "@playwright/test"
 import { test, pinChrome } from "@easter-review-desk/browser-harness/browser/pinned-theme"
-import { createReader } from "../../../../scripts/browser/accounts.ts"
+import { createReader } from "../../../../scripts/browser/accounts.mts"
 import { signIn } from "@easter-review-desk/browser-harness/browser/login"
 import { config } from "@easter-review-desk/browser-harness/config"
 import { extension } from "../live-page-marks/config.ts"

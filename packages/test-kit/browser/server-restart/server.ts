@@ -1,4 +1,4 @@
-import { login } from "../../../../scripts/browser/accounts.ts"
+import { login } from "../../../../scripts/browser/accounts.mts"
 import { config } from "@easter-review-desk/browser-harness/config"
 import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"

@@ -1,5 +1,5 @@
 {
-  "scripts/browser/accounts.ts": ["apps/server/package.json", "apps/server/test/auth/seed-browser-user.ts"],
+  "scripts/browser/accounts.mts": ["apps/server/package.json", "apps/server/test/auth/seed-browser-user.ts"],
   "packages/browser-inputs/src/mock-tasks.ts": ["turbo.json"],
   "packages/browser-inputs/src/suites.ts": ["packages/test-kit/browser/**"],
   "packages/planner-tests/test/planner-tests.test.ts": ["package.json"],

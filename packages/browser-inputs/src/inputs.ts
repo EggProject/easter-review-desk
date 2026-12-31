@@ -127,7 +127,7 @@ function referencesOf(file: string): ReadonlySet<string> {
   if (file === "packages/theme/src/vite/plugin.ts") {
     for (const license of fontLicenses(themeSheets([]))) paths.add(relative(workspaceRoot, license.file))
   }
-  if (file === "scripts/browser/accounts.ts") paths.add("apps/server/test/auth/seed-browser-user.ts")
+  if (file === "scripts/browser/accounts.mts") paths.add("apps/server/test/auth/seed-browser-user.ts")
   // Child process entries, bundle entries and fixture reads can sit outside the import graph.
   function visit(node: ts.Node): void {
     if (ts.isCallExpression(node) && node.expression.getText(syntax) === "import.meta.resolve") {
