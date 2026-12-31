@@ -1,7 +1,7 @@
 {
   "private": true,
   "version": "0.0.0-development",
-  "packageManager": "bun@1.4.5",
+  "packageManager": "bun@1.5.0",
   "engines": { "node": "26.13.1" },
   "workspaces": [
     "apps/web",
@@ -12,7 +12,10 @@
     "packages/mark-engine",
     "packages/test-kit",
     "packages/theme",
-    "packages/i18n"
+    "packages/i18n",
+    "vendor/hyper-core",
+    "vendor/hyper-effect",
+    "vendor/hyper-openapi"
   ],
   "scripts": {
     "help": "bun apps/deploy/src/cli/help.ts",
@@ -20,11 +23,11 @@
     "build": "turbo run build",
     "build:extension": "turbo run build --filter=@easter-review-desk/extension",
     "zip:extension": "turbo run zip --filter=@easter-review-desk/extension",
-    "test": "turbo run test",
+    "test": "turbo run test --filter=!@hyper/core --filter=!@hyper/effect --filter=!@hyper/openapi",
     "test:sessions": "turbo run test:sessions",
     "verify:release-candidate": "bun run scripts/verify-release-candidate.ts",
     "browser": "bun run scripts/browser/index.ts",
-    "typecheck": "turbo run typecheck && tsc -p scripts/quality/tsconfig.json",
+    "typecheck": "turbo run typecheck --filter=!@hyper/core --filter=!@hyper/effect --filter=!@hyper/openapi && tsc -p scripts/quality/tsconfig.json",
     "lint": "turbo run lint && eslint scripts --ignore-pattern scripts/quality/fixtures/",
     "test:quality": "bun run scripts/quality/run.ts",
     "check:root-typecheck": "bun run .github/scripts/check/run.ts root-typecheck",
@@ -35,7 +38,7 @@
     "check:skill-tests": "bun run .github/scripts/check/run.ts skill-tests"
   },
   "devDependencies": {
-    "effect": "4.2.2",
+    "effect": "4.2.3",
     "turbo": "2.11.17",
     "typescript": "6.0.3",
     "eslint": "10.17.0",

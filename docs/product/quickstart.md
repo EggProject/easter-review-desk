@@ -4,7 +4,7 @@ A példában egy HTML-fájlt küldesz a szervernek, majd ugyanazt a tételt megn
 
 ## Összeállítás
 
-Tiszta checkoutból, a tároló gyökerében dolgozz. Az elkülönített Docker-környezetben legyen Bun 1.4.5, Node 26.13.1, Chrome grafikus felülettel, curl, zip és sha256sum. A böngésző és a parancsok ugyanazt a helyi címet érjék el.
+Tiszta checkoutból, a tároló gyökerében dolgozz. Az elkülönített Docker-környezetben legyen Bun 1.5.0, Node 26.13.1, Chrome grafikus felülettel, curl, zip és sha256sum. A böngésző és a parancsok ugyanazt a helyi címet érjék el.
 
 ```sh
 bun install --frozen-lockfile

@@ -3,7 +3,7 @@ import { existsSync } from "node:fs"
 import { join } from "node:path"
 import { checks } from "../config.ts"
 import type { CommitRange } from "./git-range.mts"
-import { selectedFiles } from "./test-files.ts"
+import { readHyperWorkspaces, selectedFiles } from "./test-files.ts"
 import { affectedTasks, taskGraph } from "./turbo-tasks.ts"
 
 export async function testPlan(root: string, range: CommitRange, changes: string[], separatePlanner: boolean) {
@@ -24,5 +24,8 @@ export async function testPlan(root: string, range: CommitRange, changes: string
     for (const task of taskGraph(root, [...owners])) tasks.add(task.taskId)
     for (const id of owners) if (!tasks.has(id)) throw new Error("Missing test task " + id)
   }
-  return { tasks: [...tasks].sort((a, b) => a.localeCompare(b)), affected, files }
+  // Keep the full graph for dependency resolution. Only Review Desk runs its own gates.
+  const hyperWorkspaces = await readHyperWorkspaces()
+  const projectTasks = [...tasks].filter(id => !hyperWorkspaces.has(id.split("#")[0] ?? ""))
+  return { tasks: projectTasks.sort((a, b) => a.localeCompare(b)), affected, files }
 }

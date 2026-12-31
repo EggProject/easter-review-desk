@@ -21,9 +21,13 @@ updates:
     labels: []
 
   - package-ecosystem: bun
-    # "/" covers the workspaces in apps/ and packages/ too.
+    # Keep the three upstream manifests byte-identical to the revision in vendor/hyper.json.
     directories:
       - /
+    exclude-paths:
+      - vendor/hyper-core/**
+      - vendor/hyper-effect/**
+      - vendor/hyper-openapi/**
     schedule:
       interval: daily
     # No waiting time: the project always uses the newest release. Without this setting GitHub waits 3 days.

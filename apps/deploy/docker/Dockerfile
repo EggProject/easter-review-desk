@@ -31,6 +31,7 @@ FROM ${BUN_IMAGE} AS runtime
 WORKDIR /app
 COPY --from=deps /src/package.json ./package.json
 COPY --from=deps /src/node_modules ./node_modules
+COPY --from=deps /src/vendor ./vendor
 COPY --from=deps /src/apps/server/node_modules ./apps/server/node_modules
 COPY --from=deps /src/packages/contract/node_modules ./packages/contract/node_modules
 COPY --from=deps /src/packages/mark-engine/node_modules ./packages/mark-engine/node_modules

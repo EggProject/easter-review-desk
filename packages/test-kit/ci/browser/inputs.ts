@@ -5,6 +5,7 @@ import ts from "typescript"
 import { fontLicenses, themeSheets } from "@easter-review-desk/theme/vite/themes-file"
 import { themeConfig } from "@easter-review-desk/theme/config"
 import { config as server } from "../../../../apps/server/src/config.ts"
+import hyper from "../../../../vendor/hyper.json" with { type: "json" }
 import { config as driver } from "../../browser/chrome-driver/config.ts"
 import { config as smoke } from "../../browser/ci-browser-smoke/config.ts"
 import { settings as themeScreens } from "../../browser/theme-screens/settings.ts"
@@ -277,6 +278,8 @@ export function importedInputs(suite: string, snapshotText?: string): string[] {
     entries.push(...["ures", "sajat", "media", "meta"].map((name) => `${kit}fixtures/theme-screens/frames/${name}.html`))
   }
   const inputs = dependencies(entries)
+  // The runtime image copies every pinned Hyper file, including the three licenses.
+  if (suite === "docker-deploy") for (const file of Object.keys(hyper.sha256)) inputs.add(file)
   // The runtime build also emits the worker used by the session suite.
   if (["server-restart", "assembled-mcp", "session-announcement"].includes(suite)) {
     inputs.add("apps/server/test/runtime/prebuild.ts")

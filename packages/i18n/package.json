@@ -15,7 +15,7 @@
     "react-i18next": "18.0.4"
   },
   "devDependencies": {
-    "@effect/vitest": "4.2.2",
+    "@effect/vitest": "4.2.3",
     "@types/node": "26.6.12",
     "@types/react": "19.3.4",
     "i18next-cli": "1.99.2",

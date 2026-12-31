@@ -23,6 +23,7 @@
   "abszolút NAS-út kell, például /volume1/docker/review-desk": "Enter a full NAS path such as /volume1/docker/review-desk",
   "1 és 2147483647 közötti egész szám kell (a 0 a root)": "Enter an integer from 1 to 2147483647. Zero belongs to root",
   "rögzített verziójú image kell, például név:verzió": "Pin the image version, for example name:version",
+  "ehhez a kiadáshoz ezt a Bun-képet használd: {0}. Frissítéskor a NAS-on tárolt nas.env fájlban módosítsd a BUN_IMAGE sort": "Use the Bun image for this release: {0}. When upgrading, edit the BUN_IMAGE line in nas.env on the NAS",
   "image-név kell címke nélkül, kisbetűkkel": "Enter a lowercase image name without a tag",
   "egyetlen kisbetűs gépnév kell (betű, szám, kötőjel)": "Use one machine name with lowercase letters, digits and hyphens",
   "IANA időzóna kell, például Europe/Budapest": "Enter an IANA time zone such as Europe/Budapest",

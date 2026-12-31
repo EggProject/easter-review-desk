@@ -66,6 +66,7 @@
         "DOCKER_CONFIG"
       ],
       "inputs": [
+        "$TURBO_ROOT$/vendor/hyper-{core,effect,openapi}/**",
         "build-images.ts",
         "config.json",
         "package.json",
@@ -275,6 +276,7 @@
         "dist/integration/**"
       ],
       "inputs": [
+        "$TURBO_ROOT$/vendor/hyper-{core,effect}/{package.json,src/**}",
         "$TURBO_DEFAULT$",
         "!**/*.test.{ts,tsx}",
         "$TURBO_ROOT$/packages/test-kit/config/shared.json",
@@ -308,6 +310,7 @@
         "@easter-review-desk/web#build"
       ],
       "inputs": [
+        "$TURBO_ROOT$/vendor/hyper-{core,effect}/{package.json,src/**}",
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/package.json",
         "$TURBO_ROOT$/tsconfig.base.json",
@@ -372,6 +375,8 @@
         "REVIEW_DESK_TEST_CONFIGS"
       ],
       "inputs": [
+        "$TURBO_ROOT$/vendor/hyper-*/package.json",
+        "$TURBO_ROOT$/vendor/hyper.json",
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/package.json",
         "$TURBO_ROOT$/tsconfig.base.json",
@@ -503,6 +508,8 @@
     },
     "@easter-review-desk/test-kit#typecheck": {
       "inputs": [
+        "$TURBO_ROOT$/vendor/hyper.json",
+        "$TURBO_ROOT$/vendor/hyper-{core,effect}/{package.json,src/**}",
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/package.json",
         "$TURBO_ROOT$/tsconfig.base.json",
@@ -646,6 +653,8 @@
     },
     "@easter-review-desk/test-kit#lint": {
       "inputs": [
+        "$TURBO_ROOT$/vendor/hyper.json",
+        "$TURBO_ROOT$/vendor/hyper-{core,effect}/{package.json,src/**}",
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/package.json",
         "$TURBO_ROOT$/tsconfig.base.json",
@@ -698,6 +707,7 @@
     },
     "@easter-review-desk/server#lint": {
       "inputs": [
+        "$TURBO_ROOT$/vendor/hyper-{core,effect}/{package.json,src/**}",
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/package.json",
         "$TURBO_ROOT$/tsconfig.base.json",
@@ -772,6 +782,7 @@
     },
     "@easter-review-desk/server#typecheck": {
       "inputs": [
+        "$TURBO_ROOT$/vendor/hyper-{core,effect}/{package.json,src/**}",
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/package.json",
         "$TURBO_ROOT$/tsconfig.base.json",
@@ -2701,6 +2712,10 @@
       ],
       "cache": false,
       "inputs": [
+        "$TURBO_ROOT$/vendor/hyper-{core,effect,openapi}/{LICENSE,package.json}",
+        "$TURBO_ROOT$/vendor/hyper-core/src/{accept,adapters/bun,app,bun-routes,client-ip,context,decorate,dispatch,env,error,example,file,group,hash,hyper,index,infer,middleware,projection,request,resource,response,route,router,security,standard-schema,sub-app,timeout,types,url}.ts",
+        "$TURBO_ROOT$/vendor/hyper-effect/src/{errors,index,middleware,plugin,route,runtime,schema,services,stream}.ts",
+        "$TURBO_ROOT$/vendor/hyper-openapi/src/{converter,generate,index,plugin,scalar,swagger}.ts",
         "$TURBO_ROOT$/apps/extension/public/icon/{128.png,16.png,32.png,48.png}",
         "$TURBO_ROOT$/apps/extension/src/config/key.ts",
         "$TURBO_ROOT$/apps/extension/src/config/preferences.ts",

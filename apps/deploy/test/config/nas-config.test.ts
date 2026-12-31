@@ -4,6 +4,8 @@ import { readSettingsFile } from "../../src/config/read.ts"
 import { deployRoot } from "../../src/paths.ts"
 import { parseEnvFile } from "../../src/config/env-file.ts"
 import { nasKeys } from "../../src/config/nas-fields.ts"
+import { translate } from "../../src/i18n/index.ts"
+import { config } from "../../src/settings.ts"
 import { validateNasConfig } from "../../src/config/nas-config.ts"
 import { exampleText, nasSettings } from "../support/nas-settings.ts"
 
@@ -80,6 +82,23 @@ describe("NAS settings file", () => {
   ]
   it.effect.each(cases)("names %o with key and reason", ([changes, key, message]) => Effect.sync(() => {
     expect(problems(nasSettings(changes))).toEqual([{ key, message }])
+  }))
+
+  it.effect("identifies the release image when the operator supplies a different Bun image", () => Effect.sync(() => {
+    const found = problems(nasSettings({ BUN_IMAGE: "oven/bun:1.4.5-slim" }))
+    expect(found).toHaveLength(1)
+    expect(found[0]?.key).toBe("BUN_IMAGE")
+    const message = found[0]?.message ?? ""
+    expect(message).toContain(config.defaults.BUN_IMAGE)
+    expect(translate(message, "en")).toContain("Use the Bun image for this release")
+    expect(translate(message, "en")).toContain("nas.env on the NAS")
+  }))
+
+  it.effect("accepts a registry mirror only with the release image digest", () => Effect.sync(() => {
+    const mirror = (config.defaults.BUN_IMAGE ?? "").replace("oven/bun", "registry.example.invalid/oven/bun")
+    expect(problems(nasSettings({ BUN_IMAGE: mirror }))).toEqual([])
+    expect(problems(nasSettings({ BUN_IMAGE: mirror.replace(/@sha256:.+/, "@sha256:" + "0".repeat(64)) })))
+      .toMatchObject([{ key: "BUN_IMAGE" }])
   }))
 
   it.effect("reports every problem of one file at once", () => Effect.sync(() => {

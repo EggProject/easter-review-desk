@@ -3,7 +3,7 @@
     "apps/extension/src/entrypoints/options/index.html",
     "apps/extension/src/entrypoints/sidepanel/index.html"
   ],
-  "packages/test-kit/test/docs/workspaces.test.ts": ["package.json", "AGENTS.md", "apps/*/AGENTS.md", "packages/*/AGENTS.md", "apps/*/package.json", "packages/*/package.json", "apps/*/{tsconfig.json,src/**/*.d.ts}"],
+  "packages/test-kit/test/docs/workspaces.test.ts": ["package.json", "AGENTS.md", "apps/*/AGENTS.md", "packages/*/AGENTS.md", "apps/*/package.json", "packages/*/package.json", "vendor/hyper-*/package.json", "apps/*/{tsconfig.json,src/**/*.d.ts}"],
   "packages/test-kit/browser/{image-marks,image-pair,image-variants,text-diff,video-marks}/fixture-source.ts": ["packages/test-kit/src/guards.ts"],
   ".github/scripts/config.ts": [".github/scripts/config.json"],
   "packages/test-kit/test/extension-install/install-check.test.ts": ["apps/extension/package.json", "packages/test-kit/src/browser/extension-install/cli/index.ts"],
@@ -91,7 +91,19 @@
   ],
   "packages/test-kit/ci/affected/config.test.ts": [".github/scripts/check/run.ts", ".github/scripts/affected/browser-plan.ts", ".github/scripts/config.json"],
   "packages/test-kit/ci/affected/files.test.ts": [".github/scripts/test-inputs.json"],
-  "packages/test-kit/ci/affected/fixture.ts": ["package.json", "apps/*/package.json", "packages/*/package.json", "turbo.json", ".github/scripts/affected/select.ts"],
+  "packages/test-kit/ci/affected/runtime-versions.test.ts": [
+    "vendor/hyper.json", "vendor/hyper-*/**", "mise.toml", "bun.lock", "package.json", "apps/*/package.json", "packages/*/package.json",
+    ".github/workflows/{audit,ci,pull-request-title,release}.yml", "scripts/browser/index.ts",
+    "apps/deploy/config.json", "apps/deploy/docker/{local.env,nas.env.example}"
+  ],
+  "packages/test-kit/ci/affected/hyper-workspaces.test.ts": [
+    ".github/dependabot.yml", "vendor/hyper-*/**", "bun.lock", "package.json", "apps/*/package.json", "packages/*/package.json"
+  ],
+  "packages/test-kit/ci/affected/hyper-openapi.test.ts": [
+    "vendor/hyper-*/package.json", "vendor/hyper-{core,openapi}/src/**", "bun.lock"
+  ],
+  "packages/test-kit/ci/affected/effect-ui.test.ts": ["bun.lock", "package.json"],
+  "packages/test-kit/ci/affected/fixture.ts": ["package.json", "apps/*/package.json", "packages/*/package.json", "vendor/hyper-*/package.json", "turbo.json", ".github/scripts/affected/select.ts"],
   "packages/test-kit/ci/affected/select.test.ts": ["turbo.json"],
   "packages/test-kit/ci/audit/*.test.ts": [".github/scripts/audit/**", "docs/security/audit-exceptions.md"],
   "packages/test-kit/ci/browser/fixture-assets.test.ts": ["packages/test-kit/fixtures/prototype/snapshot.json"],

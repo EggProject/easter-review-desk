@@ -12,6 +12,9 @@
 !packages/mark-engine/**
 !packages/test-kit/package.json
 !packages/theme/**
+!vendor/hyper-core/**
+!vendor/hyper-effect/**
+!vendor/hyper-openapi/**
 !scripts/warnings/**
 **/node_modules
 **/dist
