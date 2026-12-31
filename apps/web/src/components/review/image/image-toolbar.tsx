@@ -1,6 +1,7 @@
 import { PixelWidth } from "../pixel-width"
 import { useTranslation } from "@easter-review-desk/i18n/react"
 import { config } from "@/config"
+import { config as reviewConfig } from "@easter-review-desk/review-state/config"
 import { useId, type ReactNode } from "react"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Field, FieldLabel } from "@/components/ui/field"
@@ -12,29 +13,10 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
-import { viewShowsMarks, type ImageView } from "@/lib/image-view"
+import { viewShowsMarks, type ImageView } from "@easter-review-desk/review-state/lib/image-view"
 import { useIsMobile } from "@/hooks/use-mobile"
 import { MobileImageToolbar } from "./mobile-image-toolbar"
-import type { ImageMarks } from "./use-image-marks"
-
-export type { ImageView }
-export type ImageSize = typeof config.image.zoom
-
-export type ToolbarProps = {
-  widths: number[]
-  width: number
-  setWidth: (value: number) => void
-  paired: boolean
-  view: ImageView
-  setView: (value: ImageView) => void
-  size: ImageSize
-  setSize: (value: ImageSize) => void
-  draftOpen: boolean
-  marks: Pick<
-    ImageMarks,
-    "visible" | "setVisible" | "drawing" | "toggleDrawing" | "canDraw" | "canToggleVisible"
-  >
-}
+import type { ImageSize, ToolbarProps } from "@easter-review-desk/review-state/image-toolbar-model"
 
 function Option({
   value,
@@ -220,13 +202,13 @@ function InlineImageToolbar({
         aria-label={t("editors.image.size")}
         value={[String(size)]}
         onValueChange={(values) => {
-          const choice = config.image.zooms.find((zoom) => String(zoom) === values[0])
+          const choice = reviewConfig.image.zooms.find((zoom) => String(zoom) === values[0])
           if (choice !== undefined) setSize(choice)
         }}
         variant="outline"
         className="flex-wrap"
       >
-        {config.image.zooms.map((zoom) => (
+        {reviewConfig.image.zooms.map((zoom) => (
           <Option key={zoom} value={String(zoom)} hint={zoomHint(zoom)}>
             {zoom === "fit" ? t("editors.fit") : `${String(zoom)}%`}
           </Option>

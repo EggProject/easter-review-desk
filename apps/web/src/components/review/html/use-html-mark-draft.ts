@@ -4,11 +4,12 @@ import type { MarkColor, MarkPicture } from "@easter-review-desk/domain-schemas/
 import type { SaveMarkRequest } from "@easter-review-desk/http-contract/reviews/requests"
 import { toast } from "@/components/ui/toast"
 import { observeCaptureBridge, type CaptureBridgeState } from "@/lib/capture-bridge"
-import { captureErrorText, toastTitle } from "@/lib/feedback"
+import { captureErrorText } from "@/lib/capture-errors/feedback"
+import { toastTitle } from "@easter-review-desk/review-state/lib/feedback"
 import { requestTabCapture } from "@/lib/capture-requests"
-import { defaultMarkColor } from "@/lib/mark-colors"
+import { defaultMarkColor } from "@easter-review-desk/review-state/lib/mark-colors"
 import { cropMark, measureCapture } from "@/lib/mark-capture"
-import type { HtmlDraft } from "./use-html-marks"
+import type { HtmlDraft } from "@easter-review-desk/review-state/html-draft"
 
 export type HtmlMarkInput = Pick<SaveMarkRequest, "htmlPage" | "x" | "y" | "w" | "h" | "width" | "anchor" | "picture"> & {
   note: string

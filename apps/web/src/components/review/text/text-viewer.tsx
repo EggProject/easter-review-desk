@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { useWideLayout } from "@/hooks/use-min-width"
+import { useWideLayout } from "@easter-review-desk/review-state/hooks/use-min-width"
 import type { TextLayout } from "./text-controls"
 import type { TextReview } from "./text-review"
 import { TextWorkspace } from "./text-workspace"

@@ -8,6 +8,8 @@ import sources from "../../goldens/app-shell/sources.json" with { type: "json" }
 import { isRecord } from "./golden.ts"
 
 const webFolder = new URL("../../../../apps/web/", import.meta.url)
+const settingsPath = "@easter-review-desk/review-state/config.json"
+const guardPath = "@easter-review-desk/review-state/lib/media-player-guards"
 const uiFolder = "src/components/ui/"
 const registrySources = ["checkbox", "compare-slider", "media-player", "spinner"].map((name) => `${uiFolder}${name}.tsx`)
 const shellComponents = ["sidebar", "breadcrumb", "separator", "scroll-area", "tooltip", "toggle-group", "field", "select"]
@@ -24,10 +26,17 @@ async function traceImports(): Promise<Map<string, string>> {
   expect(errors.map((error) => error.messageText)).toEqual([])
   const imports = new Map<string, string>()
   const pending = new Set(["src/main.tsx"])
+  const decoder = "@easter-review-desk/review-state/config"
+  let foundSettings = false
+  let foundWebSettings = false
   for (const importer of pending) {
-    const absolute = join(root, importer)
+    const absolute = importer === decoder ? fileURLToPath(import.meta.resolve(decoder)) : join(root, importer)
     const source = await readFile(absolute, "utf8")
     for (const { fileName: specifier, pos } of ts.preProcessFile(source, true, true).importedFiles) {
+      if (specifier === decoder) {
+        pending.add(decoder)
+        continue
+      }
       if (!specifier.startsWith("@/") && !specifier.startsWith(".")) continue
       if (specifier.endsWith(".css")) continue
       // Vite resolves these three SVG imports. TypeScript only knows their ambient module type.
@@ -38,8 +47,14 @@ async function traceImports(): Promise<Map<string, string>> {
       const { resolvedModule } = ts.resolveModuleName(specifier, absolute, options, ts.sys)
       if (resolvedModule === undefined) throw new Error(`${importer} cannot resolve ${specifier}`)
       const imported = relative(root, resolvedModule.resolvedFileName)
-      if (importer === "src/config.ts" && specifier === "../config.json") {
-        expect(imported).toBe("config.json")
+      if ((importer === decoder || importer === "src/config.ts") && specifier === "../config.json") {
+        if (importer === decoder) {
+          expect(resolvedModule.resolvedFileName).toBe(fileURLToPath(import.meta.resolve(settingsPath)))
+          foundSettings = true
+        } else {
+          expect(imported).toBe("config.json")
+          foundWebSettings = true
+        }
         expect(resolvedModule.extension).toBe(ts.Extension.Json)
         const settings: unknown = JSON.parse(await readFile(resolvedModule.resolvedFileName, "utf8"))
         expect(isRecord(settings)).toBe(true)
@@ -51,6 +66,8 @@ async function traceImports(): Promise<Map<string, string>> {
       pending.add(imported)
     }
   }
+  expect(foundWebSettings, "the application reads its web settings").toBe(true)
+  expect(foundSettings, "the application reads the public review settings").toBe(true)
   return imports
 }
 
@@ -101,7 +118,8 @@ function compareSource(name: string, text: string) {
 }
 
 async function sourceText(path: string, edit?: SourceEdit) {
-  const text = await readFile(new URL(path, webFolder), "utf8")
+  const url = path === settingsPath || path === guardPath ? new URL(import.meta.resolve(path)) : new URL(path, webFolder)
+  const text = await readFile(url, "utf8")
   return edit?.(path, text) ?? text
 }
 
@@ -114,7 +132,7 @@ export async function compareShell(edit?: SourceEdit): Promise<void> {
       return printer.printNode(ts.EmitHint.Unspecified, node, file)
     }).sort()
   }
-  const defaults: unknown = JSON.parse(await sourceText("config.json", edit))
+  const defaults: unknown = JSON.parse(await sourceText(settingsPath, edit))
   if (!isRecord(defaults) || !isRecord(defaults.keys)) throw new Error("config.json has no keys")
   for (const [action, key] of Object.entries({ palette: "k", accept: "a", edit: "x" })) {
     expect(defaults.keys[action], `keys.${action} default`).toBe(key)
@@ -166,12 +184,12 @@ export async function verifyProvenance(): Promise<string[]> {
   const resolvedCopies = [...imports.keys()].filter((path) => path.startsWith(uiFolder) || path === "src/hooks/use-mobile.ts")
   expect(resolvedCopies).toContain("src/hooks/use-mobile.ts")
   expect(resolvedCopies).toContain(toastPath)
-  const controls = new Set([...resolvedCopies, ...registrySources, "src/lib/media-player-guards.ts"])
+  const controls = new Set([...resolvedCopies, ...registrySources, guardPath])
   for (const path of controls) await compareRegistrySource(path)
 
   return [
     "apps/web/components.json uses the approved base-nova and @diceui registries",
     "The shell and sidebar match the approved markup, imports, shortcuts and screen selection",
-    ...[...controls].sort().map((path) => `apps/web/${path} matches its approved source`),
+    ...[...controls].sort().map((path) => `${path === guardPath ? path : "apps/web/" + path} matches its approved source`),
   ]
 }

@@ -12,10 +12,10 @@ import { deleteReviewMark, editReviewMark, saveReviewMark } from "@/components/r
 import { useRefreshedMarkers } from "@/components/review/image/use-refreshed-markers"
 import { Button } from "@/components/ui/button"
 import { ButtonGroup } from "@/components/ui/button-group"
-import { errorText, toastTitle } from "@/lib/feedback"
+import { errorText, toastTitle } from "@easter-review-desk/review-state/lib/feedback"
 import { toast } from "@/components/ui/toast"
-import { useScreenKeys } from "@/hooks/use-screen-keys"
-import { defaultMarkColor } from "@/lib/mark-colors"
+import { useScreenKeys } from "@easter-review-desk/desk-navigation/hooks/use-screen-keys"
+import { defaultMarkColor } from "@easter-review-desk/review-state/lib/mark-colors"
 import {
   FALLBACK_FRAME_DURATION,
   frameTolerance,
@@ -25,7 +25,7 @@ import {
   stepTime,
   timeMarkers,
   type VideoReview,
-} from "@/lib/video-view"
+} from "@easter-review-desk/review-state/lib/video-view"
 import { RecordingPlayer, type PresentedFrame } from "./recording-player"
 import {
   VideoMarkerEditor,

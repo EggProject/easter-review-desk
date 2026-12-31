@@ -1,7 +1,7 @@
 import { useTranslation } from "@easter-review-desk/i18n/react"
 import { Account } from "@/components/account"
-import { useOptionalLeaveGuard } from "@/components/review/leave-guard"
-import { useDesk } from "@/lib/desk-context"
+import { useOptionalLeaveGuard } from "@easter-review-desk/review-state/components/review/leave-guard"
+import { useDesk } from "@easter-review-desk/review-state/lib/desk-context"
 import { SidebarTrigger } from "@/components/ui/sidebar"
 import { Separator } from "@/components/ui/separator"
 import {
@@ -13,7 +13,7 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb"
 import type { ReactNode } from "react"
-import type { Screen } from "@/lib/types"
+import type { Screen } from "@easter-review-desk/review-state/lib/types"
 
 export function AppHeader({ children }: { children?: ReactNode }) {
   const { t } = useTranslation("web")
@@ -30,11 +30,14 @@ export function AppHeader({ children }: { children?: ReactNode }) {
     decisions: t("navigation.decisions"),
     submissions: t("navigation.submissions"),
   }
-  const title =
-    screen.name === "review"
-      ? (state.reviews.find((review) => review.id === screen.reviewId)?.title ??
-        screen.reviewId)
-      : ""
+  let title: string | undefined
+  if (screen.name === "review") {
+    title = screen.decisionId === undefined
+      ? state.reviews.find((review) => review.id === screen.reviewId)?.title
+      : state.decisions.find((decision) =>
+          decision.id === screen.decisionId && decision.reviewId === screen.reviewId
+        )?.reviewTitle
+  }
   return (
     <header className="flex h-14 items-center gap-3 px-4">
       <SidebarTrigger aria-label={t("navigation.toggleSidebar")} />
@@ -62,7 +65,7 @@ export function AppHeader({ children }: { children?: ReactNode }) {
               </BreadcrumbItem>
               <BreadcrumbSeparator />
               <BreadcrumbItem>
-                <BreadcrumbPage>{title}</BreadcrumbPage>
+                <BreadcrumbPage>{title ?? screen.reviewId}</BreadcrumbPage>
               </BreadcrumbItem>
             </>
           ) : (

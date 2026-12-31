@@ -59,10 +59,10 @@
   "apps/server/test/storage/upgrade-fixture.ts": ["packages/test-kit/fixtures/upgrade-v0-61-0/*.json"],
   "apps/server/test/submissions/cart.ts": ["packages/test-kit/fixtures/prototype/media/picture-55.png"],
   "apps/server/test/tasks/process.ts": ["apps/server/test/tasks/restart-entry.ts"],
-  "apps/web/src/lib/desk-snapshot.test.ts": ["packages/test-kit/fixtures/prototype/media/**"],
-  "apps/web/src/lib/{compiler-runtime,build-warnings}.test.ts": ["apps/web/test/**", "apps/web/build-options.ts"],
-  "apps/web/src/lib/{desk-snapshot,search/search-all}.test.ts": ["packages/test-kit/fixtures/prototype/instant.txt"],
-  "apps/web/src/lib/{review-logic,text-view,desk-snapshot,search/search-all}.test.ts": ["packages/test-kit/fixtures/prototype/snapshot.json"],
+  "apps/web/test/{compiler-runtime,build-warnings}.test.ts": ["apps/web/test/**", "apps/web/build-options.ts"],
+  "packages/desk-navigation/test/lib/search/search-all.test.ts": ["packages/test-kit/fixtures/prototype/{instant.txt,snapshot.json}"],
+  "packages/review-state/test/lib/desk-snapshot.test.ts": ["packages/test-kit/fixtures/prototype/media/**", "packages/test-kit/fixtures/prototype/instant.txt"],
+  "packages/review-state/test/lib/{review-logic,text-view,desk-snapshot}.test.ts": ["packages/test-kit/fixtures/prototype/snapshot.json"],
   "packages/contract/test/domain/reviews.test.ts": ["packages/contract/test/domain/samples.json"],
   "packages/contract/test/http/reviews/{media,reviews}.test.ts": ["packages/contract/test/http/reviews/samples.json"],
   "packages/contract/test/openapi/document.test.ts": [
@@ -79,6 +79,7 @@
     "packages/i18n/{config,i18next-lint-baseline}.json",
     "packages/translation-catalogues/src/locales/**/*.json",
     "packages/i18n/src/**/*.{ts,tsx}",
+    "packages/{desk-navigation,review-state}/src/**/*.{ts,tsx}",
     "packages/translations/src/**/*.{ts,tsx}",
     "packages/translation-catalogues/src/{i18next,resources}.d.ts",
     "apps/web/src/**/*.{ts,tsx}",
@@ -98,6 +99,7 @@
     "packages/theme/src/themes/eggproject/assets/fonts/*"
   ],
   "packages/theme/test/literals.test.ts": [
+    "packages/{desk-navigation,review-state}/src/**/*.{ts,tsx,css,html}",
     "apps/web/index.html",
     "apps/web/src/**/*.{ts,tsx,css,html}",
     "apps/extension/src/**/*.{ts,tsx,css,html}"
@@ -143,6 +145,8 @@
     "scripts/browser/theme-build.ts"
   ],
   "packages/test-kit/ci/browser/registration.test.ts": [
+    "packages/desk-navigation/{src/desk-navigation.ts,test/desk-navigation.test.ts}",
+    "packages/review-state/{src/review-state.ts,test/review-state.test.ts}",
     "packages/deployment-settings/{src/deployment-settings.ts,src/locales/messages.json,src/cli/catalog.json,test/deployment-settings.test.ts}",
     "packages/image-build/{src/image-build.ts,src/package/images.ts,test/image-build.test.ts}",
     "packages/upgrade-checks/{src/upgrade-checks.ts,src/deploy/check.ts,test/upgrade-checks.test.ts}",

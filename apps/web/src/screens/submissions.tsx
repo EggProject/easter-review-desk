@@ -4,8 +4,8 @@ import type { Submission } from "@easter-review-desk/domain-schemas/submission"
 import { AssignDialog } from "@/components/submissions/assign-dialog"
 import { SubmissionCard } from "@/components/submissions/submission-card"
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
-import { useDesk } from "@/lib/desk-context"
-import { submissionGroups } from "@/lib/submission-view"
+import { useDesk } from "@easter-review-desk/review-state/lib/desk-context"
+import { submissionGroups } from "@easter-review-desk/review-state/lib/submission-view"
 
 export function SubmissionsScreen() {
   const { t } = useTranslation("web")

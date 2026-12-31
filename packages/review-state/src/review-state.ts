@@ -1,0 +1,6 @@
+export { AppProviders } from "./components/app-providers.ts"
+export { useLeaveGuard } from "./components/review/leave-guard.ts"
+export { useDesk } from "./lib/desk-context.ts"
+export { reduceDesk } from "./lib/desk-reducer.ts"
+export { deskStateFromSnapshot } from "./lib/desk-snapshot.ts"
+export type { DeskEvent, DeskState, Screen, Snapshot } from "./lib/types.ts"

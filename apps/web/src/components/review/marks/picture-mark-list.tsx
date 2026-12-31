@@ -3,7 +3,7 @@ import { useId } from "react"
 import { Badge } from "@/components/ui/badge"
 import { Empty, EmptyDescription } from "@/components/ui/empty"
 import { Item, ItemGroup } from "@/components/ui/item"
-import { markColorClasses, markerColor } from "@/lib/mark-colors"
+import { markColorClasses, markerColor } from "@easter-review-desk/review-state/lib/mark-colors"
 import type { Marker } from "@easter-review-desk/domain-schemas/mark"
 import {
   DeleteMarkButton,

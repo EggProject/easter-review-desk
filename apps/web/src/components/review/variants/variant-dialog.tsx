@@ -1,7 +1,8 @@
 import { useTranslation } from "@easter-review-desk/i18n/react"
 import { useRef, type ComponentProps, type RefObject } from "react"
-import { VariantHtml, type VariantHtmlEntries } from "@/components/review/html/variant-html"
-import { useLeaveGuard } from "@/components/review/leave-guard"
+import type { VariantHtmlEntries } from "@easter-review-desk/desk-navigation/lib/navigation/html-entries"
+import { VariantHtml } from "@/components/review/html/variant-html"
+import { useLeaveGuard } from "@easter-review-desk/review-state/components/review/leave-guard"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -15,13 +16,9 @@ import { ScrollArea } from "@/components/ui/scroll-area"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import type { Option } from "@easter-review-desk/domain-schemas/review"
 import type { OptionMarkDraft } from "./variant-marks"
+import type { VariantMarkControls } from "@easter-review-desk/review-state/variant-mark-controls"
 import type { VariantsReview } from "./variants-review"
 import { VariantPicture } from "./variant-picture"
-
-export type VariantMarkControls = {
-  cancel: () => boolean
-  isMarking: () => boolean
-}
 
 function OptionSwitch({
   options,

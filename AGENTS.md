@@ -7,6 +7,8 @@ Review Desk is a review workspace for screenshots, HTML pages, text and video, w
 | Package | Root |
 | --- | --- |
 | `@easter-review-desk/web` | `apps/web` |
+| `@easter-review-desk/desk-navigation` | `packages/desk-navigation` |
+| `@easter-review-desk/review-state` | `packages/review-state` |
 | `@easter-review-desk/server` | `apps/server` |
 | `@easter-review-desk/deploy` | `apps/deploy` |
 | `@easter-review-desk/extension` | `apps/extension` |
@@ -39,8 +41,8 @@ The manifest records the original hashes of those two files and the installed SH
 of every source, package manifest and MIT license.
 Run the project checks on their consumers.
 
-Import the public paths declared in each package's `exports` map. The five contract packages and
-three deployment packages list these paths explicitly.
+Import the public paths declared in each package's `exports` map. The five contract packages, the two web packages and
+the three deployment packages list these paths explicitly.
 `packages/contract` holds the contract tests and the OpenAPI document.
 
 ## Installation and CI

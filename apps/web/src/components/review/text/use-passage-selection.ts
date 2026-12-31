@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, type RefObject } from "react"
 import type { Passage } from "@easter-review-desk/domain-schemas/mark"
-import type { TextSide, WordDiff } from "@/lib/text-view"
+import type { TextSide, WordDiff } from "@easter-review-desk/review-state/lib/text-view"
 import {
   markButtonPlace,
   sideText,
   trimmedPassage,
-} from "@/lib/text-view-passage"
+} from "@easter-review-desk/review-state/lib/text-view-passage"
 
 function textPlace(node: Node, offset: number): [Node, number] | null {
   if (node.nodeType === Node.TEXT_NODE) return [node, offset]

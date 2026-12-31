@@ -4,9 +4,9 @@ import type { ServerFailure } from "@easter-review-desk/translations/server"
 import { Schema } from "effect"
 import { renderToStaticMarkup } from "react-dom/server"
 import { expect, it } from "vitest"
-import { errorText } from "../src/lib/feedback"
-import { failureOf, responseError } from "../src/lib/response-error"
-import { testTranslations } from "./translations"
+import { errorText } from "@easter-review-desk/review-state/lib/feedback"
+import { failureOf, responseError } from "@easter-review-desk/review-state/lib/response-error"
+import { testTranslations } from "@easter-review-desk/i18n/testing"
 
 const encodeFailure = Schema.encodeSync(Schema.Union([Refused, ReviewNotFound, SubmissionInputRefused]))
 const privateFields = { message: "PRIVATE message", detail: "PRIVATE detail" }

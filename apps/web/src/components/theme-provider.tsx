@@ -1,6 +1,6 @@
 import { createContext, use, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react"
 import { toast } from "@/components/ui/toast"
-import { toastTitle } from "@/lib/feedback"
+import { toastTitle } from "@easter-review-desk/review-state/lib/feedback"
 import { savePreferenceChange, themePreference, type PreferenceChange } from "@/lib/preferences/handlers"
 
 const ThemeContext = createContext<{

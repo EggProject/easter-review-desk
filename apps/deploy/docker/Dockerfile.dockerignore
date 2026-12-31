@@ -25,6 +25,8 @@
 !packages/mark-anchor/**
 !packages/mark-drawing/**
 !packages/mark-target/**
+!packages/desk-navigation/**
+!packages/review-state/**
 !packages/test-kit/package.json
 !packages/theme/**
 !vendor/hyper-core/**

@@ -13,7 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { waitingLabel } from "@/lib/review-logic"
+import { waitingLabel } from "@easter-review-desk/review-state/lib/review-logic"
 import type { Decision } from "@easter-review-desk/domain-schemas/decision"
 import { outcomeLabel } from "@/components/review/review-decision"
 

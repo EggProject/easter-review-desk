@@ -14,6 +14,11 @@ const customAttribute = {
 }
 
 const literals = [
+  ...["desk-navigation", "review-state"].map(name => ({
+    path: "packages/" + name + "/src/notification.ts",
+    source: 'export const notification = "Mentés sikertelen"',
+    reported: 'notification = "Mentés sikertelen"',
+  })),
   {
     path: "apps/web/src/components/ui/button.tsx",
     source: "export default <button>Mentés</button>",
@@ -78,6 +83,8 @@ const literals = [
 ]
 
 const imports = [
+  { path: "packages/desk-navigation/src/import.ts", target: "./message.test" },
+  { path: "packages/review-state/src/import.ts", target: "./message.test.ts" },
   { path: "apps/web/src/import.ts", target: "./message.test" },
   { path: "apps/web/src/explicit.ts", target: "./message.test.ts" },
   { path: "apps/extension/src/import.ts", target: "./message.test.tsx" },

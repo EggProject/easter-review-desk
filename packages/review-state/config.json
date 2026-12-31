@@ -1,0 +1,12 @@
+{
+  "clock": { "framePosition": 0.5, "previous": ",", "next": ".", "fractionDigits": 1, "secondDigits": 2 },
+  "messages": { "maxIds": 200, "minWidthPx": 1, "maxWidthPx": 10000 },
+  "video": { "framesPerSecond": 30, "frameEpsilonSeconds": 0.000001, "nearestSeconds": 0.25, "overlaySeconds": 0.05 },
+  "marks": { "minDrag": 0.02, "textMarginPx": 70, "imageGapPx": 16, "color": "blue" },
+  "time": { "msPerMinute": 60000, "showMinutesFrom": 1, "minutesPerHour": 60, "minutesPerDay": 1440 },
+  "image": { "opacityPct": 50, "zooms": ["fit", 100, 200], "zoom": "fit", "layout": "side" },
+  "thumbnails": { "list": 2, "preview": 4, "perSide": 1, "minimum": 0 },
+  "keys": { "accept": "a", "edit": "x", "palette": "k", "cancel": "Escape", "notifications": "F6" },
+  "htmlWidth": "fit",
+  "test": { "dragDecimals": 12 }
+}
