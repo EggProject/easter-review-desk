@@ -16,7 +16,6 @@
     "i18next": "27.2.16"
   },
   "devDependencies": {
-    "@effect/vitest": "4.2.3",
     "@types/node": "26.6.12",
     "vitest": "5.1.2"
   },
