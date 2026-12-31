@@ -1,5 +1,6 @@
 import { expect, it } from "@effect/vitest"
 import inventory from "../../../docs/evidence/issue-527/ui-literals.json" with { type: "json" }
+import english from "../locales/en/web.json" with { type: "json" }
 import common from "../locales/hu/common.json" with { type: "json" }
 import extension from "../locales/hu/extension.json" with { type: "json" }
 import web from "../locales/hu/web.json" with { type: "json" }
@@ -57,9 +58,17 @@ const refusals = [
   "${subjects[subject]} a szerver elutasította: ${reason} (${status})",
 ]
 
-it("keeps all Hungarian web, extension and theme literals from the main inventory", () => {
+// #181 replaces the two prototype instructions at their original locations.
+const toolbar = "apps/web/src/components/review/html/html-mark-toolbar.tsx"
+const captureHints = new Map<string, "extensionHint" | "addressHint">([
+  [toolbar + ":58:13", "extensionHint"],
+  [toolbar + ":68:13", "addressHint"],
+])
+
+it("checks all Hungarian web, extension and theme literals from the main inventory", () => {
   let checked = 0
   const replaced: string[] = []
+  const hints: string[] = []
   for (const [file, entries] of Object.entries(inventory)) {
     for (const { line, column, text } of entries) {
       checked++
@@ -68,6 +77,11 @@ it("keeps all Hungarian web, extension and theme literals from the main inventor
         continue
       }
       const source = file + ":" + String(line) + ":" + String(column)
+      const hint = captureHints.get(source)
+      if (hint) {
+        hints.push(web.editors.html[hint], english.editors.html[hint])
+        continue
+      }
       const parts = fragments.get(text)
       const expected = parts?.map(part => part.replaceAll("@", slot)) ?? [text.replace(/\$\{[^{}]+\}/gu, slot)]
       for (const value of expected) expect(templates, source).toContain(value)
@@ -75,6 +89,12 @@ it("keeps all Hungarian web, extension and theme literals from the main inventor
   }
   expect(checked).toBe(511)
   expect(replaced).toStrictEqual(refusals)
+  expect(hints).toStrictEqual([
+    "Telepítsd vagy engedélyezd a Review Desk bővítményt a Chrome-ban. Mentsd a Desk címét a bővítmény beállításaiban, majd töltsd újra az oldalt.",
+    "Install or enable the Review Desk extension in Chrome. Save the Desk address in the extension settings, then reload this page.",
+    "Ellenőrizd, hogy a bővítmény beállításaiban mentett cím egyezik-e a megnyitott Desk címével. Javítsd a címet, majd töltsd újra az oldalt.",
+    "Check that the address in the extension settings matches the Desk you have open. Save the correct address, then reload this page.",
+  ])
 })
 
 it("uses the approved Hungarian messages for server errors", () => {

@@ -37,7 +37,8 @@ test("keeps earlier HTML marks visible and disables drawing in Chrome without th
   })
   await showSavedMarks(page, `${desk.origin}/?review=${desk.ids.scroll}`)
   await expect(draw(page)).toBeDisabled()
-  await expect(page.getByRole("alert").filter({ hasText: "A jelöléshez bővítmény kell" })).toBeVisible()
+  const alert = page.getByRole("alert").filter({ hasText: "A jelöléshez bővítmény kell" })
+  await expect(alert.getByText("Telepítsd vagy engedélyezd a Review Desk bővítményt a Chrome-ban. Mentsd a Desk címét a bővítmény beállításaiban, majd töltsd újra az oldalt.", { exact: true })).toBeVisible()
   expect(await rendered(pane(page).contentFrame().locator("html"), () => markNumbers(pane(page).contentFrame().locator("html")), matches(numbers))).toEqual(numbers)
   expect(await page.evaluate(() => innerWidth)).toBe(viewport.width)
   await mkdir(evidence, { recursive: true })
@@ -47,7 +48,7 @@ test("keeps earlier HTML marks visible and disables drawing in Chrome without th
 test("keeps earlier HTML marks visible when the installed extension refuses the address", async ({ refusedPage: page, desk }) => {
   await showSavedMarks(page, `${desk.origin}/?review=${desk.ids.scroll}`)
   const alert = page.getByRole("alert").filter({ hasText: "A bővítmény ezt a címet nem szolgálja ki" })
-  await expect(alert).toContainText("Indítsd a prototípust a docs/extension mappában az npm run open paranccsal.")
+  await expect(alert.getByText("Ellenőrizd, hogy a bővítmény beállításaiban mentett cím egyezik-e a megnyitott Desk címével. Javítsd a címet, majd töltsd újra az oldalt.", { exact: true })).toBeVisible()
   await expect(draw(page)).toBeDisabled()
   expect(await rendered(pane(page).contentFrame().locator("html"), () => markNumbers(pane(page).contentFrame().locator("html")), matches(numbers))).toEqual(numbers)
 })

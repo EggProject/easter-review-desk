@@ -2,11 +2,11 @@ import type { Language } from "@easter-review-desk/contract/domain/language"
 import { preferencesPath } from "@easter-review-desk/contract/http/preferences/preferences"
 import { expect, type BrowserContext, type Page } from "@playwright/test"
 import { markKey, markNote } from "../../fixtures/extension-flows/marks.ts"
-import { viewers } from "../../goldens/extension-flows/scenes.ts"
+import { scene, viewers } from "../../goldens/extension-flows/scenes.ts"
 import { variantsScene } from "../../goldens/extension-flows/variants.ts"
 import { observe } from "../../src/browser/i18n/collect.ts"
 import { catalogues } from "../app-routes/decision-language.ts"
-import { bridgeTest } from "../extension-flows/chrome.ts"
+import { bridgeTest, drawButton } from "../extension-flows/chrome.ts"
 import { settleEnlargement } from "../review-flows/ordinary-viewers/scenes.ts"
 import { settings } from "../theme-screens/config.ts"
 import { markImageName, showFrames, showMark, showVariants } from "../theme-screens/scenes/html.ts"
@@ -73,3 +73,36 @@ for (const mode of modes) {
     })
   }
 }
+
+async function checkCaptureHelp(page: Page, deskUrl: string, reason: "missing" | "address") {
+  await expect(page.frameLocator("iframe").locator("#row-apron")).toBeVisible()
+  await expect(page.locator("#splash")).toHaveCount(0)
+  for (const language of ["hu", "en"] as const) {
+    if (language === "en") await switchWeb(page, deskUrl, "live")
+    const labels = catalogues[language].editors.html
+    const title = reason === "missing" ? labels.extensionNeeded : labels.addressUnsupported
+    const hint = reason === "missing" ? labels.extensionHint : labels.addressHint
+    const alert = page.getByRole("alert").filter({ hasText: title })
+    await expect(alert.getByText(hint, { exact: true })).toBeVisible()
+    await expect(drawButton(page, language)).toBeDisabled()
+    await expect(page.getByRole("button", { name: /^1 Agent /u })).toBeVisible()
+    await expect(page.getByRole("button", { name: /^2 Agent /u })).toBeVisible()
+    await page.evaluate(() => document.fonts.ready)
+    await page.screenshot({ path: test.info().outputPath(reason + "-" + language + ".png"), animations: "disabled", scale: "css" })
+  }
+}
+
+test("missing extension instructions follow a live language change", async ({ page, deskUrl, seed }) => {
+  const id = seed.ids.get(markKey)
+  if (!id) throw new Error("Missing HTML review " + markKey)
+  await page.setViewportSize(scene.viewport)
+  await page.goto(deskUrl + "/?review=" + id)
+  await checkCaptureHelp(page, deskUrl, "missing")
+})
+
+test("refused address instructions follow a live language change", async ({ chrome, otherDeskUrl, deskUrl, seed }) => {
+  const id = seed.ids.get(markKey)
+  if (!id) throw new Error("Missing HTML review " + markKey)
+  const page = await chrome.open(otherDeskUrl, deskUrl + "/?review=" + id)
+  await checkCaptureHelp(page, deskUrl, "address")
+})

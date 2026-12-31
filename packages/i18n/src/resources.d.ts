@@ -186,7 +186,7 @@ export default interface Resources {
       "fit": "Illesztés",
       "frame": "{{page}}, {{width, number(useGrouping: false)}} px",
       "html": {
-        "addressHint": "A bővítmény csak a saját gépedről megnyitott címen készít képet. Indítsd a prototípust a docs/extension mappában az npm run open paranccsal.",
+        "addressHint": "Ellenőrizd, hogy a bővítmény beállításaiban mentett cím egyezik-e a megnyitott Desk címével. Javítsd a címet, majd töltsd újra az oldalt.",
         "addressUnsupported": "A bővítmény ezt a címet nem szolgálja ki",
         "capturedWidth": "{{width, number(useGrouping: false)}} px szélességen készült",
         "capturing": "Kép készül",
@@ -195,7 +195,7 @@ export default interface Resources {
         "drawHint": "Kattints egy elemre, vagy húzz keretet a területre. Az Escape kilép.",
         "entryHint": "Kérd meg a beküldőt, hogy ellenőrizze a kezdőfájl elérési útját, és küldje be újra a csomagot.",
         "entryMissing": "A HTML csomag belépési oldala nem érhető el",
-        "extensionHint": "A Review Desk bővítmény készíti a jelölés képét. A prototípust a bővítménnyel a docs/extension mappában futtatott npm install és npm run open parancsokkal indíthatod.",
+        "extensionHint": "Telepítsd vagy engedélyezd a Review Desk bővítményt a Chrome-ban. Mentsd a Desk címét a bővítmény beállításaiban, majd töltsd újra az oldalt.",
         "extensionNeeded": "A jelöléshez bővítmény kell",
         "hidden": "Most nem látszik",
         "image": "Kép",

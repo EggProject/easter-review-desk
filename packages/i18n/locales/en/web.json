@@ -82,7 +82,7 @@
     "fit": "Fit",
     "frame": "{{page}}, {{width, number(useGrouping: false)}} px",
     "html": {
-      "addressHint": "The extension can only capture pages hosted on your computer. Start the prototype by running npm run open in the docs/extension folder.",
+      "addressHint": "Check that the address in the extension settings matches the Desk you have open. Save the correct address, then reload this page.",
       "addressUnsupported": "The extension does not support this address",
       "capturedWidth": "Captured at {{width, number(useGrouping: false)}} px wide",
       "capturing": "Capturing image",
@@ -91,7 +91,7 @@
       "drawHint": "Click an element or draw a box around an area. Press Escape to stop.",
       "entryHint": "Ask the sender to check the path to the start file and resubmit the package.",
       "entryMissing": "The HTML package’s start page is unavailable",
-      "extensionHint": "The Review Desk extension captures an image of the mark. To open the prototype with the extension, run npm install and npm run open in the docs/extension folder.",
+      "extensionHint": "Install or enable the Review Desk extension in Chrome. Save the Desk address in the extension settings, then reload this page.",
       "extensionNeeded": "Marking requires the extension",
       "hidden": "Currently hidden",
       "image": "Image",
