@@ -1,15 +1,38 @@
 import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
-import { migrate, StoreMigrator } from "@easter-review-desk/storage/storage"
+import { migrate, MigrationFailure, StoreMigrator } from "@easter-review-desk/storage/storage"
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
-import { SqlClient } from "effect/sql"
+import { SqlClient, SqlError } from "effect/sql"
+import { prepareStore } from "../../src/runtime/prepare.ts"
 import { serve } from "../../src/runtime/serve.ts"
 import { migrations, startup } from "../../src/runtime/store.ts"
+import { testDatabase } from "../runtime/postgres.ts"
 import { withStore } from "./fixtures.ts"
 import { expectFailedStartup, snapshot } from "./migration-fixtures.ts"
+import { failedStore } from "./migration-layer.ts"
 
 it.effect.each([12, 13, 14])("never opens a listener or identity connection when migration %i fails",
   version => expectFailedStartup(version, serve))
+
+it.effect.each(["lock", 13] as const)("keeps only the initial diagnostic when rollback also fails after %s", step =>
+  Effect.gen(function* () {
+    const dataFolder = yield* tempFolder
+    // SqlClient turns a failed ROLLBACK into a defect during transaction cleanup.
+    const rollback = Effect.orDie(Effect.fail(new SqlError.SqlError({
+      reason: new SqlError.ConnectionError({ cause: new Error("private credentials"), message: "private rollback" }),
+    })))
+    const { layer, events } = failedStore(step, rollback)
+    const failure = yield* Effect.flip(prepareStore({ dataFolder, database: testDatabase(dataFolder) })
+      .pipe(Effect.provide(layer)))
+    expect(failure).toBeInstanceOf(MigrationFailure)
+    expect(failure).toMatchObject(step === "lock"
+      ? { version: null, reason: "LockTimeoutError" }
+      : { version: 13, reason: "ConstraintError" })
+    expect(failure.cause).toBeUndefined()
+    expect(failure.message).not.toContain("private")
+    expect(JSON.stringify(failure)).not.toContain("private")
+    expect(events).toStrictEqual(["begin", "lock", "rollback"])
+  }))
 
 it.effect("rolls back every pending conversion, table and checksum when the existing counter is incompatible", () =>
   Effect.gen(function* () {

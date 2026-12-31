@@ -1,7 +1,7 @@
 import { migrate, MigrationFailure, storeLayer, type StoreMigrator } from "@easter-review-desk/storage/storage"
 import { BunFileSystem } from "@effect/platform-bun"
 import { Context, Effect, Layer } from "effect"
-import { type SqlClient, SqlError } from "effect/sql"
+import { Migrator, type SqlClient, SqlError } from "effect/sql"
 import { storageLayer } from "../config.ts"
 import type { ServerConfig } from "./config.ts"
 import { MigrationPlan, startup } from "./store.ts"
@@ -21,6 +21,13 @@ export const prepareStore = Effect.fnUntraced(function* ({ dataFolder, database 
   ))
   yield* migrate(yield* MigrationPlan, startup).pipe(
     Effect.provideContext(context),
+    // A failed ROLLBACK also promotes the original failure to a defect.
+    // Pass that first failure through the same diagnostic filter.
+    Effect.catchDefect(error => Effect.fail(
+      SqlError.isSqlError(error) || error instanceof Migrator.MigrationError
+        ? error
+        : new Migrator.MigrationError({ kind: "Failed", message: "Unexpected migration failure" }),
+    )),
     Effect.mapError(error => {
       if (error._tag === "SqlError") return new MigrationFailure(null, {
         kind: "Failed", message: `PostgreSQL migration failed (${error.reason._tag})`,

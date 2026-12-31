@@ -12,7 +12,7 @@ type Outcome = "commit" | "rollback" | "history" | "checksum" | "schema" | "data
 const invalid = (message: string) => new Migrator.MigrationError({ kind: "BadState", message })
 
 // No SQL client or identity connection is needed to exercise a failed startup.
-export function failedStore(version: number) {
+export function failedStore(version: number | "lock", rollback: Effect.Effect<void> = Effect.void) {
   const attempted: number[] = []
   const events: string[] = []
   const service = Layer.mock(StoreMigrator, {
@@ -20,9 +20,14 @@ export function failedStore(version: number) {
       events.push("begin")
       const exit = yield* Effect.exit(program)
       events.push(Exit.isSuccess(exit) ? "commit" : "rollback")
-      return yield* exit
+      return yield* exit.pipe(Effect.onError(() => rollback))
     }),
-    lock: Effect.sync(() => { events.push("lock") }),
+    lock: Effect.gen(function* () {
+      events.push("lock")
+      if (version === "lock") return yield* new SqlError.SqlError({
+        reason: new SqlError.LockTimeoutError({ cause: new Error("private credentials"), message: "private statement" }),
+      })
+    }),
     read: Effect.succeed<History>({ schema: "empty", entries: [] }),
     validateSchema: () => Effect.void,
     validateRows: () => Effect.void,
