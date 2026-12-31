@@ -80,6 +80,25 @@ function snapshot(root: string, revision: string, historical: boolean) {
   return { paths, code, configuration: code.get(settings), inputPath, lock }
 }
 
+// Bun's full scan folds dynamic import paths, but also runs macros. Treat a macro
+// as an ordinary import when reading either Git tree. The pre-install plan never
+// scans source files, so it must not need TypeScript to load this module.
+async function staticSource(file: string, source: string) {
+  if (!/\b(?:with|assert)\s*[{/]/.test(source)) return source
+  const { default: ts } = await import("typescript")
+  const tree = ts.createSourceFile(file, source, ts.ScriptTarget.Latest)
+  let result = source
+  for (const statement of tree.statements.toReversed()) {
+    if (!ts.isImportDeclaration(statement)) continue
+    const attributes = statement.attributes
+    if (attributes?.elements.some(entry => entry.name.text === "type" &&
+      ts.isStringLiteral(entry.value) && entry.value.text === "macro")) {
+      result = result.slice(0, attributes.pos) + result.slice(attributes.end)
+    }
+  }
+  return result
+}
+
 // Vite resolves against a private tree containing only tracked module names.
 // No source from either commit needs to be evaluated to find its imports.
 async function resolver(
@@ -270,7 +289,7 @@ async function graph(root: string, revision: string, directory: string, current?
       }
       const imports = file.endsWith(".css")
         ? styleImports(source, path => paths.has(join(dirname(file), path))).map(path => ({ path }))
-        : (file.endsWith("x") ? jsx : scanner).scan(source).imports
+        : (file.endsWith("x") ? jsx : scanner).scan(await staticSource(file, source)).imports
       for (const { path } of imports) {
         if (path === themeList) {
           const registry: unknown = JSON.parse(code.get(themeRegistry) ?? "{}")
