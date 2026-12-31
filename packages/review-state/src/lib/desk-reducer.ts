@@ -1,4 +1,5 @@
 import type { Decision } from "@easter-review-desk/domain-schemas/decision"
+import { Equal } from "effect"
 import type { DeskEvent, DeskState, Review } from "./types.ts"
 
 export function upsert<T extends { id: string }>(items: readonly T[], item: T): readonly T[] {
@@ -35,7 +36,12 @@ export function reduceDesk(state: DeskState, event: DeskEvent): DeskState {
     case "preferences":
       return state
     case "snapshot":
-      return { ...state, ...event.state }
+      return {
+        ...state,
+        ...event.state,
+        // An unchanged list must not restart an active decision search.
+        decisions: Equal.equals(state.decisions, event.state.decisions) ? state.decisions : event.state.decisions,
+      }
     case "review":
       return { ...state, reviews: upsert(state.reviews, event.review) }
     case "decision":
