@@ -137,10 +137,11 @@ function historicalDependency(lock: unknown, folder: string, name: string, versi
   }
 }
 
-// No workspace of HEAD declares the package any more, so nothing installs it.
+// A deleted workspace has no local install. Another workspace may now
+// depend on a different version, which cannot verify the historical pin.
 function removedDependency(path: string, folder: string, prior: Dependencies, current: Dependencies) {
   const name = packageName(path)
-  return prior.get(folder)?.has(name) === true && ![...current.values()].some(versions => versions.has(name))
+  return prior.get(folder)?.has(name) === true && (!current.has(folder) || ![...current.values()].some(versions => versions.has(name)))
 }
 
 // A moved component can lose its old package-local install. Only reuse a
@@ -341,6 +342,12 @@ export async function selectedFiles(root: string, range: CommitRange, changed: s
   const covered = otherInputs(root, ancestor, head.paths)
   const successors = [...base.tests.keys()].some(file => !head.tests.has(file))
     ? renamedFiles(root, { base: ancestor, head: range.head }) : new Map<string, string>()
+  // A complete rewrite or a consolidation into an existing file can have
+  // no similarity match. A reviewed mapping still requires a runnable test.
+  for (const { previous, current } of head.rules.testSuccessors) {
+    if (!head.tests.has(current) || head.tests.has(previous)) throw new Error("Missing test successor for " + previous)
+    successors.set(previous, current)
+  }
   const reasons = new Map<string, string[]>()
   for (const path of changed) {
     const known = [head, base].some(tree => tree.tests.has(path) || tree.rules.discovery.optIn.includes(path) || tree.reverse.has(path) ||

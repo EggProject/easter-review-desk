@@ -425,6 +425,8 @@ it.effect.each([
 
 it.effect("follows relative CSS imports, plugins and url() references but not installed packages", () => Effect.sync(() => {
   const sheet = [
+    '@source "../ui/*.tsx"; @import "./icons.css"; /* skip @import "./not-imported.css"; */',
+    'button::before { content: "url(example.svg)" }',
     '@import "tailwindcss";', '@import "./tokens.css";', "@import '../shared.css' layer(base);",
     '@plugin "./marks-plugin.ts";', '@plugin "@easter-review-desk/theme/config";', '@plugin "@tailwindcss/typography";',
     "@import url('assets/fonts.css');", "src: url(./font.woff2) format('woff2'), url(\"./font.woff2\");",
@@ -432,7 +434,7 @@ it.effect("follows relative CSS imports, plugins and url() references but not in
     'mask: url("./shape.svg?inline#part");',
   ].join("\n")
   expect(styleReferences("packages/theme/src/base.css", sheet)).toEqual([
-    "packages/theme/src/tokens.css", "packages/theme/shared.css", "packages/theme/src/marks-plugin.ts",
+    "packages/theme/src/icons.css", "packages/theme/src/tokens.css", "packages/theme/shared.css", "packages/theme/src/marks-plugin.ts",
     "packages/theme/src/config.ts", "packages/theme/src/assets/fonts.css", "packages/theme/src/font.woff2",
     "packages/theme/src/shape.svg",
   ])

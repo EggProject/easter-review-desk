@@ -53,11 +53,20 @@ export function packageInputs(root: string, folders: readonly string[]) {
   function localEntry(file: string, name: string) {
     // The browser fixtures compile their generated entries with the client's Vite aliases.
     const host = Object.entries(policy.fixtureAliases).find(([path]) => file.startsWith(path + "/"))?.[1]
-    const options = (host ? byFolder.get(host) : owner(file))?.options
-    if (options?.paths && Object.keys(options.paths).some(key =>
-      key === name || key.endsWith("*") && name.startsWith(key.slice(0, -1)))) {
-      const match = ts.resolveModuleName(name, resolve(root, file), options, ts.sys).resolvedModule
-      if (match) return relative(root, match.resolvedFileName)
+    const workspace = host ? byFolder.get(host) : owner(file)
+    const options = workspace?.options
+    if (workspace && options?.paths) {
+      const aliases = Object.keys(options.paths).filter(key => key.endsWith("*") && name.startsWith(key.slice(0, -1)))
+      const key = Object.hasOwn(options.paths, name) ? name : aliases.sort((a, b) => b.length - a.length)[0]
+      if (key) {
+        const match = ts.resolveModuleName(name, resolve(root, file), options, ts.sys).resolvedModule
+        if (match) return relative(root, match.resolvedFileName)
+        // Non-code imports such as CSS and SVG have no TypeScript source.
+        for (const pattern of options.paths[key] ?? []) {
+          const asset = resolve(root, workspace.folder, pattern.replace("*", name.slice(key.length - 1)))
+          if (ts.sys.fileExists(asset)) return relative(root, asset)
+        }
+      }
     }
     if (name.startsWith(".")) return join(dirname(file), name)
     return undefined

@@ -228,6 +228,30 @@ it.effect("does not accept an unrelated test in place of a removed consumer", ()
   expect(result.stderr).toContain("Missing test successor for " + server)
 }))
 
+it.effect("follows a reviewed test successor even after a complete rewrite", () => withFixtureEffect(fixture => {
+  const successor = "apps/server/test/upgrade.test.ts"
+  const previous = "apps/server/test/journal.test.ts"
+  fixture.write(".github/scripts/config.json", JSON.stringify({
+    ...ci, planner: { ...ci.planner, testSuccessors: [{ previous, current: successor }] },
+  }))
+  fixture.write(source, "export const version = 1")
+  fixture.write(previous, 'import "../src/item.ts"\n' + probe)
+  const base = fixture.commit("journal evidence before migration")
+  fixture.git("rm", previous)
+  fixture.append(source, "\n")
+  fixture.write(successor, 'import { test } from "vitest"\ntest("upgrade", () => {})')
+  const head = fixture.commit("replace the journal test with the upgrade check")
+  const result = select(fixture.root, [ci.planner.selectionFlag, base, head])
+  expect(result.status, result.stderr).toBe(0)
+  expect(readSelection(result.stdout, [ci.checks.quality], base, head).files).toEqual([{
+    owner: "@easter-review-desk/server#test", file: successor, reasons: [previous, source, successor].sort(),
+  }])
+  fixture.git("rm", successor)
+  const missing = select(fixture.root, [ci.planner.selectionFlag, base, fixture.commit("drop the upgrade check")])
+  expect(missing.status).toBe(2)
+  expect(missing.stderr).toContain("Missing test successor for " + previous)
+}))
+
 it.effect("requires the earlier manifest and lock for the last React import", () => withFixtureEffect(fixture => {
   const name = "apps/server/package.json"
   const original = readFileSync(join(fixture.root, name), "utf8")
@@ -381,7 +405,10 @@ it.effect("links runtime inputs matched by single-character and class globs", ()
   for (const item of files) expect(item.reasons).toEqual([source])
 }))
 
-it.effect("keeps local edges when a deleted workspace loses its installed dependencies", () => withFixtureEffect(fixture => {
+it.effect.each([false, true])("keeps local edges for a deleted workspace with a different surviving pin = %s", retained => withFixtureEffect(fixture => {
+  if (retained) fixture.write("apps/deploy/package.json", JSON.stringify({
+    name: "@easter-review-desk/deploy", dependencies: { "removed-only": "2.0.0" },
+  }))
   const manifest = readFileSync(join(fixture.root, "package.json"), "utf8")
   fixture.write("package.json", manifest.replace('"workspaces": [', '"workspaces": ["apps/removed",'))
   fixture.write("apps/removed/package.json", JSON.stringify({

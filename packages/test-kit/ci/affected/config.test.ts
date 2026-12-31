@@ -56,6 +56,9 @@ it.effect.each([
     { testKit: planner.manifest }, { prototype: planner.graph + "/nested" },
   ].map((change) => JSON.stringify({ ...ci, root: { ...ci.root, ...change } })),
   ...[
+    { testSuccessors: [null] }, { testSuccessors: [{ previous: "../before", current: "now" }] },
+    { testSuccessors: [{ previous: "a.test.ts", current: "a.test.ts" }] },
+    { testSuccessors: [{ previous: "a.test.ts", current: "b.test.ts" }, { previous: "a.test.ts", current: "c.test.ts" }] },
     { themeScreenShards: 1.5 }, { themeScreenShards: 0 }, { themeScreenShards: undefined },
     { maxHostedBrowserGroups: 0 }, { maxHostedVerificationGroups: 0 }, { hostedBrowserTestsPerGroup: 0 },
     { maxBrowserGroups: 0 }, { maxBrowserGroups: 1.5 }, { maxBufferBytes: -1 },

@@ -6,8 +6,10 @@ export const themeRegistry = "packages/theme/config.json"
 // contributes no tracked paths. Query strings and fragments name the same file.
 export function styleImports(text: string): string[] {
   const local = new Set<string>()
-  const references = /@(?:import|plugin)\s+(["'])([^"']+)\1|url\(\s*(["']?)([^)"']+)\3\s*\)/giu
-  for (const [, , name, , address] of text.replaceAll(/\/\*[^]*?\*\//gu, "").matchAll(references)) {
+  // Match whole comments and unrelated strings so a quoted glob cannot
+  // open a comment and a literal url() in generated content stays text.
+  const references = /@(?:import|plugin)\s+(["'])([^"']+)\1|url\(\s*(["']?)([^)"']+)\3\s*\)|\/\*[^]*?(?:\*\/|$)|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'/giu
+  for (const [, , name, , address] of text.matchAll(references)) {
     const path = (name ?? address ?? "").trim().replace(/[?#].*$/u, "")
     if (!path || path.startsWith("/") || /^[a-z][a-z0-9+.-]*:/iu.test(path)) continue
     if (path.startsWith(".") || path.startsWith("@easter-review-desk/")) local.add(path)

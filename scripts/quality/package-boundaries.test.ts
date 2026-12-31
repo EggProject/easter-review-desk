@@ -38,6 +38,8 @@ try {
   write("packages/dialog/test/setup.ts", "export const test = true")
   write("packages/dialog/test/verify.test.ts", 'import "./setup.ts"')
   verifyBoundaries(inspect(), [])
+  write("packages/button/src/label.svg", "<svg/>")
+  check(entry, 'import icon from "private/label.svg"', /private module/)
   check(entry, 'export type { Label } from "private/label"', /private module/)
   check(entry, 'import type { Label } from "../../button/src/label.ts"', /private module/)
   check(entry, 'export * from "@desk/button/src/label"', /private module/)
