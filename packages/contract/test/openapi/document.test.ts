@@ -1,14 +1,20 @@
 import { contractConfig } from "@easter-review-desk/domain-schemas/config"
 import { mkdtempDisposableSync, readdirSync, readFileSync, writeFileSync } from "node:fs"
+import * as files from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { pathToFileURL } from "node:url"
 import { writeDocument } from "../../scripts/openapi/write.ts"
 import { expect, it } from "@effect/vitest"
+import { vi } from "vitest"
 import { Effect, JsonPointer, Predicate } from "effect"
 import { HttpApi, HttpApiSchema, OpenApi } from "effect/http-api"
 import { ReviewDeskApi } from "@easter-review-desk/http-contract/http-contract"
 import { serializeOpenApi } from "@easter-review-desk/http-contract/openapi/serialize"
+
+vi.mock("node:fs/promises", async (original) => ({
+  ...await original<typeof import("node:fs/promises")>(),
+}))
 
 const expectedRoutes = [
   "GET /api/decisions",
@@ -55,6 +61,23 @@ it.live("replaces a stale document with the exact published bytes", () => Effect
   expect(readFileSync(output).equals(published)).toBe(false)
   await writeDocument(pathToFileURL(join(directory.path, "scripts/openapi/write.ts")))
   expect(readFileSync(output).equals(published)).toBe(true)
+  expect(readdirSync(directory.path)).toEqual(["openapi.json"])
+}))
+
+it.live("keeps the existing document and removes a partial write on failure", () => Effect.promise(async () => {
+  using directory = mkdtempDisposableSync(join(tmpdir(), "review-desk-openapi-"))
+  const output = join(directory.path, "openapi.json")
+  writeFileSync(output, "previous")
+  const failure = new Error("Interrupted write")
+  const writeFile = files.writeFile
+  using partialWrite = vi.spyOn(files, "writeFile")
+  partialWrite.mockImplementationOnce(async (path, _, options) => {
+    await writeFile(path, "{", options)
+    throw failure
+  })
+  const entry = pathToFileURL(join(directory.path, "scripts/openapi/write.ts"))
+  await expect(writeDocument(entry)).rejects.toBe(failure)
+  expect(readFileSync(output, "utf8")).toBe("previous")
   expect(readdirSync(directory.path)).toEqual(["openapi.json"])
 }))
 

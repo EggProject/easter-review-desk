@@ -89,9 +89,10 @@ panes present. Option bundles are independent. The full range preserves the orig
 OpenAPI bytes. Restricted ranges also publish the limits on upload and decision fields.
 
 Fixed rules stay in source. Import route templates and prefixes from each HTTP group,
-`FrameRound` and `frameReceiptLimit` from `frame/messages`, and `annotationContent`,
-`NormalizedCoordinate` and `coordinateBounds` from `domain/mark`. Validation rejects
-coordinates outside the closed unit interval. Views can clamp with the same bounds.
+`FrameRound` and `frameReceiptLimit` from `@easter-review-desk/frame-messages/frame-messages`,
+and `annotationContent`, `NormalizedCoordinate` and `coordinateBounds` from
+`@easter-review-desk/domain-schemas/mark`. Validation rejects coordinates outside the
+closed unit interval. Views can clamp with the same bounds.
 
 ## Add a user preference
 
