@@ -50,7 +50,10 @@ export default defineConfig({
         apply: ({ build }, { command }) => command === "build" && !build?.lib,
         config() {
           const groups = [
-            { name: "translations", test: /[\\/](?:node_modules[\\/]i18next|packages[\\/]i18n[\\/]locales)[\\/]/ },
+            {
+              name: "translations",
+              test: /[\\/](?:node_modules[\\/]i18next|packages[\\/]translation-catalogues[\\/]src[\\/]locales)[\\/]/,
+            },
           ]
           return { build: { rolldownOptions: { output: { codeSplitting: { groups } } } } }
         },

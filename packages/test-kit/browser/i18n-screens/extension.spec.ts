@@ -1,4 +1,6 @@
 import { Language } from "@easter-review-desk/domain-schemas/domain-schemas"
+import configuration from "@easter-review-desk/i18n/config.json" with { type: "json" }
+import { translationCatalogues } from "@easter-review-desk/translation-catalogues/translation-catalogues"
 import { expect, test } from "@playwright/test"
 import { readFile, readdir } from "node:fs/promises"
 import { basename, join } from "node:path"
@@ -18,6 +20,20 @@ import {
   assertBrowser, changeLanguage, checkDisconnected, checkOptions, connectAccount, expectExtension, type Inspect,
   openOptions, prepareUser, replaceAccount,
 } from "./extension-preferences.ts"
+
+test("the translations chunk contains every bundled namespace in both languages", async () => {
+  const folder = join(extension, "chunks")
+  const chunks = (await readdir(folder)).filter(name => name.startsWith("translations-") && name.endsWith(".js"))
+  expect(chunks).toHaveLength(1)
+  const source = await readFile(join(folder, chunks[0] ?? ""), "utf8")
+  const catalogues = translationCatalogues(configuration.namespaces)
+  for (const language of Language.literals) {
+    const { common, web, extension } = catalogues[language]
+    for (const message of [common.server.invalidResponse, web.consent.title, extension.title.options]) {
+      expect(source.includes(message), "Missing message in the translations chunk " + message).toBe(true)
+    }
+  }
+})
 
 test("the built content scripts contain no i18next runtime", async () => {
   const files = await readdir(extension, { recursive: true })
