@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs"
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Schema } from "effect"
-import { parseEnvFile } from "../../src/config/env-file.ts"
+import { parseEnvFile } from "@easter-review-desk/deployment-settings/deployment-settings"
 
 const read = (name: string) => readFileSync(new URL(`../../docker/${name}`, import.meta.url), "utf8")
 const decode = Schema.decodeUnknownSync(Schema.Struct({

@@ -5,7 +5,7 @@ import { config } from "@easter-review-desk/browser-harness/config"
 import { requirePlatform } from "./config.ts"
 import { inventory } from "./inventory.ts"
 import {
-  afterFeedback, afterModeChange, beforeAlertChange, beforeFeedback, beforeLanguage, beforePreferences,
+  afterFeedback, afterModeChange, beforeAlertChange, beforeExtensionGuide, beforeFeedback, beforeLanguage, beforePreferences,
   changedPixels, changedScreens, changes, original,
 } from "./klasszikus-changes.ts"
 
@@ -133,8 +133,21 @@ for (const folder of folders) {
       if (!screen.startsWith(`${folder}/`)) continue
       expect(available.delete(screen), `Duplicate or unknown screen ${screen}`).toBe(true)
       const from = await approved(beforeLanguage(screen), before)
-      const to = await approved(screen, after)
+      const to = await approved(beforeExtensionGuide(screen), after)
       expect(await changedPixels(from, to), screen).toEqual({ pixels, box })
     }
   })
 }
+
+test("the extension instructions change only the reviewed lines in all eight Klasszikus frames", { tag }, async () => {
+  const frames = ["media", "meta", "sajat", "ures"]
+  const expected = folders.flatMap(folder => frames.map(frame => `${folder}/keret-${frame}.png`))
+  expect(changes.extensionGuide.map(({ screen }) => screen).sort()).toEqual(expected.sort())
+  const approvedLanguage = new Map(changes.language.screens.map(({ screen, after }) => [screen, after]))
+  for (const { screen, before, after, pixels, box } of changes.extensionGuide) {
+    expect(approvedLanguage.get(screen), screen).toBe(before)
+    const from = await approved(beforeExtensionGuide(screen), before)
+    const to = await approved(screen, after)
+    expect(await changedPixels(from, to), screen).toEqual({ pixels, box })
+  }
+})

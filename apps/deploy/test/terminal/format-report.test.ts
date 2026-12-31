@@ -1,7 +1,6 @@
 import { stripVTControlCharacters } from "node:util"
 import { describe, expect, it } from "vitest"
-import { translate } from "../../src/i18n/index.ts"
-import { formatReport } from "../../src/terminal/format-report.ts"
+import { formatReport, translate } from "@easter-review-desk/deployment-settings/deployment-settings"
 
 const destination = "Cél: /volume1/docker/desk • https://desk.example.ts.net • https://html.example.ts.net"
 const upload = "Feltöltés: tailscale.env → /docker/desk"

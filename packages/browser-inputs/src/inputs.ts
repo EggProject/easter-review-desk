@@ -249,6 +249,8 @@ export function importedInputs(suite: string, files: SuiteFiles, snapshotText?: 
   // The browser step packages the prebuilt web and frame with the server sources.
   if (suite === "docker-deploy") {
     entries.push("apps/server/src/main.ts", "apps/server/build-frame.ts", `${web}/dist`,
+      ...["deployment-settings", "image-build", "upgrade-checks", "test-kit",
+        "browser-harness", "browser-inputs", "test-fixtures", "planner-tests"].map(name => `packages/${name}/package.json`),
       ...["Dockerfile", "Dockerfile.dockerignore", "compose.yaml", "local.env"].map((name) => `apps/deploy/docker/${name}`))
   }
   if (suite === "session-announcement") entries.push("scripts/browser/submissions-project.ts")

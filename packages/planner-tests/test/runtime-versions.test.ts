@@ -87,7 +87,9 @@ it("uses the same Bun for installation, types, CI, browser downloads and deploym
   expect(supported(version)).toBe(true)
   expect(manifest(read("package.json")).packageManager).toBe("bun@" + version)
   expect(read("mise.toml").match(/^bun = "([^"]+)"$/mu)?.[1]).toBe(version)
-  for (const folder of [".", "apps/deploy", "apps/server", "packages/contract", "packages/test-kit"]) {
+  for (const folder of [".", "apps/deploy", "apps/server", "packages/contract", "packages/test-kit",
+    "packages/deployment-settings", "packages/image-build", "packages/upgrade-checks",
+    "packages/browser-harness", "packages/browser-inputs", "packages/test-fixtures", "packages/planner-tests"]) {
     expect(manifest(read(folder + "/package.json")).devDependencies?.["@types/bun"], folder).toBe(version)
   }
   for (const name of ["audit", "ci", "pull-request-title", "release"]) {

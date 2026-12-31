@@ -111,6 +111,10 @@ const cases = [
     "text-diff", "theme-screens", "video-marks",
   ] },
   { path: "packages/mark-engine/src/index.ts", expected: [] },
+  ...["deployment-settings", "image-build", "upgrade-checks"].flatMap(name => [
+    { path: `packages/${name}/package.json`, expected: ["docker-deploy"] },
+    { path: `packages/${name}/src/${name}.ts`, expected: [] },
+  ]),
   ...["packages/theme/config.json", "packages/theme/src/config.ts", "packages/browser-harness/src/browser/theme.ts",
     "packages/browser-harness/src/browser/pinned-theme.ts"].map((path) => ({ path, expected: [
     "app-routes", "app-shell", "arrival-notification", "assembled-mcp", "auth-flows", "batch-editor", "batch-marking",

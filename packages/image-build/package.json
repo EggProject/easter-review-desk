@@ -1,0 +1,25 @@
+{
+  "name": "@easter-review-desk/image-build",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun -e \"import '@easter-review-desk/image-build/image-build'\"",
+    "test": "if [ \"$CI\" = true ] && [ -z \"$REVIEW_DESK_TEST_CONFIGS\" ]; then REVIEW_DESK_TEST_CONFIGS=../../.turbo/selection; fi; if [ -n \"$REVIEW_DESK_TEST_CONFIGS\" ]; then vitest run --pool=threads --config \"$REVIEW_DESK_TEST_CONFIGS/image-build.mjs\"; else vitest run --pool=threads; fi",
+    "typecheck": "tsc --project tsconfig.json",
+    "lint": "eslint \"**/*.{ts,tsx,mts,cts}\" --no-error-on-unmatched-pattern"
+  },
+  "dependencies": {
+    "@easter-review-desk/deployment-settings": "workspace:*",
+    "effect": "4.2.3",
+    "ora": "10.0.0"
+  },
+  "devDependencies": {
+    "@effect/vitest": "4.2.3",
+    "@types/bun": "1.5.0",
+    "@types/node": "26.6.12",
+    "vitest": "5.1.2"
+  },
+  "exports": {
+    "./image-build": "./src/image-build.ts"
+  }
+}
