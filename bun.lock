@@ -114,17 +114,17 @@
       "dependencies": {
         "@base-ui/react": "1.10.0",
         "@base-ui/utils": "0.6.0",
-        "@better-auth/api-key": "1.7.32",
+        "@easter-review-desk/desk-navigation": "workspace:*",
         "@easter-review-desk/domain-schemas": "workspace:*",
         "@easter-review-desk/extension-messages": "workspace:*",
         "@easter-review-desk/frame-messages": "workspace:*",
         "@easter-review-desk/http-contract": "workspace:*",
         "@easter-review-desk/i18n": "workspace:*",
+        "@easter-review-desk/review-state": "workspace:*",
         "@easter-review-desk/theme": "workspace:*",
         "@easter-review-desk/translations": "workspace:*",
         "@fontsource-variable/geist": "5.3.1",
         "@videojs/react": "10.10.0",
-        "better-auth": "1.7.32",
         "class-variance-authority": "0.7.1",
         "cmdk": "1.1.1",
         "cn": "0.5.2",
@@ -185,6 +185,25 @@
         "@effect/vitest": "4.2.3",
         "@types/bun": "1.5.0",
         "@types/node": "26.6.12",
+        "vitest": "5.1.2",
+      },
+    },
+    "packages/desk-navigation": {
+      "name": "@easter-review-desk/desk-navigation",
+      "dependencies": {
+        "@easter-review-desk/domain-schemas": "workspace:*",
+        "@easter-review-desk/frame-messages": "workspace:*",
+        "@easter-review-desk/http-contract": "workspace:*",
+        "@easter-review-desk/review-state": "workspace:*",
+        "@easter-review-desk/translations": "workspace:*",
+        "react": "19.3.1",
+      },
+      "devDependencies": {
+        "@easter-review-desk/i18n": "workspace:*",
+        "@effect/vitest": "4.2.3",
+        "@types/node": "26.6.12",
+        "@types/react": "19.3.4",
+        "effect": "4.2.3",
         "vitest": "5.1.2",
       },
     },
@@ -331,17 +350,42 @@
         "vitest": "5.1.2",
       },
     },
+    "packages/review-state": {
+      "name": "@easter-review-desk/review-state",
+      "dependencies": {
+        "@better-auth/api-key": "1.7.32",
+        "@easter-review-desk/domain-schemas": "workspace:*",
+        "@easter-review-desk/extension-messages": "workspace:*",
+        "@easter-review-desk/frame-messages": "workspace:*",
+        "@easter-review-desk/http-contract": "workspace:*",
+        "@easter-review-desk/i18n": "workspace:*",
+        "@easter-review-desk/translations": "workspace:*",
+        "better-auth": "1.7.32",
+        "effect": "4.2.3",
+        "react": "19.3.1",
+        "react-dom": "19.3.1",
+      },
+      "devDependencies": {
+        "@effect/vitest": "4.2.3",
+        "@types/node": "26.6.12",
+        "@types/react": "19.3.4",
+        "@types/react-dom": "19.3.0",
+        "vitest": "5.1.2",
+      },
+    },
     "packages/test-kit": {
       "name": "@easter-review-desk/test-kit",
       "devDependencies": {
         "@commitlint/cli": "21.3.0",
         "@commitlint/config-conventional": "21.3.0",
+        "@easter-review-desk/desk-navigation": "workspace:*",
         "@easter-review-desk/domain-schemas": "workspace:*",
         "@easter-review-desk/extension-messages": "workspace:*",
         "@easter-review-desk/http-contract": "workspace:*",
         "@easter-review-desk/i18n": "workspace:*",
         "@easter-review-desk/mark-drawing": "workspace:*",
         "@easter-review-desk/mcp-contract": "workspace:*",
+        "@easter-review-desk/review-state": "workspace:*",
         "@easter-review-desk/theme": "workspace:*",
         "@easter-review-desk/translation-catalogues": "workspace:*",
         "@effect/vitest": "4.2.3",
@@ -607,6 +651,8 @@
 
     "@easter-review-desk/deployment-settings": ["@easter-review-desk/deployment-settings@workspace:packages/deployment-settings"],
 
+    "@easter-review-desk/desk-navigation": ["@easter-review-desk/desk-navigation@workspace:packages/desk-navigation"],
+
     "@easter-review-desk/domain-schemas": ["@easter-review-desk/domain-schemas@workspace:packages/domain-schemas"],
 
     "@easter-review-desk/extension": ["@easter-review-desk/extension@workspace:apps/extension"],
@@ -630,6 +676,8 @@
     "@easter-review-desk/mark-target": ["@easter-review-desk/mark-target@workspace:packages/mark-target"],
 
     "@easter-review-desk/mcp-contract": ["@easter-review-desk/mcp-contract@workspace:packages/mcp-contract"],
+
+    "@easter-review-desk/review-state": ["@easter-review-desk/review-state@workspace:packages/review-state"],
 
     "@easter-review-desk/server": ["@easter-review-desk/server@workspace:apps/server"],
 

@@ -1,7 +1,7 @@
 import type { TFunction } from "@easter-review-desk/translations/translations"
 import { useTranslation } from "@easter-review-desk/i18n/react"
 import { DecisionChoice, DecisionNotes } from "@/components/decisions/decision-text"
-import { useLeaveGuard } from "@/components/review/leave-guard"
+import { useLeaveGuard } from "@easter-review-desk/review-state/components/review/leave-guard"
 import { useId, useState } from "react"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
@@ -17,12 +17,12 @@ import {
 } from "@/components/ui/field"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Textarea } from "@/components/ui/textarea"
-import { useDesk } from "@/lib/desk-context"
-import { statusLabel, waitingLabel } from "@/lib/review-logic"
+import { useDesk } from "@easter-review-desk/review-state/lib/desk-context"
+import { statusLabel, waitingLabel } from "@easter-review-desk/review-state/lib/review-logic"
 import type { Outcome } from "@easter-review-desk/domain-schemas/review"
-import type { Review } from "@/lib/types"
+import type { Review } from "@easter-review-desk/review-state/lib/types"
 import { useReviewDraft } from "./review-draft"
-import { useRecordDecision } from "./use-record-decision"
+import { useRecordDecision } from "@easter-review-desk/review-state/components/review/use-record-decision"
 
 export function outcomeLabel(outcome: Outcome, t: TFunction<"web">): string {
   switch (outcome) {

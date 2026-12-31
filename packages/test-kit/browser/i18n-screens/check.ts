@@ -1,6 +1,6 @@
 import { mkdir, writeFile } from "node:fs/promises"
 import { expect, type Page } from "@playwright/test"
-import webSettings from "../../../../apps/web/config.json" with { type: "json" }
+import webSettings from "@easter-review-desk/review-state/config.json" with { type: "json" }
 import { queue } from "../../fixtures/review-flows/shell-navigation/queue.ts"
 import { classifier } from "../../src/browser/i18n/classify.ts"
 import { collect, type Sample } from "../../src/browser/i18n/collect.ts"

@@ -29,7 +29,7 @@ and MCP access intact.
 - The screens of the application.
 - The shared components, hooks and lib modules.
 - The application shell and its build configuration.
-- The client side of the server API and of the live update stream.
+- The web controls, preferences and notifications.
 
 ## Does not own
 
@@ -38,6 +38,9 @@ and MCP access intact.
   `@easter-review-desk/frame-messages` and `@easter-review-desk/extension-messages`.
 - The store, the API serving and the live updates themselves. They belong to
   `@easter-review-desk/server`.
+- Desk snapshots, decisions, writes and the live stream client belong to
+  `@easter-review-desk/review-state`. Direct links and archived rounds belong to
+  `@easter-review-desk/desk-navigation`.
 - The HTML anchoring and drawing code that the framed viewer shares with the extension. It belongs
   to `@easter-review-desk/mark-target`, `@easter-review-desk/mark-anchor`
   and `@easter-review-desk/mark-drawing`.
@@ -59,7 +62,7 @@ and MCP access intact.
   `variants`, `text`, `video`, `batch`, `html`, and the shared mark parts in `marks`), and the
   registry components (`components/ui`, adapted to the shared theme and excluded from lint)
 - `src/hooks` holds the browser hooks
-- `src/lib` holds the desk state, the snapshot handling and their tests
+- `src/lib` holds web preferences, capture errors and the notification adapter
 - `src/splash.html` holds the drawing and the styles of the splash, `src/splash` its one script. `main.ts`
   starts it, `close-splash.ts` ends the splash, `crumple.ts` prepares and plays the paper, `paper` simulates
   the sheet, `flight` moves the ball and `renderer` draws both with WebGL2.
@@ -73,21 +76,22 @@ used by both the web app and the Chrome extension.
 
 - `index.html` starts the application in the browser.
 - `src/main.tsx` mounts the application.
-- `src/App.tsx` is the root component.
+- `src/App.tsx` composes [navigation](../../packages/desk-navigation/AGENTS.md) with
+  [review state](../../packages/review-state/AGENTS.md) and supplies the feedback and leave dialog.
 - The `@/*` alias points to `src/*`, as `tsconfig.json` sets it.
 
 ## Commands
 
 GitHub Actions runs [CI](../../AGENTS.md#installation-and-ci). Only run a local check when needed to diagnose a specific problem.
-The package commands below use `apps/web` as the working directory.
+Run the web commands from `apps/web`.
 
 - The whole test suite: `bun run test`.
-- Single test scripts: `bun run test:text` and `bun run test:frame-messages`.
 - Typecheck: `bun run typecheck`.
 - Lint: `bun run lint`.
 - Build: `bun run build`.
 
-The single test scripts run from the package folder, `apps/web`. `bun run browser <feature>` runs
+Run `bun run test:text` and `bun run test:frame-messages` from `packages/review-state`.
+`bun run browser <feature>` runs
 from the repository root and starts a suite of `packages/test-kit/browser/<feature>/` in a real
 Chrome browser.
 Follow [cleanup and recovery](../../.github/merge.md#cleanup-and-recovery) for browser
@@ -99,7 +103,7 @@ All open Desk tabs of one browser share one `EventSource`, so tabs do not use up
 Chrome opens to one host over HTTP/1.1. Measured in Chrome with seven tabs of one browser: every tab shows
 the Desk and one stream request stays open (`packages/test-kit/browser/app-routes/shared-stream.spec.ts`).
 
-- `src/lib/remote/desk-events.ts` is what a screen subscribes to, `desk-stream.ts` owns the `EventSource`
+- [`desk-events.ts`](../../packages/review-state/src/lib/remote/desk-events.ts) is what a screen subscribes to, `desk-stream.ts` owns the `EventSource`
   objects of one tab, and `desk-share.ts` holds the Web Lock and the `BroadcastChannel`, both named after the
   built module, so tabs of two builds never exchange messages.
 - The tab that holds the lock leads. A joining tab listens, asks, and follows only from the snapshot that
@@ -116,10 +120,12 @@ the Desk and one stream request stays open (`packages/test-kit/browser/app-route
 
 ## Public application settings
 
-Edit [config.json](config.json) and rebuild with `bun run build`. Vite bundles these
-values into public JavaScript. Keep credentials and private data out. The synchronous
-Effect decoder in `src/config.ts` runs when Vite loads its build configuration and again before rendering. The package tests
-check settings and interactions. Every key is required and extra keys fail.
+Edit [the web settings](config.json) for the build, controls and splash. Change the clock,
+messages, video timing, marks, time, images, thumbnails, shortcuts, HTML width and drag test precision in
+[review-state](../../packages/review-state/config.json). Rebuild with `bun run build`. Both files
+become public JavaScript. Keep credentials and private data out. The [web decoder](src/config.ts)
+runs at build and startup. The [review decoder](../../packages/review-state/src/config.ts)
+checks the state settings at build and startup. Every key is required and extra keys fail.
 Numbers are safe integers unless a fraction is specified.
 
 | Key | Default | Meaning and constraints |
@@ -203,7 +209,7 @@ Follow the root type assertion ban and unit test every exported type guard as sp
   inside `#splash`, for a page with the splash marker, in production and on the development server. It writes the
   settings and the shaders in as constants. The minifier shortens the property names in `splashNames`: a name of the
   splash alone may stand there, never one that the splash reads from the browser or gives to a shader. A module
-  of the splash never imports `src/config.ts` except through `src/splash/settings.ts`, which the build replaces, and
+  of the splash never imports the web config module except through `src/splash/settings.ts`, which the build replaces, and
   `src/index.css` keeps the folder out of Tailwind.
 - A worker runs the text of the same script and simulates the paper while the opening plays. The crumple starts
   after `app-ready`, the end of the opening and the preparation of the paper, also in the middle of the gold
@@ -234,8 +240,9 @@ Follow the root type assertion ban and unit test every exported type guard as sp
   Translate in render so that a language change also updates open dialogs, the active
   video player, the command palette and visible notifications. Preserve original
   content, including text that looks like a translation placeholder.
-- Handle HTTP errors through `src/lib/response-error.ts` and render them with
-  `src/lib/feedback.tsx`. Only the contract reason, error tag or HTTP status selects
+- Handle HTTP errors through `@easter-review-desk/review-state/lib/response-error` and render them with
+  `@easter-review-desk/review-state/lib/feedback`. Compose Desk notifications in
+  `src/lib/desk-feedback.ts`. Only the contract reason, error tag or HTTP status selects
   a message. Never render a server response body, message, detail or exception text.
 - The active language supplies the decision search labels. Translate a rejection
   only when the contract guard identifies it as having no selected option. Keep

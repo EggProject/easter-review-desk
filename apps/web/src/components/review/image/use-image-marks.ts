@@ -1,7 +1,7 @@
 import { useRef, useState } from "react"
 import type { SaveMarkRequest } from "@easter-review-desk/http-contract/reviews/requests"
 import type { Side } from "@easter-review-desk/domain-schemas/media"
-import { useReportDraft } from "@/components/review/leave-guard"
+import { useReportDraft } from "@easter-review-desk/review-state/components/review/leave-guard"
 import type { MarkerRect } from "@/components/review/marks/picture-mark-overlay"
 import { reportMarkError } from "@/components/review/marks/mark-error"
 import {
@@ -10,9 +10,9 @@ import {
   viewShowsMarks,
   type ImageReview,
   type ImageView,
-} from "@/lib/image-view"
-import { markControls } from "@/lib/mark-view"
-import { defaultMarkColor } from "@/lib/mark-colors"
+} from "@easter-review-desk/review-state/lib/image-view"
+import { markControls } from "@easter-review-desk/review-state/lib/mark-view"
+import { defaultMarkColor } from "@easter-review-desk/review-state/lib/mark-colors"
 import type { MarkColor, MarkShape } from "@easter-review-desk/domain-schemas/mark"
 import { saveImageMark } from "./image-mark-request"
 import { useRefreshedMarkers } from "./use-refreshed-markers"

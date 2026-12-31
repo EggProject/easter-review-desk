@@ -6,14 +6,14 @@ import { Dialog, DialogClose, DialogContent, DialogHeader, DialogTitle, DialogTr
 import { Empty, EmptyDescription } from "@/components/ui/empty"
 import { Item, ItemGroup } from "@/components/ui/item"
 import { ScrollArea } from "@/components/ui/scroll-area"
-import { markColorClasses, markerColor } from "@/lib/mark-colors"
+import { markColorClasses, markerColor } from "@easter-review-desk/review-state/lib/mark-colors"
 import {
   DeleteMarkButton,
   EditMarkButton,
   MarkEditor,
   useMarkEditing,
 } from "@/components/review/marks/mark-editor"
-import { sameWidth } from "@/lib/html-marks"
+import { sameWidth } from "@easter-review-desk/review-state/lib/html-marks"
 import type { Marker } from "@easter-review-desk/domain-schemas/mark"
 import type { HtmlPane } from "@easter-review-desk/domain-schemas/media"
 import type { HtmlFrameStatus } from "./use-html-frame"

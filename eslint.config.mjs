@@ -19,7 +19,7 @@ const resolvedModule = {
 }
 
 const literalGate = {
-  files: ["apps/{web,extension}/src/**/*.{ts,tsx}", "packages/{i18n,translations,translation-catalogues}/src/**/*.{ts,tsx}"],
+  files: ["apps/{web,extension}/src/**/*.{ts,tsx}", "packages/{desk-navigation,i18n,review-state,translations,translation-catalogues}/src/**/*.{ts,tsx}"],
   ignores: ["**/*.test.{ts,tsx}", "packages/translation-catalogues/src/{i18next,resources}.d.ts"],
   languageOptions: {
     parser: tseslint.parser,
@@ -52,6 +52,7 @@ export default defineConfig(
       "apps/extension/**/*.{ts,tsx,mts,cts}",
       "packages/{catalogue-checks,contract,deployment-settings,i18n,image-build,mark-anchor,mark-drawing,mark-engine,mark-target,test-kit,theme,translation-catalogues,translations,upgrade-checks}/**/*.{ts,tsx,mts,cts}",
       "packages/{domain-schemas,extension-messages,frame-messages,http-contract,mcp-contract}/**/*.{ts,tsx,mts,cts}",
+      "packages/{desk-navigation,review-state}/**/*.{ts,tsx,mts,cts}",
       "scripts/**/*.{ts,tsx,mts,cts}",
     ],
     // Registry files still receive the same translation checks as other UI.

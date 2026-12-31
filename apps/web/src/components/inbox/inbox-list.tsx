@@ -1,9 +1,9 @@
 import { useTranslation } from "@easter-review-desk/i18n/react"
-import { config } from "@/config"
+import { config } from "@easter-review-desk/review-state/config"
 import { useRef, type RefObject } from "react"
 import { ScrollArea as ScrollAreaPrimitive } from "@base-ui/react/scroll-area"
 import { AppWindow, FileText, Image, Video } from "lucide-react"
-import { useInboxFilter } from "@/components/inbox-filter-context"
+import { useInboxFilter } from "@easter-review-desk/review-state/components/inbox-filter-context"
 import { Button } from "@/components/ui/button"
 import {
   Empty,
@@ -21,9 +21,9 @@ import {
 } from "@/components/ui/item"
 import { Kbd } from "@/components/ui/kbd"
 import { ScrollArea } from "@/components/ui/scroll-area"
-import { reviewThumbs } from "@/lib/review-view"
-import type { groupReviews } from "@/lib/review-logic"
-import type { Review } from "@/lib/types"
+import { reviewThumbs } from "@easter-review-desk/review-state/lib/review-view"
+import type { groupReviews } from "@easter-review-desk/review-state/lib/review-logic"
+import type { Review } from "@easter-review-desk/review-state/lib/types"
 import { InboxBadges } from "./inbox-badges"
 import { InboxToolbar } from "./inbox-toolbar"
 

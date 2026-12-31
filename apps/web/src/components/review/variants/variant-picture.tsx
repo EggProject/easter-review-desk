@@ -1,7 +1,7 @@
 import { useTranslation } from "@easter-review-desk/i18n/react"
 import { config } from "@/config"
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react"
-import { useReportDraft } from "@/components/review/leave-guard"
+import { useReportDraft } from "@easter-review-desk/review-state/components/review/leave-guard"
 import { PictureMarkForm } from "@/components/review/marks/picture-mark-form"
 import { PictureMarkList } from "@/components/review/marks/picture-mark-list"
 import {
@@ -16,16 +16,16 @@ import {
   CompareSliderLabel,
 } from "@/components/ui/compare-slider"
 import { Toggle } from "@/components/ui/toggle"
-import { defaultMarkColor } from "@/lib/mark-colors"
-import { pictureMarks } from "@/lib/mark-view"
-import { draftAfterDrag } from "@/lib/mark-view-drag"
+import { defaultMarkColor } from "@easter-review-desk/review-state/lib/mark-colors"
+import { pictureMarks } from "@easter-review-desk/review-state/lib/mark-view"
+import { draftAfterDrag } from "@easter-review-desk/review-state/lib/mark-view-drag"
 import type {
   MarkColor,
   MarkShape,
 } from "@easter-review-desk/domain-schemas/mark"
 import type { Shot } from "@easter-review-desk/domain-schemas/media"
 import type { Option } from "@easter-review-desk/domain-schemas/review"
-import type { VariantMarkControls } from "./variant-dialog"
+import type { VariantMarkControls } from "@easter-review-desk/review-state/variant-mark-controls"
 import { markersOfOption, type OptionMarkDraft } from "./variant-marks"
 import type { VariantsReview } from "./variants-review"
 

@@ -7,14 +7,14 @@ import {
   type FrameMessage,
   type FrameProbe,
 } from "@easter-review-desk/frame-messages/frame-messages"
-import { errorText, toastTitle } from "@/lib/feedback"
-import { responseError } from "@/lib/response-error"
+import { errorText, toastTitle } from "@easter-review-desk/review-state/lib/feedback"
+import { responseError } from "@easter-review-desk/review-state/lib/response-error"
 import { toast } from "@/components/ui/toast"
-import { deskMarks, marksOnPage } from "@/lib/html-marks"
-import { frameReady, frameToken, fromFrame, parseFrameMessage } from "@/lib/html-marks-messages"
+import { deskMarks, marksOnPage } from "@easter-review-desk/review-state/lib/html-marks"
+import { frameReady, frameToken, fromFrame, parseFrameMessage } from "@easter-review-desk/review-state/lib/html-marks-messages"
+import type { FrameDraft } from "@easter-review-desk/review-state/html-draft"
 import type { HtmlBundle } from "@easter-review-desk/domain-schemas/media"
 
-export type FrameDraft = Extract<FrameMessage, { desk: "draft" }>
 type FrameStatus = Extract<FrameMessage, { desk: "status" }>
 export type HtmlFrameStatus = {
   page: string

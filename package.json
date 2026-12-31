@@ -18,6 +18,8 @@
     "packages/mark-target",
     "packages/mark-anchor",
     "packages/mark-drawing",
+    "packages/desk-navigation",
+    "packages/review-state",
     "packages/test-kit",
     "packages/theme",
     "packages/i18n",

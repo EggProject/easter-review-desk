@@ -68,14 +68,15 @@ function fixtureAppTsx(): string {
   return `import { useEffect, useState } from "react"
 import { AppHeader } from "@/components/app-header"
 import { AppSidebar } from "@/components/app-sidebar"
-import { InboxFilterProvider } from "@/components/inbox-filter-context"
+import { InboxFilterProvider } from "@easter-review-desk/review-state/components/inbox-filter-context"
+import { LeaveDialog } from "@/components/review/leave-guard"
 import {
   LeaveGuardProvider,
   useLeaveGuard,
   useReportDraft,
-} from "@/components/review/leave-guard"
+} from "@easter-review-desk/review-state/components/review/leave-guard"
 import { ReviewFrame } from "@/components/review/review-frame"
-import { useMaximized } from "@/components/review/review-maximized"
+import { useMaximized } from "@easter-review-desk/review-state/components/review/review-maximized"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -94,12 +95,14 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 import { Toggle } from "@/components/ui/toggle"
 import { TooltipProvider } from "@/components/ui/tooltip"
-import { useScreenKeys } from "@/hooks/use-screen-keys"
-import { DeskProvider, useDesk } from "@/lib/desk-context"
-import { deskStateFromSnapshot } from "@/lib/desk-snapshot"
-import type { DraftReport } from "@/lib/leave-guard"
-import { readInitialSnapshot } from "@/lib/snapshot-stream"
-import type { DeskState, Review } from "@/lib/types"
+import { useScreenKeys } from "@easter-review-desk/desk-navigation/hooks/use-screen-keys"
+import { feedback } from "@/lib/desk-feedback"
+import { initialScreenFromSearch } from "@easter-review-desk/desk-navigation/desk-navigation"
+import { DeskProvider, useDesk } from "@easter-review-desk/review-state/lib/desk-context"
+import { deskStateFromSnapshot } from "@easter-review-desk/review-state/lib/desk-snapshot"
+import type { DraftReport } from "@easter-review-desk/review-state/lib/leave-guard"
+import { readInitialSnapshot } from "@easter-review-desk/review-state/lib/snapshot-stream"
+import type { DeskState, Review } from "@easter-review-desk/review-state/lib/types"
 
 type FrameRect = {
   x: number
@@ -480,15 +483,15 @@ export function FixtureRoot() {
   useEffect(() => {
     const search = window.location.search
     return readInitialSnapshot((snapshot) => {
-      setInitialState(deskStateFromSnapshot(snapshot, search))
+      setInitialState(deskStateFromSnapshot(snapshot, initialScreenFromSearch(search, snapshot)))
     })
   }, [])
 
   if (!initialState) return null
   return (
-    <DeskProvider initialState={initialState}>
+    <DeskProvider feedback={feedback} initialScreen={initialScreenFromSearch} initialState={initialState}>
       <TooltipProvider>
-        <LeaveGuardProvider>
+        <LeaveGuardProvider dialog={LeaveDialog}>
           <InboxFilterProvider>
             <FixtureShell />
           </InboxFilterProvider>

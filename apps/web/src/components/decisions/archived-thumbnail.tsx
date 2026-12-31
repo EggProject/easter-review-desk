@@ -1,9 +1,9 @@
-import { errorText } from "@/lib/feedback"
+import { errorText } from "@easter-review-desk/review-state/lib/feedback"
 import { useTranslation } from "@easter-review-desk/i18n/react"
 import { useEffect, useState } from "react"
 import type { Shot } from "@easter-review-desk/domain-schemas/media"
 import { toast } from "@/components/ui/toast"
-import { readDecisionMedia } from "./decision-reads"
+import { readDecisionMedia } from "@easter-review-desk/review-state/components/decisions/decision-reads"
 
 export function ArchivedThumbnail({ shot }: { shot: Shot }) {
   const { t } = useTranslation("web")

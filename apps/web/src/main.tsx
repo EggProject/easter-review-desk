@@ -4,7 +4,7 @@ import { SignIn } from "@/screens/sign-in"
 import { readPreferences } from "@/lib/preferences"
 import { watchPreferenceChanges, webPreferences } from "@/lib/preferences/handlers"
 import { languagePreference } from "@/lib/preferences/language"
-import { prepareSession } from "@/lib/session"
+import { prepareSession } from "@easter-review-desk/review-state/lib/session"
 import { StrictMode, type ComponentType } from "react"
 import { createRoot } from "react-dom/client"
 

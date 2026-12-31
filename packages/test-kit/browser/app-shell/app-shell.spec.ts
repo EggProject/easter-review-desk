@@ -419,7 +419,7 @@ test.describe("shell provenance guard", () => {
   }
 
   test("rejects a changed boundary in the media player guards", async () => {
-    const path = "src/lib/media-player-guards.ts"
+    const path = "@easter-review-desk/review-state/lib/media-player-guards"
     await expect(compareRegistrySource(path, (_, text) => text.replace("value <= 1", "value < 1"))).rejects.toThrow(path)
   })
 
@@ -429,7 +429,7 @@ test.describe("shell provenance guard", () => {
     ...["accept", "edit", "palette"].map((action): Rejection => ({
       name: `a different ${action} shortcut default`,
       message: new RegExp(`keys[.]${action} default`),
-      edit: (path, text) => path === "config.json"
+      edit: (path, text) => path === "@easter-review-desk/review-state/config.json"
         ? text.replace(new RegExp(`"${action}"\\s*:\\s*"[a-z]"`), `"${action}": "p"`) : text,
     })),
     {

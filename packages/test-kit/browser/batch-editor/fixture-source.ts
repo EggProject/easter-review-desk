@@ -77,14 +77,15 @@ import type { Marker } from "@easter-review-desk/domain-schemas/mark"
 import type { Frame } from "@easter-review-desk/domain-schemas/media"
 import { AppHeader } from "@/components/app-header"
 import { AppSidebar } from "@/components/app-sidebar"
-import { InboxFilterProvider } from "@/components/inbox-filter-context"
+import { InboxFilterProvider } from "@easter-review-desk/review-state/components/inbox-filter-context"
 import { Verdict } from "@/components/review/batch/batch-parts"
 import { FramePicture } from "@/components/review/batch/frame-picture"
+import { LeaveDialog } from "@/components/review/leave-guard"
 import {
   LeaveGuardProvider,
   useLeaveGuard,
-} from "@/components/review/leave-guard"
-import { useMaximized } from "@/components/review/review-maximized"
+} from "@easter-review-desk/review-state/components/review/leave-guard"
+import { useMaximized } from "@easter-review-desk/review-state/components/review/review-maximized"
 import { useMarkEditing } from "@/components/review/marks/mark-editor"
 import { PictureMarkForm } from "@/components/review/marks/picture-mark-form"
 import type {
@@ -104,12 +105,14 @@ import { Separator } from "@/components/ui/separator"
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
 import { Textarea } from "@/components/ui/textarea"
 import { TooltipProvider } from "@/components/ui/tooltip"
-import { DeskProvider, useDesk } from "@/lib/desk-context"
-import { deskStateFromSnapshot } from "@/lib/desk-snapshot"
-import { selectedFrame, type BatchReview } from "@/lib/batch-view"
-import { defaultMarkColor } from "@/lib/mark-colors"
-import { readInitialSnapshot } from "@/lib/snapshot-stream"
-import type { DeskState, Review } from "@/lib/types"
+import { feedback } from "@/lib/desk-feedback"
+import { initialScreenFromSearch } from "@easter-review-desk/desk-navigation/desk-navigation"
+import { DeskProvider, useDesk } from "@easter-review-desk/review-state/lib/desk-context"
+import { deskStateFromSnapshot } from "@easter-review-desk/review-state/lib/desk-snapshot"
+import { selectedFrame, type BatchReview } from "@easter-review-desk/review-state/lib/batch-view"
+import { defaultMarkColor } from "@easter-review-desk/review-state/lib/mark-colors"
+import { readInitialSnapshot } from "@easter-review-desk/review-state/lib/snapshot-stream"
+import type { DeskState, Review } from "@easter-review-desk/review-state/lib/types"
 
 const SEEDED_NOTE = ${JSON.stringify(seededDraftNote)}
 
@@ -408,15 +411,15 @@ export function FixtureRoot() {
   useEffect(() => {
     const search = window.location.search
     return readInitialSnapshot((snapshot) => {
-      setInitialState(deskStateFromSnapshot(snapshot, search))
+      setInitialState(deskStateFromSnapshot(snapshot, initialScreenFromSearch(search, snapshot)))
     })
   }, [])
 
   if (!initialState) return null
   return (
-    <DeskProvider initialState={initialState}>
+    <DeskProvider feedback={feedback} initialScreen={initialScreenFromSearch} initialState={initialState}>
       <TooltipProvider>
-        <LeaveGuardProvider>
+        <LeaveGuardProvider dialog={LeaveDialog}>
           <InboxFilterProvider>
             <FixtureShell />
           </InboxFilterProvider>

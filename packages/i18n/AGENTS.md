@@ -29,6 +29,7 @@ GitHub Actions runs [CI](../../AGENTS.md#installation-and-ci). Only run a local 
 
 For a targeted diagnosis, choose the relevant command from `bunx i18next-cli lint`, `bunx i18next-cli status`, `bunx i18next-cli status --unused`,
 `bunx i18next-cli extract --ci --dry-run` and `bunx i18next-cli types --ci` from this folder.
+Extraction and the literal checks cover both clients, desk navigation and review state.
 Keep the extraction namespace explicit in helpers that receive a translator argument.
 
 Use `config.json` for justified technical exceptions. The ESLint patterns under

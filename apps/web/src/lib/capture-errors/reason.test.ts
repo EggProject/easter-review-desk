@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server"
-import { testTranslations } from "../../../test/translations"
-import { captureErrorText as captureFeedback } from "../feedback"
+import { testTranslations } from "@easter-review-desk/i18n/testing"
+import { captureErrorText as captureFeedback } from "./feedback"
 import { beforeEach, describe, expect, it } from "@effect/vitest"
 import { CaptureError, captureReplyError } from "./reason"
 

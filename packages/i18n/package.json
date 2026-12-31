@@ -27,6 +27,7 @@
     "vitest": "5.1.2"
   },
   "exports": {
+    "./testing": "./test/translations.ts",
     "./config.json": "./config.json",
     "./react": "./src/react.ts",
     "./runtime": "./src/runtime.ts"

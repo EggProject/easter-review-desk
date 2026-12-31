@@ -1,6 +1,6 @@
 import { useTranslation } from "@easter-review-desk/i18n/react"
 import { Button } from "@/components/ui/button"
-import { config } from "@/config"
+import { config } from "@easter-review-desk/review-state/config"
 import { cn } from "cn"
 import { CircleCheckIcon, InfoIcon, OctagonXIcon, TriangleAlertIcon, XIcon } from "lucide-react"
 import { useEffect, useRef, type ReactNode } from "react"

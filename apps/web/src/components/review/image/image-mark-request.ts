@@ -2,7 +2,7 @@ import { reviewsRoutes } from "@easter-review-desk/http-contract/reviews/group"
 import { Schema } from "effect"
 import { Marker } from "@easter-review-desk/domain-schemas/mark"
 import type { SaveMarkRequest } from "@easter-review-desk/http-contract/reviews/requests"
-import { responseError } from "@/lib/response-error"
+import { responseError } from "@easter-review-desk/review-state/lib/response-error"
 
 const decodeMarker = Schema.decodeUnknownSync(Marker)
 

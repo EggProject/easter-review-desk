@@ -1,6 +1,6 @@
 import { Schema } from "effect"
 import { MARK_ID_LIMIT, MARK_SELECTOR_LIMIT, MARK_TEXT_LIMIT } from "@easter-review-desk/extension-messages/mark-limits"
-import webSettings from "../../../../apps/web/config.json" with { type: "json" }
+import webSettings from "@easter-review-desk/review-state/config.json" with { type: "json" }
 import { rendered, matches as sameValue, contains } from "../../src/browser/rendered.ts"
 import { config as defaults } from "../../src/config.ts"
 import { config, viewport } from "./config.ts"

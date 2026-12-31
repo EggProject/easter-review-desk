@@ -3,10 +3,8 @@ import { useRef, useState } from "react"
 import { HtmlBadge } from "@/components/review/html/html-badge"
 import { HtmlSchemeProvider, HtmlSchemeToggle } from "@/components/review/html/html-scheme"
 import { HtmlFrame, type HtmlFrameHandle } from "@/components/review/html/html-frame"
-import {
-  resolveVariantHtmlUrl,
-  type VariantHtmlEntries,
-} from "@/components/review/html/variant-html"
+import type { VariantHtmlEntries } from "@easter-review-desk/desk-navigation/lib/navigation/html-entries"
+import { resolveVariantHtmlUrl } from "@/components/review/html/variant-html"
 import { MarkActionsProvider } from "@/components/review/marks/mark-actions"
 import { PictureMarkOverlay } from "@/components/review/marks/picture-mark-overlay"
 import { useReviewDraft } from "@/components/review/review-draft"
@@ -21,7 +19,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { pictureMarks } from "@/lib/mark-view"
+import { pictureMarks } from "@easter-review-desk/review-state/lib/mark-view"
 import type { Marker } from "@easter-review-desk/domain-schemas/mark"
 import type { Option } from "@easter-review-desk/domain-schemas/review"
 import { markersOfOption } from "./variant-marks"

@@ -10,19 +10,22 @@ const src = join(web, "src")
 const entry = `import { useEffect, useState } from "react"
 import { createRoot } from "react-dom/client"
 import { createTranslations } from "@easter-review-desk/i18n/react"
-import { AppProviders } from "@/components/app-providers"
+import { AppShellProviders } from "@/components/app-providers"
 import { AppHeader } from "@/components/app-header"
 import { AppSidebar } from "@/components/app-sidebar"
-import { LeaveGuardProvider } from "@/components/review/leave-guard"
+import { LeaveDialog } from "@/components/review/leave-guard"
+import { LeaveGuardProvider } from "@easter-review-desk/review-state/components/review/leave-guard"
 import { MarkActionsProvider, type MarkActions } from "@/components/review/marks/mark-actions"
 import { ThemeProvider } from "@/components/theme-provider"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
-import { DeskProvider, useDesk } from "@/lib/desk-context"
-import { deskStateFromSnapshot } from "@/lib/desk-snapshot"
-import type { ImageReview } from "@/lib/image-view"
-import { readInitialSnapshot } from "@/lib/snapshot-stream"
-import type { DeskState, Review } from "@/lib/types"
+import { feedback } from "@/lib/desk-feedback"
+import { initialScreenFromSearch } from "@easter-review-desk/desk-navigation/desk-navigation"
+import { DeskProvider, useDesk } from "@easter-review-desk/review-state/lib/desk-context"
+import { deskStateFromSnapshot } from "@easter-review-desk/review-state/lib/desk-snapshot"
+import type { ImageReview } from "@easter-review-desk/review-state/lib/image-view"
+import { readInitialSnapshot } from "@easter-review-desk/review-state/lib/snapshot-stream"
+import type { DeskState, Review } from "@easter-review-desk/review-state/lib/types"
 import { DecisionsScreen } from "@/screens/decisions"
 import { InboxScreen } from "@/screens/inbox"
 import { ReviewImageScreen } from "@/screens/review-image"
@@ -74,17 +77,17 @@ function Shell() {
 function Fixture() {
   const [state, setState] = useState<DeskState>()
   useEffect(() => readInitialSnapshot((snapshot) =>
-    setState(deskStateFromSnapshot(snapshot, window.location.search, "2026-01-05T00:00:00Z"))
+    setState(deskStateFromSnapshot(snapshot, initialScreenFromSearch(window.location.search, snapshot), "2026-01-05T00:00:00Z"))
   ), [])
   if (!state) return null
   return (
     <ThemeProvider defaultTheme="light">
-      <DeskProvider initialState={state}>
-        <AppProviders>
-          <LeaveGuardProvider>
+      <DeskProvider feedback={feedback} initialScreen={initialScreenFromSearch} initialState={state}>
+        <AppShellProviders>
+          <LeaveGuardProvider dialog={LeaveDialog}>
             <Shell />
           </LeaveGuardProvider>
-        </AppProviders>
+        </AppShellProviders>
       </DeskProvider>
     </ThemeProvider>
   )

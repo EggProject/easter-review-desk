@@ -1,10 +1,10 @@
 import { useTranslation } from "@easter-review-desk/i18n/react"
 import { Badge } from "@/components/ui/badge"
-import { useInboxFilter } from "@/components/inbox-filter-context"
-import { useDesk } from "@/lib/desk-context"
-import { kindLabel, statusLabel, waitingLabel } from "@/lib/review-logic"
-import { reviewWarnings } from "@/lib/review-view"
-import type { Review } from "@/lib/types"
+import { useInboxFilter } from "@easter-review-desk/review-state/components/inbox-filter-context"
+import { useDesk } from "@easter-review-desk/review-state/lib/desk-context"
+import { kindLabel, statusLabel, waitingLabel } from "@easter-review-desk/review-state/lib/review-logic"
+import { reviewWarnings } from "@easter-review-desk/review-state/lib/review-view"
+import type { Review } from "@easter-review-desk/review-state/lib/types"
 
 export function InboxBadges({
   review,
