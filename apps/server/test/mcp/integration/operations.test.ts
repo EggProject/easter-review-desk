@@ -1,4 +1,5 @@
 import { connect } from "./http.ts"
+import samples from "../../../../../packages/contract/test/mcp/tools.json" with { type: "json" }
 import { openSession } from "../session.ts"
 import { SqlClient } from "effect/sql"
 import { snapshot } from "../../reviews/batch/snapshot.ts"
@@ -28,17 +29,22 @@ const invalid = (rpc: Rpc, folder: string, review_id: string) =>
       return { database: yield* sql`PRAGMA data_version`, media: (yield* snapshot(folder)).files }
     })
     const before = yield* version
-    const error = Effect.fnUntraced(function* (name: string, args: object, reason: RegExp) {
-      const text: unknown = expect.stringMatching(reason)
-      expect(body(yield* Effect.promise(() => call(rpc, name, args)))).toMatchObject({
-        isError: true, content: [{ type: "text", text }],
-      })
+    const error = Effect.fnUntraced(function* (name: string, args: object, reason: RegExp | string) {
+      const frame = yield* Effect.promise(() => call(rpc, name, args))
+      if (typeof reason === "string") {
+        const sample = samples.errors.find((item) => item.source === reason && item.tool === name)
+        if (!sample) throw new Error(`Missing ${name} error sample for ${reason}`)
+        check(frame, sample.response)
+      } else {
+        const text: unknown = expect.stringMatching(reason)
+        expect(body(frame)).toMatchObject({ isError: true, content: [{ type: "text", text }] })
+      }
       expect(yield* version, name).toEqual(before)
     })
     yield* error("review_send", { kind: "single", title: "Kosár", question: "Mehet?", upload: "unknown" }, /Invalid upload reference/)
-    for (const name of ["review_get", "review_follow", "review_annotate"]) {
-      yield* error(name, { review_id: "r-missing", ...(name === "review_annotate" ? { comment: reply } : {}) }, /r-missing: ismeretlen tétel/)
-    }
+    yield* error("review_get", { review_id: "r-missing" }, "flow-192")
+    yield* error("review_follow", { review_id: "r-missing" }, "flow-152")
+    yield* error("review_annotate", { review_id: "r-missing", comment: reply }, /r-missing: ismeretlen tétel/)
     yield* error("review_withdraw", { review_id, reason: "" }, /reason[\s\S]*length of at least 1/)
     yield* error("decisions_search", { period: { from: "2026-02-31T12:00:00Z" } }, /period\.from:/)
     for (const [name, field] of [["submissions_list", "session_id"]] as const) {
@@ -47,7 +53,7 @@ const invalid = (rpc: Rpc, folder: string, review_id: string) =>
       })
       expect(yield* version).toEqual(before)
     }
-    yield* error("submission_assign", { submission_id: "sub-a", session_id: "", issue: "" }, /^sub-a: munkamenet vagy issue megadása kötelező\.$/)
+    yield* error("submission_assign", { submission_id: "sub-a", session_id: "", issue: "" }, "tools-149")
     yield* error("submission_assign", { submission_id: "sub-missing", ...targets }, /^sub-missing: a beküldés nem található\.$/)
   }))
 

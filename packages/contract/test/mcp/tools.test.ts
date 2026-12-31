@@ -3,6 +3,7 @@ import { Effect, Predicate, Schema, SchemaAST } from "effect"
 import { ProtocolError, ToolError } from "../../src/mcp/errors.ts"
 import { TasksCancelResponse, TasksGetResponse } from "../../src/mcp/tasks.ts"
 import { tools } from "../../src/mcp/tools.ts"
+import { ArchivePath } from "../../src/mcp/wire-values.ts"
 import matrix from "./matrix.json" with { type: "json" }
 import { assertDeclaration, isUnion, shapeOf } from "./matrix.ts"
 import operationRules from "./operation-rules.json" with { type: "json" }
@@ -72,13 +73,14 @@ for (const name of toolNames) {
 const operationReferences: Readonly<Record<string, {
   excerpt: string
   tool: string
-  messages: Readonly<Record<string, string>>
+  reasons: readonly string[]
+  published?: string
 }>> = operationRules.rules
 
 it("covers every cited failure once at the same revision as the wire matrix", () => {
   expect(operationRules.revision).toBe(matrix.planRevision)
   const citations = Object.entries(operationReferences).flatMap(([source, rule]) =>
-    Object.keys(rule.messages).map((reason) => [source, rule.tool, reason].join("/")))
+    rule.reasons.map((reason) => [source, rule.tool, reason].join("/")))
   expect(samples.errors.map(({ source, tool, reason }) => [source, tool, reason].join("/")).sort()).toStrictEqual(citations.sort())
 })
 
@@ -89,10 +91,16 @@ for (const error of samples.errors) {
     const rule = operationReferences[error.source]
     if (!rule?.excerpt.trim()) throw new Error(`Missing operation rule ${error.source}`)
     expect(rule.tool, error.source).toBe(error.tool)
-    const message = rule.messages[error.reason]
-    if (!message) throw new Error(`Unknown error for ${error.source}: ${error.reason}`)
     const response = roundTrip(schema, error.response, error.source)
-    expect(response.content[0].text, error.source).toContain(message)
+    if (error.tool === "review_send") {
+      if (!rule.published) throw new Error(`Missing upload description for ${error.source}`)
+      expect(SchemaAST.resolveDescription(tools.review_send.input.ast), error.source).toContain(rule.published)
+    }
+    if (error.source === "tools-39") {
+      const path = response.content[0].text.split(": ")[0]
+      expect(path).toBeTruthy()
+      expect(Schema.is(ArchivePath)(path), error.reason).toBe(false)
+    }
     assertRequiredAndTypes(schema, "toolError", error.response, error.source)
     rejectsAt(ProtocolError, error.response, ["error"], error.source)
   }))
