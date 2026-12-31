@@ -3,7 +3,7 @@ import type { Mode } from "@easter-review-desk/theme/config"
 import { expect, type Page } from "@playwright/test"
 import { mkdir, writeFile } from "node:fs/promises"
 import { config } from "../config.ts"
-import { createReader, signIn } from "./login.ts"
+import { type Reader, signIn } from "./login.ts"
 
 export function waitForTheme(page: Page, theme: string, mode: Mode) {
   return page.evaluate(({ theme, mode }) => new Promise<void>(resolve => {
@@ -43,7 +43,9 @@ export async function chooseMode(page: Page, label: "Sötét" | "Világos" | "Re
   await save(page, () => modeControl(page).getByText(label, { exact: true }).click())
 }
 
-export async function userWithKey(page: Page, desk: { store: string, url: string }) {
+export async function userWithKey(
+  page: Page, desk: { store: string, url: string }, createReader: (store: string, origin: string) => Reader,
+) {
   const user = createReader(desk.store, desk.url)
   // Chrome draws a tab in the background once a second, and a click waits for two frames.
   await page.bringToFront()

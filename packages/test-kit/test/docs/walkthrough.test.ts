@@ -1,5 +1,6 @@
 import { client } from "../../browser/assembled-mcp/client.ts"
-import { login, authenticate, deskFetch } from "@easter-review-desk/browser-harness/browser/login"
+import { login } from "../../../../scripts/browser/accounts.ts"
+import { authenticate, deskFetch } from "@easter-review-desk/browser-harness/browser/login"
 import { storage } from "../../../../apps/server/src/config.ts"
 import { reviewsRoutes } from "@easter-review-desk/http-contract/reviews/group"
 import { options } from "../../browser/product-docs/config.ts"

@@ -1,5 +1,5 @@
 {
-  "packages/browser-harness/src/browser/login.ts": ["apps/server/package.json", "apps/server/test/auth/seed-browser-user.ts"],
+  "scripts/browser/accounts.ts": ["apps/server/package.json", "apps/server/test/auth/seed-browser-user.ts"],
   "packages/browser-inputs/src/mock-tasks.ts": ["turbo.json"],
   "packages/browser-inputs/src/suites.ts": ["packages/test-kit/browser/**"],
   "packages/planner-tests/test/planner-tests.test.ts": ["package.json"],
@@ -21,7 +21,6 @@
   "packages/test-kit/test/extension-install/install-check.test.ts": ["apps/extension/package.json", "packages/browser-harness/src/browser/extension-install/cli/index.ts"],
   "packages/browser-harness/src/browser/extension-install/macos/cua-driver.ts": ["packages/browser-harness/src/browser/extension-install/macos/slash-key.swift"],
   "packages/browser-harness/src/browser/extension-install/macos/window-events.ts": ["packages/browser-harness/src/browser/extension-install/macos/window-events.swift"],
-  "packages/test-kit/test/harness/service.test.ts": ["packages/test-kit/test/harness/service-fixtures/{exits-without-line,prints-and-waits,prints-non-json-and-waits}.ts"],
   ".github/scripts/commits/local-ci-workflow.ts": [".github/workflows/ci.yml"],
   "apps/deploy/test/cli/help.test.ts": ["packages/deployment-settings/src/cli/help.ts", "package.json"],
   "apps/deploy/test/**/*.test.ts": ["apps/deploy/test/support/temporary.ts", "apps/deploy/docker/{Dockerfile,Dockerfile.dockerignore,compose.yaml,compose.postgres.yaml,compose.nas.postgres.yaml,local.env,local.restic.env,nas.env.example}", "apps/deploy/docker/backup/Dockerfile", "apps/deploy/docker/tailscale/{serve-desk,serve-html}.json"],
@@ -69,6 +68,9 @@
   "apps/server/test/storage/release-baseline.test.ts": ["packages/test-kit/fixtures/upgrade-v0-61-0/*.json"],
   "apps/server/test/submissions/cart.ts": ["packages/test-kit/fixtures/prototype/media/picture-55.png"],
   "apps/server/test/tasks/process.ts": ["apps/server/test/tasks/restart-entry.ts"],
+  "apps/web/test/browser-fixture-assets.test.ts": [
+    "packages/test-kit/fixtures/prototype/snapshot.json", "packages/test-kit/browser/inbox/fixtures/snapshot.json"
+  ],
   "apps/web/src/lib/desk-snapshot.test.ts": ["packages/test-kit/fixtures/prototype/media/**"],
   "apps/web/src/lib/{compiler-runtime,build-warnings}.test.ts": ["apps/web/test/**", "apps/web/build-options.ts"],
   "apps/web/src/lib/{desk-snapshot,search/search-all}.test.ts": ["packages/test-kit/fixtures/prototype/instant.txt"],
@@ -137,12 +139,11 @@
   "packages/planner-tests/test/select.test.ts": ["turbo.json"],
   "packages/test-kit/ci/audit/*.test.ts": [".github/scripts/audit/**", "docs/security/audit-exceptions.md"],
   "packages/test-kit/ci/browser/fixture-assets.test.ts": ["packages/test-kit/fixtures/prototype/snapshot.json"],
-  "packages/browser-inputs/src/fixture-assets.ts": ["packages/test-kit/fixtures/prototype/snapshot.json", "packages/test-kit/browser/inbox/fixtures/snapshot.json", "apps/web/config.json"],
+  "packages/browser-inputs/src/fixture-assets.ts": ["packages/test-kit/fixtures/prototype/snapshot.json", "packages/test-kit/browser/inbox/fixtures/snapshot.json"],
   "scripts/quality/package-inputs.ts": [
     "package.json", "tsconfig.base.json", "{apps,packages}/*/{package,tsconfig}.json"
   ],
   "packages/browser-inputs/src/inputs.ts": [
-    "apps/server/config.json",
     "packages/test-kit/browser/**",
     "packages/test-kit/fixtures/cart-bundle.ts",
     "packages/test-kit/fixtures/prototype/snapshot.json",

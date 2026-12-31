@@ -1,3 +1,4 @@
+import { fixtureSettings } from "../../../../scripts/browser/fixture-settings.ts"
 import { globSync, readFileSync, statSync } from "node:fs"
 import { basename, join, matchesGlob, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -27,7 +28,7 @@ function importedInputs(suite: string, snapshotText?: string) {
       ? readFileSync(new URL("../../browser/image-variants/fixture-source.ts", import.meta.url), "utf8")
       : ""
   return collectInputs(suite, {
-    uploadSource,
+    ...fixtureSettings, uploadSource,
     probe: themeScreens.probe.file, driverEvidence: driver.evidenceDirectory, smokeEvidence: smoke.evidenceFile,
   }, snapshotText)
 }

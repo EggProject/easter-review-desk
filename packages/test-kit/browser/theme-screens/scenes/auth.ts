@@ -1,4 +1,4 @@
-import { seedBrowserUser } from "@easter-review-desk/browser-harness/browser/login"
+import { seedBrowserUser } from "../../../../../scripts/browser/accounts.ts"
 import { createHash, randomBytes, randomUUID } from "node:crypto"
 import { expect, type Page } from "@playwright/test"
 

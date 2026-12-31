@@ -27,8 +27,11 @@ function references(file: string, text: string) {
         const path = url && ts.isNewExpression(url) && url.expression.getText() === "URL" ? url.arguments?.[0] : url
         collect(node.text, path && ts.isStringLiteralLike(path) ? path.text : undefined)
       }
-      if (node.text.startsWith(".") && /\.[cm]?[jt]sx?$/u.test(node.text) &&
-        ts.isNewExpression(node.parent) && node.parent.expression.getText() === "URL") names.add(node.text)
+      if (node.text.startsWith(".") && ts.isNewExpression(node.parent) && node.parent.expression.getText() === "URL") {
+        // A shared package can also reach an application by loading its settings or starting a command in it.
+        const application = /^packages\/[^/]+\/src\//u.test(file) && join(dirname(file), node.text).startsWith("apps/")
+        if (application || /\.[cm]?[jt]sx?$/u.test(node.text)) names.add(node.text)
+      }
     }
     ts.forEachChild(node, visit)
   }

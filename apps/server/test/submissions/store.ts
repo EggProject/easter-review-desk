@@ -1,4 +1,4 @@
-import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
+import { withFreshFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
 import { BunFileSystem } from "@effect/platform-bun"
 import { Effect, Layer } from "effect"
 import { ImageService } from "../../src/media/images/service.ts"
@@ -13,4 +13,4 @@ export const openSubmissionStore = <A, E, R>(folder: string, use: Effect.Effect<
   ).pipe(Layer.provideMerge(BunFileSystem.layer))), Effect.scoped)
 
 export const inSubmissionStore = <A, E, R>(use: (folder: string) => Effect.Effect<A, E, R>, list = migrations) =>
-  Effect.scoped(Effect.flatMap(tempFolder, (folder) => openSubmissionStore(folder, use(folder), list)))
+  withFreshFolder((folder) => openSubmissionStore(folder, use(folder), list))

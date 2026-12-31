@@ -1,7 +1,7 @@
 import { reviewThroughMcp } from "./mcp-review.ts"
 import { expect } from "@playwright/test"
 import { test } from "@easter-review-desk/browser-harness/browser/pinned-theme"
-import { seedBrowserUser } from "@easter-review-desk/browser-harness/browser/login"
+import { seedBrowserUser } from "../../../../scripts/browser/accounts.ts"
 import { createHash, randomBytes, randomUUID } from "node:crypto"
 import { Schema } from "effect"
 import { startProductionDesk } from "../live-page-submit/service.ts"

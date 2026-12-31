@@ -1,3 +1,4 @@
+import { fixtureSettings } from "../../../../scripts/browser/fixture-settings.ts"
 import { modulePath } from "@easter-review-desk/browser-inputs/browser-inputs"
 import { readFileSync } from "node:fs"
 import { expect, it } from "@effect/vitest"
@@ -10,7 +11,7 @@ it.effect("requires both 390 px price pictures when the first marker starts at 7
     (_, prefix: string) => `${prefix}768`)
   expect(snapshot).not.toBe(original)
 
-  const assets = fixtureAssets("image-pair", snapshot)
+  const assets = fixtureAssets("image-pair", fixtureSettings.thumbnails, snapshot)
   const required = ["picture-2.svg", "picture-7.svg"].map((file) => `packages/test-kit/fixtures/prototype/media/${file}`)
   expect(required.filter((path) => !assets.includes(path))).toEqual([])
 }))

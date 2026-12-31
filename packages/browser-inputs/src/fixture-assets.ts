@@ -10,12 +10,14 @@ const prototypeSnapshot = new URL("../../test-kit/fixtures/prototype/snapshot.js
 const inboxSnapshot = new URL("../../test-kit/browser/inbox/fixtures/snapshot.json", import.meta.url)
 const decodeSnapshot = Schema.decodeUnknownSync(Schema.Struct({ reviews: Schema.Array(Review) }))
 
-// Read the display limits which decide how many files the inbox actually requests.
-const { thumbnails } = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Struct({
-  thumbnails: Schema.Struct({ list: Schema.Int, preview: Schema.Int, perSide: Schema.Int, minimum: Schema.Int }),
-})))(readFileSync(new URL("../../../apps/web/config.json", import.meta.url), "utf8"))
+export interface ThumbnailLimits {
+  readonly list: number
+  readonly preview: number
+  readonly perSide: number
+  readonly minimum: number
+}
 
-function pictures(review: Review) {
+function pictures(review: Review, thumbnails: ThumbnailLimits) {
   if ("sides" in review) return review.sides.toSorted((a, b) => a.id.localeCompare(b.id))
     .flatMap(side => side.shots.toSorted((a, b) => b.width - a.width).slice(0, thumbnails.perSide))
   if (review.kind === "variants") return [
@@ -24,10 +26,6 @@ function pictures(review: Review) {
   ]
   if (review.kind === "batch") return review.frames.map(frame => frame.shot)
   return []
-}
-
-function preview(review: Review, size: number) {
-  return pictures(review).slice(0, Math.max(thumbnails.minimum, size))
 }
 
 function mediaPath(src: string): string {
@@ -61,7 +59,10 @@ function variantsUploadAsset(source: string): string {
   return directory + picture
 }
 
-export function fixtureAssets(suite: string, snapshotText?: string, uploadSource = ""): string[] {
+export function fixtureAssets(suite: string, thumbnails: ThumbnailLimits, snapshotText?: string, uploadSource = ""): string[] {
+  function preview(review: Review, size: number) {
+    return pictures(review, thumbnails).slice(0, Math.max(thumbnails.minimum, size))
+  }
   if (suite === "ci-browser-smoke") {
     // The local headed capture opens the shared static page and loads its extension.
     return ["index.html", "style.css", "app.js", "extension/manifest.json", "extension/content.js", "extension/worker.js"]
@@ -112,7 +113,7 @@ export function fixtureAssets(suite: string, snapshotText?: string, uploadSource
     })
   }
   if (suite === "image-variants") {
-    return [...pictures(review("r-carousel")).map(({ src }) => mediaPath(src)), variantsUploadAsset(uploadSource)]
+    return [...pictures(review("r-carousel"), thumbnails).map(({ src }) => mediaPath(src)), variantsUploadAsset(uploadSource)]
   }
 
   const batch = review("r-admin-batch")

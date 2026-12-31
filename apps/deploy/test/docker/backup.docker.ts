@@ -1,4 +1,4 @@
-import { login } from "@easter-review-desk/browser-harness/browser/login"
+import { login } from "../../../../scripts/browser/accounts.ts"
 import { spawn } from "node:child_process"
 import { mkdtempSync } from "node:fs"
 import { tmpdir } from "node:os"

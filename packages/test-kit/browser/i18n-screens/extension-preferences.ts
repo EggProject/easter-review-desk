@@ -1,3 +1,4 @@
+import { createReader } from "../../../../scripts/browser/accounts.ts"
 import type { Language } from "@easter-review-desk/domain-schemas/domain-schemas"
 import { preferencesPath } from "@easter-review-desk/http-contract/preferences/preferences"
 import { expect, type Page, type Worker } from "@playwright/test"
@@ -59,7 +60,7 @@ export async function expectExtension(options: Page, panel: Panel, language: Lan
 }
 
 export async function prepareUser(desk: Page, service: DeskService, language: Language) {
-  const { key } = await userWithKey(desk, service)
+  const { key } = await userWithKey(desk, service, createReader)
   const response = await desk.request.patch(service.url + preferencesPath, { data: { language } })
   expect(response.status()).toBe(200)
   expect(await response.json()).toStrictEqual({ theme: null, mode: null, language })
@@ -157,7 +158,7 @@ export async function changeLanguage(desk: Page, panel: Panel, options: Page, la
 }
 
 export async function replaceAccount(options: Page, panel: Panel, second: Page, service: DeskService, readPreferences: ReadPreferences) {
-  const { key } = await userWithKey(second, service)
+  const { key } = await userWithKey(second, service, createReader)
   const [read, saved] = await Promise.all([
     readPreferences(),
     connectAccount(options, service.url, key, "en", "hu"),

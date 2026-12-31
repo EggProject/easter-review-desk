@@ -1,4 +1,4 @@
-import { seedBrowserUser } from "@easter-review-desk/browser-harness/browser/login"
+import { seedBrowserUser } from "../../../../scripts/browser/accounts.ts"
 import { randomUUID } from "node:crypto"
 import { decodeBrowserAccess } from "@easter-review-desk/test-fixtures/server/auth/browser-user"
 import { connect } from "@easter-review-desk/test-fixtures/server/mcp/integration/http"

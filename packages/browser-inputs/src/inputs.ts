@@ -6,20 +6,17 @@ import { fontLicenses, themeSheets } from "@easter-review-desk/theme/vite/themes
 import { themeConfig } from "@easter-review-desk/theme/config"
 import { styleImports, themeList, themeRegistry } from "../../../.github/scripts/affected/style-inputs.ts"
 import hyper from "../../../vendor/hyper.json" with { type: "json" }
-import { fixtureAssets } from "./fixture-assets.ts"
-import { Schema } from "effect"
+import { fixtureAssets, type ThumbnailLimits } from "./fixture-assets.ts"
 import { modulePath, workspaceRoot, workspaces } from "./browser-inputs.ts"
 
 interface SuiteFiles {
+  readonly thumbnails: ThumbnailLimits
+  readonly staticFiles: readonly string[]
   readonly uploadSource: string
   readonly probe: string
   readonly driverEvidence: string
   readonly smokeEvidence: string
 }
-
-const server = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Struct({
-  static: Schema.Struct({ web: Schema.NonEmptyString, document: Schema.NonEmptyString }),
-})))(readFileSync(new URL("../../../apps/server/config.json", import.meta.url), "utf8"))
 
 const kit = "packages/test-kit/"
 const web = "apps/web"
@@ -130,14 +127,7 @@ function referencesOf(file: string): ReadonlySet<string> {
   if (file === "packages/theme/src/vite/plugin.ts") {
     for (const license of fontLicenses(themeSheets([]))) paths.add(relative(workspaceRoot, license.file))
   }
-  if (file === "packages/browser-harness/src/browser/login.ts") paths.add("apps/server/test/auth/seed-browser-user.ts")
-  // The static loader resolves both configured artifacts relative to its own module.
-  if (file === "apps/server/src/runtime/static.ts") {
-    for (const artifact of [server.static.web, server.static.document]) {
-      paths.add(join(dirname(file), artifact))
-    }
-  }
-
+  if (file === "scripts/browser/accounts.ts") paths.add("apps/server/test/auth/seed-browser-user.ts")
   // Child process entries, bundle entries and fixture reads can sit outside the import graph.
   function visit(node: ts.Node): void {
     if (ts.isCallExpression(node) && node.expression.getText(syntax) === "import.meta.resolve") {
@@ -182,10 +172,14 @@ export function styleReferences(file: string, text: string): string[] {
   return [...new Set(references)]
 }
 
-function dependencies(entries: readonly string[]): Set<string> {
+function dependencies(entries: readonly string[], staticFiles: readonly string[]): Set<string> {
   const pending = new Set(entries)
   const inputs = new Set<string>()
   for (const path of pending) {
+    // The static loader resolves the configured artifacts relative to its own module.
+    if (path === "apps/server/src/runtime/static.ts") {
+      for (const file of staticFiles) pending.add(join(dirname(path), file))
+    }
     if (path === "apps/server/dist/html/frame-bootstrap.js") {
       pending.add("apps/server/build-frame.ts")
       continue
@@ -264,7 +258,7 @@ export function importedInputs(suite: string, files: SuiteFiles, snapshotText?: 
   if (suite === "theme-screens" || suite === "i18n-screens") {
     entries.push(...["ures", "sajat", "media", "meta"].map((name) => `${kit}fixtures/theme-screens/frames/${name}.html`))
   }
-  const inputs = dependencies(entries)
+  const inputs = dependencies(entries, files.staticFiles)
   // The runtime image copies every pinned Hyper file, including the three licenses.
   if (suite === "docker-deploy") for (const file of Object.keys(hyper.sha256)) inputs.add(file)
   // The runtime build also emits the worker used by the session suite.
@@ -280,7 +274,7 @@ export function importedInputs(suite: string, files: SuiteFiles, snapshotText?: 
     && !tests.some((file) => /\bnineKindFixtures\(/.test(readFileSync(join(workspaceRoot, file), "utf8")))) {
     inputs.delete(`${kit}fixtures/prototype/media/recording.mp4`)
   }
-  for (const asset of fixtureAssets(suite, snapshotText, files.uploadSource)) inputs.add(asset)
+  for (const asset of fixtureAssets(suite, files.thumbnails, snapshotText, files.uploadSource)) inputs.add(asset)
   if (inputs.has(`${own}provenance.ts`)) {
     for (const name of ["checkbox", "compare-slider", "media-player", "spinner"]) {
       inputs.add(`${web}/src/components/ui/${name}.tsx`)

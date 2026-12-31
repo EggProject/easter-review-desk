@@ -1,4 +1,4 @@
-import { withFreshFolder } from "@easter-review-desk/test-fixtures/server/reviews/batch/store"
+import { withFreshFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
 import { BunFileSystem } from "@effect/platform-bun"
 import { Effect, Layer } from "effect"
 import { ImageService } from "../../../src/media/images/service.ts"

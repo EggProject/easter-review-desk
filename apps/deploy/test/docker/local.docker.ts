@@ -1,4 +1,4 @@
-import { login } from "@easter-review-desk/browser-harness/browser/login"
+import { login } from "../../../../scripts/browser/accounts.ts"
 import { execFileSync } from "node:child_process"
 import { existsSync, readFileSync, writeFileSync } from "node:fs"
 import { describe, expect, it } from "@effect/vitest"

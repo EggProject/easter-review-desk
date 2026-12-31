@@ -1,5 +1,4 @@
-import { changesApi } from "@easter-review-desk/test-fixtures/server/mcp/tools/changes/http"
-import { queryRequests } from "@easter-review-desk/test-fixtures/server/queries/http"
+import { queryApi, queryRequests } from "@easter-review-desk/test-fixtures/server/queries/http"
 import { config } from "../../../../src/config.ts"
 import { Clock, Context, Effect, FileSystem, Layer } from "effect"
 import { HttpRouter, HttpServer } from "effect/http"
@@ -22,7 +21,7 @@ export const openChangesHttp = Effect.fnUntraced(function* (folder: string) {
   >()
   const clock = yield* TestClock.make()
   const live = yield* Layer.build(Layer.mergeAll(LiveEvents.layer, Arrival.layer))
-  const application = deskRoutes(changesApi).pipe(
+  const application = deskRoutes(queryApi).pipe(
     Layer.provide([eventHandlers, postCommitHandlers, queryHandlers, mediaHandlers(folder)]),
     Layer.provideMerge(Layer.mergeAll(
       HttpServer.layerServices,

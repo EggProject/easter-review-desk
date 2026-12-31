@@ -1,8 +1,8 @@
 # @easter-review-desk/browser-inputs
 
 Use this package in CI and tests to find the files a Chrome suite reads.
-The suite inventory stays in `packages/test-kit/browser`. Pass the configured probe
-and evidence paths to `importedInputs`.
+The suite inventory stays in `packages/test-kit/browser`. Pass the probe, evidence
+paths and display limits from `scripts/browser/fixture-settings.ts` to `importedInputs`.
 
 - `src/browser-inputs.ts` resolves workspace exports and relative module paths.
 - `src/inputs.ts` follows imports, generated browser projects, child processes and asset reads.

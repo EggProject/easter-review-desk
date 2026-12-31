@@ -13,12 +13,19 @@ it.effect("resolves public dependencies and rejects unknown workspaces", () => E
 }))
 
 it.effect("selects only the two decision pictures and fails closed on an incomplete snapshot", () => Effect.sync(() => {
+  const limits = { list: 1, preview: 2, perSide: 1, minimum: 0 }
   expect(browserSuites()).toContain("decision-history")
-  expect(fixtureAssets("decision-history")).toEqual([
+  expect(fixtureAssets("decision-history", limits)).toEqual([
     "packages/test-kit/fixtures/prototype/media/picture-2.svg",
     "packages/test-kit/fixtures/prototype/media/picture-7.svg",
   ])
-  expect(() => fixtureAssets("image-pair", '{"reviews":[]}')).toThrow("Missing fixture review: r-price")
-  expect(() => fixtureAssets("app-shell", '{"reviews":[null]}')).toThrow()
-  expect(fixtureAssets("ci-browser-smoke")).toContain("packages/test-kit/browser/chrome-driver/extension/worker.js")
+  expect(() => fixtureAssets("image-pair", limits, '{"reviews":[]}')).toThrow("Missing fixture review: r-price")
+  expect(() => fixtureAssets("app-shell", limits, '{"reviews":[null]}')).toThrow()
+  expect(fixtureAssets("ci-browser-smoke", limits)).toContain("packages/test-kit/browser/chrome-driver/extension/worker.js")
+}))
+
+it.effect("uses the supplied thumbnail limit for each inventory", () => Effect.sync(() => {
+  const limits = { list: 0, preview: 4, perSide: 1, minimum: 0 }
+  expect(fixtureAssets("inbox", limits)).toEqual([])
+  expect(fixtureAssets("inbox", { ...limits, list: 1 }).length).toBeGreaterThan(0)
 }))

@@ -1,4 +1,5 @@
-import { login, deskFetch } from "@easter-review-desk/browser-harness/browser/login"
+import { login } from "../../../../scripts/browser/accounts.ts"
+import { deskFetch } from "@easter-review-desk/browser-harness/browser/login"
 import { reviewsRoutes } from "@easter-review-desk/http-contract/reviews/group"
 import { suite } from "./config.ts"
 import { mkdtemp, readFile, readdir, rm } from "node:fs/promises"

@@ -1,5 +1,6 @@
 import { client } from "./client.ts"
-import { authenticate, login } from "@easter-review-desk/browser-harness/browser/login"
+import { login } from "../../../../scripts/browser/accounts.ts"
+import { authenticate } from "@easter-review-desk/browser-harness/browser/login"
 import { matches, rendered } from "@easter-review-desk/browser-harness/browser/rendered"
 import { config } from "@easter-review-desk/browser-harness/config"
 import { suite } from "./config.ts"

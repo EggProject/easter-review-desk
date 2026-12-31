@@ -42,6 +42,7 @@
     "tw-animate-css": "1.5.0"
   },
   "devDependencies": {
+    "@easter-review-desk/browser-inputs": "workspace:*",
     "@effect/vitest": "4.2.3",
     "@tailwindcss/vite": "4.3.5",
     "@vitejs/plugin-react": "6.4.0",

@@ -1,29 +1,20 @@
-import { execFileSync } from "node:child_process"
-import { randomUUID } from "node:crypto"
-import { fileURLToPath } from "node:url"
 import type { BrowserContext, Page } from "@playwright/test"
 
-const server = fileURLToPath(new URL("../../../../apps/server/", import.meta.url))
+export interface Reader {
+  readonly email: string
+  readonly password: string
+}
+
 const sessions = new Map<string, string>()
 
-export function seedBrowserUser(input: string) {
-  return execFileSync("bun", ["run", "--silent", "test:seed-browser-user"], { cwd: server, input, encoding: "utf8" }).trim()
-}
-
-export function createReader(dataFolder: string, origin: string) {
-  const user = { email: randomUUID() + "@example.invalid", password: randomUUID() }
-  seedBrowserUser(JSON.stringify({ dataFolder, origin, ...user }))
-  return user
-}
-
-export async function signIn(page: Page, user: ReturnType<typeof createReader>) {
+export async function signIn(page: Page, user: Reader) {
   await page.getByLabel("E-mail-cím").fill(user.email)
   await page.getByLabel("Jelszó").fill(user.password)
   await page.getByRole("button", { name: "Belépés", exact: true }).click()
   await page.getByRole("button", { name: "Fiók", exact: true }).waitFor()
 }
 
-export async function login(dataFolder: string, origin: string, user = createReader(dataFolder, origin)) {
+export async function openSession(origin: string, user: Reader) {
   const response = await fetch(new URL("/api/auth/sign-in/email", origin), {
     method: "POST", headers: { "content-type": "application/json", origin }, body: JSON.stringify(user),
   })

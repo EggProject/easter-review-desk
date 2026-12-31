@@ -34,7 +34,12 @@
     "noTags": "--no-tags"
   },
   "planner": {
-    "testSuccessors": [],
+    "testSuccessors": [
+      {
+        "previous": "packages/test-kit/test/harness/service.test.ts",
+        "current": "packages/browser-harness/test/browser-harness.test.ts"
+      }
+    ],
     "noTestInputs": [
       ".release-please-manifest.json",
       "CONTRIBUTING.md",

@@ -57,6 +57,9 @@ try {
   for (const workspace of testWorkspaces) {
     check(entry, 'import "@desk/' + workspace + '/label"', /production to test/)
     check("packages/" + workspace + "/src/helper.ts", 'import "@desk/web/label"', /package to application/)
+    for (const path of ["../../../apps/web/", "../../../apps/web/config.json"]) {
+      check("packages/" + workspace + "/src/helper.ts", 'new URL("' + path + '", import.meta.url)', /package to application/)
+    }
     write("packages/dialog/test/verify.test.ts", 'import "@desk/' + workspace + '/label"')
     verifyBoundaries(inspect(), [])
   }

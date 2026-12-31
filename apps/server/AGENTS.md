@@ -59,7 +59,7 @@ build, and sends live updates to the open window.
 
 The `test/**/browser.ts` entries assemble the server layers for Chrome suites.
 Keep reusable requests and fixture responses in `@easter-review-desk/test-fixtures`.
-The browser harness runs `test:seed-browser-user` to seed a test account and
+The root browser script `accounts.ts` runs `test:seed-browser-user` to seed a test account and
 read its credentials and the server protocol version.
 
 GitHub Actions runs [CI](../../AGENTS.md#installation-and-ci). Only run a local check when needed to diagnose a specific problem.
