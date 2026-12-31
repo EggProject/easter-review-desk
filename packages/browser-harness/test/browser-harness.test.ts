@@ -5,12 +5,17 @@ import { readFile, writeFile } from "node:fs/promises"
 import { startService } from "../src/browser-harness.ts"
 import { tempFolder } from "../src/effect/temp-folder.ts"
 
+const waitForTermination = [
+  'import { MessageChannel } from "node:worker_threads"',
+  'new MessageChannel().port1.ref()',
+].join("\n")
+
 it.live("reads the first line and stops the running service twice", () => Effect.gen(function* () {
   const entry = join(yield* tempFolder, "ready.ts")
   yield* Effect.promise(() => writeFile(entry, [
     'console.log(JSON.stringify({ value: process.argv[2] }))',
     'console.log("diagnostics")',
-    'setInterval(() => {}, 60000)',
+    waitForTermination,
   ].join("\n")))
   const service = yield* Effect.acquireRelease(
     Effect.promise(() => startService(entry, ["árvíz"])),
@@ -36,7 +41,7 @@ it.live("waits for the child to stop before rejecting an invalid first line", ()
     'import { writeFileSync } from "node:fs"',
     'writeFileSync(process.argv[2], String(process.pid))',
     'console.log("not JSON")',
-    'setInterval(() => {}, 60000)',
+    waitForTermination,
   ].join("\n")))
   yield* Effect.promise(async () => { await expect(startService(entry, [processFile])).rejects.toThrow(SyntaxError) })
   const identifier = Number(yield* Effect.promise(() => readFile(processFile, "utf8")))

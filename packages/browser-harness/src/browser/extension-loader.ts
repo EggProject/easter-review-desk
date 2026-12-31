@@ -33,6 +33,12 @@ function closeChromeProfile(profile: string, close: () => Promise<void> | undefi
   return withCleanup(close, () => rm(profile, { recursive: true, force: true, maxRetries: config.profileRetries }))
 }
 
+// Playwright copies the configured scale into every context missing this key.
+// A native window must explicitly clear it when disabling viewport emulation.
+const nativeWindow = Object.defineProperty({ viewport: null }, "deviceScaleFactor" satisfies keyof BrowserContextOptions, {
+  enumerable: true, value: undefined,
+})
+
 export async function launchChromeWithExtension(
   extensionPath: string,
   deviceScaleFactor: number | null = config.browser.deviceScaleFactor,
@@ -60,7 +66,7 @@ export async function launchChromeWithExtension(
       }),
       ignoreDefaultArgs: ["--disable-extensions"],
       ...(colorScheme === undefined ? {} : { colorScheme }),
-      ...(deviceScaleFactor === null ? { viewport: null } : { viewport: config.browser.viewport, deviceScaleFactor }),
+      ...(deviceScaleFactor === null ? nativeWindow : { viewport: config.browser.viewport, deviceScaleFactor }),
     })
     const browser = context.browser()
     if (browser === null) {

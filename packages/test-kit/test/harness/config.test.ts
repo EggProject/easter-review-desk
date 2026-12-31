@@ -137,6 +137,10 @@ it.effect("applies alternate JSON to both launchers and honors explicit scale", 
         reducedMotion: browser.reducedMotion,
       }))
     }
+    await expect(launchChromeWithExtension("fixture", null)).rejects.toThrow("stop before Chrome")
+    expect(launch).toHaveBeenLastCalledWith(expect.any(String), expect.objectContaining({
+      headless: false, viewport: null, deviceScaleFactor: undefined, reducedMotion: browser.reducedMotion,
+    }))
   } finally {
     vi.doUnmock("@easter-review-desk/browser-harness/config/shared.json")
     vi.doUnmock("@playwright/test")

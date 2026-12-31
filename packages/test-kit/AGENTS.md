@@ -190,10 +190,12 @@ A suite that renders no product page, or records nothing of its look, stays them
 
 ### Configuration ownership
 
-Keep each setting in one file under `config/`. Shared harness values belong in
-`shared.json`. A suite owns `config/<suite>.json`. Its entry point imports
-`browser/<suite>/config.ts`, which imports `../../config/<suite>.json` and decodes
-unknown input with Effect Schema. Require every field, reject excess keys at every
+Keep each setting in the package that reads it. The launcher reads
+`shared.json` and `extension-install.json` from `packages/browser-harness/config/`.
+The `extension-flows`, `prototype`, `review-flows` and `server-restart` fixtures read
+their JSON files from `packages/test-fixtures/config/`. Other suites read
+`packages/test-kit/config/<suite>.json` through their own `browser/<suite>/config.ts`.
+Decode unknown input with Effect Schema. Require every field, reject excess keys at every
 level and check types and bounds. Empty objects reserve paths until migration.
 Pass typed values into reusable helpers so importing another suite's helpers
 does not load its settings. Register any unavoidable cross-suite decoder and
@@ -247,7 +249,8 @@ Positive integers below are limited to 2,147,483,647.
 
 ### Browser evidence settings
 
-Edit the matching JSON file in `config/`. All fields are required. Paths start
+Edit the file listed under [configuration ownership](#configuration-ownership).
+All fields are required. Paths start
 under the repository's `docs/evidence/`. Use one or more directory segments
 with a trailing slash. Segment names and PNG stems accept letters, digits,
 underscores and hyphens. Screenshot destinations include the directory and
@@ -359,8 +362,8 @@ and injection timing.
 
 ### HTML browser settings
 
-Run `bun run browser <suite>` from the root. Edit the corresponding
-`packages/test-kit/config/<suite>.json` before launch. The five HTML suites
+Run `bun run browser <suite>` from the root. The five HTML suites use
+`packages/test-kit/config/<suite>.json`. Edit this file before launch. They
 require `evidenceDirectory`, one child of `docs/evidence/` starting with a
 letter, digit, underscore or hyphen and allowing dots thereafter. Use a fresh
 directory for alternate runs. Screenshot names stay fixed. Each suite pins
@@ -675,8 +678,8 @@ Chrome installation requires Manifest V3.
 
 ### Browser suite settings
 
-Run `bun run browser <suite>` from the root. Edit the matching
-`packages/test-kit/config/<suite>.json` before launch. Every field is required.
+Run `bun run browser <suite>` from the root. Before launch, edit the file in the
+[owning package](#configuration-ownership). Every field is required.
 There are no environment overrides for these files. Each evidence value names
 one child of `docs/evidence` using letters, digits, underscores or hyphens.
 The numbers below denote the default directory names with the `issue-` prefix.
