@@ -1,4 +1,102 @@
 {
+  "extensionGuide": [
+    {
+      "screen": "klasszikus-dark/keret-media.png",
+      "before": "bca530c09ca678d5249b1d3f2ffbdb78431fc4f8acbb50b5bf17e698f19d76df",
+      "after": "69b8558f297e570abca04baf9d10b792362c76f98ef0e6d55cb1dcba47d56031",
+      "pixels": 24165,
+      "box": {
+        "x": 566,
+        "y": 478,
+        "width": 1478,
+        "height": 65
+      }
+    },
+    {
+      "screen": "klasszikus-dark/keret-meta.png",
+      "before": "6422e7a07f74241d62d287b8b3b4e1ca4474b957b4ba16f372f1bd281c9bb929",
+      "after": "54037e2ebd129567405dd18ce9eaa19e4faf9fc53acc7e14b199813004b8da38",
+      "pixels": 24165,
+      "box": {
+        "x": 566,
+        "y": 478,
+        "width": 1478,
+        "height": 65
+      }
+    },
+    {
+      "screen": "klasszikus-dark/keret-sajat.png",
+      "before": "eb37f66e6d1ba8950cbd1fd65a25c6dd41fcea0c7cf577168fdadf6018ee4c19",
+      "after": "a9027008b48e30326c93cf5d696280c04f1a0307547f5c7837f41809d9658649",
+      "pixels": 24165,
+      "box": {
+        "x": 566,
+        "y": 478,
+        "width": 1478,
+        "height": 65
+      }
+    },
+    {
+      "screen": "klasszikus-dark/keret-ures.png",
+      "before": "b649a7610afde3760cd56c1f5aec00f93716bf41ac830d70f0d8840920505ecb",
+      "after": "070427e98e6cbcd35d526b5cb62fe66e46b81109f9cc5418385a163ffcae1ff6",
+      "pixels": 24165,
+      "box": {
+        "x": 566,
+        "y": 478,
+        "width": 1478,
+        "height": 65
+      }
+    },
+    {
+      "screen": "klasszikus-light/keret-media.png",
+      "before": "be64a1ff44fc3273bbc0abef21152a99887205063e055a3ca1b1ca6f8b906033",
+      "after": "2e7b38ec03b41296263db8ea2b7daa6ea3a6c24cbc2544a01e61eb1064ff533a",
+      "pixels": 24356,
+      "box": {
+        "x": 566,
+        "y": 478,
+        "width": 1478,
+        "height": 65
+      }
+    },
+    {
+      "screen": "klasszikus-light/keret-meta.png",
+      "before": "288b8872e411411de16e8053ab76105cadcd9ba9d1a77d1d3d2b0673ae4d17bd",
+      "after": "05a436aef0d0b1ca2779887f89a59af0335f3ede97f058003348ab37a3d85940",
+      "pixels": 24356,
+      "box": {
+        "x": 566,
+        "y": 478,
+        "width": 1478,
+        "height": 65
+      }
+    },
+    {
+      "screen": "klasszikus-light/keret-sajat.png",
+      "before": "2ab94773570a30f36a3e549f129b06663a8bfa1eed0813dcae8b2afa83a4e488",
+      "after": "3fda38110d0ac47c11014d04062f574dac6ba5921ea507c483cdaee2730c0208",
+      "pixels": 24356,
+      "box": {
+        "x": 566,
+        "y": 478,
+        "width": 1478,
+        "height": 65
+      }
+    },
+    {
+      "screen": "klasszikus-light/keret-ures.png",
+      "before": "d4587829973c9d5f5dddf8a6a5fd3065521bc44accb0a70f38b53e7f716130b8",
+      "after": "9dbdd0a95dec2d0d5319568dd49f3e41b5a2e47c800ffe3effb11172bf488bce",
+      "pixels": 24356,
+      "box": {
+        "x": 566,
+        "y": 478,
+        "width": 1478,
+        "height": 65
+      }
+    }
+  ],
   "language": {
     "screens": [
       {
