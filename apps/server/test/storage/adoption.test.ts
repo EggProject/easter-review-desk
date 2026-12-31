@@ -82,6 +82,36 @@ it.effect("keeps the original order when the legacy clock was ahead of the next 
     }))
   }))
 
+it.effect("keeps legacy versions in identifier order when a release clock moved backwards", () =>
+  Effect.gen(function* () {
+    const folder = yield* tempFolder
+    const committed = yield* withStore(folder, Effect.gen(function* () {
+      yield* legacy(11, false)
+      const sql = yield* SqlClient.SqlClient
+      yield* sql`UPDATE effect_sql_migrations SET created_at = now() + interval '1 day' WHERE migration_id = 10`
+      const { history } = yield* releaseRecords
+      expect(yield* migrate(migrations)).toEqual([[12, "whole-element-marks"]])
+      const upgraded = yield* state
+      expect(upgraded.history.slice(0, 11)).toStrictEqual(history)
+      expect(yield* sql`SELECT 1 FROM effect_sql_migrations WHERE migration_id = 12 AND created_at <
+        (SELECT max(created_at) FROM effect_sql_migrations WHERE migration_id <= 11)`).toStrictEqual([])
+      return upgraded
+    }))
+    yield* withStore(folder, Effect.gen(function* () {
+      expect(yield* migrate(migrations)).toStrictEqual([])
+      expect(yield* state).toStrictEqual(committed)
+    }))
+  }))
+
+it.live("rejects a changed adopted timestamp even when legacy times were out of order", () =>
+  expectRefusal(Effect.gen(function* () {
+    yield* legacy(11, false)
+    const sql = yield* SqlClient.SqlClient
+    yield* sql`UPDATE effect_sql_migrations SET created_at = now() + interval '1 day' WHERE migration_id = 10`
+    expect(yield* migrate(migrations)).toEqual([[12, "whole-element-marks"]])
+    yield* sql`UPDATE effect_sql_migrations SET created_at = created_at - interval '1 second' WHERE migration_id = 10`
+  }), "The recorded migration history or adoption boundary changed"))
+
 it.live("keeps the adopted boundary at eleven if the first required checksum is erased on restart", () =>
   expectRefusal(Effect.gen(function* () {
     yield* legacy(11, true)

@@ -22,9 +22,13 @@ export const readHistory = Effect.gen(function* () {
   if (schema === undefined) return yield* invalidHistory("Unexpected migration history schema")
   if (schema === "empty") return { schema, entries: [] } as const
   const checksum = schema === "current" ? sql`checksum` : sql`NULL::text AS checksum`
+  // Effect's original history orders versions by id. Its clock could move backwards.
+  // Only entries written after adoption have a monotonic timestamp guarantee.
+  const order = schema === "legacy" ? sql`migration_id` : sql`
+    CASE WHEN migration_id > (SELECT adopted FROM desk_migration_history) THEN created_at END NULLS FIRST, migration_id`
   const rows = yield* sql`SELECT migration_id AS id, name,
     CASE WHEN isfinite(created_at) THEN extract(epoch FROM created_at)::text END AS created,
-    ${checksum} FROM effect_sql_migrations ORDER BY created_at, migration_id`
+    ${checksum} FROM effect_sql_migrations ORDER BY ${order}`
   const entries = yield* readEntries(rows).pipe(Effect.mapError(malformed))
   if (schema === "legacy") return { schema, entries } as const
   const [record] = yield* readMetadata(yield* sql`SELECT version, adopted, digest FROM desk_migration_history`)
