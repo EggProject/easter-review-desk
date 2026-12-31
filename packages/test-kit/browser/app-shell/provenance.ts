@@ -14,7 +14,8 @@ const uiFolder = "src/components/ui/"
 const registrySources = ["checkbox", "compare-slider", "media-player", "spinner"].map((name) => `${uiFolder}${name}.tsx`)
 const shellComponents = ["sidebar", "breadcrumb", "separator", "scroll-area", "tooltip", "toggle-group", "field", "select"]
 const logoComponent = "src/components/review-desk-logo.tsx"
-const logoAssets = ["../assets/logo.svg", "../assets/logo-inverse.svg", "../assets/mark.svg"]
+const logoAssets = ["logo.svg", "logo-inverse.svg", "mark.svg"].map(file => "@easter-review-desk/theme-boot/assets/" + file)
+const mobileHook = "@easter-review-desk/theme-preferences/hooks/use-mobile"
 
 async function traceImports(): Promise<Map<string, string>> {
   const root = fileURLToPath(webFolder)
@@ -37,13 +38,18 @@ async function traceImports(): Promise<Map<string, string>> {
         pending.add(decoder)
         continue
       }
-      if (!specifier.startsWith("@/") && !specifier.startsWith(".")) continue
-      if (specifier.endsWith(".css")) continue
       // Vite resolves these three SVG imports. TypeScript only knows their ambient module type.
       if (importer === logoComponent && logoAssets.includes(specifier)) {
-        await readFile(new URL(specifier, new URL(importer, webFolder)))
+        await readFile(new URL(import.meta.resolve(specifier)))
+        imports.set(specifier, importer)
         continue
       }
+      if (specifier === mobileHook) {
+        imports.set(specifier, importer)
+        continue
+      }
+      if (!specifier.startsWith("@/") && !specifier.startsWith(".")) continue
+      if (specifier.endsWith(".css")) continue
       const { resolvedModule } = ts.resolveModuleName(specifier, absolute, options, ts.sys)
       if (resolvedModule === undefined) throw new Error(`${importer} cannot resolve ${specifier}`)
       const imported = relative(root, resolvedModule.resolvedFileName)
@@ -118,7 +124,7 @@ function compareSource(name: string, text: string) {
 }
 
 async function sourceText(path: string, edit?: SourceEdit) {
-  const url = path === settingsPath || path === guardPath ? new URL(import.meta.resolve(path)) : new URL(path, webFolder)
+  const url = path === settingsPath || path === guardPath || path === mobileHook ? new URL(import.meta.resolve(path)) : new URL(path, webFolder)
   const text = await readFile(url, "utf8")
   return edit?.(path, text) ?? text
 }
@@ -181,8 +187,9 @@ export async function verifyProvenance(): Promise<string[]> {
   for (const name of shellComponents) {
     expect(imports.has(`${uiFolder}${name}.tsx`), `the application does not import ${name}`).toBe(true)
   }
-  const resolvedCopies = [...imports.keys()].filter((path) => path.startsWith(uiFolder) || path === "src/hooks/use-mobile.ts")
-  expect(resolvedCopies).toContain("src/hooks/use-mobile.ts")
+  const resolvedCopies = [...imports.keys()].filter((path) => path.startsWith(uiFolder) || path === mobileHook)
+  for (const asset of logoAssets) expect(imports.get(asset)).toBe(logoComponent)
+  expect(resolvedCopies).toContain(mobileHook)
   expect(resolvedCopies).toContain(toastPath)
   const controls = new Set([...resolvedCopies, ...registrySources, guardPath])
   for (const path of controls) await compareRegistrySource(path)
@@ -190,6 +197,6 @@ export async function verifyProvenance(): Promise<string[]> {
   return [
     "apps/web/components.json uses the approved base-nova and @diceui registries",
     "The shell and sidebar match the approved markup, imports, shortcuts and screen selection",
-    ...[...controls].sort().map((path) => `${path === guardPath ? path : "apps/web/" + path} matches its approved source`),
+    ...[...controls].sort().map((path) => `${path === guardPath || path === mobileHook ? path : "apps/web/" + path} matches its approved source`),
   ]
 }

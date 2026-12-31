@@ -1,10 +1,11 @@
 import { expect, test as base } from "@playwright/test"
-import { themeConfig } from "@easter-review-desk/theme/config"
+import { themeConfig } from "@easter-review-desk/theme-registry/theme-registry"
 import { seedDesk } from "@easter-review-desk/test-fixtures/review-flows/shell-navigation/decisions"
 import { queue } from "@easter-review-desk/test-fixtures/review-flows/shell-navigation/queue"
-import { themeControl } from "@easter-review-desk/browser-harness/browser/preferences"
+import { expectNoThemeSelector } from "@easter-review-desk/browser-harness/browser/preferences"
 import { decisions, search } from "../../goldens/review-flows/shell-navigation/shell.ts"
 import { seededTest } from "../review-flows/shared/service.ts"
+import { withRelease } from "@easter-review-desk/browser-harness/browser/rendered"
 import { languageControl } from "../auth-flows/language.ts"
 import { ready } from "../review-flows/shell-navigation/scene.ts"
 import { checkScreen, screenPairs, prepare, screenLaunch, settings } from "./config.ts"
@@ -34,15 +35,36 @@ for (const pair of screenPairs) {
       await checkScreen(page, pair, "nyelvvalaszto-nyitva")
     })
 
-    test("the open theme selector includes the active theme", async ({ page }) => {
-      await themeControl(page).click()
-      const options = themeConfig.themes.map(({ label }) => label)
-      if (pair.theme === settings.probe.id) options.push(pair.theme)
-      await expect(page.getByRole("option")).toHaveText(options)
-      const selected = themeConfig.themes.find(({ id }) => id === pair.theme)?.label ?? pair.theme
-      await expect(page.getByRole("option", { selected: true })).toHaveText(selected)
-      await checkScreen(page, pair, "temavalaszto")
+    test("only the language and mode are available to keyboard and screen reader users", async ({ page }) => {
+      await expectNoThemeSelector(page)
     })
+
+    if (pair.theme === settings.probe.id) {
+      test("an internal theme change updates the live controls in both directions", async ({ page, deskUrl }) => {
+        const other = await page.context().newPage()
+        await withRelease(async () => {
+          await other.goto(new URL("/login", deskUrl).href)
+          const control = languageControl(page, "hu")
+          const colors = () => control.evaluate(async element => {
+            await Promise.all(element.getAnimations().map(animation => animation.finished))
+            const { backgroundColor, borderColor, color } = getComputedStyle(element)
+            return { backgroundColor, borderColor, color }
+          })
+          const change = async (id: string) => {
+            await other.evaluate(({ key, id }) => { localStorage.setItem(key, id) }, { key: themeConfig.storageKey, id })
+            await expect(page.locator("html")).toHaveAttribute("data-theme", id)
+            await expect(page.locator("html")).toHaveAttribute("data-mode", pair.mode)
+            return colors()
+          }
+          const probe = await colors()
+          const released = await change(themeConfig.default)
+          expect(released.color).not.toBe(probe.color)
+          expect(released.borderColor).not.toBe(probe.borderColor)
+          expect(await change(settings.probe.id)).toEqual(probe)
+          await expectNoThemeSelector(page)
+        }, () => other.close())
+      })
+    }
 
     test("waiting reviews and keyboard shortcuts", async ({ page }) => {
       await checkScreen(page, pair, "varakozok")

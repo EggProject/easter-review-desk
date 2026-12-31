@@ -421,11 +421,6 @@
     "empty": "Nincs beküldés ebben a csoportban.",
     "unassigned": "Nem hozzárendelt"
   },
-  "theme": "Téma",
-  "themes": {
-    "eggproject": "EggProject",
-    "klasszikus": "Klasszikus"
-  },
   "themeSaveError": "A téma mentése nem sikerült.",
   "ui": {
     "breadcrumb": "Útvonal",

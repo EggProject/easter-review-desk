@@ -1,5 +1,5 @@
 import type { Preferences } from "@easter-review-desk/http-contract/preferences/preferences"
-import { createThemePreference } from "@easter-review-desk/theme/runtime/theme-preference"
+import { createThemePreference } from "@easter-review-desk/theme-preferences/theme-preferences"
 import { readPreferences } from "../config/preferences.ts"
 import type { PreferenceStorage } from "../address-storage.ts"
 import type { DeskConnection } from "../extension-sign-in.ts"

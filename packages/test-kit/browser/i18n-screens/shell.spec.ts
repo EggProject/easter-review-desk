@@ -6,7 +6,7 @@ import { seedDesk } from "@easter-review-desk/test-fixtures/review-flows/shell-n
 import { queue } from "@easter-review-desk/test-fixtures/review-flows/shell-navigation/queue"
 import { decisions, leave, search } from "../../goldens/review-flows/shell-navigation/shell.ts"
 import { catalogues } from "../app-routes/decision-language.ts"
-import { expectLanguage, languageControl, themeChoice } from "../auth-flows/language.ts"
+import { expectLanguage, languageControl } from "../auth-flows/language.ts"
 import { seededTest } from "../review-flows/shared/service.ts"
 import { startDraft } from "../review-flows/shell-navigation/review.ts"
 import { activeLanguage, checkScreen, modes } from "./check.ts"
@@ -43,14 +43,12 @@ for (const mode of modes) {
       await expect(page.locator('[id^="inbox-row-"][aria-current="true"]')).toHaveCount(1)
     })
 
-    for (const name of ["nyelvvalaszto-zarva", "nyelvvalaszto-nyitva", "temavalaszto", "varakozok", "billentyusugo"]) {
+    for (const name of ["nyelvvalaszto-zarva", "nyelvvalaszto-nyitva", "varakozok", "billentyusugo"]) {
       test(name, async ({ page, deskUrl }) => {
         if (name === "nyelvvalaszto-nyitva") await languageControl(page, before).click()
-        if (name === "temavalaszto") await themeChoice(page, before).click()
         if (name === "billentyusugo") await page.getByRole("button", { name: navigation.keys.title }).click()
         await switchWeb(page, deskUrl, mode)
         if (name === "nyelvvalaszto-nyitva") await expect(page.getByRole("option")).toHaveText(["Magyar", "English"])
-        if (name === "temavalaszto") await expect(page.getByRole("option")).toHaveCount(2)
         if (name === "billentyusugo") {
           await expect(page.getByRole("dialog", { name: catalogues[after].navigation.keys.title })).toBeVisible()
         }

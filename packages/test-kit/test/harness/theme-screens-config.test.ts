@@ -4,8 +4,6 @@ import { decodeScreens, pairs, screenPairs, requirePlatform, settings } from "..
 
 it.effect("compares both modes of each registered theme on the recorded platform", () => Effect.sync(() => {
   expect(pairs).toEqual([
-    { theme: "klasszikus", mode: "light", folder: "klasszikus-light" },
-    { theme: "klasszikus", mode: "dark", folder: "klasszikus-dark" },
     { theme: "eggproject", mode: "light", folder: "eggproject-light" },
     { theme: "eggproject", mode: "dark", folder: "eggproject-dark" },
   ])
@@ -32,7 +30,7 @@ it.effect("rejects incomplete or unsafe screen settings before recording", () =>
     { probe: { ...settings.probe, file: "packages/test-kit/fixtures/theme-screens/other.js" } },
     { probe: { ...settings.probe, unknown: true } }, { bootEvidence: "../outside" }, { bootEvidence: "/tmp/x" },
     { rasterFlag: "--ignored" }, { darkModeFlag: "--ignored" }, { unknown: true }, { platform: "linux-x64" }, { themes: [] }, { themes: ["unknown"] },
-    { themes: ["klasszikus", "klasszikus"] }, { themes: [null] }, { captureAttempts: 1 }, { captureAttempts: 2.5 },
+    { themes: ["klasszikus"] }, { themes: ["eggproject", "eggproject"] }, { themes: [null] }, { captureAttempts: 1 }, { captureAttempts: 2.5 },
     { captureAttempts: 2 ** 31 }, { maskColor: "gray" }, { masks: {} }, { masks: { ...settings.masks, all: ["body"] } },
     { masks: { hozzajarulas: [] } }, { masks: { hozzajarulas: [""] } },
     { splash: { ...settings.splash, lineRestsMs: settings.splash.lineMovesMs } },

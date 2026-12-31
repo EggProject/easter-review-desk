@@ -227,8 +227,8 @@ Positive integers below are limited to 2,147,483,647.
   parallelism and verifies the reported worker count. CI permits one attempt.
   `reporter` defaults to `list` and also accepts `line` or `dot`. CLI overrides still apply.
   `updateSnapshots` must be `none`, so only an explicit update run writes a golden.
-- `pinnedTheme` (`klasszikus`) is the theme that the look-pinning suites select. It is a lowercase
-  theme id; `packages/browser-harness/src/browser/theme.ts` refuses an id the theme registry does not list.
+- `pinnedTheme` (`eggproject`) is the theme that the look-pinning suites select. It is a lowercase
+  theme id. `packages/browser-harness/src/browser/theme.ts` refuses an id the theme registry does not list.
 - `goldenReaderTag` (`@golden-reader`) tags the specs that read goldens. An update run leaves
   them out. It is `@` and a lowercase letter, followed by lowercase letters, digits and hyphens.
 - `browser.viewport.width` and `height` are positive integer CSS pixels (1440 by 900).
@@ -417,7 +417,7 @@ free port, distinct from the Desk.
 ### Image-pair command settings
 
 Run `bun run browser image-pair` from the root. Edit `config/image-pair.json`
-for this suite. Its checked-in values reproduce the original run. All fields are
+for this suite. Its checked-in values use the light EggProject theme. All fields are
 required and extra keys fail. Counts are positive signed 32-bit integers.
 Distances are finite CSS pixels. Strict absolute errors must be positive.
 Inclusive tolerances and minimum movements may be zero.
@@ -443,7 +443,9 @@ Inclusive tolerances and minimum movements may be zero.
   `draftRatio`, `savedRatio` and `frameRatio` bound normalized position and
   size errors for draft, persisted mark and rendered frame, strictly between 0 and 1.
 - `fade.greenOverRed` and `greenOverBlue` are exclusive channel difference
-  minima (integers 0 to 254). `whiteMin` is inclusive (integer 0 to 255).
+  minima (integers 0 to 254). `fade.backgroundRgb` gives the exact red, green
+  and blue channels of the background below the shorter picture at full fade.
+  Supply three integers from 0 to 255. The light theme uses `[245, 247, 251]`.
 - `layout` bounds alignment (`sideTop`, `stackLeft`) and size errors
   (`imageWidth`, `fitWidth`, `fitGap`, `differenceWidth`). Nonnegative
   `sideOrder` and `stackOrder` allow rounding in ordering checks.
@@ -492,8 +494,10 @@ integers. Precision fields ending in `Digits` are integer decimal places from
   selection. `buttonTolerancePx` includes the permitted nonnegative overlap and
   horizontal centering error.
 - `video-marks.json` uses `evidence` for timeline and frame scenes.
-  `prefixBytes` is the
-  positive first delivery size, larger than the MP4 free box `paddingBytes`
+  Compare the player and timeline against the PNGs in `goldens/video-marks`.
+  Linux x64 uses the `-linux-x64.png` files because Chrome rounds the
+  controls gradient and timeline marker colors differently there.
+  `prefixBytes` is the positive first delivery size, larger than the MP4 free box `paddingBytes`
   (at least eight bytes). Both are signed 32-bit integers. Keep the first
   frame available and the seek target beyond that delivery. The unpadded
   prefix must be at least 4158 bytes and below 6091 for this recording.
@@ -725,7 +729,7 @@ The numbers below denote the default directory names with the `issue-` prefix.
 ### Functional flows
 
 Run `bun run browser review-flows`, `bun run browser extension-flows` and
-`bun run browser auth-flows` from the root. All three select Klasszikus.
+`bun run browser auth-flows` from the root. All three select EggProject.
 They exercise the product without loading a second, live prototype page.
 The numeric references in `goldens/review-flows` and `goldens/extension-flows`
 remain independent of the product. The `theme-screens` suite checks the approved
@@ -737,7 +741,7 @@ appearance of each screen.
 - `extension-flows` covers the HTML viewer, captures, histories, submissions
   and the side panel. `packages/test-fixtures/config/extension-flows.json` sets the rendering options,
   Chrome launch flags, viewports, scroll parameters, geometry bounds and
-  the panel digest. The shared Geist digests live in `config/theme-screens.json`.
+  the panel digest. The old Geist digests remain with the independent mockup control.
   Use a positive integer for the ancestor
   search limit and at least two repetitions for the fresh-browser comparison.
   The prebuild includes the HTML capture app.
@@ -798,8 +802,8 @@ values. When a scenario reuses the same user for successive emulated system
 schemes, restore system mode after testing an explicit mode.
 
 GitHub Actions compares theme screenshots on arm64 with snapshot updates disabled. Chrome runs in the pinned linux-arm64 Playwright image.
-The suite uses the themes in `config/theme-screens.json` in light and dark
-mode. Each test selects the theme before navigation and emulates the mode.
+The suite checks EggProject in both modes. Keep the 104 active images separate
+from the two retired picker pictures and the 419 historical Klasszikus pictures. Each test selects the theme before navigation and emulates the mode.
 Review fixtures copy a closed store for each test. The browser's own scale
 matches the emulated scale on pages with out-of-process frames. The suite's
 `rasterFlag` requests a full repaint of affected tiles to keep rounded borders
@@ -834,8 +838,10 @@ independent of previously drawn pixels.
 The configuration in `config/theme-screens.json` is shared by the browser
 and the prebuild through `browser/theme-screens/settings.ts`. Keep that
 module free of browser imports. The `geistFaces` object records five
-independent SHA-256 digests. Both the extension flows and the font probe
-read it. The probe checks the response bytes and loaded font families on
+independent SHA-256 digests for the historical extension mockup. The live
+panel checks 12 Roboto files against the approved design, including the
+Latin Extended subset for Hungarian. The font probe checks both Roboto and
+JetBrains Mono, the response bytes and loaded families on
 the sign-in page, the extension options page and the side panel.
 
 - `bootEvidence` is the directory relative to `docs/evidence` that receives

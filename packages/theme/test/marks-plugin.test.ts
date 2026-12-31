@@ -1,7 +1,7 @@
 import { expect, it } from "@effect/vitest"
 import { palette } from "@easter-review-desk/mark-drawing/palette"
 import { compile } from "tailwindcss"
-import marks from "../src/marks-plugin.ts"
+import marks from "@easter-review-desk/theme-styles/marks-plugin"
 
 it("emits the complete mark-drawing palette on :root in the base layer", async () => {
   const sheet = await compile('@plugin "./marks-plugin.ts";', {

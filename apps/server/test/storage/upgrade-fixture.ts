@@ -15,11 +15,18 @@ const Media = Schema.Struct({
   submission: identifier, name: Schema.Literal("1.png"),
   src: Schema.NonEmptyString, base64: Schema.String.check(Schema.isBase64()),
 })
+const ReleaseHttp = Schema.Struct({
+  requests: Schema.Json,
+  responses: Schema.Record(Schema.String, Schema.Struct({
+    status: Schema.Int, contentType: Schema.NullOr(Schema.String), body: Schema.String,
+  })),
+})
 
 export const releaseInputs = Effect.gen(function* () {
   const records = Schema.decodeUnknownSync(Schema.fromJsonString(Records))(yield* fixture("records.json"))
   const media = Schema.decodeUnknownSync(Schema.fromJsonString(Media))(yield* fixture("media.json"))
-  const expected: unknown = JSON.parse(yield* fixture("responses.json"))
+  const expected = Schema.decodeUnknownSync(Schema.fromJsonString(ReleaseHttp), { onExcessProperty: "error" })(
+    yield* fixture("responses.json"))
   const review = Schema.decodeUnknownSync(identifier)(records.rows.review_identity[0].id)
   expect(records.rows.user.map(({ theme }) => theme)).toStrictEqual(["klasszikus", "eggproject", null])
   expect(records.rows.submission[0].id).toBe(media.submission)
@@ -56,7 +63,15 @@ export const verifyRelease = (folder: string) => Effect.gen(function* () {
   for (const name of ["anonymousReview", "anonymousMedia", "anonymousAssignment", "keyReview"]) {
     expect(results.responses[name]?.status, name).toBe(401)
   }
-  assertGoldenJson(results, expected)
+  // The retired theme stays in PostgreSQL until #120. The API hides it on reads and mode changes.
+  const responses = { ...expected.responses }
+  for (const [name, mode] of Object.entries({ classic: "dark", original: "dark", update: "light", updated: "light" })) {
+    const recorded = expected.responses[name]
+    if (!recorded) throw new Error("Missing v0.61.0 response: " + name)
+    expect(recorded.body, name).toBe(JSON.stringify({ theme: "klasszikus", mode, language: "en" }))
+    responses[name] = { ...recorded, body: JSON.stringify({ theme: null, mode, language: "en" }) }
+  }
+  assertGoldenJson(results, { ...expected, responses })
   expect(results.responses.screenshot?.body).toBe(media.base64)
   return review
 })

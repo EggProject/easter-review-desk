@@ -1,9 +1,8 @@
 import { preferencesPath } from "@easter-review-desk/http-contract/preferences/preferences"
-import { themeConfig } from "@easter-review-desk/theme/config"
 import { expect, type Route } from "@playwright/test"
 import { createReader } from "../../../../scripts/browser/accounts.mts"
 import { signIn } from "@easter-review-desk/browser-harness/browser/login"
-import { chooseMode, chooseTheme, modeControl, preferenceResponse, themeControl, waitForTheme } from "@easter-review-desk/browser-harness/browser/preferences"
+import { chooseMode, expectNoThemeSelector, languageSelector, modeControl, preferenceResponse, saveRegisteredTheme, waitForTheme } from "@easter-review-desk/browser-harness/browser/preferences"
 import { withRelease } from "@easter-review-desk/browser-harness/browser/rendered"
 import { cached, capture, interactive, saved, setCache, signOut, test } from "./preferences.ts"
 
@@ -21,9 +20,7 @@ test("first sign-in follows the system and exposes every choice by name", async 
   await waitForTheme(page, "eggproject", "dark")
   await capture(page, "web-system-dark")
 
-  await themeControl(page).click()
-  await expect(page.getByRole("option")).toHaveText(themeConfig.themes.map(item => item.label))
-  await page.keyboard.press("Escape")
+  await expectNoThemeSelector(page)
   const group = modeControl(page)
   for (const name of ["Világos", "Sötét", "Rendszer"]) {
     await expect(group.getByRole("button", { name, exact: true })).toBeVisible()
@@ -40,10 +37,10 @@ test("both tabs follow each saved choice without navigation", async ({ signedIn:
     other.on("framenavigated", frame => {
       if (frame === other.mainFrame()) navigations.push(frame.url())
     })
-    await chooseTheme(page, "Klasszikus")
-    await waitForTheme(other, "klasszikus", "light")
+    await saveRegisteredTheme(page)
+    await waitForTheme(other, "eggproject", "light")
     await chooseMode(page, "Sötét")
-    const expected = { theme: "klasszikus", mode: "dark" }
+    const expected = { theme: "eggproject", mode: "dark" }
     for (const target of [page, other]) {
       await waitForTheme(target, expected.theme, "dark")
       expect(await cached(target)).toEqual(expected)
@@ -55,9 +52,9 @@ test("both tabs follow each saved choice without navigation", async ({ signedIn:
 
 for (const failure of ["500", "abort"] as const) {
   test("failed preferences PATCH restores the previous choice: " + failure, async ({ signedIn: page }) => {
-    await chooseTheme(page, "Klasszikus")
+    await saveRegisteredTheme(page)
     await chooseMode(page, "Sötét")
-    const previous = { theme: "klasszikus", mode: "dark" }
+    const previous = { theme: "eggproject", mode: "dark" }
     expect(await saved(page)).toEqual({ ...previous, language: null })
     const held = Promise.withResolvers<Route>()
     await page.route(new URL(preferencesPath, page.url()).href, route => {
@@ -65,29 +62,25 @@ for (const failure of ["500", "abort"] as const) {
       held.resolve(route)
       return Promise.resolve()
     })
-    if (failure === "500") {
-      await themeControl(page).click()
-      await page.getByRole("option", { name: "EggProject" }).click()
-    } else await modeControl(page).getByText("Világos", { exact: true }).click()
+    await modeControl(page).getByText("Világos", { exact: true }).click()
     const route = await held.promise
-    const optimistic = failure === "500" ? { ...previous, theme: "eggproject" } : { ...previous, mode: "light" }
+    const optimistic = { ...previous, mode: "light" }
     await withRelease(async () => {
-      await expect(themeControl(page)).toBeDisabled()
+      await expect(languageSelector(page)).toBeDisabled()
       for (const button of await modeControl(page).getByRole("button").all()) await expect(button).toBeDisabled()
       await expect(page.locator("html")).toHaveAttribute("data-theme", optimistic.theme)
       await expect(page.locator("html")).toHaveAttribute("data-mode", optimistic.mode)
       expect(await cached(page)).toEqual(optimistic)
     }, () => failure === "500" ? route.fulfill({ status: 500 }) : route.abort())
     await expect(page.getByText("A téma mentése nem sikerült.", { exact: true })).toBeVisible()
-    await expect(themeControl(page)).toBeEnabled()
-    await waitForTheme(page, "klasszikus", "dark")
+    await expect(languageSelector(page)).toBeEnabled()
+    await waitForTheme(page, "eggproject", "dark")
     expect(await cached(page)).toEqual(previous)
     expect(await saved(page)).toEqual({ ...previous, language: null })
   })
 }
 
 test("a failed mode save keeps another tab's newer theme", async ({ signedIn: page, desk }) => {
-  await chooseTheme(page, "Klasszikus")
   await chooseMode(page, "Sötét")
   const other = await page.context().newPage()
   await withRelease(async () => {
@@ -99,8 +92,8 @@ test("a failed mode save keeps another tab's newer theme", async ({ signedIn: pa
     const route = await held.promise
     await withRelease(async () => {
       expect(route.request().method()).toBe("PATCH")
-      await waitForTheme(other, "klasszikus", "light")
-      await chooseTheme(other, "EggProject")
+      await waitForTheme(other, "eggproject", "light")
+      await saveRegisteredTheme(other)
       await waitForTheme(page, "eggproject", "light")
     }, () => route.fulfill({ status: 500 }))
     await expect(page.getByText("A téma mentése nem sikerült.", { exact: true })).toBeVisible()
@@ -154,7 +147,7 @@ for (const order of ["oldest", "newest"]) {
 }
 
 test("a null response keeps the local theme and mode", async ({ signedIn: page }) => {
-  const choice = { theme: "klasszikus", mode: "dark" } as const
+  const choice = { theme: "eggproject", mode: "dark" } as const
   await setCache(page, choice)
   const [response] = await Promise.all([preferenceResponse(page, "GET"), page.reload()])
   expect(await response.json()).toEqual({ theme: null, mode: null, language: null })
@@ -168,7 +161,7 @@ test("on sign-out both keys clear and each account recovers its own choice", asy
   const second = createReader(desk.store, desk.url)
   await page.goto(desk.url)
   await signIn(page, first)
-  await chooseTheme(page, "Klasszikus")
+  await saveRegisteredTheme(page)
   await chooseMode(page, "Sötét")
   await signOut(page)
   expect(await cached(page)).toEqual({ theme: null, mode: null })
@@ -177,7 +170,7 @@ test("on sign-out both keys clear and each account recovers its own choice", asy
   await chooseMode(page, "Világos")
   await signOut(page)
   await signIn(page, first)
-  await waitForTheme(page, "klasszikus", "dark")
+  await waitForTheme(page, "eggproject", "dark")
   await signOut(page)
   await signIn(page, second)
   await waitForTheme(page, "eggproject", "light")
@@ -186,7 +179,7 @@ test("on sign-out both keys clear and each account recovers its own choice", asy
 
 test("after server-side sign-out the next account inherits no choices", async ({ desk, signedIn: page }) => {
   const next = createReader(desk.store, desk.url)
-  await chooseTheme(page, "Klasszikus")
+  await saveRegisteredTheme(page)
   await chooseMode(page, "Sötét")
   // The server ends the session without the account dialog's local cleanup.
   const response = await page.request.post(desk.url + "/api/auth/sign-out", {
@@ -195,7 +188,7 @@ test("after server-side sign-out the next account inherits no choices", async ({
   expect(response.ok()).toBe(true)
   await page.reload()
   await expect(page.getByLabel("Jelszó")).toBeVisible()
-  expect(await cached(page)).toEqual({ theme: "klasszikus", mode: "dark" })
+  expect(await cached(page)).toEqual({ theme: "eggproject", mode: "dark" })
   await signIn(page, next)
   await interactive(page)
   await waitForTheme(page, "eggproject", "light")

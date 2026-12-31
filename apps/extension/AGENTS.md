@@ -96,7 +96,7 @@ Follow the root type assertion ban and unit test every exported type guard as sp
 
 ## Client migration
 
-The React mounts, shared shadcn controls, two themes and key-based preferences
+The React mounts, shared shadcn controls and key-based preferences
 below apply until their respective replacements land. Use Effect UI and CSS
 theme variables for migrated pages. Import each control from its own package
 shared with the web client. Final builds contain only EggProject, without
@@ -116,15 +116,15 @@ on both the initial language read and each refresh.
 
 ## Theme
 
-The options page and side panel import the base and registered themes from
-`@easter-review-desk/theme`. Keep the font and text size on `#root` to override Chrome's
+The options page and side panel import
+`@easter-review-desk/theme-styles/index.css`. Keep the font and text size on `#root` to override Chrome's
 extension page defaults. The shared base supplies the alert border. The error text keeps
 the destructive colour.
 
-WXT uses the theme plugin to load an external `theme-boot.js` before the page modules, as
+WXT uses the plugin from `theme-boot` to load an external `theme-boot.js` before the page modules, as
 required by Manifest V3. With an empty cache both pages start in EggProject dark.
-After the first successful connection, an unset mode follows the system. The theme
-package owns the two localStorage keys used before the first paint. Neither extension
+After the first successful connection, an unset mode follows the system. The theme registry
+owns the two localStorage keys used before the first paint. Neither extension
 page has its own theme or mode selector.
 
 `@easter-review-desk/extension-sign-in/preferences` reads the full contract object

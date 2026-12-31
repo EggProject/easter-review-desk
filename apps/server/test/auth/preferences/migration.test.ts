@@ -79,5 +79,10 @@ it.live("adds language to an existing account without replacing its theme or mod
     expect(yield* hasColumn("user", "language")).toBe(false)
     const { get } = yield* openPreferencesServer(folder, secret)
     expect(yield* hasColumn("user", "language")).toBe(true)
-    expect(yield* readPreferences(yield* get({ "x-api-key": key.key }))).toStrictEqual({ ...data, language: null })
+    expect(yield* readPreferences(yield* get({ "x-api-key": key.key }))).toStrictEqual({
+      theme: null, mode: data.mode, language: null,
+    })
+    const sql = yield* SqlClient.SqlClient
+    expect(yield* sql`SELECT theme, mode, language FROM "user" WHERE id = ${user.id}`)
+      .toStrictEqual([{ ...data, language: null }])
   })))

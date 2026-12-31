@@ -37,6 +37,10 @@ Review Desk is a review workspace for screenshots, HTML pages, text and video, w
 | `@easter-review-desk/browser-inputs` | `packages/browser-inputs` |
 | `@easter-review-desk/planner-tests` | `packages/planner-tests` |
 | `@easter-review-desk/theme` | `packages/theme` |
+| `@easter-review-desk/theme-registry` | `packages/theme-registry` |
+| `@easter-review-desk/theme-styles` | `packages/theme-styles` |
+| `@easter-review-desk/theme-boot` | `packages/theme-boot` |
+| `@easter-review-desk/theme-preferences` | `packages/theme-preferences` |
 | `@easter-review-desk/i18n` | `packages/i18n` |
 | `@easter-review-desk/deployment-settings` | `packages/deployment-settings` |
 | `@easter-review-desk/image-build` | `packages/image-build` |
@@ -54,8 +58,7 @@ The manifest records the original hashes of those two files and the installed SH
 of every source, package manifest and MIT license.
 Run the project checks on their consumers.
 
-Import the public paths declared in each package's `exports` map. The five server packages, five contract packages,
-two web packages, four extension packages, three deployment packages and four test support packages list these paths explicitly.
+Import the public paths declared in each package's `exports` map. The server, contract, web, extension, deployment, theme and test support packages list these paths explicitly.
 `packages/contract` holds the contract tests and the OpenAPI document.
 
 ## Installation and CI
@@ -361,7 +364,7 @@ Keep the GitHub evidence and independent code review required below.
 
 ## Client migration
 
-Apply the React, shadcn and two-theme rules below to screens still using
+Apply the React and shadcn rules below to screens still using
 the released clients. Keep their tests and the existing API key flow until
 the corresponding [migration](openspec/changes/modernize-review-desk/tasks.md)
 replaces them. Keep the approved images and decisions as historical evidence.
@@ -370,7 +373,7 @@ On migrated screens each shared control has its own package, used by both
 clients. Render with Effect UI and theme variables in CSS. The web app, the
 installed Desk and both extension pages use only EggProject from the first
 frame. Check light and dark modes in Hungarian and English. Keep the language
-and mode controls and remove the theme picker. Extension sign-in replaces
+and mode controls on the web. Keep all clients free of a theme picker. Extension sign-in replaces
 copying a key. Preserve the Desk address and other clients' keys.
 After the last screen moves, remove React, shadcn, their integration code
 and plugins from both clients, translations and release builds.
@@ -392,9 +395,7 @@ form fields, cards, dialogs, alerts, icons and other controls on the options pag
 and in the side panel. Keep Chrome APIs and screen composition in the extension.
 
 Make common fixes and variants in the shared component. Verify them in both
-applications. On existing screens test both themes in light and dark mode.
-Feedback applies to both themes unless the owner explicitly limits its scope.
-On migrated screens use the four EggProject combinations above.
+applications. Exercise EggProject in light and dark mode, in Hungarian and English.
 
 ## Effect
 

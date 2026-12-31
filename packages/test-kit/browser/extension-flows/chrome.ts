@@ -11,7 +11,7 @@ import { withRelease } from "@easter-review-desk/browser-harness/browser/rendere
 import { decodeIdentity, decodeManifest } from "./manifest.ts"
 import { fileURLToPath } from "node:url"
 import { chromium, expect, test, type BrowserContext, type Page } from "@playwright/test"
-import type { Mode } from "@easter-review-desk/theme/config"
+import type { Mode } from "@easter-review-desk/theme-registry/theme-registry"
 import { selectTheme, writeExtensionTheme } from "@easter-review-desk/browser-harness/browser/theme"
 import { pinChrome } from "@easter-review-desk/browser-harness/browser/pinned-theme"
 import { scene } from "../../goldens/extension-flows/scenes.ts"

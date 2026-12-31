@@ -15,7 +15,7 @@ it.effect("matches the approved panel and each independently installed Geist fac
   expect(sha(referenceFile.path)).toBe(referenceFile.sha256)
   expect(Object.keys(geistFaces)).toHaveLength(5)
   for (const [name, expected] of Object.entries(geistFaces)) {
-    expect(sha(`apps/extension/node_modules/@fontsource-variable/geist/files/${name}.woff2`)).toBe(expected)
+    expect(sha(`packages/test-kit/node_modules/@fontsource-variable/geist/files/${name}.woff2`)).toBe(expected)
   }
   expect(scaleArgument).toBe(`--force-device-scale-factor=${String(scale)}`)
   expect(Object.isFrozen(flows.chrome.hinting)).toBe(true)

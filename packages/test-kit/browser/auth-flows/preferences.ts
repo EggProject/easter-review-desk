@@ -1,9 +1,9 @@
 import { preferencesPath, type Preferences } from "@easter-review-desk/http-contract/preferences/preferences"
-import { themeConfig } from "@easter-review-desk/theme/config"
+import { themeConfig } from "@easter-review-desk/theme-registry/theme-registry"
 import { expect, test as base, type Page } from "@playwright/test"
 import { config } from "@easter-review-desk/browser-harness/config"
 import { authenticate } from "@easter-review-desk/browser-harness/browser/login"
-import { preferenceEvidence, themeControl } from "@easter-review-desk/browser-harness/browser/preferences"
+import { modeControl, preferenceEvidence } from "@easter-review-desk/browser-harness/browser/preferences"
 import { startProductionDesk } from "../live-page-submit/service.ts"
 
 type Desk = Awaited<ReturnType<typeof startProductionDesk>>
@@ -26,7 +26,7 @@ export const test = base.extend<{ desk: Desk, signedIn: Page }>({
 })
 
 export async function interactive(page: Page) {
-  await expect(themeControl(page)).toBeVisible()
+  await expect(modeControl(page)).toBeVisible()
   await expect(page.locator("#splash")).toHaveCount(0)
 }
 

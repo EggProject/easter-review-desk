@@ -4,8 +4,8 @@
   "display": { "executable": "Xvfb", "geometry": "1280x1024x24" },
   "caret": "hide",
   "goldenReaderTag": "@golden-reader",
-  "pinnedTheme": "klasszikus",
-  "preferencesEvidence": "issue-545",
+  "pinnedTheme": "eggproject",
+  "preferencesEvidence": "issue-127",
   "playwright": {
     "testDir": "./browser",
     "outputDirectoryName": "review-desk-browser",

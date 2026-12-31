@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it } from "@effect/vitest"
-import { themeConfig } from "@easter-review-desk/theme/config"
+import { themeConfig } from "@easter-review-desk/theme-registry/theme-registry"
 import { vi } from "vitest"
 import { config } from "@easter-review-desk/browser-harness/config"
 import { pinChrome, pinTheme } from "@easter-review-desk/browser-harness/browser/pinned-theme"
@@ -34,7 +34,8 @@ afterEach(() => {
 })
 
 it("pins a registered theme", () => {
-  expect(themeConfig.themes.map(({ id }) => id)).toContain(config.pinnedTheme)
+  expect(config.pinnedTheme).toBe("eggproject")
+  expect(themeConfig.themes.map(({ id }) => id)).toEqual([config.pinnedTheme])
 })
 
 it("selects the pinned theme in the context fixture before the test uses it", async () => {

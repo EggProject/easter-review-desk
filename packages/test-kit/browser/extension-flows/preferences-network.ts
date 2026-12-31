@@ -42,7 +42,7 @@ export async function reopenBeforeMain(panel: Page, address: string, background:
           background: getComputedStyle(document.body).backgroundColor,
         }
       })
-      expect(first).toEqual({ theme: "klasszikus", mode: "dark", empty: 0, ready: "interactive", background })
+      expect(first).toEqual({ theme: "eggproject", mode: "dark", empty: 0, ready: "interactive", background })
       const shot = await session.send("Page.captureScreenshot")
       await preferenceEvidence("extension-panel-reopened", Buffer.from(shot.data, "base64"))
     }, () => session.send("Fetch.continueRequest", { requestId }))
@@ -57,20 +57,20 @@ export async function missNotification(panel: Page, address: string, origin: str
       pausedRequest(session), preferenceResponse(panel, "GET"), panel.goto(address),
     ])
     expect(initial.status()).toBe(200)
-    await expectAppearance(panel, "klasszikus", "dark", ["klasszikus", "dark"])
+    await expectAppearance(panel, "eggproject", "dark", ["eggproject", "dark"])
     const retry = pausedRequest(session)
     await session.send("Fetch.failRequest", { requestId, errorReason: "ConnectionFailed" })
     await expect(panel.locator("[data-choices-status=error]")).toContainText("nem érhető el")
     const reconnect = await retry
     await change()
-    expect(await panel.locator("html").getAttribute("data-theme")).toBe("klasszikus")
+    await expectAppearance(panel, "eggproject", "dark", ["eggproject", "dark"])
     const [snapshot, recovered] = await Promise.all([
       panel.waitForResponse(stream), preferenceResponse(panel, "GET"),
       session.send("Fetch.continueRequest", { requestId: reconnect }),
     ])
     expect(snapshot.status()).toBe(200)
     expect(recovered.status()).toBe(200)
-    await expectAppearance(panel, "eggproject", "dark", ["eggproject", "dark"])
+    await expectAppearance(panel, "eggproject", "light", ["eggproject", "light"])
     await expect(panel.locator("[data-choices-status=error]")).toHaveCount(0)
   })
 }

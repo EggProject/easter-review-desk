@@ -1,4 +1,4 @@
-import { themeConfig, type Mode } from "@easter-review-desk/theme/config"
+import { themeConfig, type Mode } from "@easter-review-desk/theme-registry/theme-registry"
 import type { Page } from "@playwright/test"
 import { readFile, readdir } from "node:fs/promises"
 import { fileURLToPath } from "node:url"

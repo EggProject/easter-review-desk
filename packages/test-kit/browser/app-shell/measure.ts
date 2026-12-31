@@ -84,8 +84,8 @@ export async function readThemeTokens(page: Page): Promise<ThemeTokens> {
 // Resolve the entire inline map in Chrome against each page's actual root tokens.
 export async function readCommonTheme(page: Page, stylesheet: URL) {
   const entry = await readFile(stylesheet, "utf8")
-  const source = entry.includes("@easter-review-desk/theme/base.css")
-    ? await readFile(new URL("../../../theme/src/base.css", import.meta.url), "utf8")
+  const source = entry.includes("@easter-review-desk/theme-styles/index.css")
+    ? await readFile(new URL("../../../theme-styles/src/base.css", import.meta.url), "utf8")
     : entry
   const colors = [
     ...themeTokenNames,
@@ -331,40 +331,43 @@ export async function waitForSelection(page: Page, before: string): Promise<void
   }, before), Boolean)
 }
 
-export async function klasszikusRules(page: Page) {
-  const css = await readFile(new URL("../../../theme/src/themes/klasszikus.css", import.meta.url), "utf8")
+export async function eggProjectRules(page: Page) {
+  const css = await readFile(new URL("../../../theme-styles/src/themes/eggproject/mapping.css", import.meta.url), "utf8")
   return page.evaluate((source) => {
     const sheet = new CSSStyleSheet()
     sheet.replaceSync(source)
     function values(mode: "light" | "dark") {
       const html = document.createElement("html")
-      html.dataset.theme = "klasszikus"
+      html.dataset.theme = "eggproject"
       html.dataset.mode = mode
-      for (const rule of [...sheet.cssRules].reverse()) {
+      const names = new Set<string>()
+      for (const rule of sheet.cssRules) {
         if (rule instanceof CSSStyleRule && html.matches(rule.selectorText)) {
-          return { names: [...rule.style], background: rule.style.getPropertyValue("--background") }
+          for (const name of rule.style) names.add(name)
+          html.style.cssText += rule.style.cssText
         }
       }
-      throw new Error(`Missing Klasszikus ${mode} theme`)
+      const background = html.style.getPropertyValue("--background")
+      if (!background) throw new Error(`Missing EggProject ${mode} theme`)
+      return { names: [...names], background }
     }
     const light = values("light")
     const dark = values("dark")
-    if (light.background === dark.background) throw new Error("Indistinguishable Klasszikus backgrounds")
+    if (light.background === dark.background) throw new Error("Indistinguishable EggProject backgrounds")
     return { light, dark }
   }, css)
 }
 
 export async function waitForMode(page: Page, mode: "light" | "dark" | "system") {
-  const rules = await klasszikusRules(page)
-  await rendered(page, () => page.evaluate(({ mode, rules }) => {
+  await rendered(page, () => page.evaluate(mode => {
     const system = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"
-    // The production CSS may express OKLCH lightness as a percentage.
-    const expected = document.createElement("span").style
-    expected.color = rules[mode === "system" ? system : mode].background
-    const actual = document.createElement("span").style
-    actual.color = getComputedStyle(document.documentElement).getPropertyValue("--background")
-    return expected.color !== "" && actual.color === expected.color
-  }, { mode, rules }), Boolean)
+    const expected = mode === "system" ? system : mode
+    const root = document.documentElement
+    const tokens = getComputedStyle(root)
+    const background = tokens.getPropertyValue(expected === "light" ? "--ep-slate-50" : "--ep-bg").trim()
+    return root.dataset.mode === expected && root.dataset.theme === "eggproject" &&
+      background.length > 0 && tokens.getPropertyValue("--background").trim() === background
+  }, mode), Boolean)
 }
 
 export async function chooseTheme(page: Page, label: "Világos" | "Sötét" | "Rendszer"): Promise<void> {

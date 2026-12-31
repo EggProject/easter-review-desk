@@ -526,12 +526,7 @@ export default interface Resources {
       "empty": "Nincs beküldés ebben a csoportban.",
       "unassigned": "Nem hozzárendelt"
     },
-    "theme": "Téma",
     "themeSaveError": "A téma mentése nem sikerült.",
-    "themes": {
-      "eggproject": "EggProject",
-      "klasszikus": "Klasszikus"
-    },
     "ui": {
       "breadcrumb": "Útvonal",
       "close": "Bezárás",

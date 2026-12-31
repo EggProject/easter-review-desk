@@ -14,7 +14,7 @@ import { affected, graph } from "@easter-review-desk/browser-inputs/mock-tasks"
 import { browserReport } from "../../../../scripts/browser/shared-results.ts"
 import { record } from "../../../../.github/scripts/commits/local-ci-plan.ts"
 import { launch, playwrightArgs, prepareBrowserImage } from "../../../../scripts/browser/index.ts"
-import { themeConfig } from "@easter-review-desk/theme/config"
+import { themeConfig } from "@easter-review-desk/theme-registry/theme-registry"
 import { importedInputs as collectInputs, styleReferences } from "@easter-review-desk/browser-inputs/inputs"
 import { browserSuites } from "@easter-review-desk/browser-inputs/suites"
 import { config as driver } from "../../browser/chrome-driver/config.ts"
@@ -473,30 +473,30 @@ it.effect("follows relative CSS imports, plugins and url() references but not in
     '@source "../ui/*.tsx"; @import "./icons.css"; /* skip @import "./not-imported.css"; */',
     'button::before { content: "url(example.svg)" }',
     '@import "tailwindcss";', '@import "./tokens.css";', "@import '../shared.css' layer(base);",
-    '@plugin "./marks-plugin.ts";', '@plugin "@easter-review-desk/theme/config";', '@plugin "@tailwindcss/typography";',
+    '@plugin "./marks-plugin.ts";', '@plugin "@easter-review-desk/theme-registry/config";', '@plugin "@tailwindcss/typography";',
     "@import url('assets/fonts.css');", "src: url(./font.woff2) format('woff2'), url(\"./font.woff2\");",
     'background: url("data:image/svg+xml;base64,AA"), url(https://cdn.example/x.png), url(/public.svg), url(#mask);',
     'mask: url("./shape.svg?inline#part");',
-    '@import "splash.css"; background: url("icons(2).svg");',
+    '@import "index.css"; background: url("icons(2).svg");',
   ].join("\n")
-  expect(styleReferences("packages/theme/src/base.css", sheet)).toEqual([
-    "packages/theme/src/icons.css", "packages/theme/src/tokens.css", "packages/theme/shared.css", "packages/theme/src/marks-plugin.ts",
-    "packages/theme/src/config.ts", "packages/theme/src/assets/fonts.css", "packages/theme/src/font.woff2",
-    "packages/theme/src/shape.svg", "packages/theme/src/splash.css", "packages/theme/src/icons(2).svg",
+  expect(styleReferences("packages/theme-styles/src/base.css", sheet)).toEqual([
+    "packages/theme-styles/src/icons.css", "packages/theme-styles/src/tokens.css", "packages/theme-styles/shared.css", "packages/theme-styles/src/marks-plugin.ts",
+    "packages/theme-registry/src/config.ts", "packages/theme-styles/src/assets/fonts.css", "packages/theme-styles/src/font.woff2",
+    "packages/theme-styles/src/shape.svg", "packages/theme-styles/src/index.css", "packages/theme-styles/src/icons(2).svg",
   ])
   expect(styleReferences("apps/web/src/index.css", '@import "tw-animate-css";\n@import "shadcn/tailwind.css";')).toEqual([])
 }))
 
 it.effect("reads the generated theme list as the registry and every registered theme file", () => Effect.sync(() => {
-  const files = themeConfig.themes.map(({ file }) => "packages/theme/" + file)
+  const files = themeConfig.themes.map(({ file }) => "packages/theme-styles/" + file)
   expect(files).toHaveLength(themeConfig.themes.length)
   for (const quote of ['"', "'"]) {
-    const sheet = `@import ${quote}@easter-review-desk/theme/themes.css${quote};`
-    expect(styleReferences("apps/web/src/index.css", sheet)).toEqual(["packages/theme/config.json", ...files])
+    const sheet = `@import ${quote}@easter-review-desk/theme-styles/themes.css${quote};`
+    expect(styleReferences("apps/web/src/index.css", sheet)).toEqual(["packages/theme-registry/config.json", ...files])
   }
 }))
 
-// The suites that pin today's look select the Klasszikus theme through pinned-theme.ts. The others render no product page
+// The suites that pin today's look select the EggProject theme through pinned-theme.ts. The others render no product page
 // or record nothing of its look, and #533 lists the reason for each.
 const pinnedSuites = [
   "app-routes", "app-shell", "arrival-notification", "assembled-mcp", "auth-flows", "batch-editor", "batch-marking",
@@ -508,7 +508,7 @@ const pinnedSuites = [
 ]
 
 it.effect.each([
-  "packages/theme/config.json", "packages/theme/src/config.ts", "packages/browser-harness/src/browser/theme.ts",
+  "packages/theme-registry/config.json", "packages/theme-registry/src/config.ts", "packages/browser-harness/src/browser/theme.ts",
   "packages/browser-harness/src/browser/pinned-theme.ts",
 ])(
   "selects exactly the theme consumers for an isolated edit to %s",
@@ -520,7 +520,7 @@ it.effect.each([
     const selected = affected(registrations.map(([suite]) => prefix + suite), [path], true)
     expect(selected.map(({ taskId }) => taskId.slice(prefix.length)).sort()).toEqual(consumers.sort())
     // The capture suite builds the extension but never pins a visual theme.
-    const expected = path.startsWith("packages/theme/") ? [...pinnedSuites, "extension-capture"].sort() : pinnedSuites
+    const expected = path.startsWith("packages/theme-registry/") ? [...pinnedSuites, "extension-capture"].sort() : pinnedSuites
     expect(consumers.sort()).toEqual(expected)
   }),
 )
@@ -570,14 +570,14 @@ const sampleTasks = [
     outputs: [".turbo/vitest-report*.json"] },
   { directory: "packages/upgrade-checks", kind: "test", paths: ["test/upgrade-checks.test.ts", "src/upgrade-checks.ts", "src/deploy/check.ts"],
     outputs: [".turbo/vitest-report*.json"] },
-  ...[...contractPackages, ...markingPackages, ...extensionPackages, "desk-navigation", "review-state", "translations", "catalogue-checks", "browser-harness", "browser-inputs", "test-fixtures"].map(name => ({
+  ...[...contractPackages, ...markingPackages, ...extensionPackages, "theme-registry", "theme-styles", "theme-boot", "theme-preferences", "desk-navigation", "review-state", "translations", "catalogue-checks", "browser-harness", "browser-inputs", "test-fixtures"].map(name => ({
     directory: "packages/" + name, kind: "test", paths: ["test/" + name + ".test.ts", "src/" + name + ".ts"],
     outputs: [".turbo/vitest-report*.json"],
   })),
   { directory: "packages/translation-catalogues", kind: "test",
     paths: ["test/translation-catalogues.test.ts", "src/translation-catalogues.ts", "src/locales/hu/common.json"],
     outputs: [".turbo/vitest-report*.json"] },
-  { directory: "packages/theme", kind: "test", paths: ["test/themes-file.test.ts", "src/base.css"],
+  { directory: "packages/theme", kind: "test", paths: ["test/themes-file.test.ts", "test/plugin.test.ts"],
     outputs: [".turbo/vitest-report*.json"] },
   { directory: "packages/i18n", kind: "test", paths: ["test/catalogue.test.ts", "src/runtime.ts", "src/react.ts", "config.json"],
     outputs: [".turbo/vitest-report*.json"] },
@@ -624,7 +624,9 @@ it.effect("ships registered build sources and the production server's workspace 
   const packages = [...contractPackages, ...markingPackages].map(name => "packages/" + name)
   for (const path of ["bun.lock", "package.json", "tsconfig.base.json", "apps/web/**", "apps/server/**",
     "packages/translation-catalogues/**", "packages/translations/**", "packages/catalogue-checks/package.json",
-    "packages/desk-navigation/**", "packages/review-state/**", "packages/i18n/**", "packages/theme/**", "packages/contract/package.json", "packages/contract/openapi.json",
+    "packages/desk-navigation/**", "packages/review-state/**", "packages/i18n/**", "packages/theme/**",
+    "packages/theme-registry/**", "packages/theme-styles/**", "packages/theme-boot/**", "packages/theme-preferences/**",
+    "packages/contract/package.json", "packages/contract/openapi.json",
     "packages/mark-engine/package.json", ...packages.map(directory => directory + "/**")]) {
     expect(included).toContain("!" + path)
   }
@@ -639,11 +641,11 @@ it.effect("ships registered build sources and the production server's workspace 
   expect(instructions.filter(line => line.includes("/src/packages/contract/"))).toEqual([
     "COPY --from=deps /src/packages/contract/openapi.json ./packages/contract/openapi.json",
   ])
-  for (const name of ["desk-navigation", "review-state"]) {
+  for (const name of ["desk-navigation", "review-state", "theme", "theme-styles", "theme-boot", "theme-preferences"]) {
     expect(instructions.some(line => line.includes("/src/packages/" + name + "/"))).toBe(false)
   }
   expect(instructions.some(line => line.includes("/src/packages/mark-engine/"))).toBe(false)
-  const configured = ["apps/server", "packages/theme", "packages/mark-drawing", "packages/domain-schemas"]
+  const configured = ["apps/server", "packages/theme-registry", "packages/mark-drawing", "packages/domain-schemas"]
   for (const directory of new Set([...configured, ...packages])) {
     for (const folder of ["src", "node_modules"]) {
       expect(instructions).toContain(`COPY --from=deps /src/${directory}/${folder} ./${directory}/${folder}`)

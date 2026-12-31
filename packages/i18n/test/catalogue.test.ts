@@ -2,7 +2,6 @@ import { expect, it } from "@effect/vitest"
 import { readFileSync } from "node:fs"
 import { Language } from "@easter-review-desk/domain-schemas/domain-schemas"
 import { i18nConfig } from "../src/runtime.ts"
-import registry from "@easter-review-desk/theme/config.json" with { type: "json" }
 import { catalogue, compareCatalogues } from "@easter-review-desk/catalogue-checks/catalogue-checks"
 
 function messages(language: Language) {
@@ -41,24 +40,10 @@ it("checks every key including named exceptions in every language", () => {
   }
 })
 
-function checkThemes(language: Language, values: Map<string, string>) {
-  for (const { id, label } of registry.themes) {
-    const key = "web:themes." + id
-    const value = values.get(key)
-    if (!value) throw new Error("Missing theme label at " + key)
-    if (language === "hu") expect(value).toBe(label)
-  }
-}
-
-it.each(Language.literals)("checks every registered theme label in %s", language => {
+it.each(Language.literals)("keeps the retired theme picker out of the %s catalogue", language => {
   const values = messages(language)
-  checkThemes(language, values)
-  for (const { id } of registry.themes) {
-    const reduced = new Map(values)
-    const key = "web:themes." + id
-    reduced.delete(key)
-    expect(() => { checkThemes(language, reduced) }).toThrow("Missing theme label at " + key)
-  }
+  expect([...values.keys()].filter(key => key === "web:theme" || key.startsWith("web:themes."))).toEqual([])
+  for (const mode of ["dark", "light", "system"]) expect(values.get("web:modes." + mode)).toBeTruthy()
 })
 
 it("keeps literal exceptions away from individual words in either language", () => {

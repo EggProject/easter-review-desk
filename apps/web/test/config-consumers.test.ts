@@ -12,13 +12,11 @@ import { useHtmlMarks } from "@/components/review/html/use-html-marks"
 import { DeskProvider } from "@easter-review-desk/review-state/lib/desk-context"
 import { LeaveGuardProvider } from "@easter-review-desk/review-state/components/review/leave-guard"
 import { ReviewScreen } from "@/screens/review"
-import { buildFlight } from "@/splash/flight/flight"
 
 vi.mock("../config.json", async (original) => {
   const { default: settings } = await original<{ default: typeof import("../config.json") }>()
   return { default: {
     ...settings,
-    splash: { ...settings.splash, bounceCount: 1 },
     batchWidth: 640,
     theme: "dark",
     reviewTab: "comments",
@@ -87,10 +85,4 @@ it("applies an alternate JSON module to the actual consumers", async () => {
   expect(markup).toContain("125%")
   expect(markup).toMatch(/aria-selected="true"[^>]*>Megjegyzések/)
   expect(renderToStaticMarkup(createElement(Toaster, { children: null }))).toContain('aria-label="Értesítések F8"')
-})
-
-it("lets the ball bounce as often as configured", () => {
-  const { segments } = buildFlight({ halfWidth: 0.6, halfHeight: 0.4 }, { center: [0, 0, 0.2], radius: 0.17 })
-  // The glass and one bounce on the floor.
-  expect(segments.filter(({ contact }) => contact)).toHaveLength(2)
 })

@@ -1,4 +1,4 @@
-import { themePlugin } from "@easter-review-desk/theme/vite/plugin"
+import { themePlugin } from "@easter-review-desk/theme-boot/vite/plugin"
 import { sourceDirectory } from "@easter-review-desk/extension-sign-in/source"
 import tsconfig from "./tsconfig.json" with { type: "json" }
 import { config } from "./src/config/settings.ts"

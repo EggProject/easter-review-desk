@@ -8,21 +8,19 @@
     "typecheck": "tsc --project tsconfig.json",
     "lint": "eslint \"**/*.{ts,tsx,mts,cts}\" --no-error-on-unmatched-pattern"
   },
-  "dependencies": {
+  "devDependencies": {
     "@easter-review-desk/http-contract": "workspace:*",
     "@easter-review-desk/mark-drawing": "workspace:*",
-    "tailwindcss": "4.3.5"
-  },
-  "devDependencies": {
+    "@easter-review-desk/theme-boot": "workspace:*",
+    "@easter-review-desk/theme-preferences": "workspace:*",
+    "@easter-review-desk/theme-registry": "workspace:*",
+    "@easter-review-desk/theme-styles": "workspace:*",
     "@effect/vitest": "4.2.3",
     "@tailwindcss/vite": "4.3.5",
     "@types/node": "26.6.12",
+    "tailwindcss": "4.3.5",
     "vite": "8.4.6",
     "vitest": "5.1.2"
   },
-  "exports": {
-    "./base.css": "./src/base.css",
-    "./config.json": "./config.json",
-    "./*": "./src/*.ts"
-  }
+  "exports": {}
 }

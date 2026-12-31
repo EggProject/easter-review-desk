@@ -2,8 +2,9 @@ import { afterEach, expect, it } from "@effect/vitest"
 import { vi } from "vitest"
 import {
   decodeConfig, exact, isIdentifier, isLiteralException, isMode, isModes, isRelativePath, isText, isTheme, isThemeFile,
-  record, themeConfig,
-} from "../src/config.ts"
+  record,
+} from "@easter-review-desk/theme-registry/config"
+import { themeConfig } from "@easter-review-desk/theme-registry/theme-registry"
 
 const theme = { id: "klasszikus", label: "Klasszikus", modes: ["light", "dark"], file: "src/themes/klasszikus.css" }
 const second = { id: "eggproject", label: "EggProject", modes: ["light", "dark"], file: "src/themes/eggproject/theme.css" }
@@ -109,14 +110,14 @@ it("rejects missing, extra and invalid fields, duplicates and an unregistered de
 })
 
 afterEach(() => {
-  vi.doUnmock("../config.json")
+  vi.doUnmock("@easter-review-desk/theme-registry/config.json")
   vi.resetModules()
 })
 
 it("reads the registry from config.json", async () => {
   vi.resetModules()
-  vi.doMock("../config.json", () => ({ default: { ...valid, themes: [theme, second], default: "klasszikus", storageKey: "probe-key" } }))
-  const { themeConfig: alternate } = await import("../src/config.ts")
+  vi.doMock("@easter-review-desk/theme-registry/config.json", () => ({ default: { ...valid, themes: [theme, second], default: "klasszikus", storageKey: "probe-key" } }))
+  const { themeConfig: alternate } = await import("@easter-review-desk/theme-registry/theme-registry")
   expect(alternate.default).toBe("klasszikus")
   expect(alternate.storageKey).toBe("probe-key")
   expect(alternate.themes.map(({ id }) => id)).toEqual(["klasszikus", "eggproject"])
@@ -124,6 +125,6 @@ it("reads the registry from config.json", async () => {
 
 it("fails at load time when config.json is invalid", async () => {
   vi.resetModules()
-  vi.doMock("../config.json", () => ({ default: { ...valid, default: "missing" } }))
-  await expect(import("../src/config.ts")).rejects.toThrow("The default theme is not registered")
+  vi.doMock("@easter-review-desk/theme-registry/config.json", () => ({ default: { ...valid, default: "missing" } }))
+  await expect(import("@easter-review-desk/theme-registry/theme-registry")).rejects.toThrow("The default theme is not registered")
 })

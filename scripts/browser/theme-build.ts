@@ -24,7 +24,7 @@ function probeConfiguration(extension: boolean) {
   const { id, file } = settings.probe
   const extraThemes = [{ id, file: resolve(root, file) }]
   // Keep the production plugin order, including WXT's apply predicate for entrypoint discovery.
-  return `import { themePlugin } from "@easter-review-desk/theme/vite/plugin"
+  return `import { themePlugin } from "@easter-review-desk/theme-boot/vite/plugin"
 import original from "./${extension ? "wxt" : "vite"}.config.ts"
 ${extension ? "" : 'import { config } from "./src/config.ts"'}
 function withProbe(options) {

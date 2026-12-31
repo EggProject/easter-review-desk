@@ -14,7 +14,7 @@ import { releaseRecords, releaseSchema, restoreRecords } from "./release-records
 import { testStore } from "./test-store.ts"
 import { releaseInputs, restoreRelease, verifyRelease } from "./upgrade-fixture.ts"
 
-it.live("keeps the v0.61.0 records, preferences, permissions, responses and media bytes after reopening", () =>
+it.live("keeps the v0.61.0 records, permissions and media after reopening and hides the retired theme in responses", () =>
   Effect.gen(function* () {
     const folder = yield* tempFolder
     const store = () => Layer.mergeAll(

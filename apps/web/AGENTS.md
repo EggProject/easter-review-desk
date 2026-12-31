@@ -10,7 +10,7 @@ application connects to the server.
 
 ## Client migration
 
-The React and shadcn guidance, two-theme sidebar and extension key management
+The React and shadcn guidance, sidebar and extension key management
 describe the released client. Keep these paths until each replacement lands.
 For [migrated screens](../../openspec/changes/modernize-review-desk/specs/interface-parity/spec.md),
 use Effect UI and CSS theme variables. Import each control from its own package
@@ -18,8 +18,8 @@ shared with the extension. Remove the old renderer, components and plugins,
 including the translation adapter, when the last screen moves.
 
 The browser and installed Desk must show only EggProject from first paint,
-even with a cached `klasszikus` value. Remove the theme picker including its
-keyboard and accessibility entries. Keep Light, Dark and System, and the
+even with a cached `klasszikus` value. Keep the theme picker out of the DOM,
+keyboard order and accessibility tree. Keep Light, Dark and System, and the
 language selector in both states (D-0131 light, D-0132 dark). Replace copying
 an extension key with Desk sign-in and consent. Leave other clients' credentials
 and MCP access intact.
@@ -53,7 +53,7 @@ and MCP access intact.
 ## Layout
 
 - `index.html`, `src/main.tsx` and `src/App.tsx` start the application
-- `src/index.css` imports the shared base and registered themes from `@easter-review-desk/theme`
+- `src/index.css` imports `@easter-review-desk/theme-styles/index.css` after the framework styles
 - `src/screens` holds one file per screen: the queue (`inbox.tsx`), the picture pair
   (`review-image.tsx`), the variants, the text, the video, the series (`batch.tsx`), the HTML page,
   the decision log (`decisions.tsx`) and submissions (`submissions.tsx`). `src/App.tsx` opens the
@@ -63,10 +63,8 @@ and MCP access intact.
   `variants`, `text`, `video`, `batch`, `html`, and the shared mark parts in `marks`), and the
   registry components (`components/ui`, adapted to the shared theme and excluded from lint)
 - `src/hooks` holds the browser hooks
-- `src/lib` holds web preferences, capture errors and the notification adapter
-- `src/splash.html` holds the drawing and the styles of the splash, `src/splash` its one script. `main.ts`
-  starts it, `close-splash.ts` ends the splash, `crumple.ts` prepares and plays the paper, `paper` simulates
-  the sheet, `flight` moves the ball and `renderer` draws both with WebGL2.
+- `src/lib` holds capture errors and the notification adapter
+- The [theme boot package](../../packages/theme-boot/AGENTS.md) supplies the splash.
 - `build:application` is the only production build command. CI and the app image both run it on Bun.
 - `vite.config.ts` and `components.json` hold the build and the registry
 
@@ -121,7 +119,7 @@ the Desk and one stream request stays open (`packages/test-kit/browser/app-route
 
 ## Public application settings
 
-Edit [the web settings](config.json) for the build, controls and splash. Change the clock,
+Edit [the web settings](config.json) for the build and controls. Change the clock,
 messages, video timing, marks, time, images, thumbnails, shortcuts, HTML width and drag test precision in
 [review-state](../../packages/review-state/config.json). Rebuild with `bun run build`. Both files
 become public JavaScript. Keep credentials and private data out. The [web decoder](src/config.ts)
@@ -161,40 +159,11 @@ Numbers are safe integers unless a fraction is specified.
 | `keys.notifications` | F6 | F6 or F8 focuses the notifications list. Tab reaches each toast and its actions. Escape dismisses the focused toast. |
 | `batchWidth`, `htmlWidth` | all, fit | Start with all batch widths or fitted HTML, or select a positive offered pixel width. Numeric HTML widths must meet message bounds. Missing choices revert to all or fit for that review. |
 | `reviewTab` | decision | Initial tab, one of decision, comments, rounds or facts. |
-| `splash` | see the file | The paper that closes the splash, see [Splash settings](#splash-settings). |
 | `test.dragDecimals` | 12 | Decimal places from 0 to 15 for drag boundary comparisons in tests only. |
 
 Panel shares range from 1 to 99 percent. Percentage minima start at zero and
 cannot exceed the starting share of any panel they constrain. Each complementary
 share is calculated from the first so that the pair totals 100 percent.
-
-### Splash settings
-
-The build writes the `splash` values into the splash script as constants. A track is a nonempty list of
-[time, value] pairs with rising times, eased in between. Times are seconds from the start of the crumple
-unless the key says otherwise. The sheet has area 1, x and y run from -1 to 1 across it, and z points at the viewer.
-
-| Key | Meaning and constraints |
-| --- | --- |
-| `seed` | Integer. The same seed crumples the paper the same way. |
-| `particleCount`, `plateCount`, `facetCount` | Particles of the sheet (100 to 20000), its large flat plates (1 to 100) and the facets once every plate is broken (1 to 5000). |
-| `frameCount`, `stepsPerFrame` | Simulated frames at 60 per second (at least 2) and positive solver steps in each. |
-| `contactSearchInterval` | Positive steps between two searches for touching layers. A slow ball doubles it. |
-| `maximumStep`, `paperThickness`, `contactSearchReach`, `neighbourReach` | Positive lengths relative to the distance of two particles. |
-| `paperStiffness`, `creaseStiffness`, `creaseFlow` | Shares from 0 to 1: resistance of flat and creased paper, and how fast a fold becomes permanent. |
-| `paperYield`, `creaseYield`, `foldLimit` | Nonnegative bends that flat and creased paper springs back from, and the sharpest fold, at most 2. |
-| `plateStiffness`, `plateBreakBend`, `plateRestSteps` | Tracks of the pull to the plane (0 to 1) and of the bend that breaks a plate (positive), and nonnegative steps before its halves may break. |
-| `damping`, `backWall` | Nonnegative track of the braking of the paper, and the nonpositive z behind which it cannot go. |
-| `holdStarts`, `fingerCount`, `fingerGrip` | Rising seconds from 0 at which the fist takes a new hold, 1 to 64 fingers in it, and their positive grip. |
-| `squeeze`, `ballRadius`, `ballDepth`, `ballLift`, `ballPull` | Tracks of the closing hand: how open it is (0 to 1), the size it closes to (positive), its height and its pull (nonnegative). |
-| `rumplePush`, `curlPush`, `curlCount` | Nonnegative tracks of the uneven push from behind and of the curl of the border, and the number of curls. |
-| `grabs`, `knuckles` | Fingertips that pull the paper near (`x`, `y`) to `target`, and knuckles that push with their `depth` track. Radii are positive. |
-| `releaseMs`, `lightFadeMs`, `playedFrames` | Milliseconds until the ball leaves (0 to 2147483647) and until the print is fully lit (positive), and a track of [milliseconds, simulated frame] from 0 with rising frames below `frameCount`. |
-| `hitSpot`, `hitSpeed`, `hitDent`, `launchSpin` | Place on the glass (-1 to 1 of the free room), positive speed in units per second, dent in ball radii (between 0 and 1) and spin in radians per second. |
-| `reboundSpeed`, `reboundRise`, `reboundDrift`, `reboundSpin` | Speeds into the depth (positive), up (nonnegative) and sideways after the hit, and the spin. |
-| `bounceCount`, `bounceRestitution`, `bounceDepthGrowth` | Bounces on the floor (0 to 20), the kept share of the height speed (above 0, at most 1) and the positive factor of the speed into the depth. |
-| `flightPace`, `shakeStrength`, `vanishSeconds` | Positive track of the speed of time around the hit, nonnegative shake for each unit of speed and the positive length of the final fade. |
-| `wallShadow`, `floorShadow` | How dark the ball makes the page and the floor, `strength` from 0 to 1, and the positive `softness` of the edge. |
 
 ## Rules
 
@@ -202,21 +171,10 @@ Follow the root type assertion ban and unit test every exported type guard as sp
 
 - [The root AGENTS.md](../../AGENTS.md) and [the root REVIEW.md](../../REVIEW.md) hold the common
   rules. Follow them first.
-- Keep theme values in `packages/theme`. When `shadcn add` writes `cssVars` into `src/index.css`,
+- Keep theme values in `packages/theme-styles`. When `shadcn add` writes `cssVars` into `src/index.css`,
   move the mappings to the shared base and the values to each registered theme.
 - `build-options.ts` installs the theme plugin for development and production. Its inline script
   sets `data-theme` and `data-mode` before the application starts. The video player keeps its own dark mode.
-- The splash plugin in `build-options.ts` builds `src/splash/main.ts` with Vite into one classic script
-  inside `#splash`, for a page with the splash marker, in production and on the development server. It writes the
-  settings and the shaders in as constants. The minifier shortens the property names in `splashNames`: a name of the
-  splash alone may stand there, never one that the splash reads from the browser or gives to a shader. A module
-  of the splash never imports the web config module except through `src/splash/settings.ts`, which the build replaces, and
-  `src/index.css` keeps the folder out of Tailwind.
-- A worker runs the text of the same script and simulates the paper while the opening plays. The crumple starts
-  after `app-ready`, the end of the opening and the preparation of the paper, also in the middle of the gold
-  line's move. Without a worker or WebGL2, or after an error, the splash fades. With reduced motion it only disappears,
-  also when that is switched on during the simulation or the crumple.
-  `splash-removed` comes after the splash, its canvas and its worker are gone.
 - The Desk is one unit: `src/main.tsx` imports `src/App.tsx`, with every screen, once, alongside session
   preparation, and renders it only when its code is there, so no screen inside the Desk waits for code.
   `/login` and `/consent` never ask for it. A file of the Desk that does not load ends on the session error
@@ -231,11 +189,12 @@ Follow the root type assertion ban and unit test every exported type guard as sp
 - `src/main.tsx` requests preferences alongside session preparation, except on
   `/login` and `/consent`. It applies them when the Desk is there, before the first render and splash
   dismissal, so a change made in another tab during the download is kept.
-  `src/lib/preferences.ts` validates the complete session response through the contract.
-- The legacy sidebar offers every theme in the build, the three mode options and the languages
+  The [preference package](../../packages/theme-preferences/AGENTS.md) validates
+  the complete session response through the contract.
+- The sidebar offers the three mode options and the languages
   in the contract. Initialize the bundled translations before rendering. Each edit
   changes only one field. The provider updates the page and cache immediately, disables
-  all three controls during the write and rolls back a failed edit before translating the error.
+  both controls during the write and rolls back a failed edit before translating the error.
   Other tabs follow storage events.
 - Use the web namespace of `@easter-review-desk/i18n/react` for component text.
   Translate in render so that a language change also updates open dialogs, the active
@@ -253,7 +212,7 @@ Follow the root type assertion ban and unit test every exported type guard as sp
   `preferenceRevisionKey`. Each confirmed edit advances its field even if the optimistic
   value was already cached. Account changes invalidate all fields, including when the cache
   was empty. If storage is unavailable or full, send the invalidation over BroadcastChannel.
-- Register each new preference handler alongside the theme in `src/lib/preferences/handlers.ts`.
+- Register each new preference handler alongside the theme in `packages/theme-preferences/src/lib/preferences/handlers.ts`.
   It receives the whole response or `undefined` when unavailable. Its `clear` operation removes
   its own cache on sign-out and successful sign-in, including OAuth.
 - The developed application defines the look and behaviour of its screens.

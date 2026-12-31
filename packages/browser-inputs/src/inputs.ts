@@ -2,8 +2,8 @@ import { globSync, readFileSync, statSync } from "node:fs"
 import { dirname, join, relative, resolve } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import ts from "typescript"
-import { fontLicenses, themeSheets } from "@easter-review-desk/theme/vite/themes-file"
-import { themeConfig } from "@easter-review-desk/theme/config"
+import { fontLicenses, themeSheets } from "@easter-review-desk/theme-styles/theme-styles"
+import { themeConfig } from "@easter-review-desk/theme-registry/theme-registry"
 import { styleImports, themeList, themeRegistry } from "../../../.github/scripts/affected/style-inputs.ts"
 import { resolvedModuleSpecifier } from "../../../scripts/quality/package-inputs.ts"
 import hyper from "../../../vendor/hyper.json" with { type: "json" }
@@ -23,7 +23,7 @@ const kit = "packages/test-kit/"
 const web = "apps/web"
 const extension = "apps/extension"
 const source = /\.[cm]?[jt]sx?$/
-const theme = "packages/theme"
+const styles = "packages/theme-styles"
 const references = new Map<string, ReadonlySet<string>>()
 
 function runtimePaths(file: string, syntax: ts.SourceFile): string[] {
@@ -124,8 +124,8 @@ function referencesOf(file: string): ReadonlySet<string> {
   }
   imports(text)
   // The web build reads this stylesheet to inline the initial screen in the document.
-  if (file === `${theme}/src/vite/splash.ts`) paths.add(`${theme}/src/splash.css`)
-  if (file === "packages/theme/src/vite/plugin.ts") {
+  if (file === `packages/theme-boot/src/vite/splash.ts`) paths.add(`packages/theme-boot/src/splash.css`)
+  if (file === "packages/theme-boot/src/vite/plugin.ts") {
     for (const license of fontLicenses(themeSheets([]))) paths.add(relative(workspaceRoot, license.file))
   }
   if (file === "scripts/browser/accounts.mts") paths.add("apps/server/test/auth/seed-browser-user.ts")
@@ -163,7 +163,7 @@ function referencesOf(file: string): ReadonlySet<string> {
 export function styleReferences(file: string, text: string): string[] {
   const localFile = (name: string) => statSync(join(workspaceRoot, dirname(file), name), { throwIfNoEntry: false })?.isFile() === true
   const references = styleImports(text, localFile).flatMap(name => {
-    if (name === themeList) return [themeRegistry, ...themeConfig.themes.map(({ file: sheet }) => `${theme}/${sheet}`)]
+    if (name === themeList) return [themeRegistry, ...themeConfig.themes.map(({ file: sheet }) => `${styles}/${sheet}`)]
     if (name.startsWith(".")) return [join(dirname(file), name)]
     const entry = modulePath(file, name)
     return entry ? [entry] : []

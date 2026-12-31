@@ -2,8 +2,7 @@
   "fixtureAliases": { "packages/test-kit/browser": "apps/web" },
   "testPackages": ["packages/browser-harness", "packages/browser-inputs", "packages/planner-tests", "packages/test-fixtures", "packages/test-kit"],
   "wildcards": {
-    "apps/web": "./ui/*",
-    "packages/theme": "./*"
+    "apps/web": "./ui/*"
   },
   "legacy": {
     "application to application: apps/deploy/test/compose/nas-model.test.ts": [

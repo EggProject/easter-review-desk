@@ -1,11 +1,13 @@
-import { matches, rendered } from "@easter-review-desk/browser-harness/browser/rendered"
+import { matches, rendered, withRelease } from "@easter-review-desk/browser-harness/browser/rendered"
 import { config as defaults } from "@easter-review-desk/browser-harness/config"
+import { eventsRoutes } from "@easter-review-desk/http-contract/events/group"
 import { queriesRoutes } from "@easter-review-desk/http-contract/queries/group"
+import { decodeLiveEvent } from "@easter-review-desk/review-state/lib/snapshot-stream"
 import { screenshotAnimations } from "../../playwright.config.ts"
 import { evidenceUrl, suite } from "./config.ts"
 import { mkdir } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
-import { expect, type Page } from "@playwright/test"
+import { expect, type Page, type Route } from "@playwright/test"
 import { accentControl, accentDecision, accentQueries } from "@easter-review-desk/test-fixtures/decision-accent-search"
 import { capture } from "../app-routes/reads.ts"
 import { seed, test } from "./browser-fixture.ts"
@@ -154,14 +156,42 @@ test("lists ordinary and batch decisions across a restart and opens each exact s
 
 test("reports the HTTP status in a translated error toast and preserves typed search", async ({ deskUrl, page, request }) => {
   await seed(request, deskUrl, "history")
+  const replay = Promise.withResolvers<Route>()
+  let initial = true
+  await page.route(url => url.pathname === eventsRoutes.stream, async route => {
+    if (initial) {
+      initial = false
+      await route.continue()
+    } else {
+      replay.resolve(route)
+    }
+  }, { times: 2 })
   await page.goto(`${deskUrl}/?screen=decisions`)
   await expect(ids(page)).toHaveText(descending)
-  await page.route((url) => url.pathname === queriesRoutes.searchDecisions && url.search.startsWith("?text="), (route) => route.fulfill({
-    status: 503,
-    json: { message: "A döntések most nem érhetők el." },
-  }))
+  const searches: string[] = []
+  await page.route(url => url.pathname === queriesRoutes.searchDecisions && url.searchParams.has("text"), route => {
+    searches.push(route.request().url())
+    return route.fulfill({ status: 503, json: { message: "A döntések most nem érhetők el." } })
+  })
   await search(page).fill("Betűköz")
   const error = page.locator('[data-slot="toast"][data-type="error"]')
+  await expect(error).toBeVisible()
+
+  // The new issue title proves that the screen applied the snapshot after the failed search.
+  const stream = await replay.promise
+  const response = await stream.fetch()
+  await withRelease(async () => {
+    const event = decodeLiveEvent((await response.text()).replace(/^data: /u, ""))
+    if (event.kind !== "snapshot") throw new Error("Missing decision history snapshot")
+    const issues = event.state.issues.map(issue => issue.key === "SHOP-101" ? { ...issue, title: "Kosár" } : issue)
+    const body = `data: ${JSON.stringify({ ...event, state: { ...event.state, issues } })}\n\n`
+    await stream.fulfill({ response, body })
+  }, () => response.dispose())
+  await page.getByRole("combobox", { name: "Issue" }).click()
+  await expect(page.getByRole("option", { name: "SHOP-101 · Kosár", exact: true })).toBeVisible()
+  await page.keyboard.press("Escape")
+  expect(searches).toHaveLength(1)
+  await expect(error).toHaveCount(1)
   await expect(error).toBeVisible()
   await expect(error.locator('[data-slot="toast-title"]')).toHaveText("A kérés sikertelen (HTTP 503).")
   await expect(error.locator(".text-destructive")).toBeVisible()
