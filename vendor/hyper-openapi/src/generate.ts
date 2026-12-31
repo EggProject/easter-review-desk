@@ -80,14 +80,14 @@ export function generate(app: HyperApp, cfg: GenerateConfig = {}): OpenAPIDoc {
   const dialect =
     cfg.jsonSchemaDialect ?? (openapiVersion === "3.2.0" ? DEFAULT_JSON_SCHEMA_DIALECT : undefined)
   const registry: ComponentRegistry = { schemas: {}, digests: new Map() }
-  const paths: Record<string, Record<string, OpenAPIOperation>> = {}
+  const paths: Record<string, Record<string, OpenAPIOperation>> = Object.create(null)
 
   for (const r of app.routeList) {
     if (r.meta.internal) continue
     const p = toOpenApiPath(r.path)
     const operation = buildOperation(r, converters, registry)
-    if (!paths[p]) paths[p] = {}
-    paths[p][r.method.toLowerCase()] = operation
+    const methods: Record<string, OpenAPIOperation> = (paths[p] ??= Object.create(null))
+    methods[r.method.toLowerCase()] = operation
   }
 
   const hasComponents = Object.keys(registry.schemas).length > 0
@@ -114,8 +114,12 @@ function isPlainRecord(v: unknown): v is Record<string, unknown> {
 }
 
 function sanitizeSchemaName(raw: string): string {
-  const cleaned = raw.replace(/[^A-Za-z0-9._-]/g, "_").replace(/^_+|_+$/g, "")
-  return cleaned.length > 0 ? cleaned : "Schema"
+  const cleaned = raw.replace(/[^A-Za-z0-9._-]/g, "_")
+  let start = 0
+  let end = cleaned.length
+  while (start < end && cleaned[start] === "_") start++
+  while (end > start && cleaned[end - 1] === "_") end--
+  return cleaned.slice(start, end) || "Schema"
 }
 
 function allocateComponentName(registry: ComponentRegistry, preferred: string): string {

@@ -9,10 +9,15 @@ import { workspaceRoot } from "./workspace.ts"
 
 const read = (file: string) => readFileSync(join(workspaceRoot, file), "utf8")
 const packages = ["core", "effect", "openapi"]
+const originalSources = {
+  "vendor/hyper-core/src/projection.ts": "dce110143e030c8b514fc86a1d48e33aa5c50854470dd436f19d485c7a36bd49",
+  "vendor/hyper-openapi/src/generate.ts": "3c31b493ad1fd4ae75dfddb63580ea7e114fe86dc63ac3bd952087a4484ed7c7",
+}
 const provenance = {
   upstream: "https://github.com/pontusab/hyper",
   revision: "dd71a388dfeefa8b31a7d1780a662e1e432b5dfc",
   license: "MIT",
+  localChanges: { decision: "D-0192", upstreamSha256: originalSources },
   workspaces: Object.fromEntries(packages.map(name => ["@hyper/" + name, "vendor/hyper-" + name])),
 }
 const licenseDigest = "ebeb93f2197a3a368bbc029512c8ca707bfabe24024b59cfa6ac21892eca923f"
@@ -22,12 +27,20 @@ function matchesUpstream(record: unknown, hashes: Record<string, string>) {
     && isDeepStrictEqual(record, { ...provenance, sha256: hashes })
 }
 
-it("checks each Hyper source, manifest and original MIT license against the recorded revision", () => {
+it("accounts for every installed Hyper file and only the two approved deviations from upstream", () => {
   const files = globSync("vendor/hyper-*/**/*", { cwd: workspaceRoot, exclude: ["**/node_modules/**", "**/.turbo/**"] })
     .filter(file => !lstatSync(join(workspaceRoot, file)).isDirectory())
   const hashes = Object.fromEntries(files.map(file => [file, createHash("sha256").update(read(file)).digest("hex")]))
   expect(files).toHaveLength(51)
   expect(matchesUpstream(JSON.parse(read("vendor/hyper.json")), hashes)).toBe(true)
+  for (const [file, digest] of Object.entries(originalSources)) {
+    expect(hashes[file], file).toBeDefined()
+    expect(hashes[file], file).not.toBe(digest)
+  }
+  // The sorted list before D-0192 is pinned independently of the installed file hashes.
+  const upstream = Object.entries({ ...hashes, ...originalSources }).sort()
+  expect(createHash("sha256").update(JSON.stringify(upstream)).digest("hex"))
+    .toBe("9a963eb84396091c645565dc752970d59ebd68c25be49a3fa9f5426533a7a84b")
 })
 
 it("rejects incomplete origin, license, missing hashes and changed contents", () => {
@@ -36,11 +49,15 @@ it("rejects incomplete origin, license, missing hashes and changed contents", ()
   const contents = { ...hashes, [source]: "a".repeat(64) }
   const record = { ...provenance, sha256: contents }
   expect(matchesUpstream(record, contents)).toBe(true)
-  for (const field of ["upstream", "revision", "license", "workspaces", "sha256"]) {
+  for (const field of ["upstream", "revision", "license", "workspaces", "localChanges", "sha256"]) {
     const incomplete = Object.fromEntries(Object.entries(record).filter(([key]) => key !== field))
     expect(matchesUpstream(incomplete, contents)).toBe(false)
   }
   expect(matchesUpstream({ ...record, sha256: hashes }, contents)).toBe(false)
+  for (const upstreamSha256 of [{}, { ...originalSources, [source]: contents[source] }]) {
+    const localChanges = { ...provenance.localChanges, upstreamSha256 }
+    expect(matchesUpstream({ ...record, localChanges }, contents)).toBe(false)
+  }
   expect(matchesUpstream(record, { ...contents, [source]: "b".repeat(64) })).toBe(false)
   for (const file of Object.keys(hashes)) {
     const missing = Object.fromEntries(Object.entries(contents).filter(([key]) => key !== file))

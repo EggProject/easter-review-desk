@@ -152,7 +152,7 @@ export function toOpenAPI(
   const openapiVersion: CoreOpenAPIVersion = cfg.openapiVersion ?? "3.1.0"
   const jsonSchemaDialect =
     cfg.jsonSchemaDialect ?? (openapiVersion === "3.2.0" ? DEFAULT_JSON_SCHEMA_DIALECT : undefined)
-  const paths: Record<string, Record<string, OpenAPIOperation>> = {}
+  const paths: Record<string, Record<string, OpenAPIOperation>> = Object.create(null)
   for (const r of routes) {
     if (r.meta.internal) continue
     const p = openApiPath(r.path)
@@ -180,8 +180,8 @@ export function toOpenAPI(
         Object.keys(r.responses ?? { 200: null }).map((s) => [s, { description: "success" }]),
       ),
     }
-    if (!paths[p]) paths[p] = {}
-    paths[p][r.method.toLowerCase()] = operation
+    const methods: Record<string, OpenAPIOperation> = (paths[p] ??= Object.create(null))
+    methods[r.method.toLowerCase()] = operation
   }
   return {
     openapi: openapiVersion,

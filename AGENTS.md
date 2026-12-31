@@ -19,8 +19,10 @@ Review Desk is a review workspace for screenshots, HTML pages, text and video, w
 | `@hyper/effect` | `vendor/hyper-effect` |
 | `@hyper/openapi` | `vendor/hyper-openapi` |
 
-Keep the three private Hyper workspaces unchanged from the revision in `vendor/hyper.json`.
-The manifest lists the SHA-256 of every source, package manifest and MIT license.
+Keep the three private Hyper workspaces at the revision in `vendor/hyper.json`.
+Decision D-0192 permits only the two OpenAPI security fixes listed in `localChanges`.
+The manifest records the original hashes of those two files and the installed SHA-256
+of every source, package manifest and MIT license.
 Run the project checks on their consumers.
 
 The source packages `contract`, `mark-engine`, `test-kit`, `theme` and `i18n` are imported as `@easter-review-desk/<package>/<path under src>`.

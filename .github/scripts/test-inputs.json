@@ -99,6 +99,9 @@
   "packages/test-kit/ci/affected/hyper-workspaces.test.ts": [
     ".github/dependabot.yml", "vendor/hyper-*/**", "bun.lock", "package.json", "apps/*/package.json", "packages/*/package.json"
   ],
+  "packages/test-kit/ci/affected/hyper-openapi.test.ts": [
+    "vendor/hyper-*/package.json", "vendor/hyper-{core,openapi}/src/**", "bun.lock"
+  ],
   "packages/test-kit/ci/affected/effect-ui.test.ts": ["bun.lock", "package.json"],
   "packages/test-kit/ci/affected/fixture.ts": ["package.json", "apps/*/package.json", "packages/*/package.json", "vendor/hyper-*/package.json", "turbo.json", ".github/scripts/affected/select.ts"],
   "packages/test-kit/ci/affected/select.test.ts": ["turbo.json"],
