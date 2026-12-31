@@ -92,8 +92,8 @@ async function resolver(
 ) {
   const workspaces = new Set(packages.values())
   for (const file of paths) {
-    // A public JSON export needs its tracked name on disk. Only manifests need their contents.
-    if (!code.has(file) && (!file.endsWith(".json") || file.endsWith("/package.json")
+    // Vite resolves public assets by tracked name. Only package manifests need their contents.
+    if (!code.has(file) && (file.endsWith("/package.json")
       || !workspaces.has(file.split("/").slice(0, 2).join("/")))) continue
     const path = join(directory, file)
     mkdirSync(dirname(path), { recursive: true })

@@ -625,6 +625,51 @@ it.effect("resolves a public JSON subpath only from the tracked workspace", () =
   expect(missing.stderr).toContain("Unresolved dependency @easter-review-desk/domain-schemas/config.json")
 }))
 
+it.effect("traces an exported workspace SVG in the current and previous trees", () => withFixtureEffect(fixture => {
+  const pkg = "packages/theme-boot"
+  const manifest = pkg + "/package.json"
+  const before = pkg + "/src/logo.svg"
+  const after = pkg + "/src/mark.svg"
+  const expose = (file: string) => JSON.stringify({
+    name: "@easter-review-desk/theme-boot", exports: { "./assets/logo.svg": "./src/" + file },
+    scripts: { build: "echo build", test: "echo test" },
+  })
+  fixture.write(manifest, expose("logo.svg"))
+  fixture.write(before, "<svg/>")
+  fixture.write(server, 'import "@easter-review-desk/theme-boot/assets/logo.svg"')
+  const base = fixture.commit("export an SVG")
+  fixture.git("rm", before)
+  fixture.write(manifest, expose("mark.svg"))
+  fixture.write(after, '<svg width="10"/>')
+  const head = fixture.commit("replace the exported SVG")
+  const result = select(fixture.root, [ci.planner.selectionFlag, base, head])
+  expect(result.status, result.stderr).toBe(0)
+  expect(readSelection(result.stdout, [ci.checks.quality], base, head).files).toEqual([
+    // The owner survives. The deleted logo can only enter its reasons through the earlier tree.
+    { file: server, owner: "@easter-review-desk/server#test", reasons: [before, after, manifest].sort() },
+  ])
+}))
+
+it.effect.each(["unexported", "untracked"])("rejects an %s workspace SVG in either tree", state => withFixtureEffect(fixture => {
+  const asset = "packages/theme-boot/src/logo.svg"
+  const path = "@easter-review-desk/theme-boot/assets/logo.svg"
+  fixture.write("packages/theme-boot/package.json", JSON.stringify({
+    name: "@easter-review-desk/theme-boot",
+    exports: { [state === "unexported" ? "./private.svg" : "./assets/logo.svg"]: "./src/logo.svg" },
+  }))
+  if (state === "unexported") fixture.write(asset, "<svg/>")
+  fixture.write(server, 'import "' + path + '"')
+  const head = fixture.commit("invalid SVG import")
+  if (state === "untracked") fixture.write(asset, "<svg/>")
+  fixture.write(server, probe)
+  const repaired = fixture.commit("remove invalid import")
+  for (const [base, next] of [[fixture.head, head], [head, repaired]] as const) {
+    const result = select(fixture.root, [ci.planner.selectionFlag, base, next])
+    expect(result.status).toBe(2)
+    expect(result.stderr).toContain(state === "untracked" ? "Unresolved dependency " + path : "./assets/logo.svg")
+  }
+}))
+
 it.effect("uses the same workspace graph through a symlinked temporary root", () => withFixtureEffect(fixture => {
   const pkg = "packages/domain-schemas"
   const input = pkg + "/src/config.ts"
