@@ -236,7 +236,7 @@ Keep the GitHub evidence and independent code review required below.
 - **An issue is accepted only with a proof, derived step by step,** whoever reports it. What the proof of a bug and of a proposal has to show stands in the forms of `.github/ISSUE_TEMPLATE/`.
 - Every function that can be checked in a browser has a real-browser test among the issue's mandatory acceptance criteria.
 - Where it makes sense, an issue carries detailed diagrams, pictures, screenshots, flowcharts or architecture diagrams.
-- Issues and their acceptance criteria follow the plan pages, the owner's decisions recorded in the issue and the developed application strictly.
+- Issues and their acceptance criteria follow the approved OpenSpec, product documentation, recorded owner decisions and developed application.
 - The full, safe dependency graph of execution is defined, with direct and indirect dependencies, and each dependency is an edge between the GitHub issues themselves.
 - The graph has no cycle and lets independent issues run in parallel safely.
 - An issue starts only when every issue it is blocked by is closed. Independent issues run in parallel, and dependent issues run in the order of the graph.
@@ -281,6 +281,9 @@ Keep the GitHub evidence and independent code review required below.
 - Smoke tests, golden tests and input and output based checks and measurements carry the weight.
 - Tests meet the quality bar for software built with LLM agents in 2026: deterministic, isolated from each other, and checking behaviour rather than implementation detail.
 - Every function that can be checked in a browser is tested in a real Chrome browser.
+  For every change visible in the browser, check the built application manually in
+  real Chrome through the Chrome DevTools MCP. Run the required Playwright end-to-end
+  suites against the same build. Record both results separately in the issue.
 - Where it makes sense, screenshots prove the visual and functional result.
 - Checks cover invalid input, boundary values and error handling flows.
 - The implementing agent verifies the real behaviour in the ready PR’s GitHub Actions results before merge.
@@ -296,10 +299,10 @@ Keep the GitHub evidence and independent code review required below.
 
 ## Plan and reference
 
-- The plan pages in `docs/artifact/site-src/pages` decide what the product does.
+- Use the approved [OpenSpec](openspec/changes/modernize-review-desk/), [product documentation](docs/product/) and recorded owner decisions to determine product requirements.
 - The developed application is the visual and functional reference. A change to its look or its behaviour is decided by the owner and recorded in its issue, and the application's approved screenshots prove it.
 - The prototype in `docs/prototype` and `docs/extension` is an earlier reference. It no longer decides the look or the behaviour.
-- No solution is invented that differs from the accepted plan, the owner's decisions recorded in the issue or the developed application.
+- Keep changes within those requirements and the behaviour of the developed application.
 
 ## Failed gate
 
@@ -313,11 +316,27 @@ Keep the GitHub evidence and independent code review required below.
 - `REVIEW.md` tells a reviewer what to check in a pull request and when an issue may be closed.
 - A rule lives in one of the two files, and the other links to it.
 
-## React skills
+## Client migration
+
+Apply the React, shadcn and two-theme rules below to screens still using
+the released clients. Keep their tests and the existing API key flow until
+the corresponding [migration](openspec/changes/modernize-review-desk/tasks.md)
+replaces them. Keep the approved images and decisions as historical evidence.
+
+On migrated screens each shared control has its own package, used by both
+clients. Render with Effect UI and theme variables in CSS. The web app, the
+installed Desk and both extension pages use only EggProject from the first
+frame. Check light and dark modes in Hungarian and English. Keep the language
+and mode controls and remove the theme picker. Extension sign-in replaces
+copying a key. Preserve the Desk address and other clients' keys.
+After the last screen moves, remove React, shadcn, their integration code
+and plugins from both clients, translations and release builds.
+
+## React skills for existing screens
 
 > **Warning:** using the React skills installed from `vercel-labs/agent-skills` under `.agents/skills/` (linked under `.claude/skills/`) is mandatory. Every agent uses them whenever its work touches React code or the user interface: the main session, every subagent and every Codex run.
 
-## shadcn
+## shadcn for existing screens
 
 The user interface of this repository is built with shadcn/ui. The project skill for shadcn lives at `.agents/skills/shadcn/SKILL.md`. An agent whose work touches a user interface (writing, changing or reviewing a screen, a component, a page or its styles in `apps/web`, `apps/extension`, `docs/extension` or a browser suite page) reads it completely first, and follows its rules.
 
@@ -330,8 +349,9 @@ form fields, cards, dialogs, alerts, icons and other controls on the options pag
 and in the side panel. Keep Chrome APIs and screen composition in the extension.
 
 Make common fixes and variants in the shared component. Verify them in both
-applications, in light and dark mode for both themes. Feedback on a shared element
-in one theme applies to both themes unless the owner explicitly limits its scope.
+applications. On existing screens test both themes in light and dark mode.
+Feedback applies to both themes unless the owner explicitly limits its scope.
+On migrated screens use the four EggProject combinations above.
 
 ## Effect
 

@@ -1,0 +1,505 @@
+{
+  "release": {
+    "tag": "v0.61.0",
+    "commit": "07b2b301eaaa2378a0a09186f944762f517b1268",
+    "openapiBlob": "dcb59f5d7a8c2019d8d4fa3c6c983ddc6110ea92",
+    "effect": "4.2.1",
+    "betterAuth": "1.7.31",
+    "pglite": "0.5.17"
+  },
+  "schema": [
+    "CREATE TABLE \"oauthAccessToken\" (id text NOT NULL, token text NOT NULL, \"clientId\" text NOT NULL, \"sessionId\" text, \"userId\" text, \"referenceId\" text, \"authorizationCodeId\" text, resources jsonb, \"requestedUserInfoClaims\" jsonb, \"refreshId\" text, \"expiresAt\" timestamp with time zone NOT NULL, \"createdAt\" timestamp with time zone NOT NULL, revoked timestamp with time zone, confirmation jsonb, scopes jsonb NOT NULL)",
+    "CREATE TABLE \"oauthClient\" (id text NOT NULL, \"clientId\" text NOT NULL, \"clientSecret\" text, \"clientDiscoveryId\" text, disabled boolean, \"skipConsent\" boolean, \"enableEndSession\" boolean, \"subjectType\" text, scopes jsonb, \"clientCredentialsScopes\" jsonb, \"userId\" text, \"createdAt\" timestamp with time zone, \"updatedAt\" timestamp with time zone, name text, uri text, icon text, contacts jsonb, tos text, policy text, \"softwareId\" text, \"softwareVersion\" text, \"softwareStatement\" text, \"redirectUris\" jsonb NOT NULL, \"postLogoutRedirectUris\" jsonb, \"backchannelLogoutUri\" text, \"backchannelLogoutSessionRequired\" boolean, \"tokenEndpointAuthMethod\" text, \"applicationType\" text, jwks text, \"jwksUri\" text, \"grantTypes\" jsonb, \"responseTypes\" jsonb, \"requirePKCE\" boolean, \"dpopBoundAccessTokens\" boolean, \"referenceId\" text, metadata jsonb)",
+    "CREATE TABLE \"oauthClientAssertion\" (id text NOT NULL, \"expiresAt\" timestamp with time zone NOT NULL)",
+    "CREATE TABLE \"oauthClientResource\" (id text NOT NULL, \"clientId\" text NOT NULL, \"resourceId\" text NOT NULL, metadata jsonb, \"createdAt\" timestamp with time zone)",
+    "CREATE TABLE \"oauthConsent\" (id text NOT NULL, \"clientId\" text NOT NULL, \"userId\" text, \"referenceId\" text, resources jsonb, \"requestedUserInfoClaims\" jsonb, scopes jsonb NOT NULL, \"createdAt\" timestamp with time zone NOT NULL, \"updatedAt\" timestamp with time zone NOT NULL)",
+    "CREATE TABLE \"oauthRefreshToken\" (id text NOT NULL, token text NOT NULL, \"clientId\" text NOT NULL, \"sessionId\" text, \"userId\" text NOT NULL, \"referenceId\" text, \"authorizationCodeId\" text, resources jsonb, \"requestedUserInfoClaims\" jsonb, \"expiresAt\" timestamp with time zone NOT NULL, \"createdAt\" timestamp with time zone NOT NULL, revoked timestamp with time zone, \"rotatedAt\" timestamp with time zone, \"rotationReplayResponse\" text, \"rotationReplayExpiresAt\" timestamp with time zone, \"authTime\" timestamp with time zone, confirmation jsonb, scopes jsonb NOT NULL)",
+    "CREATE TABLE \"oauthResource\" (id text NOT NULL, identifier text NOT NULL, name text NOT NULL, \"accessTokenTtl\" integer, \"refreshTokenTtl\" integer, \"signingAlgorithm\" text, \"signingKeyId\" text, \"allowedScopes\" jsonb, \"customClaims\" jsonb, \"dpopBoundAccessTokensRequired\" boolean, disabled boolean, \"createdAt\" timestamp with time zone, \"updatedAt\" timestamp with time zone, \"policyVersion\" integer, metadata jsonb)",
+    "CREATE TABLE \"user\" (id text NOT NULL, name text NOT NULL, email text NOT NULL, \"emailVerified\" boolean NOT NULL, image text, \"createdAt\" timestamp with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP, \"updatedAt\" timestamp with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP, role text, banned boolean, \"banReason\" text, \"banExpires\" timestamp with time zone, theme text, mode text, language text)",
+    "CREATE TABLE account (id text NOT NULL, \"accountId\" text NOT NULL, \"providerId\" text NOT NULL, \"userId\" text NOT NULL, \"accessToken\" text, \"refreshToken\" text, \"idToken\" text, \"accessTokenExpiresAt\" timestamp with time zone, \"refreshTokenExpiresAt\" timestamp with time zone, scope text, password text, \"createdAt\" timestamp with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP, \"updatedAt\" timestamp with time zone NOT NULL)",
+    "CREATE TABLE apikey (id text NOT NULL, \"configId\" text NOT NULL, name text, start text, \"referenceId\" text NOT NULL, prefix text, key text NOT NULL, \"refillInterval\" integer, \"refillAmount\" integer, \"lastRefillAt\" timestamp with time zone, enabled boolean, \"rateLimitEnabled\" boolean, \"rateLimitTimeWindow\" integer, \"rateLimitMax\" integer, \"requestCount\" integer, remaining integer, \"lastRequest\" timestamp with time zone, \"expiresAt\" timestamp with time zone, \"createdAt\" timestamp with time zone NOT NULL, \"updatedAt\" timestamp with time zone NOT NULL, permissions text, metadata text)",
+    "CREATE TABLE desk_attempt (email text NOT NULL, attempts integer NOT NULL, until_ms bigint NOT NULL)",
+    "CREATE TABLE desk_auth_session (id text NOT NULL, \"expiresAt\" timestamp with time zone NOT NULL, token text NOT NULL, \"createdAt\" timestamp with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP, \"updatedAt\" timestamp with time zone NOT NULL, \"ipAddress\" text, \"userAgent\" text, \"userId\" text NOT NULL, \"impersonatedBy\" text)",
+    "CREATE TABLE effect_sql_migrations (migration_id integer NOT NULL, created_at timestamp with time zone NOT NULL DEFAULT now(), name text NOT NULL)",
+    "CREATE TABLE follow_task (task_id text NOT NULL, review_id text NOT NULL, n integer NOT NULL, title text NOT NULL, created_at text NOT NULL, status text NOT NULL DEFAULT 'working'::text, result text, last_updated_at text NOT NULL DEFAULT ''::text)",
+    "CREATE TABLE jwks (id text NOT NULL, \"publicKey\" text NOT NULL, \"privateKey\" text NOT NULL, \"createdAt\" timestamp with time zone NOT NULL, \"expiresAt\" timestamp with time zone, alg text, crv text)",
+    "CREATE TABLE review_comment (review_id text NOT NULL, n integer NOT NULL, author text NOT NULL, text text NOT NULL, at text NOT NULL)",
+    "CREATE TABLE review_decision (id text NOT NULL, review_id text NOT NULL, review_title text NOT NULL, issue_key text NOT NULL, session_id text NOT NULL, outcome text NOT NULL, option_id text, option_label text NOT NULL, note text NOT NULL, at text NOT NULL, batch text)",
+    "CREATE TABLE review_frame_result (review_id text NOT NULL, round integer NOT NULL, frame_id text NOT NULL, verdict text NOT NULL, note text)",
+    "CREATE TABLE review_identity (id text NOT NULL)",
+    "CREATE TABLE review_intake (review_id text NOT NULL, n double precision NOT NULL, page text NOT NULL, content text NOT NULL, media text NOT NULL, decision_id text)",
+    "CREATE TABLE review_lifecycle (review_id text NOT NULL, status text NOT NULL, kind text NOT NULL, title text NOT NULL, issue_key text NOT NULL, session_id text NOT NULL, options text NOT NULL, withdrawal_reason text, withdrawn_at text)",
+    "CREATE TABLE review_mark (id text NOT NULL, review_id text NOT NULL, round integer NOT NULL, n bigint NOT NULL, marker text NOT NULL, capture text)",
+    "CREATE TABLE review_round (review_id text NOT NULL, n double precision NOT NULL, at text NOT NULL, summary text NOT NULL, outcome text, note text)",
+    "CREATE TABLE session (id text NOT NULL)",
+    "CREATE TABLE submission (id text NOT NULL, page_url text NOT NULL, page_title text NOT NULL, sent_at text NOT NULL, marks text NOT NULL, session_id text, issue_key text)",
+    "CREATE TABLE verification (id text NOT NULL, identifier text NOT NULL, value text NOT NULL, \"expiresAt\" timestamp with time zone NOT NULL, \"createdAt\" timestamp with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP, \"updatedAt\" timestamp with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP)",
+    "ALTER TABLE \"oauthAccessToken\" ADD CONSTRAINT \"oauthAccessToken_pkey\" PRIMARY KEY (id)",
+    "ALTER TABLE \"oauthAccessToken\" ADD CONSTRAINT \"oauthAccessToken_token_key\" UNIQUE (token)",
+    "ALTER TABLE \"oauthClient\" ADD CONSTRAINT \"oauthClient_clientId_key\" UNIQUE (\"clientId\")",
+    "ALTER TABLE \"oauthClient\" ADD CONSTRAINT \"oauthClient_pkey\" PRIMARY KEY (id)",
+    "ALTER TABLE \"oauthClientAssertion\" ADD CONSTRAINT \"oauthClientAssertion_pkey\" PRIMARY KEY (id)",
+    "ALTER TABLE \"oauthClientResource\" ADD CONSTRAINT \"oauthClientResource_pkey\" PRIMARY KEY (id)",
+    "ALTER TABLE \"oauthConsent\" ADD CONSTRAINT \"oauthConsent_pkey\" PRIMARY KEY (id)",
+    "ALTER TABLE \"oauthRefreshToken\" ADD CONSTRAINT \"oauthRefreshToken_pkey\" PRIMARY KEY (id)",
+    "ALTER TABLE \"oauthRefreshToken\" ADD CONSTRAINT \"oauthRefreshToken_token_key\" UNIQUE (token)",
+    "ALTER TABLE \"oauthResource\" ADD CONSTRAINT \"oauthResource_identifier_key\" UNIQUE (identifier)",
+    "ALTER TABLE \"oauthResource\" ADD CONSTRAINT \"oauthResource_pkey\" PRIMARY KEY (id)",
+    "ALTER TABLE \"user\" ADD CONSTRAINT user_email_key UNIQUE (email)",
+    "ALTER TABLE \"user\" ADD CONSTRAINT user_pkey PRIMARY KEY (id)",
+    "ALTER TABLE account ADD CONSTRAINT account_pkey PRIMARY KEY (id)",
+    "ALTER TABLE apikey ADD CONSTRAINT apikey_pkey PRIMARY KEY (id)",
+    "ALTER TABLE desk_attempt ADD CONSTRAINT desk_attempt_pkey PRIMARY KEY (email)",
+    "ALTER TABLE desk_auth_session ADD CONSTRAINT desk_auth_session_pkey PRIMARY KEY (id)",
+    "ALTER TABLE desk_auth_session ADD CONSTRAINT desk_auth_session_token_key UNIQUE (token)",
+    "ALTER TABLE effect_sql_migrations ADD CONSTRAINT effect_sql_migrations_pkey PRIMARY KEY (migration_id)",
+    "ALTER TABLE follow_task ADD CONSTRAINT follow_task_check CHECK (((status = 'working'::text) = (result IS NULL)))",
+    "ALTER TABLE follow_task ADD CONSTRAINT follow_task_n_check CHECK ((n > 0))",
+    "ALTER TABLE follow_task ADD CONSTRAINT follow_task_pkey PRIMARY KEY (task_id)",
+    "ALTER TABLE follow_task ADD CONSTRAINT follow_task_result_check CHECK ((result IS JSON))",
+    "ALTER TABLE follow_task ADD CONSTRAINT follow_task_review_id_n_key UNIQUE (review_id, n)",
+    "ALTER TABLE follow_task ADD CONSTRAINT follow_task_status_check CHECK ((status = ANY (ARRAY['working'::text, 'completed'::text, 'cancelled'::text])))",
+    "ALTER TABLE jwks ADD CONSTRAINT jwks_pkey PRIMARY KEY (id)",
+    "ALTER TABLE review_comment ADD CONSTRAINT review_comment_pkey PRIMARY KEY (review_id, n)",
+    "ALTER TABLE review_decision ADD CONSTRAINT review_decision_batch_check CHECK (((batch IS NULL) OR (batch IS JSON)))",
+    "ALTER TABLE review_decision ADD CONSTRAINT review_decision_pkey PRIMARY KEY (id)",
+    "ALTER TABLE review_frame_result ADD CONSTRAINT review_frame_result_check CHECK (((verdict = 'change'::text) OR (note IS NULL)))",
+    "ALTER TABLE review_frame_result ADD CONSTRAINT review_frame_result_pkey PRIMARY KEY (review_id, round, frame_id)",
+    "ALTER TABLE review_frame_result ADD CONSTRAINT review_frame_result_verdict_check CHECK ((verdict = ANY (ARRAY['ok'::text, 'change'::text])))",
+    "ALTER TABLE review_identity ADD CONSTRAINT review_identity_pkey PRIMARY KEY (id)",
+    "ALTER TABLE review_intake ADD CONSTRAINT review_intake_decision_id_key UNIQUE (decision_id)",
+    "ALTER TABLE review_intake ADD CONSTRAINT review_intake_pkey PRIMARY KEY (review_id, n)",
+    "ALTER TABLE review_lifecycle ADD CONSTRAINT review_lifecycle_pkey PRIMARY KEY (review_id)",
+    "ALTER TABLE review_mark ADD CONSTRAINT review_mark_capture_key UNIQUE (capture)",
+    "ALTER TABLE review_mark ADD CONSTRAINT review_mark_marker_check CHECK ((marker IS JSON))",
+    "ALTER TABLE review_mark ADD CONSTRAINT review_mark_n_check CHECK ((n > 0))",
+    "ALTER TABLE review_mark ADD CONSTRAINT review_mark_pkey PRIMARY KEY (id)",
+    "ALTER TABLE review_mark ADD CONSTRAINT review_mark_review_id_n_key UNIQUE (review_id, n)",
+    "ALTER TABLE review_round ADD CONSTRAINT review_round_pkey PRIMARY KEY (review_id, n)",
+    "ALTER TABLE session ADD CONSTRAINT session_pkey PRIMARY KEY (id)",
+    "ALTER TABLE submission ADD CONSTRAINT submission_issue_key_check CHECK ((issue_key <> ''::text))",
+    "ALTER TABLE submission ADD CONSTRAINT submission_pkey PRIMARY KEY (id)",
+    "ALTER TABLE submission ADD CONSTRAINT submission_session_id_check CHECK ((session_id <> ''::text))",
+    "ALTER TABLE verification ADD CONSTRAINT verification_pkey PRIMARY KEY (id)",
+    "ALTER TABLE \"oauthAccessToken\" ADD CONSTRAINT \"oauthAccessToken_clientId_fkey\" FOREIGN KEY (\"clientId\") REFERENCES \"oauthClient\"(\"clientId\") ON DELETE CASCADE",
+    "ALTER TABLE \"oauthAccessToken\" ADD CONSTRAINT \"oauthAccessToken_refreshId_fkey\" FOREIGN KEY (\"refreshId\") REFERENCES \"oauthRefreshToken\"(id) ON DELETE CASCADE",
+    "ALTER TABLE \"oauthAccessToken\" ADD CONSTRAINT \"oauthAccessToken_sessionId_fkey\" FOREIGN KEY (\"sessionId\") REFERENCES desk_auth_session(id) ON DELETE SET NULL",
+    "ALTER TABLE \"oauthAccessToken\" ADD CONSTRAINT \"oauthAccessToken_userId_fkey\" FOREIGN KEY (\"userId\") REFERENCES \"user\"(id) ON DELETE CASCADE",
+    "ALTER TABLE \"oauthClient\" ADD CONSTRAINT \"oauthClient_userId_fkey\" FOREIGN KEY (\"userId\") REFERENCES \"user\"(id) ON DELETE CASCADE",
+    "ALTER TABLE \"oauthClientResource\" ADD CONSTRAINT \"oauthClientResource_clientId_fkey\" FOREIGN KEY (\"clientId\") REFERENCES \"oauthClient\"(\"clientId\") ON DELETE CASCADE",
+    "ALTER TABLE \"oauthClientResource\" ADD CONSTRAINT \"oauthClientResource_resourceId_fkey\" FOREIGN KEY (\"resourceId\") REFERENCES \"oauthResource\"(identifier) ON DELETE CASCADE",
+    "ALTER TABLE \"oauthConsent\" ADD CONSTRAINT \"oauthConsent_clientId_fkey\" FOREIGN KEY (\"clientId\") REFERENCES \"oauthClient\"(\"clientId\") ON DELETE CASCADE",
+    "ALTER TABLE \"oauthConsent\" ADD CONSTRAINT \"oauthConsent_userId_fkey\" FOREIGN KEY (\"userId\") REFERENCES \"user\"(id) ON DELETE CASCADE",
+    "ALTER TABLE \"oauthRefreshToken\" ADD CONSTRAINT \"oauthRefreshToken_clientId_fkey\" FOREIGN KEY (\"clientId\") REFERENCES \"oauthClient\"(\"clientId\") ON DELETE CASCADE",
+    "ALTER TABLE \"oauthRefreshToken\" ADD CONSTRAINT \"oauthRefreshToken_sessionId_fkey\" FOREIGN KEY (\"sessionId\") REFERENCES desk_auth_session(id) ON DELETE SET NULL",
+    "ALTER TABLE \"oauthRefreshToken\" ADD CONSTRAINT \"oauthRefreshToken_userId_fkey\" FOREIGN KEY (\"userId\") REFERENCES \"user\"(id) ON DELETE CASCADE",
+    "ALTER TABLE account ADD CONSTRAINT \"account_userId_fkey\" FOREIGN KEY (\"userId\") REFERENCES \"user\"(id) ON DELETE CASCADE",
+    "ALTER TABLE desk_auth_session ADD CONSTRAINT \"desk_auth_session_userId_fkey\" FOREIGN KEY (\"userId\") REFERENCES \"user\"(id) ON DELETE CASCADE",
+    "ALTER TABLE follow_task ADD CONSTRAINT follow_task_review_id_fkey FOREIGN KEY (review_id) REFERENCES review_identity(id)",
+    "ALTER TABLE review_comment ADD CONSTRAINT review_comment_review_id_fkey FOREIGN KEY (review_id) REFERENCES review_lifecycle(review_id)",
+    "ALTER TABLE review_decision ADD CONSTRAINT review_decision_review_id_fkey FOREIGN KEY (review_id) REFERENCES review_lifecycle(review_id)",
+    "ALTER TABLE review_frame_result ADD CONSTRAINT review_frame_result_review_id_round_fkey FOREIGN KEY (review_id, round) REFERENCES review_intake(review_id, n)",
+    "ALTER TABLE review_intake ADD CONSTRAINT review_intake_decision_id_fkey FOREIGN KEY (decision_id) REFERENCES review_decision(id)",
+    "ALTER TABLE review_intake ADD CONSTRAINT review_intake_review_id_n_fkey FOREIGN KEY (review_id, n) REFERENCES review_round(review_id, n)",
+    "ALTER TABLE review_lifecycle ADD CONSTRAINT review_lifecycle_review_id_fkey FOREIGN KEY (review_id) REFERENCES review_identity(id)",
+    "ALTER TABLE review_mark ADD CONSTRAINT review_mark_review_id_round_fkey FOREIGN KEY (review_id, round) REFERENCES review_intake(review_id, n)",
+    "ALTER TABLE review_round ADD CONSTRAINT review_round_review_id_fkey FOREIGN KEY (review_id) REFERENCES review_identity(id)",
+    "CREATE INDEX \"account_userId_idx\" ON public.account USING btree (\"userId\")",
+    "CREATE INDEX \"apikey_configId_idx\" ON public.apikey USING btree (\"configId\")",
+    "CREATE INDEX \"apikey_referenceId_idx\" ON public.apikey USING btree (\"referenceId\")",
+    "CREATE INDEX \"desk_auth_session_userId_idx\" ON public.desk_auth_session USING btree (\"userId\")",
+    "CREATE INDEX \"oauthAccessToken_authorizationCodeId_idx\" ON public.\"oauthAccessToken\" USING btree (\"authorizationCodeId\")",
+    "CREATE INDEX \"oauthAccessToken_clientId_idx\" ON public.\"oauthAccessToken\" USING btree (\"clientId\")",
+    "CREATE INDEX \"oauthAccessToken_refreshId_idx\" ON public.\"oauthAccessToken\" USING btree (\"refreshId\")",
+    "CREATE INDEX \"oauthAccessToken_sessionId_idx\" ON public.\"oauthAccessToken\" USING btree (\"sessionId\")",
+    "CREATE INDEX \"oauthAccessToken_userId_idx\" ON public.\"oauthAccessToken\" USING btree (\"userId\")",
+    "CREATE INDEX \"oauthClientResource_clientId_idx\" ON public.\"oauthClientResource\" USING btree (\"clientId\")",
+    "CREATE INDEX \"oauthClientResource_resourceId_idx\" ON public.\"oauthClientResource\" USING btree (\"resourceId\")",
+    "CREATE INDEX \"oauthClient_userId_idx\" ON public.\"oauthClient\" USING btree (\"userId\")",
+    "CREATE INDEX \"oauthConsent_clientId_idx\" ON public.\"oauthConsent\" USING btree (\"clientId\")",
+    "CREATE INDEX \"oauthConsent_userId_idx\" ON public.\"oauthConsent\" USING btree (\"userId\")",
+    "CREATE INDEX \"oauthRefreshToken_authorizationCodeId_idx\" ON public.\"oauthRefreshToken\" USING btree (\"authorizationCodeId\")",
+    "CREATE INDEX \"oauthRefreshToken_clientId_idx\" ON public.\"oauthRefreshToken\" USING btree (\"clientId\")",
+    "CREATE INDEX \"oauthRefreshToken_sessionId_idx\" ON public.\"oauthRefreshToken\" USING btree (\"sessionId\")",
+    "CREATE INDEX \"oauthRefreshToken_userId_idx\" ON public.\"oauthRefreshToken\" USING btree (\"userId\")",
+    "CREATE INDEX apikey_key_idx ON public.apikey USING btree (key)",
+    "CREATE INDEX review_decision_by_review ON public.review_decision USING btree (review_id)",
+    "CREATE INDEX submission_by_issue ON public.submission USING btree (issue_key)",
+    "CREATE INDEX submission_by_session ON public.submission USING btree (session_id)",
+    "CREATE INDEX verification_identifier_idx ON public.verification USING btree (identifier)",
+    "CREATE UNIQUE INDEX \"oauthClientResource_clientId_resourceId_uidx\" ON public.\"oauthClientResource\" USING btree (\"clientId\", \"resourceId\")",
+    "CREATE UNIQUE INDEX follow_task_live ON public.follow_task USING btree (review_id) WHERE (status = 'working'::text)",
+    "CREATE VIEW follow_comments AS  SELECT review_id,\n    (json_agg(json_build_object('id', ((('c-'::text || review_id) || '-'::text) || n), 'author', author, 'text', text, 'at', at) ORDER BY n))::text AS comments\n   FROM review_comment\n  GROUP BY review_id;",
+    "CREATE VIEW follow_decision AS  SELECT id,\n    (\n        CASE\n            WHEN (batch IS NULL) THEN\n            CASE\n                WHEN (option_id IS NULL) THEN json_build_object('id', id, 'reviewId', review_id, 'reviewTitle', review_title, 'issueKey', issue_key, 'sessionId', session_id, 'outcome', outcome, 'optionLabel', option_label, 'note', note, 'at', at)\n                ELSE json_build_object('id', id, 'reviewId', review_id, 'reviewTitle', review_title, 'issueKey', issue_key, 'sessionId', session_id, 'outcome', outcome, 'optionLabel', option_label, 'note', note, 'at', at, 'optionId', option_id)\n            END\n            ELSE\n            CASE\n                WHEN (option_id IS NULL) THEN json_build_object('id', id, 'reviewId', review_id, 'reviewTitle', review_title, 'issueKey', issue_key, 'sessionId', session_id, 'outcome', outcome, 'optionLabel', option_label, 'note', note, 'at', at, 'batch', (batch)::json)\n                ELSE json_build_object('id', id, 'reviewId', review_id, 'reviewTitle', review_title, 'issueKey', issue_key, 'sessionId', session_id, 'outcome', outcome, 'optionLabel', option_label, 'note', note, 'at', at, 'batch', (batch)::json, 'optionId', option_id)\n            END\n        END)::text AS decision\n   FROM review_decision;",
+    "CREATE OR REPLACE FUNCTION public.follow_task_on_decision()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\n      BEGIN\n        \n    UPDATE follow_task SET status = 'completed', last_updated_at = NEW.at, result = CAST(json_build_object('status', 'decided','comments', CAST(COALESCE((SELECT comments FROM follow_comments WHERE review_id = NEW.review_id), '[]') AS json),'decision', CAST((SELECT decision FROM follow_decision WHERE id = NEW.id) AS json)) AS text)\n    WHERE review_id = NEW.review_id AND status = 'working';\n  \n        RETURN NULL;\n      END\n      $function$\n",
+    "CREATE OR REPLACE FUNCTION public.follow_task_on_new_round()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\n      BEGIN\n        \n    UPDATE follow_task SET status = 'completed', last_updated_at = (\n    SELECT at FROM review_round WHERE review_id = NEW.review_id AND n = NEW.n\n  ), result = CAST(json_build_object('status', 'waiting-user','comments', CAST(COALESCE((SELECT comments FROM follow_comments WHERE review_id = NEW.review_id), '[]') AS json)) AS text)\n    WHERE review_id = NEW.review_id AND status = 'working';\n  \n        RETURN NULL;\n      END\n      $function$\n",
+    "CREATE OR REPLACE FUNCTION public.follow_task_on_owner_comment()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\n      BEGIN\n        \n    UPDATE follow_task SET status = 'completed', last_updated_at = NEW.at, result = CAST(json_build_object('status', (SELECT status FROM review_lifecycle WHERE review_id = NEW.review_id),'comments', CAST((SELECT comments FROM follow_comments WHERE review_id = NEW.review_id) AS json)) AS text)\n    WHERE review_id = NEW.review_id AND status = 'working';\n  \n        RETURN NULL;\n      END\n      $function$\n",
+    "CREATE OR REPLACE FUNCTION public.follow_task_on_withdrawal()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\n      BEGIN\n        \n    UPDATE follow_task SET status = 'completed', last_updated_at = NEW.withdrawn_at, result = CAST(json_build_object('status', 'withdrawn') AS text)\n    WHERE review_id = NEW.review_id AND status = 'working';\n  \n        RETURN NULL;\n      END\n      $function$\n",
+    "CREATE OR REPLACE FUNCTION public.review_frame_reopen_on_mark()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\n      BEGIN\n        \n      DELETE FROM review_frame_result\n      WHERE review_id = NEW.review_id AND round = NEW.round\n        AND frame_id = (CAST(NEW.marker AS json) ->> 'frameId') AND verdict = 'ok';\n    \n        RETURN NULL;\n      END\n      $function$\n",
+    "CREATE OR REPLACE FUNCTION public.review_intake_record_decision()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\n      BEGIN\n        \n      UPDATE review_intake SET decision_id = NEW.id\n      WHERE review_id = NEW.review_id\n        AND n = (SELECT MAX(n) FROM review_round WHERE review_id = NEW.review_id);\n    \n        RETURN NULL;\n      END\n      $function$\n",
+    "CREATE TRIGGER follow_task_on_decision AFTER INSERT ON public.review_decision FOR EACH ROW EXECUTE FUNCTION follow_task_on_decision()",
+    "CREATE TRIGGER follow_task_on_new_round AFTER INSERT ON public.review_intake FOR EACH ROW WHEN ((new.n > (1)::double precision)) EXECUTE FUNCTION follow_task_on_new_round()",
+    "CREATE TRIGGER follow_task_on_owner_comment AFTER INSERT ON public.review_comment FOR EACH ROW WHEN ((new.author = 'user'::text)) EXECUTE FUNCTION follow_task_on_owner_comment()",
+    "CREATE TRIGGER follow_task_on_withdrawal AFTER UPDATE OF status ON public.review_lifecycle FOR EACH ROW WHEN ((new.status = 'superseded'::text)) EXECUTE FUNCTION follow_task_on_withdrawal()",
+    "CREATE TRIGGER review_frame_reopen_on_mark AFTER INSERT ON public.review_mark FOR EACH ROW WHEN (((((new.marker)::json ->> 'frameId'::text) IS NOT NULL) AND (COALESCE(((new.marker)::json ->> 'author'::text), 'user'::text) = 'user'::text))) EXECUTE FUNCTION review_frame_reopen_on_mark()",
+    "CREATE TRIGGER review_intake_record_decision AFTER INSERT ON public.review_decision FOR EACH ROW EXECUTE FUNCTION review_intake_record_decision()"
+  ],
+  "history": [
+    {
+      "migration_id": 1,
+      "name": "review",
+      "created_at": "2026-12-31 00:23:45.462+00"
+    },
+    {
+      "migration_id": 2,
+      "name": "lifecycle",
+      "created_at": "2026-12-31 00:23:45.462+00"
+    },
+    {
+      "migration_id": 3,
+      "name": "intake",
+      "created_at": "2026-12-31 00:23:45.462+00"
+    },
+    {
+      "migration_id": 4,
+      "name": "marks",
+      "created_at": "2026-12-31 00:23:45.462+00"
+    },
+    {
+      "migration_id": 5,
+      "name": "batch",
+      "created_at": "2026-12-31 00:23:45.462+00"
+    },
+    {
+      "migration_id": 6,
+      "name": "tasks",
+      "created_at": "2026-12-31 00:23:45.462+00"
+    },
+    {
+      "migration_id": 7,
+      "name": "submissions",
+      "created_at": "2026-12-31 00:23:45.462+00"
+    },
+    {
+      "migration_id": 8,
+      "name": "task-updated-at",
+      "created_at": "2026-12-31 00:23:45.462+00"
+    },
+    {
+      "migration_id": 9,
+      "name": "sessions",
+      "created_at": "2026-12-31 00:23:45.462+00"
+    },
+    {
+      "migration_id": 10,
+      "name": "no-option-label",
+      "created_at": "2026-12-31 00:23:45.462+00"
+    },
+    {
+      "migration_id": 11,
+      "name": "batch-summary",
+      "created_at": "2026-12-31 00:23:45.462+00"
+    }
+  ],
+  "permissions": [
+    {
+      "referenceId": "OhKZZhzx3hWWGuaOJJFitDWxKGntkACv",
+      "name": "classic",
+      "enabled": true,
+      "rateLimitEnabled": false,
+      "permissions": null
+    },
+    {
+      "referenceId": "B4Lt45TF6d7JgnwocUTRnln912SW6l98",
+      "name": "current",
+      "enabled": true,
+      "rateLimitEnabled": false,
+      "permissions": "{\"submissions\":[\"create\"]}"
+    },
+    {
+      "referenceId": "9Bl5yYYzeZduUVK1ObkM8LXWdkBPmBqv",
+      "name": "unset",
+      "enabled": true,
+      "rateLimitEnabled": false,
+      "permissions": null
+    }
+  ],
+  "rows": {
+    "user": [
+      {
+        "id": "OhKZZhzx3hWWGuaOJJFitDWxKGntkACv",
+        "name": "classic",
+        "email": "classic@example.invalid",
+        "emailVerified": false,
+        "image": null,
+        "createdAt": "2026-12-31T00:23:45.703Z",
+        "updatedAt": "2026-12-31T00:23:45.703Z",
+        "role": "user",
+        "banned": false,
+        "banReason": null,
+        "banExpires": null,
+        "theme": "klasszikus",
+        "mode": "dark",
+        "language": "en"
+      },
+      {
+        "id": "B4Lt45TF6d7JgnwocUTRnln912SW6l98",
+        "name": "current",
+        "email": "current@example.invalid",
+        "emailVerified": false,
+        "image": null,
+        "createdAt": "2026-12-31T00:23:45.761Z",
+        "updatedAt": "2026-12-31T00:23:45.761Z",
+        "role": "user",
+        "banned": false,
+        "banReason": null,
+        "banExpires": null,
+        "theme": "eggproject",
+        "mode": "light",
+        "language": "hu"
+      },
+      {
+        "id": "9Bl5yYYzeZduUVK1ObkM8LXWdkBPmBqv",
+        "name": "unset",
+        "email": "unset@example.invalid",
+        "emailVerified": false,
+        "image": null,
+        "createdAt": "2026-12-31T00:23:45.815Z",
+        "updatedAt": "2026-12-31T00:23:45.815Z",
+        "role": "user",
+        "banned": false,
+        "banReason": null,
+        "banExpires": null,
+        "theme": null,
+        "mode": null,
+        "language": null
+      }
+    ],
+    "account": [
+      {
+        "id": "8q1rXhVJamdchRZoCyAbYID15hZIE9eq",
+        "accountId": "B4Lt45TF6d7JgnwocUTRnln912SW6l98",
+        "providerId": "credential",
+        "userId": "B4Lt45TF6d7JgnwocUTRnln912SW6l98",
+        "accessToken": null,
+        "refreshToken": null,
+        "idToken": null,
+        "accessTokenExpiresAt": null,
+        "refreshTokenExpiresAt": null,
+        "scope": null,
+        "password": "deaaf4583a06c46cb43411475c72e358:ebc9e7d598ac61b54133123dc40b562c3a58672733683d65f290f768ef326b88a35513d1a5f865c01fd864d03d76c95772ad1ea3496cd0264a7a8c8ceef3021b",
+        "createdAt": "2026-12-31T00:23:45.763Z",
+        "updatedAt": "2026-12-31T00:23:45.763Z"
+      },
+      {
+        "id": "H0hU8wLS5R9kfogg5DchZIPpcg8wQCXh",
+        "accountId": "OhKZZhzx3hWWGuaOJJFitDWxKGntkACv",
+        "providerId": "credential",
+        "userId": "OhKZZhzx3hWWGuaOJJFitDWxKGntkACv",
+        "accessToken": null,
+        "refreshToken": null,
+        "idToken": null,
+        "accessTokenExpiresAt": null,
+        "refreshTokenExpiresAt": null,
+        "scope": null,
+        "password": "5bd31a54a64a236f20a631bcf997cd1b:f4dadbb68e65e1c2e8719d2b73a36b69c09f864d204937f776ffd83269ffd5f325c269f4bff49a53461f349b86cd4d0a567ac80a2244782c474263762fc15aba",
+        "createdAt": "2026-12-31T00:23:45.705Z",
+        "updatedAt": "2026-12-31T00:23:45.705Z"
+      },
+      {
+        "id": "bBlowHQy5JBTqcmCGerdVzrqQ1eP8JSd",
+        "accountId": "9Bl5yYYzeZduUVK1ObkM8LXWdkBPmBqv",
+        "providerId": "credential",
+        "userId": "9Bl5yYYzeZduUVK1ObkM8LXWdkBPmBqv",
+        "accessToken": null,
+        "refreshToken": null,
+        "idToken": null,
+        "accessTokenExpiresAt": null,
+        "refreshTokenExpiresAt": null,
+        "scope": null,
+        "password": "240dce5c9592cea39086234a9be0b438:eabb3df7c5eff7de069d560ec270cf3e615bfd01e88f5335e4463607c5ff5b35d0a409731595f91cdbfbb81c9ee4dc0a51ebcfee531e3d5d9a46c6927c53c578",
+        "createdAt": "2026-12-31T00:23:45.816Z",
+        "updatedAt": "2026-12-31T00:23:45.816Z"
+      }
+    ],
+    "apikey": [
+      {
+        "id": "CnztojtqENbLClB1pgVgESHfKv6xPhJz",
+        "configId": "default",
+        "name": "classic",
+        "start": "v0.61.",
+        "referenceId": "OhKZZhzx3hWWGuaOJJFitDWxKGntkACv",
+        "prefix": null,
+        "key": "V4TvEjiccaYZj1R8LVcmNuVhqUZO_f2V_2Zl1mvpHaU",
+        "refillInterval": null,
+        "refillAmount": null,
+        "lastRefillAt": null,
+        "enabled": true,
+        "rateLimitEnabled": false,
+        "rateLimitTimeWindow": 86400000,
+        "rateLimitMax": 10,
+        "requestCount": 0,
+        "remaining": null,
+        "lastRequest": null,
+        "expiresAt": null,
+        "createdAt": "2026-12-31T00:54:42.074Z",
+        "updatedAt": "2026-12-31T00:54:42.074Z",
+        "permissions": null,
+        "metadata": "null"
+      },
+      {
+        "id": "BFRLF1BzwedzGAKqDu3gbVgsd6ZiqdSa",
+        "configId": "default",
+        "name": "current",
+        "start": "v0.61.",
+        "referenceId": "B4Lt45TF6d7JgnwocUTRnln912SW6l98",
+        "prefix": null,
+        "key": "G5wpvdpg8ijW1db8DhwPD3raFYHTuMj8bSy6mxpORwM",
+        "refillInterval": null,
+        "refillAmount": null,
+        "lastRefillAt": null,
+        "enabled": true,
+        "rateLimitEnabled": false,
+        "rateLimitTimeWindow": 86400000,
+        "rateLimitMax": 10,
+        "requestCount": 0,
+        "remaining": null,
+        "lastRequest": null,
+        "expiresAt": null,
+        "createdAt": "2026-12-31T00:54:42.076Z",
+        "updatedAt": "2026-12-31T00:54:42.076Z",
+        "permissions": "{\"submissions\":[\"create\"]}",
+        "metadata": "null"
+      },
+      {
+        "id": "LjFE1XFdavG7CqWVpXy6AyI3Gq9rLSyR",
+        "configId": "default",
+        "name": "unset",
+        "start": "v0.61.",
+        "referenceId": "9Bl5yYYzeZduUVK1ObkM8LXWdkBPmBqv",
+        "prefix": null,
+        "key": "vUAYlUdfX4ZFliozPSRZI_T7ONpMGb_Fj7Ca4PzkNE8",
+        "refillInterval": null,
+        "refillAmount": null,
+        "lastRefillAt": null,
+        "enabled": true,
+        "rateLimitEnabled": false,
+        "rateLimitTimeWindow": 86400000,
+        "rateLimitMax": 10,
+        "requestCount": 0,
+        "remaining": null,
+        "lastRequest": null,
+        "expiresAt": null,
+        "createdAt": "2026-12-31T00:54:42.077Z",
+        "updatedAt": "2026-12-31T00:54:42.077Z",
+        "permissions": null,
+        "metadata": "null"
+      }
+    ],
+    "desk_attempt": [
+      {
+        "email": "unset@example.invalid",
+        "attempts": 5,
+        "until_ms": 1798028100000
+      }
+    ],
+    "review_identity": [
+      {
+        "id": "2c393756-1081-4b79-8c66-d315e7a4c635"
+      }
+    ],
+    "review_round": [
+      {
+        "review_id": "2c393756-1081-4b79-8c66-d315e7a4c635",
+        "n": 1,
+        "at": "2026-12-23T12:00:00.000Z",
+        "summary": "",
+        "outcome": "accepted-with-changes",
+        "note": "Keep the cart wording."
+      },
+      {
+        "review_id": "2c393756-1081-4b79-8c66-d315e7a4c635",
+        "n": 2,
+        "at": "2026-12-23T12:01:00.000Z",
+        "summary": "",
+        "outcome": null,
+        "note": null
+      }
+    ],
+    "review_lifecycle": [
+      {
+        "review_id": "2c393756-1081-4b79-8c66-d315e7a4c635",
+        "status": "waiting-user",
+        "kind": "text",
+        "title": "Product card",
+        "issue_key": "SHOP-101",
+        "session_id": "review-session",
+        "options": "[]",
+        "withdrawal_reason": null,
+        "withdrawn_at": null
+      }
+    ],
+    "review_decision": [
+      {
+        "id": "D-0001",
+        "review_id": "2c393756-1081-4b79-8c66-d315e7a4c635",
+        "review_title": "Product card",
+        "issue_key": "SHOP-101",
+        "session_id": "review-session",
+        "outcome": "accepted-with-changes",
+        "option_id": null,
+        "option_label": "",
+        "note": "Keep the cart wording.",
+        "at": "2026-12-23T12:00:00.000Z",
+        "batch": null
+      }
+    ],
+    "review_intake": [
+      {
+        "review_id": "2c393756-1081-4b79-8c66-d315e7a4c635",
+        "n": 1,
+        "page": "Product card",
+        "content": "{\"sessionId\":\"review-session\",\"title\":\"Product card\",\"question\":\"Does the card fit?\",\"kind\":\"text\",\"issueKey\":\"SHOP-101\",\"page\":\"Product card\",\"tags\":[\"layout\"],\"before\":{\"label\":\"Before\",\"text\":\"A Kosár üres.\"},\"after\":{\"label\":\"After\",\"text\":\"Tovább a pénztárhoz.\"}}",
+        "media": "{\"files\":[],\"pictures\":[]}",
+        "decision_id": "D-0001"
+      },
+      {
+        "review_id": "2c393756-1081-4b79-8c66-d315e7a4c635",
+        "n": 2,
+        "page": "Product card",
+        "content": "{\"sessionId\":\"review-session\",\"title\":\"Product card\",\"question\":\"Is the copy clear?\",\"kind\":\"text\",\"issueKey\":\"SHOP-101\",\"page\":\"Product card\",\"tags\":[\"layout\"],\"before\":{\"label\":\"Before\",\"text\":\"A Kosár üres.\"},\"after\":{\"label\":\"After\",\"text\":\"Tovább a pénztárhoz.\"},\"reviewId\":\"2c393756-1081-4b79-8c66-d315e7a4c635\"}",
+        "media": "{\"files\":[],\"pictures\":[]}",
+        "decision_id": null
+      }
+    ],
+    "review_mark": [
+      {
+        "id": "6e97cb48-5853-4ccf-bbc5-217d1db99ade",
+        "review_id": "2c393756-1081-4b79-8c66-d315e7a4c635",
+        "round": 1,
+        "n": 1,
+        "marker": "{\"x\":0,\"y\":0,\"w\":0,\"h\":0,\"note\":\"Keep the button in the cart.\",\"passage\":{\"side\":\"before\",\"start\":2,\"end\":7,\"quote\":\"Kosár\"}}",
+        "capture": null
+      },
+      {
+        "id": "d2d030dd-b159-45a3-b7ab-64fcad9b1c9b",
+        "review_id": "2c393756-1081-4b79-8c66-d315e7a4c635",
+        "round": 2,
+        "n": 2,
+        "marker": "{\"x\":0,\"y\":0,\"w\":0,\"h\":0,\"note\":\"Check the second round.\",\"passage\":{\"side\":\"before\",\"start\":2,\"end\":7,\"quote\":\"Kosár\"}}",
+        "capture": null
+      }
+    ],
+    "submission": [
+      {
+        "id": "4feb7359-6ada-443d-b4da-10674c05aa18",
+        "page_url": "https://shop.example.invalid/cart",
+        "page_title": "Cart",
+        "sent_at": "2026-12-23T12:00:00.000Z",
+        "marks": "[{\"picture\":{\"src\":\"/api/media/4feb7359-6ada-443d-b4da-10674c05aa18%2F1.png\",\"width\":18,\"height\":24,\"x\":0.1,\"y\":0.2,\"w\":0.3,\"h\":0.4},\"note\":\"Check the subtotal.\"}]",
+        "session_id": null,
+        "issue_key": "SHOP-101"
+      }
+    ]
+  }
+}

@@ -1,0 +1,224 @@
+{
+  "requests": {
+    "locked": {
+      "method": "POST",
+      "path": "/api/auth/sign-in/email",
+      "body": {
+        "email": "unset@example.invalid",
+        "password": "generated"
+      }
+    },
+    "classic": {
+      "method": "GET",
+      "path": "/api/preferences",
+      "key": "classic"
+    },
+    "current": {
+      "method": "GET",
+      "path": "/api/preferences",
+      "key": "current"
+    },
+    "unset": {
+      "method": "GET",
+      "path": "/api/preferences",
+      "key": "unset"
+    },
+    "anonymous": {
+      "method": "GET",
+      "path": "/api/preferences"
+    },
+    "forbidden": {
+      "method": "PATCH",
+      "path": "/api/preferences",
+      "key": "classic",
+      "body": {
+        "theme": "eggproject"
+      }
+    },
+    "invalid": {
+      "method": "PATCH",
+      "path": "/api/preferences",
+      "session": "classic@example.invalid",
+      "body": {
+        "theme": "unknown"
+      }
+    },
+    "original": {
+      "method": "GET",
+      "path": "/api/preferences",
+      "session": "classic@example.invalid"
+    },
+    "update": {
+      "method": "PATCH",
+      "path": "/api/preferences",
+      "session": "classic@example.invalid",
+      "body": {
+        "mode": "light"
+      }
+    },
+    "updated": {
+      "method": "GET",
+      "path": "/api/preferences",
+      "session": "classic@example.invalid"
+    },
+    "anonymousReview": {
+      "method": "GET",
+      "path": "/api/reviews/2c393756-1081-4b79-8c66-d315e7a4c635"
+    },
+    "anonymousMedia": {
+      "method": "GET",
+      "path": "/api/media/4feb7359-6ada-443d-b4da-10674c05aa18%2F1.png"
+    },
+    "anonymousAssignment": {
+      "method": "PATCH",
+      "path": "/api/submissions/4feb7359-6ada-443d-b4da-10674c05aa18/assignment",
+      "body": {
+        "issueKey": "SHOP-201"
+      }
+    },
+    "keyReview": {
+      "method": "GET",
+      "path": "/api/reviews/2c393756-1081-4b79-8c66-d315e7a4c635",
+      "key": "classic"
+    },
+    "review": {
+      "method": "GET",
+      "path": "/api/reviews/2c393756-1081-4b79-8c66-d315e7a4c635",
+      "session": "classic@example.invalid"
+    },
+    "missing": {
+      "method": "GET",
+      "path": "/api/reviews/missing",
+      "session": "classic@example.invalid"
+    },
+    "decision": {
+      "method": "GET",
+      "path": "/api/decisions/D-0001",
+      "session": "classic@example.invalid"
+    },
+    "screenshot": {
+      "method": "GET",
+      "path": "/api/media/4feb7359-6ada-443d-b4da-10674c05aa18%2F1.png",
+      "session": "classic@example.invalid"
+    },
+    "badAssignment": {
+      "method": "PATCH",
+      "path": "/api/submissions/4feb7359-6ada-443d-b4da-10674c05aa18/assignment",
+      "session": "classic@example.invalid",
+      "body": {
+        "issueKey": ""
+      }
+    },
+    "assign": {
+      "method": "PATCH",
+      "path": "/api/submissions/4feb7359-6ada-443d-b4da-10674c05aa18/assignment",
+      "session": "classic@example.invalid",
+      "body": {
+        "sessionId": "review-session",
+        "issueKey": "SHOP-101"
+      }
+    }
+  },
+  "responses": {
+    "locked": {
+      "status": 403,
+      "contentType": "application/json",
+      "body": "{\"message\":\"A belépés átmenetileg zárolva van.\"}"
+    },
+    "classic": {
+      "status": 200,
+      "contentType": "application/json;charset=utf-8",
+      "body": "{\"theme\":\"klasszikus\",\"mode\":\"dark\",\"language\":\"en\"}"
+    },
+    "current": {
+      "status": 200,
+      "contentType": "application/json;charset=utf-8",
+      "body": "{\"theme\":\"eggproject\",\"mode\":\"light\",\"language\":\"hu\"}"
+    },
+    "unset": {
+      "status": 200,
+      "contentType": "application/json;charset=utf-8",
+      "body": "{\"theme\":null,\"mode\":null,\"language\":null}"
+    },
+    "anonymous": {
+      "status": 401,
+      "contentType": null,
+      "body": ""
+    },
+    "forbidden": {
+      "status": 401,
+      "contentType": null,
+      "body": ""
+    },
+    "invalid": {
+      "status": 400,
+      "contentType": null,
+      "body": ""
+    },
+    "original": {
+      "status": 200,
+      "contentType": "application/json;charset=utf-8",
+      "body": "{\"theme\":\"klasszikus\",\"mode\":\"dark\",\"language\":\"en\"}"
+    },
+    "update": {
+      "status": 200,
+      "contentType": "application/json;charset=utf-8",
+      "body": "{\"theme\":\"klasszikus\",\"mode\":\"light\",\"language\":\"en\"}"
+    },
+    "updated": {
+      "status": 200,
+      "contentType": "application/json;charset=utf-8",
+      "body": "{\"theme\":\"klasszikus\",\"mode\":\"light\",\"language\":\"en\"}"
+    },
+    "anonymousReview": {
+      "status": 401,
+      "contentType": null,
+      "body": ""
+    },
+    "anonymousMedia": {
+      "status": 401,
+      "contentType": null,
+      "body": ""
+    },
+    "anonymousAssignment": {
+      "status": 401,
+      "contentType": null,
+      "body": ""
+    },
+    "keyReview": {
+      "status": 401,
+      "contentType": null,
+      "body": ""
+    },
+    "review": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": "{\"id\":\"2c393756-1081-4b79-8c66-d315e7a4c635\",\"title\":\"Product card\",\"question\":\"Is the copy clear?\",\"issueKey\":\"SHOP-101\",\"sessionId\":\"review-session\",\"page\":\"Product card\",\"tags\":[\"layout\"],\"status\":\"waiting-user\",\"createdAt\":\"2026-12-23T12:01:00.000Z\",\"rounds\":[{\"n\":1,\"at\":\"2026-12-23T12:00:00.000Z\",\"summary\":\"\",\"outcome\":\"accepted-with-changes\",\"note\":\"Keep the cart wording.\"},{\"n\":2,\"at\":\"2026-12-23T12:01:00.000Z\",\"summary\":\"\"}],\"options\":[],\"markers\":[{\"id\":\"d2d030dd-b159-45a3-b7ab-64fcad9b1c9b\",\"n\":2,\"author\":\"user\",\"x\":0,\"y\":0,\"w\":0,\"h\":0,\"note\":\"Check the second round.\",\"passage\":{\"side\":\"before\",\"start\":2,\"end\":7,\"quote\":\"Kosár\"}}],\"comments\":[],\"kind\":\"text\",\"before\":{\"label\":\"Before\",\"text\":\"A Kosár üres.\"},\"after\":{\"label\":\"After\",\"text\":\"Tovább a pénztárhoz.\"}}"
+    },
+    "missing": {
+      "status": 404,
+      "contentType": "application/json",
+      "body": "{\"_tag\":\"ReviewNotFound\",\"reason\":\"missing-review\",\"reviewId\":\"missing\"}"
+    },
+    "decision": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": "{\"decision\":{\"id\":\"D-0001\",\"reviewId\":\"2c393756-1081-4b79-8c66-d315e7a4c635\",\"reviewTitle\":\"Product card\",\"issueKey\":\"SHOP-101\",\"sessionId\":\"review-session\",\"outcome\":\"accepted-with-changes\",\"optionLabel\":\"\",\"note\":\"Keep the cart wording.\",\"at\":\"2026-12-23T12:00:00.000Z\"},\"round\":{\"n\":1,\"question\":\"Does the card fit?\",\"kind\":\"text\",\"options\":[],\"markers\":[{\"id\":\"6e97cb48-5853-4ccf-bbc5-217d1db99ade\",\"n\":1,\"author\":\"user\",\"x\":0,\"y\":0,\"w\":0,\"h\":0,\"note\":\"Keep the button in the cart.\",\"passage\":{\"side\":\"before\",\"start\":2,\"end\":7,\"quote\":\"Kosár\"}}],\"before\":{\"label\":\"Before\",\"text\":\"A Kosár üres.\"},\"after\":{\"label\":\"After\",\"text\":\"Tovább a pénztárhoz.\"}}}"
+    },
+    "screenshot": {
+      "status": 200,
+      "contentType": "application/octet-stream",
+      "body": "iVBORw0KGgoAAAANSUhEUgAAABIAAAAYCAIAAAB4NzpmAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAIElEQVQ4jWOoDqggAzGMaqsYDZKA0VRSPZpxqkdCoQAAmcshL/ZYT2UAAAAASUVORK5CYII="
+    },
+    "badAssignment": {
+      "status": 400,
+      "contentType": null,
+      "body": ""
+    },
+    "assign": {
+      "status": 200,
+      "contentType": "application/json",
+      "body": "{\"id\":\"4feb7359-6ada-443d-b4da-10674c05aa18\",\"pageUrl\":\"https://shop.example.invalid/cart\",\"pageTitle\":\"Cart\",\"sentAt\":\"2026-12-23T12:00:00.000Z\",\"marks\":[{\"picture\":{\"src\":\"/api/media/4feb7359-6ada-443d-b4da-10674c05aa18%2F1.png\",\"width\":18,\"height\":24,\"x\":0.1,\"y\":0.2,\"w\":0.3,\"h\":0.4},\"note\":\"Check the subtotal.\"}],\"sessionId\":\"review-session\",\"issueKey\":\"SHOP-101\"}"
+    }
+  }
+}

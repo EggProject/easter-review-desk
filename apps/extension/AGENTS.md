@@ -90,6 +90,26 @@ Follow the root type assertion ban and unit test every exported type guard as sp
   from the mark-engine package, and no copy of it is written here.
 - A Desk view is not written here, even when the extension opens it. It belongs to the web package.
 
+## Client migration
+
+The React mounts, shared shadcn controls, two themes and key-based preferences
+below apply until their respective replacements land. Use Effect UI and CSS
+theme variables for migrated pages. Import each control from its own package
+shared with the web client. Final builds contain only EggProject, without
+React, shadcn, their translation adapters or build plugins.
+
+Both pages start with the connection's saved mode and language. An empty
+cache starts dark and Hungarian. Apply each first successful account read
+independently. An unset mode follows the system. Keep both pages free of
+theme, mode and language selectors.
+
+For [sign-in](../../openspec/changes/modernize-review-desk/specs/extension-sign-in/spec.md),
+keep the saved Desk address. Delete the extension's obsolete keys for every
+origin before any request. Never send them. Preserve other clients' keys.
+Offer one sign-in button and use Desk authentication and consent. Follow the
+[server access rules](../server/AGENTS.md#extension-access-after-migration)
+on both the initial language read and each refresh.
+
 ## Theme
 
 The options page and side panel import the base and registered themes from
@@ -103,7 +123,7 @@ After the first successful connection, an unset mode follows the system. The the
 package owns the two localStorage keys used before the first paint. Neither extension
 page has its own theme or mode selector.
 
-`src/config/preferences.ts` reads the whole contract object with the configured Desk
+The legacy `src/config/preferences.ts` reads the whole contract object with the configured Desk
 key. Each page uses one event stream. A snapshot or a preferences notification triggers
 a fresh read. Only the newest successful response for the current connection applies.
 An unavailable server or invalid response leaves the current appearance intact.
@@ -130,7 +150,7 @@ content scripts independent of i18next and preserve the host page language.
 
 ## Connection and drafts
 
-The standalone options tab saves a validated HTTP(S) address and the API key
+The legacy standalone options tab saves a validated HTTP(S) address and the API key
 together. The open panel follows changes to either setting through
 `chrome.storage.onChanged`. Discard stale responses and selections when the
 connection changes. Keep the submission link tied to the receiving Desk.
