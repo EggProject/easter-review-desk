@@ -26,7 +26,8 @@ The transaction takes a PostgreSQL advisory lock before reading any history. Kee
 The first successful check records the adopted count with version 1 of `desk_migration_history`.
 An empty store adopts zero steps. Keep the original timestamps and leave adopted checksums null.
 Read adopted versions by identifier, even when a legacy server clock moved backwards.
-Check conversions when adopting or applying their steps. Later uploads can carry explicit zero regions.
+Check conversions when adopting or applying their steps. A legacy upload can carry a zero region
+only when its round has the exact UTC timestamp format of the API and follows step 12.
 Every startup still checks the history, schema, required fields, keys and references.
 A missing boundary or checksum on a new step stops startup.
 

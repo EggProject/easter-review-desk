@@ -22,12 +22,18 @@ const oldLabel = "Egyik sem"
 
 // Read JSON text with the same decoder as the migrations. PostgreSQL's JSON operators
 // reject escaped NUL and unpaired surrogates even in unrelated fields of a valid document.
-const validateRounds = Effect.fnUntraced(function* (step: ReleasedMigration | undefined, checkMarks: boolean) {
+const validateRounds = Effect.fnUntraced(function* (step: ReleasedMigration | undefined, checkMarks: boolean, legacy: boolean) {
   const invalid = () => invalidHistory("Invalid batch summary after migration 11")
   if (step && !step.restore) return yield* invalid()
   const sql = yield* SqlClient.SqlClient
   const summaries = new Map<string, BatchSummary>()
-  const rows = yield* sql`SELECT d.id, i.review_id AS review, i.n, i.content, d.batch,
+  // A legacy server could accept an explicit zero area after step 12. Require
+  // its exact UTC upload format and compare timestamps at PostgreSQL precision.
+  const laterUpload = legacy && checkMarks ? sql`CASE WHEN pg_input_is_valid(r.at, 'timestamptz') THEN
+    to_char(r.at::timestamptz AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') = r.at
+    AND r.at::timestamptz > (SELECT created_at FROM effect_sql_migrations WHERE migration_id = 12)
+    END` : sql`false`
+  const rows = yield* sql`SELECT ${laterUpload} AS later, d.id, i.review_id AS review, i.n, i.content, d.batch,
       d.option_label AS label, d.note, r.note AS round
     FROM review_intake i LEFT JOIN review_decision d ON i.decision_id = d.id
     JOIN review_round r ON r.review_id = i.review_id AND r.n = i.n`
@@ -35,7 +41,7 @@ const validateRounds = Effect.fnUntraced(function* (step: ReleasedMigration | un
     const { kind, markers } = yield* readContent(row.content).pipe(
       Effect.mapError(() => invalidHistory("Malformed review content")),
     )
-    if (checkMarks && markers?.some(mark =>
+    if (checkMarks && row.later !== true && markers?.some(mark =>
       mark.anchor !== undefined && mark.x === 0 && mark.y === 0 && mark.w === 0 && mark.h === 0)) {
       return yield* invalidHistory("Unconverted element mark after migration 12")
     }
@@ -50,7 +56,7 @@ const validateRounds = Effect.fnUntraced(function* (step: ReleasedMigration | un
   return summaries
 })
 
-export const validateData = Effect.fnUntraced(function* (steps: readonly ReleasedMigration[]) {
+export const validateData = Effect.fnUntraced(function* (steps: readonly ReleasedMigration[], legacy: boolean) {
   const sql = yield* SqlClient.SqlClient
   if (steps.some(step => step.id === 8) && (yield* sql`SELECT 1 FROM follow_task
       WHERE last_updated_at IS NULL OR last_updated_at = '' LIMIT 1`).length) {
@@ -62,7 +68,7 @@ export const validateData = Effect.fnUntraced(function* (steps: readonly Release
   const stale = () => invalidHistory("Unconverted rejection label after migration 10")
   if (checkLabels && (yield* sql`SELECT 1 FROM review_decision WHERE outcome = 'rejected'
       AND option_id IS NULL AND option_label = ${oldLabel} LIMIT 1`).length) return yield* stale()
-  const summaries = batchStep || checkMarks ? yield* validateRounds(batchStep, checkMarks) : undefined
+  const summaries = batchStep || checkMarks ? yield* validateRounds(batchStep, checkMarks, legacy) : undefined
   if (!checkLabels && !batchStep) return
   for (const row of yield* sql`SELECT result FROM follow_task WHERE result IS NOT NULL`) {
     const result = yield* readResult(row.result).pipe(Effect.mapError(() => invalidHistory("Malformed task result")))

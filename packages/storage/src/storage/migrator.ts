@@ -16,7 +16,7 @@ export class StoreMigrator extends Context.Service<StoreMigrator, {
   readonly lock: Operation<void>
   readonly read: Operation<History>
   readonly validateSchema: (version: number) => Operation<void>
-  readonly validateRows: (completed: readonly ReleasedMigration[], verified: number) => Operation<void>
+  readonly validateRows: (completed: readonly ReleasedMigration[], verified: number | "legacy") => Operation<void>
   readonly adopt: (schema: "legacy" | "empty", entries: readonly HistoryEntry[]) => Operation<void>
   readonly apply: (migration: ReleasedMigration) => Effect.Effect<HistoryEntry, unknown>
   readonly record: (digest: string) => Operation<void>
@@ -40,7 +40,7 @@ export const migrate = Effect.fn("migrate")(function* (
     if (typeof adopted !== "number") return yield* adopted
     const completed = history.entries.length
     yield* store.validateSchema(completed)
-    yield* store.validateRows(migrations.slice(0, completed), history.schema === "current" ? completed : 0)
+    yield* store.validateRows(migrations.slice(0, completed), history.schema === "legacy" ? "legacy" : completed)
     if (history.schema !== "current") yield* store.adopt(history.schema, history.entries)
     const entries = [...history.entries]
     const pending = migrations.slice(completed)
