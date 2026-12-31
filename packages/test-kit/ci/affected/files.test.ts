@@ -656,6 +656,10 @@ it.effect("uses a retired npm check only for deletions from its merge base direc
   }
   fixture.write(page, "original")
   fixture.write(settings, JSON.stringify(previous))
+  const direct = Object.fromEntries(Object.entries(graph.tasks).filter(([task]) => !task.startsWith("//#check:")))
+  fixture.write(ci.planner.graph, JSON.stringify({ ...graph, tasks: direct }))
+  const standalone = fixture.commit("run root checks directly before Turbo cached them")
+  fixture.write(ci.planner.graph, JSON.stringify(graph))
   const missingTask = fixture.commit("directory without its task")
   fixture.write(ci.planner.graph, JSON.stringify({ ...graph, tasks: { ...graph.tasks, ["//#check:" + name]: {} } }))
   fixture.write(settings, JSON.stringify(ci))
@@ -686,10 +690,12 @@ it.effect("uses a retired npm check only for deletions from its merge base direc
     expect(invalid.status, invalid.stderr).toBe(2)
     expect(invalid.stderr).toContain("Unclassified test input " + input)
   }
-  for (const flag of [ci.planner.planFlag, ci.planner.selectionFlag]) {
-    const result = select(fixture.root, [flag, base, removed])
-    expect(result.status, result.stderr).toBe(0)
-    expect(result.checks).not.toContain(name)
+  for (const from of [standalone, base]) {
+    for (const flag of [ci.planner.planFlag, ci.planner.selectionFlag]) {
+      const result = select(fixture.root, [flag, from, removed])
+      expect(result.status, result.stderr).toBe(0)
+      expect(result.checks).not.toContain(name)
+    }
   }
 }))
 

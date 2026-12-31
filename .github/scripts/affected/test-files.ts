@@ -327,7 +327,10 @@ function retiredCheck(configuration: string | undefined, prior: ReturnType<typeo
   const settings: unknown = JSON.parse(configuration)
   const name = field(field(settings, "checks"), formerCheck)
   const root = field(settings, "root")
-  if (name !== formerCheck || !prior.tasks[rootTask(name)] || field(root, "npm") !== "npm") return
+  if (name !== formerCheck || field(root, "npm") !== "npm") return
+  // Before Turbo cached root checks the runner read their steps directly.
+  const cached = Object.keys(prior.tasks).some(task => task.startsWith(rootTask("")))
+  if (cached && !prior.tasks[rootTask(name)]) return
   const folder = field(root, name)
   const steps = field(root, name + "Steps")
   if (folder === formerPackage && Array.isArray(steps) && steps.length > 0 &&
