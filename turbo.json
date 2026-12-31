@@ -67,12 +67,11 @@
       ],
       "inputs": [
         "$TURBO_ROOT$/vendor/hyper-{core,effect,openapi}/**",
-        "build-images.ts",
         "config.json",
         "package.json",
         "docker/{Dockerfile,Dockerfile.dockerignore}",
         "docker/backup/**",
-        "src/**",
+        "src/{build-images,operations}.ts",
         "$TURBO_ROOT$/package.json",
         "$TURBO_ROOT$/bun.lock",
         "$TURBO_ROOT$/tsconfig.base.json",
@@ -88,7 +87,9 @@
         "$TURBO_ROOT$/packages/i18n/{locales,src}/**",
         "$TURBO_ROOT$/packages/i18n/{config.json,i18next.config.ts,package.json,tsconfig.json}",
         "$TURBO_ROOT$/packages/{mark-engine,theme}/src/**",
-        "$TURBO_ROOT$/packages/{mark-engine,theme}/{config.json,package.json,tsconfig.json}"
+        "$TURBO_ROOT$/packages/{mark-engine,theme}/{config.json,package.json,tsconfig.json}",
+        "$TURBO_ROOT$/packages/{deployment-settings,image-build,upgrade-checks}/package.json",
+        "$TURBO_ROOT$/packages/{deployment-settings,image-build}/src/**"
       ]
     },
     "@easter-review-desk/test-kit#build": {
@@ -170,6 +171,73 @@
         ".turbo/vitest-report*.json"
       ]
     },
+    "@easter-review-desk/deployment-settings#test": {
+      "env": [
+        "CI",
+        "REVIEW_DESK_TEST_SELECTION"
+      ],
+      "passThroughEnv": [
+        "REVIEW_DESK_TEST_CONFIGS"
+      ],
+      "dependsOn": [
+        "^build"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/bun.lock"
+      ],
+      "outputs": [
+        ".turbo/vitest-report*.json"
+      ]
+    },
+    "@easter-review-desk/image-build#test": {
+      "env": [
+        "CI",
+        "REVIEW_DESK_TEST_SELECTION"
+      ],
+      "passThroughEnv": [
+        "REVIEW_DESK_TEST_CONFIGS"
+      ],
+      "dependsOn": [
+        "^build"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/bun.lock",
+        "$TURBO_ROOT$/packages/deployment-settings/package.json",
+        "$TURBO_ROOT$/packages/deployment-settings/src/**"
+      ],
+      "outputs": [
+        ".turbo/vitest-report*.json"
+      ]
+    },
+    "@easter-review-desk/upgrade-checks#test": {
+      "env": [
+        "CI",
+        "REVIEW_DESK_TEST_SELECTION"
+      ],
+      "passThroughEnv": [
+        "REVIEW_DESK_TEST_CONFIGS"
+      ],
+      "dependsOn": [
+        "^build"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/bun.lock",
+        "$TURBO_ROOT$/packages/deployment-settings/package.json",
+        "$TURBO_ROOT$/packages/deployment-settings/src/**"
+      ],
+      "outputs": [
+        ".turbo/vitest-report*.json"
+      ]
+    },
     "@easter-review-desk/deploy#test": {
       "env": [
         "CI",
@@ -187,7 +255,9 @@
         "$TURBO_ROOT$/.gitignore",
         "$TURBO_ROOT$/apps/server/{config,package}.json",
         "$TURBO_ROOT$/packages/test-kit/{package,config/shared}.json",
-        "$TURBO_ROOT$/packages/test-kit/src/**"
+        "$TURBO_ROOT$/packages/test-kit/src/**",
+        "$TURBO_ROOT$/packages/{deployment-settings,image-build,upgrade-checks}/package.json",
+        "$TURBO_ROOT$/packages/{deployment-settings,image-build,upgrade-checks}/src/**"
       ],
       "outputs": [
         ".turbo/vitest-report*.json"
@@ -494,6 +564,24 @@
         "$TURBO_ROOT$/packages/mark-engine/package.json"
       ]
     },
+    "@easter-review-desk/image-build#typecheck": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/packages/deployment-settings/package.json",
+        "$TURBO_ROOT$/packages/deployment-settings/src/**"
+      ]
+    },
+    "@easter-review-desk/upgrade-checks#typecheck": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/packages/deployment-settings/package.json",
+        "$TURBO_ROOT$/packages/deployment-settings/src/**"
+      ]
+    },
     "@easter-review-desk/deploy#typecheck": {
       "inputs": [
         "$TURBO_DEFAULT$",
@@ -505,7 +593,9 @@
         "$TURBO_ROOT$/packages/test-kit/package.json",
         "$TURBO_ROOT$/packages/test-kit/config/shared.json",
         "$TURBO_ROOT$/packages/test-kit/src/config.ts",
-        "$TURBO_ROOT$/packages/test-kit/src/browser/login.ts"
+        "$TURBO_ROOT$/packages/test-kit/src/browser/login.ts",
+        "$TURBO_ROOT$/packages/{deployment-settings,image-build,upgrade-checks}/package.json",
+        "$TURBO_ROOT$/packages/{deployment-settings,image-build,upgrade-checks}/src/**"
       ]
     },
     "@easter-review-desk/test-kit#typecheck": {
@@ -615,6 +705,30 @@
         "$TURBO_ROOT$/packages/mark-engine/package.json"
       ]
     },
+    "@easter-review-desk/image-build#lint": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/eslint.config.mjs",
+        "$TURBO_ROOT$/bun.lock",
+        "$TURBO_ROOT$/packages/i18n/config.json",
+        "$TURBO_ROOT$/packages/deployment-settings/package.json",
+        "$TURBO_ROOT$/packages/deployment-settings/src/**"
+      ]
+    },
+    "@easter-review-desk/upgrade-checks#lint": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/eslint.config.mjs",
+        "$TURBO_ROOT$/bun.lock",
+        "$TURBO_ROOT$/packages/i18n/config.json",
+        "$TURBO_ROOT$/packages/deployment-settings/package.json",
+        "$TURBO_ROOT$/packages/deployment-settings/src/**"
+      ]
+    },
     "@easter-review-desk/deploy#lint": {
       "inputs": [
         "$TURBO_DEFAULT$",
@@ -628,7 +742,9 @@
         "$TURBO_ROOT$/packages/test-kit/package.json",
         "$TURBO_ROOT$/packages/test-kit/config/shared.json",
         "$TURBO_ROOT$/packages/test-kit/src/config.ts",
-        "$TURBO_ROOT$/packages/test-kit/src/browser/login.ts"
+        "$TURBO_ROOT$/packages/test-kit/src/browser/login.ts",
+        "$TURBO_ROOT$/packages/{deployment-settings,image-build,upgrade-checks}/package.json",
+        "$TURBO_ROOT$/packages/{deployment-settings,image-build,upgrade-checks}/src/**"
       ]
     },
     "@easter-review-desk/web#lint": {
@@ -2769,6 +2885,7 @@
         "$TURBO_ROOT$/apps/web/src/components/account.tsx",
         "$TURBO_ROOT$/apps/web/src/lib/auth.ts",
         "$TURBO_ROOT$/.github/workflows/ci.yml",
+        "$TURBO_ROOT$/packages/{deployment-settings,image-build,upgrade-checks}/package.json",
         "$TURBO_ROOT$/apps/deploy/docker/Dockerfile",
         "$TURBO_ROOT$/apps/deploy/docker/Dockerfile.dockerignore",
         "$TURBO_ROOT$/apps/deploy/docker/compose.yaml",

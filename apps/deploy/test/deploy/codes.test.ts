@@ -1,8 +1,8 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Exit, Fiber } from "effect"
 import { TestClock } from "effect/testing"
-import { errorText } from "../../src/cli/exit.ts"
-import { config } from "../../src/settings.ts"
+import { errorText } from "@easter-review-desk/deployment-settings/deployment-settings"
+import { config } from "../../src/operations.ts"
 import { exampleValues } from "../support/nas-settings.ts"
 import { archived, installed, password, scenario, sequence, signIn } from "../support/deploy-run.ts"
 

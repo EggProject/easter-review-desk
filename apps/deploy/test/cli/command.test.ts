@@ -5,8 +5,8 @@ import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { describe, expect, it } from "@effect/vitest"
 import { Option } from "effect"
-import { command } from "../../src/cli/command.ts"
-import { config } from "../../src/settings.ts"
+import { command } from "@easter-review-desk/deployment-settings/deployment-settings"
+import { config } from "../../src/operations.ts"
 
 const main = fileURLToPath(new URL("../../src/main.ts", import.meta.url))
 const run = (args: string[], env: NodeJS.ProcessEnv = {}) =>
@@ -16,11 +16,11 @@ const run = (args: string[], env: NodeJS.ProcessEnv = {}) =>
 
 describe("the NAS command", () => {
   it("only requests public access on an explicit Funnel switch", () => {
-    expect(command(["deploy:synology"], undefined)).toEqual({
+    expect(command(config, ["deploy:synology"], undefined)).toEqual({
       language: "en",
       operation: { kind: "deploy", options: { configFile: Option.none(), check: false, insecureTls: false, funnel: false } },
     })
-    expect(command(["deploy:synology", "--", "--lang=hu", "--funnel", "--insecure-tls"], "settings")).toEqual({
+    expect(command(config, ["deploy:synology", "--", "--lang=hu", "--funnel", "--insecure-tls"], "settings")).toEqual({
       language: "hu",
       operation: { kind: "deploy", options: { configFile: Option.some("settings"), check: false, insecureTls: true, funnel: true } },
     })

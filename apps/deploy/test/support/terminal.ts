@@ -1,7 +1,5 @@
-import { translate } from "../../src/i18n/index.ts"
+import { InputClosed, Prompt, Report, translate } from "@easter-review-desk/deployment-settings/deployment-settings"
 import { Deferred, Effect, Layer } from "effect"
-import { InputClosed, Prompt } from "../../src/terminal/prompt.ts"
-import { Report } from "../../src/terminal/report.ts"
 
 // An answer, or a step that the operator does on the NAS before answering (it changes the fake DSM).
 export type Answer = string | (() => string)

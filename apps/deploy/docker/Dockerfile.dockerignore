@@ -7,6 +7,9 @@
 !apps/web/**
 !apps/extension/package.json
 !apps/deploy/package.json
+!packages/deployment-settings/package.json
+!packages/image-build/package.json
+!packages/upgrade-checks/package.json
 !packages/contract/**
 !packages/i18n/**
 !packages/mark-engine/**

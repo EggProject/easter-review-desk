@@ -53,7 +53,7 @@ A restic jelszava a [local.restic.env](../../apps/deploy/docker/local.restic.env
 A tároló gyökerében:
 
 ```sh
-mise exec -- bun apps/deploy/src/process/local-compose.ts --env-file apps/deploy/docker/local.env -f apps/deploy/docker/compose.yaml
+mise exec -- bun apps/deploy/src/local-compose.ts --env-file apps/deploy/docker/local.env -f apps/deploy/docker/compose.yaml
 ```
 
 Az indító a [Buildx 0.14 vagy újabb verziójának automatikus betöltését](https://docs.docker.com/build/builders/drivers/) és a [Compose build `--builder` kapcsolóját](https://docs.docker.com/reference/cli/docker/compose/build/) használja mindkét adatbázishoz. A saját builderét és annak gyorsítótárát siker, hiba és kezelt megszakítás után eltávolítja. A szolgáltatáshoz szükséges két címkézett kép, a telepített konténerek, a mentések és az adatok megmaradnak. Ha a takarítás hibát jelez, ellenőrizd a kiírt nevet a `docker buildx inspect <név>` paranccsal. Csak az adott futáshoz tartozó buildert távolítsd el a `docker buildx rm <név>` paranccsal.
@@ -121,7 +121,7 @@ A shellben megadott `DATA_DIR` erősebb az env fájl értékénél ([Docker: Env
 A szerver SQLite helyett PostgreSQL-adatbázist is használhat. Ehhez a [compose.postgres.yaml](../../apps/deploy/docker/compose.postgres.yaml) kiegészítést kell a `compose.yaml` után megadni:
 
 ```sh
-mise exec -- bun apps/deploy/src/process/local-compose.ts --env-file apps/deploy/docker/local.env -f apps/deploy/docker/compose.yaml \
+mise exec -- bun apps/deploy/src/local-compose.ts --env-file apps/deploy/docker/local.env -f apps/deploy/docker/compose.yaml \
   -f apps/deploy/docker/compose.postgres.yaml
 ```
 

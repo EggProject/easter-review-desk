@@ -25,7 +25,8 @@ const extension = "@easter-review-desk/extension"
 const deploy = "@easter-review-desk/deploy"
 const theme = "@easter-review-desk/theme"
 
-const packages = [contract, internationalization, markEngine, testKit, web, server, extension, deploy, theme]
+const packages = [contract, internationalization, markEngine, testKit, web, server, extension, deploy, theme,
+  "@easter-review-desk/deployment-settings", "@easter-review-desk/image-build", "@easter-review-desk/upgrade-checks"]
 
 function tasks(...entries: readonly string[]): string[] {
   return entries.toSorted((left, right) => left.localeCompare(right))

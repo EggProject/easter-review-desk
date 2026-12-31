@@ -487,6 +487,13 @@ interface TaskSettings {
 }
 
 const sampleTasks = [
+  { directory: "packages/deployment-settings", kind: "test",
+    paths: ["test/deployment-settings.test.ts", "src/deployment-settings.ts", "src/locales/messages.json", "src/cli/catalog.json"],
+    outputs: [".turbo/vitest-report*.json"] },
+  { directory: "packages/image-build", kind: "test", paths: ["test/image-build.test.ts", "src/image-build.ts", "src/package/images.ts"],
+    outputs: [".turbo/vitest-report*.json"] },
+  { directory: "packages/upgrade-checks", kind: "test", paths: ["test/upgrade-checks.test.ts", "src/upgrade-checks.ts", "src/deploy/check.ts"],
+    outputs: [".turbo/vitest-report*.json"] },
   { directory: "packages/theme", kind: "test", paths: ["test/themes-file.test.ts", "src/base.css"],
     outputs: [".turbo/vitest-report*.json"] },
   { directory: "packages/i18n", kind: "test", paths: ["test/catalogue.test.ts", "locales/hu/common.json"],
@@ -534,6 +541,11 @@ it.effect("ships registered build sources and the production server's workspace 
   for (const path of ["bun.lock", "package.json", "tsconfig.base.json", "apps/web/**", "apps/server/**",
     "packages/i18n/**", "packages/theme/**", "packages/contract/**", "packages/mark-engine/**"]) {
     expect(included).toContain("!" + path)
+  }
+  for (const name of ["deployment-settings", "image-build", "upgrade-checks"]) {
+    const directory = "packages/" + name
+    expect(included.filter(line => line.startsWith("!" + directory + "/"))).toEqual(["!" + directory + "/package.json"])
+    expect(instructions.filter(line => line.includes("/src/" + directory + "/"))).toEqual([])
   }
   expect(instructions).toContain("COPY --from=build /src/apps/web/dist ./apps/web/dist")
   expect(instructions).toContain("COPY --from=build /src/apps/server/dist/html ./apps/server/dist/html")

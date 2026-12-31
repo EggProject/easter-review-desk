@@ -501,9 +501,6 @@
       "../../../../apps/server/src/config.ts",
       "../../../../apps/server/test/mcp/integration/wire.ts"
     ],
-    "private module: apps/deploy/vitest.config.ts": [
-      "../../packages/test-kit/src/config.ts"
-    ],
     "private module: apps/server/test/config.test.ts": [
       "../../../packages/contract/config.json"
     ],

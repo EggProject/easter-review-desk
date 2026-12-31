@@ -15,6 +15,9 @@ Review Desk is a review workspace for screenshots, HTML pages, text and video, w
 | `@easter-review-desk/test-kit` | `packages/test-kit` |
 | `@easter-review-desk/theme` | `packages/theme` |
 | `@easter-review-desk/i18n` | `packages/i18n` |
+| `@easter-review-desk/deployment-settings` | `packages/deployment-settings` |
+| `@easter-review-desk/image-build` | `packages/image-build` |
+| `@easter-review-desk/upgrade-checks` | `packages/upgrade-checks` |
 | `@hyper/core` | `vendor/hyper-core` |
 | `@hyper/effect` | `vendor/hyper-effect` |
 | `@hyper/openapi` | `vendor/hyper-openapi` |
@@ -25,7 +28,8 @@ The manifest records the original hashes of those two files and the installed SH
 of every source, package manifest and MIT license.
 Run the project checks on their consumers.
 
-The source packages `contract`, `mark-engine`, `test-kit`, `theme` and `i18n` are imported as `@easter-review-desk/<package>/<path under src>`.
+The source packages `contract`, `mark-engine`, `test-kit`, `theme`, `i18n`, `deployment-settings`,
+`image-build` and `upgrade-checks` are imported as `@easter-review-desk/<package>/<path under src>`.
 
 `docs/prototype` and the root of `docs/extension` are npm reference packages, not workspaces.
 
