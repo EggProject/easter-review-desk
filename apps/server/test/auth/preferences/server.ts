@@ -14,9 +14,8 @@ import { makeEventHttp } from "../../events/http.ts"
 import { testDialect } from "../../storage/test-store.ts"
 
 export const authDatabase = Effect.fnUntraced(function* (folder: string) {
-  const postgres = yield* Effect.serviceOption(PgliteClient.PgliteClient)
-  if (testDialect === "pg" || Option.isSome(postgres)) {
-    const { pglite } = Option.getOrThrow(postgres)
+  if (testDialect === "pg") {
+    const { pglite } = Option.getOrThrow(yield* Effect.serviceOption(PgliteClient.PgliteClient))
     return { type: "postgres" as const, dialect: new PGliteDialect({ pglite }) }
   }
   return yield* Effect.acquireRelease(
@@ -34,14 +33,16 @@ export const createAccount = Effect.fnUntraced(function* (auth: Identity) {
   return { id: user.id, session: { cookie }, key: { "x-api-key": key.key }, keyId: key.id }
 })
 
-export const openPreferencesServer = Effect.fnUntraced(function* (folder: string, secret: string = randomUUID()) {
+export const openPreferencesServer = Effect.fnUntraced(function* (
+  folder: string, secret: string = randomUUID(), afterAuthorization?: (request: Request) => Promise<Response>,
+) {
   const clock = yield* Clock.Clock
   const now = () => clock.currentTimeMillisUnsafe()
   const database = yield* authDatabase(folder)
   const { url, events, request } = yield* makeEventHttp((incoming, _, forward) => Effect.promise(async () => {
     const path = check(incoming)
     if (path instanceof Response) return path
-    return await authorize(incoming, path) ?? forward(incoming)
+    return await authorize(incoming, path) ?? (afterAuthorization ?? forward)(incoming)
   }))
   const { hostname, port } = new URL(url)
   const trust = requestTrust({ host: hostname, port: Number(port), dataFolder: folder }, Number(port))

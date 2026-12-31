@@ -8,7 +8,7 @@ A reviewer walks a pull request in this order. Each step names what to check and
 - Two issues that run at the same time may write the same file. A pull request that writes the same function, or makes the same decision, as the pull request of such a parallel issue fails: a blocked-by edge has to order the two issues. The pull request that merges second has merged main and passed its tests on the result.
 - Read the issue text before the diff. Its acceptance criteria are the contract.
 - The issue starts only after every issue it is blocked by is closed. A pull request for an issue with an open dependency fails.
-- The change serves the plan pages and the owner's decisions recorded in the issue. A behaviour that neither the plan, the issue nor the developed application shows fails.
+- Check the change against the approved [OpenSpec](openspec/changes/modernize-review-desk/), [product documentation](docs/product/), recorded owner decisions and developed application. Reject unsupported behaviour.
 
 ## 2. Packages and their guides
 

@@ -1,6 +1,6 @@
 # A rendszer ábrái: útvonalak, események és tárolt adatok
 
-A hat ábra a tervben szereplő folyamatokat követi. Az útvonalakat, eseményeket és mentési lépéseket a megvalósítás alapján mutatja be.
+A hat ábra a megvalósított útvonalakat, eseményeket és mentési lépéseket mutatja be. Az átállást az [elfogadott OpenSpec](../../openspec/changes/modernize-review-desk/) és a jóváhagyott döntések határozzák meg. A [képernyőjegyzék](screens.md) megőrzi a kiadási mintákat és jelöli az elfogadott eltéréseket.
 
 A termékkód hivatkozásai a `27456ab2d45d53ce9465bff3c0a8c78418d6acc7` revízióra, a #87 próbája és képei a `fc247b07b36ea6af15bae23e7021b5f52a10a87d` revízió fájljaira vonatkoznak. A `contract/` előtag a `packages/contract/src/` mappát jelöli. Az `apps/`, `packages/` és `docs/` kezdetű útvonalak a tároló gyökeréhez, a többi az `apps/server/src/` mappához képest értendő.
 
@@ -49,8 +49,6 @@ Az önálló böngészős próbák eltávolítják a saját tesztkörnyezetet, a
 
 ## D1. arch-server: a futó folyamatok és a közös tároló
 
-A terv ábrája: `docs/artifact/site-src/diagrams.md:240`.
-
 ```mermaid
 flowchart LR
     CC1["Claude Code session A"] -->|"HTTP /mcp"| SV["Review Desk szerver"]
@@ -97,8 +95,6 @@ Végigfuttatás: a `http://127.0.0.1:3000` szerver `/api/events` adatfolyamában
 Az MCP nem nyit böngészőt. Az agent minden sikeres `review_send` után kiírja neked a tétel címét (`/?review=<azonosító>`). A `delivery` értéke `notified`, ha egy nyitott Desk-lap visszaigazolta az értesítést, egyébként `neither`.
 
 ## D2. upload: a fájl útja a tárolóig
-
-A terv ábrája: `docs/artifact/site-src/diagrams.md:259`.
 
 ```mermaid
 flowchart TD
@@ -155,8 +151,6 @@ Végigfuttatás: a közvetlen `POST /api/reviews/` HTTP 200 választ adott. A `r
 A szerver ideiglenes mappába bontja ki a ZIP-et. Az adatbázis-tranzakció lezárása előtt átnevezi a médiamappát a fájlrendszerben. A fenti elutasítások esetén nem ment új kört.
 
 ## D3. answer: a kérdéstől a döntésig
-
-A terv ábrája: `docs/artifact/site-src/diagrams.md:53`.
 
 ```mermaid
 sequenceDiagram
@@ -247,8 +241,6 @@ Eltérések a tervtől:
 
 ## D4. mark-html: HTML jelölés képpel
 
-A terv ábrája: `docs/artifact/site-src/diagrams.md:282`.
-
 ```mermaid
 sequenceDiagram
     participant Te
@@ -316,8 +308,6 @@ Eltérések a tervtől:
 
 ## D5. submission-assign: beküldés hozzárendelése
 
-A terv ábrája: `docs/artifact/site-src/diagrams.md:387`.
-
 ```mermaid
 flowchart TD
     A["Hozzárendelés nélküli POST /api/submissions/"] --> B["submission sor, esemény: submission"]
@@ -364,8 +354,6 @@ Végigfuttatás: a `40dcae06-f9ad-46e9-8c59-df6499d689da` beküldés a sikeres P
 A `submissions_list` üres bemenettel minden beküldést visszaad. A `session_id` és az `issue` megadásával az MCP szűri az első pillanatkép adatait (`apps/server/src/mcp/tools/submissions-list/register.ts`). A felület és az MCP ugyanazon a PATCH útvonalon rendeli hozzá a beküldést.
 
 ## D6. ext-install: a bővítmény betöltése
-
-A terv ábrája: `docs/artifact/site-src/diagrams.md:399`.
 
 ```mermaid
 flowchart TD

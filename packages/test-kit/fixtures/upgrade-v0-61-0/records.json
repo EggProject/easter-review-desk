@@ -7,1295 +7,143 @@
     "betterAuth": "1.7.31",
     "pglite": "0.5.17"
   },
-  "schema": {
-    "columns": [
-      {
-        "table_name": "account",
-        "definition": "id text NOT NULL, \"accountId\" text NOT NULL, \"providerId\" text NOT NULL, \"userId\" text NOT NULL, \"accessToken\" text, \"refreshToken\" text, \"idToken\" text, \"accessTokenExpiresAt\" timestamp with time zone, \"refreshTokenExpiresAt\" timestamp with time zone, scope text, password text, \"createdAt\" timestamp with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP, \"updatedAt\" timestamp with time zone NOT NULL"
-      },
-      {
-        "table_name": "apikey",
-        "definition": "id text NOT NULL, \"configId\" text NOT NULL, name text, start text, \"referenceId\" text NOT NULL, prefix text, key text NOT NULL, \"refillInterval\" integer, \"refillAmount\" integer, \"lastRefillAt\" timestamp with time zone, enabled boolean, \"rateLimitEnabled\" boolean, \"rateLimitTimeWindow\" integer, \"rateLimitMax\" integer, \"requestCount\" integer, remaining integer, \"lastRequest\" timestamp with time zone, \"expiresAt\" timestamp with time zone, \"createdAt\" timestamp with time zone NOT NULL, \"updatedAt\" timestamp with time zone NOT NULL, permissions text, metadata text"
-      },
-      {
-        "table_name": "desk_attempt",
-        "definition": "email text NOT NULL, attempts integer NOT NULL, until_ms bigint NOT NULL"
-      },
-      {
-        "table_name": "desk_auth_session",
-        "definition": "id text NOT NULL, \"expiresAt\" timestamp with time zone NOT NULL, token text NOT NULL, \"createdAt\" timestamp with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP, \"updatedAt\" timestamp with time zone NOT NULL, \"ipAddress\" text, \"userAgent\" text, \"userId\" text NOT NULL, \"impersonatedBy\" text"
-      },
-      {
-        "table_name": "effect_sql_migrations",
-        "definition": "migration_id integer NOT NULL, created_at timestamp with time zone NOT NULL DEFAULT now(), name text NOT NULL"
-      },
-      {
-        "table_name": "follow_comments",
-        "definition": "review_id text, comments text"
-      },
-      {
-        "table_name": "follow_decision",
-        "definition": "id text, decision text"
-      },
-      {
-        "table_name": "follow_task",
-        "definition": "task_id text NOT NULL, review_id text NOT NULL, n integer NOT NULL, title text NOT NULL, created_at text NOT NULL, status text NOT NULL DEFAULT 'working'::text, result text, last_updated_at text NOT NULL DEFAULT ''::text"
-      },
-      {
-        "table_name": "jwks",
-        "definition": "id text NOT NULL, \"publicKey\" text NOT NULL, \"privateKey\" text NOT NULL, \"createdAt\" timestamp with time zone NOT NULL, \"expiresAt\" timestamp with time zone, alg text, crv text"
-      },
-      {
-        "table_name": "oauthAccessToken",
-        "definition": "id text NOT NULL, token text NOT NULL, \"clientId\" text NOT NULL, \"sessionId\" text, \"userId\" text, \"referenceId\" text, \"authorizationCodeId\" text, resources jsonb, \"requestedUserInfoClaims\" jsonb, \"refreshId\" text, \"expiresAt\" timestamp with time zone NOT NULL, \"createdAt\" timestamp with time zone NOT NULL, revoked timestamp with time zone, confirmation jsonb, scopes jsonb NOT NULL"
-      },
-      {
-        "table_name": "oauthClient",
-        "definition": "id text NOT NULL, \"clientId\" text NOT NULL, \"clientSecret\" text, \"clientDiscoveryId\" text, disabled boolean, \"skipConsent\" boolean, \"enableEndSession\" boolean, \"subjectType\" text, scopes jsonb, \"clientCredentialsScopes\" jsonb, \"userId\" text, \"createdAt\" timestamp with time zone, \"updatedAt\" timestamp with time zone, name text, uri text, icon text, contacts jsonb, tos text, policy text, \"softwareId\" text, \"softwareVersion\" text, \"softwareStatement\" text, \"redirectUris\" jsonb NOT NULL, \"postLogoutRedirectUris\" jsonb, \"backchannelLogoutUri\" text, \"backchannelLogoutSessionRequired\" boolean, \"tokenEndpointAuthMethod\" text, \"applicationType\" text, jwks text, \"jwksUri\" text, \"grantTypes\" jsonb, \"responseTypes\" jsonb, \"requirePKCE\" boolean, \"dpopBoundAccessTokens\" boolean, \"referenceId\" text, metadata jsonb"
-      },
-      {
-        "table_name": "oauthClientAssertion",
-        "definition": "id text NOT NULL, \"expiresAt\" timestamp with time zone NOT NULL"
-      },
-      {
-        "table_name": "oauthClientResource",
-        "definition": "id text NOT NULL, \"clientId\" text NOT NULL, \"resourceId\" text NOT NULL, metadata jsonb, \"createdAt\" timestamp with time zone"
-      },
-      {
-        "table_name": "oauthConsent",
-        "definition": "id text NOT NULL, \"clientId\" text NOT NULL, \"userId\" text, \"referenceId\" text, resources jsonb, \"requestedUserInfoClaims\" jsonb, scopes jsonb NOT NULL, \"createdAt\" timestamp with time zone NOT NULL, \"updatedAt\" timestamp with time zone NOT NULL"
-      },
-      {
-        "table_name": "oauthRefreshToken",
-        "definition": "id text NOT NULL, token text NOT NULL, \"clientId\" text NOT NULL, \"sessionId\" text, \"userId\" text NOT NULL, \"referenceId\" text, \"authorizationCodeId\" text, resources jsonb, \"requestedUserInfoClaims\" jsonb, \"expiresAt\" timestamp with time zone NOT NULL, \"createdAt\" timestamp with time zone NOT NULL, revoked timestamp with time zone, \"rotatedAt\" timestamp with time zone, \"rotationReplayResponse\" text, \"rotationReplayExpiresAt\" timestamp with time zone, \"authTime\" timestamp with time zone, confirmation jsonb, scopes jsonb NOT NULL"
-      },
-      {
-        "table_name": "oauthResource",
-        "definition": "id text NOT NULL, identifier text NOT NULL, name text NOT NULL, \"accessTokenTtl\" integer, \"refreshTokenTtl\" integer, \"signingAlgorithm\" text, \"signingKeyId\" text, \"allowedScopes\" jsonb, \"customClaims\" jsonb, \"dpopBoundAccessTokensRequired\" boolean, disabled boolean, \"createdAt\" timestamp with time zone, \"updatedAt\" timestamp with time zone, \"policyVersion\" integer, metadata jsonb"
-      },
-      {
-        "table_name": "review_comment",
-        "definition": "review_id text NOT NULL, n integer NOT NULL, author text NOT NULL, text text NOT NULL, at text NOT NULL"
-      },
-      {
-        "table_name": "review_decision",
-        "definition": "id text NOT NULL, review_id text NOT NULL, review_title text NOT NULL, issue_key text NOT NULL, session_id text NOT NULL, outcome text NOT NULL, option_id text, option_label text NOT NULL, note text NOT NULL, at text NOT NULL, batch text"
-      },
-      {
-        "table_name": "review_frame_result",
-        "definition": "review_id text NOT NULL, round integer NOT NULL, frame_id text NOT NULL, verdict text NOT NULL, note text"
-      },
-      {
-        "table_name": "review_identity",
-        "definition": "id text NOT NULL"
-      },
-      {
-        "table_name": "review_intake",
-        "definition": "review_id text NOT NULL, n double precision NOT NULL, page text NOT NULL, content text NOT NULL, media text NOT NULL, decision_id text"
-      },
-      {
-        "table_name": "review_lifecycle",
-        "definition": "review_id text NOT NULL, status text NOT NULL, kind text NOT NULL, title text NOT NULL, issue_key text NOT NULL, session_id text NOT NULL, options text NOT NULL, withdrawal_reason text, withdrawn_at text"
-      },
-      {
-        "table_name": "review_mark",
-        "definition": "id text NOT NULL, review_id text NOT NULL, round integer NOT NULL, n bigint NOT NULL, marker text NOT NULL, capture text"
-      },
-      {
-        "table_name": "review_round",
-        "definition": "review_id text NOT NULL, n double precision NOT NULL, at text NOT NULL, summary text NOT NULL, outcome text, note text"
-      },
-      {
-        "table_name": "session",
-        "definition": "id text NOT NULL"
-      },
-      {
-        "table_name": "submission",
-        "definition": "id text NOT NULL, page_url text NOT NULL, page_title text NOT NULL, sent_at text NOT NULL, marks text NOT NULL, session_id text, issue_key text"
-      },
-      {
-        "table_name": "user",
-        "definition": "id text NOT NULL, name text NOT NULL, email text NOT NULL, \"emailVerified\" boolean NOT NULL, image text, \"createdAt\" timestamp with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP, \"updatedAt\" timestamp with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP, role text, banned boolean, \"banReason\" text, \"banExpires\" timestamp with time zone, theme text, mode text, language text"
-      },
-      {
-        "table_name": "verification",
-        "definition": "id text NOT NULL, identifier text NOT NULL, value text NOT NULL, \"expiresAt\" timestamp with time zone NOT NULL, \"createdAt\" timestamp with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP, \"updatedAt\" timestamp with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP"
-      }
-    ],
-    "constraints": [
-      {
-        "relation": "\"oauthAccessToken\"",
-        "conname": "oauthAccessToken_clientId_fkey",
-        "definition": "FOREIGN KEY (\"clientId\") REFERENCES \"oauthClient\"(\"clientId\") ON DELETE CASCADE"
-      },
-      {
-        "relation": "\"oauthAccessToken\"",
-        "conname": "oauthAccessToken_clientId_not_null",
-        "definition": "NOT NULL \"clientId\""
-      },
-      {
-        "relation": "\"oauthAccessToken\"",
-        "conname": "oauthAccessToken_createdAt_not_null",
-        "definition": "NOT NULL \"createdAt\""
-      },
-      {
-        "relation": "\"oauthAccessToken\"",
-        "conname": "oauthAccessToken_expiresAt_not_null",
-        "definition": "NOT NULL \"expiresAt\""
-      },
-      {
-        "relation": "\"oauthAccessToken\"",
-        "conname": "oauthAccessToken_id_not_null",
-        "definition": "NOT NULL id"
-      },
-      {
-        "relation": "\"oauthAccessToken\"",
-        "conname": "oauthAccessToken_pkey",
-        "definition": "PRIMARY KEY (id)"
-      },
-      {
-        "relation": "\"oauthAccessToken\"",
-        "conname": "oauthAccessToken_refreshId_fkey",
-        "definition": "FOREIGN KEY (\"refreshId\") REFERENCES \"oauthRefreshToken\"(id) ON DELETE CASCADE"
-      },
-      {
-        "relation": "\"oauthAccessToken\"",
-        "conname": "oauthAccessToken_scopes_not_null",
-        "definition": "NOT NULL scopes"
-      },
-      {
-        "relation": "\"oauthAccessToken\"",
-        "conname": "oauthAccessToken_sessionId_fkey",
-        "definition": "FOREIGN KEY (\"sessionId\") REFERENCES desk_auth_session(id) ON DELETE SET NULL"
-      },
-      {
-        "relation": "\"oauthAccessToken\"",
-        "conname": "oauthAccessToken_token_key",
-        "definition": "UNIQUE (token)"
-      },
-      {
-        "relation": "\"oauthAccessToken\"",
-        "conname": "oauthAccessToken_token_not_null",
-        "definition": "NOT NULL token"
-      },
-      {
-        "relation": "\"oauthAccessToken\"",
-        "conname": "oauthAccessToken_userId_fkey",
-        "definition": "FOREIGN KEY (\"userId\") REFERENCES \"user\"(id) ON DELETE CASCADE"
-      },
-      {
-        "relation": "\"oauthClient\"",
-        "conname": "oauthClient_clientId_key",
-        "definition": "UNIQUE (\"clientId\")"
-      },
-      {
-        "relation": "\"oauthClient\"",
-        "conname": "oauthClient_clientId_not_null",
-        "definition": "NOT NULL \"clientId\""
-      },
-      {
-        "relation": "\"oauthClient\"",
-        "conname": "oauthClient_id_not_null",
-        "definition": "NOT NULL id"
-      },
-      {
-        "relation": "\"oauthClient\"",
-        "conname": "oauthClient_pkey",
-        "definition": "PRIMARY KEY (id)"
-      },
-      {
-        "relation": "\"oauthClient\"",
-        "conname": "oauthClient_redirectUris_not_null",
-        "definition": "NOT NULL \"redirectUris\""
-      },
-      {
-        "relation": "\"oauthClient\"",
-        "conname": "oauthClient_userId_fkey",
-        "definition": "FOREIGN KEY (\"userId\") REFERENCES \"user\"(id) ON DELETE CASCADE"
-      },
-      {
-        "relation": "\"oauthClientAssertion\"",
-        "conname": "oauthClientAssertion_expiresAt_not_null",
-        "definition": "NOT NULL \"expiresAt\""
-      },
-      {
-        "relation": "\"oauthClientAssertion\"",
-        "conname": "oauthClientAssertion_id_not_null",
-        "definition": "NOT NULL id"
-      },
-      {
-        "relation": "\"oauthClientAssertion\"",
-        "conname": "oauthClientAssertion_pkey",
-        "definition": "PRIMARY KEY (id)"
-      },
-      {
-        "relation": "\"oauthClientResource\"",
-        "conname": "oauthClientResource_clientId_fkey",
-        "definition": "FOREIGN KEY (\"clientId\") REFERENCES \"oauthClient\"(\"clientId\") ON DELETE CASCADE"
-      },
-      {
-        "relation": "\"oauthClientResource\"",
-        "conname": "oauthClientResource_clientId_not_null",
-        "definition": "NOT NULL \"clientId\""
-      },
-      {
-        "relation": "\"oauthClientResource\"",
-        "conname": "oauthClientResource_id_not_null",
-        "definition": "NOT NULL id"
-      },
-      {
-        "relation": "\"oauthClientResource\"",
-        "conname": "oauthClientResource_pkey",
-        "definition": "PRIMARY KEY (id)"
-      },
-      {
-        "relation": "\"oauthClientResource\"",
-        "conname": "oauthClientResource_resourceId_fkey",
-        "definition": "FOREIGN KEY (\"resourceId\") REFERENCES \"oauthResource\"(identifier) ON DELETE CASCADE"
-      },
-      {
-        "relation": "\"oauthClientResource\"",
-        "conname": "oauthClientResource_resourceId_not_null",
-        "definition": "NOT NULL \"resourceId\""
-      },
-      {
-        "relation": "\"oauthConsent\"",
-        "conname": "oauthConsent_clientId_fkey",
-        "definition": "FOREIGN KEY (\"clientId\") REFERENCES \"oauthClient\"(\"clientId\") ON DELETE CASCADE"
-      },
-      {
-        "relation": "\"oauthConsent\"",
-        "conname": "oauthConsent_clientId_not_null",
-        "definition": "NOT NULL \"clientId\""
-      },
-      {
-        "relation": "\"oauthConsent\"",
-        "conname": "oauthConsent_createdAt_not_null",
-        "definition": "NOT NULL \"createdAt\""
-      },
-      {
-        "relation": "\"oauthConsent\"",
-        "conname": "oauthConsent_id_not_null",
-        "definition": "NOT NULL id"
-      },
-      {
-        "relation": "\"oauthConsent\"",
-        "conname": "oauthConsent_pkey",
-        "definition": "PRIMARY KEY (id)"
-      },
-      {
-        "relation": "\"oauthConsent\"",
-        "conname": "oauthConsent_scopes_not_null",
-        "definition": "NOT NULL scopes"
-      },
-      {
-        "relation": "\"oauthConsent\"",
-        "conname": "oauthConsent_updatedAt_not_null",
-        "definition": "NOT NULL \"updatedAt\""
-      },
-      {
-        "relation": "\"oauthConsent\"",
-        "conname": "oauthConsent_userId_fkey",
-        "definition": "FOREIGN KEY (\"userId\") REFERENCES \"user\"(id) ON DELETE CASCADE"
-      },
-      {
-        "relation": "\"oauthRefreshToken\"",
-        "conname": "oauthRefreshToken_clientId_fkey",
-        "definition": "FOREIGN KEY (\"clientId\") REFERENCES \"oauthClient\"(\"clientId\") ON DELETE CASCADE"
-      },
-      {
-        "relation": "\"oauthRefreshToken\"",
-        "conname": "oauthRefreshToken_clientId_not_null",
-        "definition": "NOT NULL \"clientId\""
-      },
-      {
-        "relation": "\"oauthRefreshToken\"",
-        "conname": "oauthRefreshToken_createdAt_not_null",
-        "definition": "NOT NULL \"createdAt\""
-      },
-      {
-        "relation": "\"oauthRefreshToken\"",
-        "conname": "oauthRefreshToken_expiresAt_not_null",
-        "definition": "NOT NULL \"expiresAt\""
-      },
-      {
-        "relation": "\"oauthRefreshToken\"",
-        "conname": "oauthRefreshToken_id_not_null",
-        "definition": "NOT NULL id"
-      },
-      {
-        "relation": "\"oauthRefreshToken\"",
-        "conname": "oauthRefreshToken_pkey",
-        "definition": "PRIMARY KEY (id)"
-      },
-      {
-        "relation": "\"oauthRefreshToken\"",
-        "conname": "oauthRefreshToken_scopes_not_null",
-        "definition": "NOT NULL scopes"
-      },
-      {
-        "relation": "\"oauthRefreshToken\"",
-        "conname": "oauthRefreshToken_sessionId_fkey",
-        "definition": "FOREIGN KEY (\"sessionId\") REFERENCES desk_auth_session(id) ON DELETE SET NULL"
-      },
-      {
-        "relation": "\"oauthRefreshToken\"",
-        "conname": "oauthRefreshToken_token_key",
-        "definition": "UNIQUE (token)"
-      },
-      {
-        "relation": "\"oauthRefreshToken\"",
-        "conname": "oauthRefreshToken_token_not_null",
-        "definition": "NOT NULL token"
-      },
-      {
-        "relation": "\"oauthRefreshToken\"",
-        "conname": "oauthRefreshToken_userId_fkey",
-        "definition": "FOREIGN KEY (\"userId\") REFERENCES \"user\"(id) ON DELETE CASCADE"
-      },
-      {
-        "relation": "\"oauthRefreshToken\"",
-        "conname": "oauthRefreshToken_userId_not_null",
-        "definition": "NOT NULL \"userId\""
-      },
-      {
-        "relation": "\"oauthResource\"",
-        "conname": "oauthResource_id_not_null",
-        "definition": "NOT NULL id"
-      },
-      {
-        "relation": "\"oauthResource\"",
-        "conname": "oauthResource_identifier_key",
-        "definition": "UNIQUE (identifier)"
-      },
-      {
-        "relation": "\"oauthResource\"",
-        "conname": "oauthResource_identifier_not_null",
-        "definition": "NOT NULL identifier"
-      },
-      {
-        "relation": "\"oauthResource\"",
-        "conname": "oauthResource_name_not_null",
-        "definition": "NOT NULL name"
-      },
-      {
-        "relation": "\"oauthResource\"",
-        "conname": "oauthResource_pkey",
-        "definition": "PRIMARY KEY (id)"
-      },
-      {
-        "relation": "\"user\"",
-        "conname": "user_createdAt_not_null",
-        "definition": "NOT NULL \"createdAt\""
-      },
-      {
-        "relation": "\"user\"",
-        "conname": "user_emailVerified_not_null",
-        "definition": "NOT NULL \"emailVerified\""
-      },
-      {
-        "relation": "\"user\"",
-        "conname": "user_email_key",
-        "definition": "UNIQUE (email)"
-      },
-      {
-        "relation": "\"user\"",
-        "conname": "user_email_not_null",
-        "definition": "NOT NULL email"
-      },
-      {
-        "relation": "\"user\"",
-        "conname": "user_id_not_null",
-        "definition": "NOT NULL id"
-      },
-      {
-        "relation": "\"user\"",
-        "conname": "user_name_not_null",
-        "definition": "NOT NULL name"
-      },
-      {
-        "relation": "\"user\"",
-        "conname": "user_pkey",
-        "definition": "PRIMARY KEY (id)"
-      },
-      {
-        "relation": "\"user\"",
-        "conname": "user_updatedAt_not_null",
-        "definition": "NOT NULL \"updatedAt\""
-      },
-      {
-        "relation": "account",
-        "conname": "account_accountId_not_null",
-        "definition": "NOT NULL \"accountId\""
-      },
-      {
-        "relation": "account",
-        "conname": "account_createdAt_not_null",
-        "definition": "NOT NULL \"createdAt\""
-      },
-      {
-        "relation": "account",
-        "conname": "account_id_not_null",
-        "definition": "NOT NULL id"
-      },
-      {
-        "relation": "account",
-        "conname": "account_pkey",
-        "definition": "PRIMARY KEY (id)"
-      },
-      {
-        "relation": "account",
-        "conname": "account_providerId_not_null",
-        "definition": "NOT NULL \"providerId\""
-      },
-      {
-        "relation": "account",
-        "conname": "account_updatedAt_not_null",
-        "definition": "NOT NULL \"updatedAt\""
-      },
-      {
-        "relation": "account",
-        "conname": "account_userId_fkey",
-        "definition": "FOREIGN KEY (\"userId\") REFERENCES \"user\"(id) ON DELETE CASCADE"
-      },
-      {
-        "relation": "account",
-        "conname": "account_userId_not_null",
-        "definition": "NOT NULL \"userId\""
-      },
-      {
-        "relation": "apikey",
-        "conname": "apikey_configId_not_null",
-        "definition": "NOT NULL \"configId\""
-      },
-      {
-        "relation": "apikey",
-        "conname": "apikey_createdAt_not_null",
-        "definition": "NOT NULL \"createdAt\""
-      },
-      {
-        "relation": "apikey",
-        "conname": "apikey_id_not_null",
-        "definition": "NOT NULL id"
-      },
-      {
-        "relation": "apikey",
-        "conname": "apikey_key_not_null",
-        "definition": "NOT NULL key"
-      },
-      {
-        "relation": "apikey",
-        "conname": "apikey_pkey",
-        "definition": "PRIMARY KEY (id)"
-      },
-      {
-        "relation": "apikey",
-        "conname": "apikey_referenceId_not_null",
-        "definition": "NOT NULL \"referenceId\""
-      },
-      {
-        "relation": "apikey",
-        "conname": "apikey_updatedAt_not_null",
-        "definition": "NOT NULL \"updatedAt\""
-      },
-      {
-        "relation": "desk_attempt",
-        "conname": "desk_attempt_attempts_not_null",
-        "definition": "NOT NULL attempts"
-      },
-      {
-        "relation": "desk_attempt",
-        "conname": "desk_attempt_email_not_null",
-        "definition": "NOT NULL email"
-      },
-      {
-        "relation": "desk_attempt",
-        "conname": "desk_attempt_pkey",
-        "definition": "PRIMARY KEY (email)"
-      },
-      {
-        "relation": "desk_attempt",
-        "conname": "desk_attempt_until_ms_not_null",
-        "definition": "NOT NULL until_ms"
-      },
-      {
-        "relation": "desk_auth_session",
-        "conname": "desk_auth_session_createdAt_not_null",
-        "definition": "NOT NULL \"createdAt\""
-      },
-      {
-        "relation": "desk_auth_session",
-        "conname": "desk_auth_session_expiresAt_not_null",
-        "definition": "NOT NULL \"expiresAt\""
-      },
-      {
-        "relation": "desk_auth_session",
-        "conname": "desk_auth_session_id_not_null",
-        "definition": "NOT NULL id"
-      },
-      {
-        "relation": "desk_auth_session",
-        "conname": "desk_auth_session_pkey",
-        "definition": "PRIMARY KEY (id)"
-      },
-      {
-        "relation": "desk_auth_session",
-        "conname": "desk_auth_session_token_key",
-        "definition": "UNIQUE (token)"
-      },
-      {
-        "relation": "desk_auth_session",
-        "conname": "desk_auth_session_token_not_null",
-        "definition": "NOT NULL token"
-      },
-      {
-        "relation": "desk_auth_session",
-        "conname": "desk_auth_session_updatedAt_not_null",
-        "definition": "NOT NULL \"updatedAt\""
-      },
-      {
-        "relation": "desk_auth_session",
-        "conname": "desk_auth_session_userId_fkey",
-        "definition": "FOREIGN KEY (\"userId\") REFERENCES \"user\"(id) ON DELETE CASCADE"
-      },
-      {
-        "relation": "desk_auth_session",
-        "conname": "desk_auth_session_userId_not_null",
-        "definition": "NOT NULL \"userId\""
-      },
-      {
-        "relation": "effect_sql_migrations",
-        "conname": "effect_sql_migrations_created_at_not_null",
-        "definition": "NOT NULL created_at"
-      },
-      {
-        "relation": "effect_sql_migrations",
-        "conname": "effect_sql_migrations_migration_id_not_null",
-        "definition": "NOT NULL migration_id"
-      },
-      {
-        "relation": "effect_sql_migrations",
-        "conname": "effect_sql_migrations_name_not_null",
-        "definition": "NOT NULL name"
-      },
-      {
-        "relation": "effect_sql_migrations",
-        "conname": "effect_sql_migrations_pkey",
-        "definition": "PRIMARY KEY (migration_id)"
-      },
-      {
-        "relation": "follow_task",
-        "conname": "follow_task_check",
-        "definition": "CHECK (((status = 'working'::text) = (result IS NULL)))"
-      },
-      {
-        "relation": "follow_task",
-        "conname": "follow_task_created_at_not_null",
-        "definition": "NOT NULL created_at"
-      },
-      {
-        "relation": "follow_task",
-        "conname": "follow_task_last_updated_at_not_null",
-        "definition": "NOT NULL last_updated_at"
-      },
-      {
-        "relation": "follow_task",
-        "conname": "follow_task_n_check",
-        "definition": "CHECK ((n > 0))"
-      },
-      {
-        "relation": "follow_task",
-        "conname": "follow_task_n_not_null",
-        "definition": "NOT NULL n"
-      },
-      {
-        "relation": "follow_task",
-        "conname": "follow_task_pkey",
-        "definition": "PRIMARY KEY (task_id)"
-      },
-      {
-        "relation": "follow_task",
-        "conname": "follow_task_result_check",
-        "definition": "CHECK ((result IS JSON))"
-      },
-      {
-        "relation": "follow_task",
-        "conname": "follow_task_review_id_fkey",
-        "definition": "FOREIGN KEY (review_id) REFERENCES review_identity(id)"
-      },
-      {
-        "relation": "follow_task",
-        "conname": "follow_task_review_id_n_key",
-        "definition": "UNIQUE (review_id, n)"
-      },
-      {
-        "relation": "follow_task",
-        "conname": "follow_task_review_id_not_null",
-        "definition": "NOT NULL review_id"
-      },
-      {
-        "relation": "follow_task",
-        "conname": "follow_task_status_check",
-        "definition": "CHECK ((status = ANY (ARRAY['working'::text, 'completed'::text, 'cancelled'::text])))"
-      },
-      {
-        "relation": "follow_task",
-        "conname": "follow_task_status_not_null",
-        "definition": "NOT NULL status"
-      },
-      {
-        "relation": "follow_task",
-        "conname": "follow_task_task_id_not_null",
-        "definition": "NOT NULL task_id"
-      },
-      {
-        "relation": "follow_task",
-        "conname": "follow_task_title_not_null",
-        "definition": "NOT NULL title"
-      },
-      {
-        "relation": "jwks",
-        "conname": "jwks_createdAt_not_null",
-        "definition": "NOT NULL \"createdAt\""
-      },
-      {
-        "relation": "jwks",
-        "conname": "jwks_id_not_null",
-        "definition": "NOT NULL id"
-      },
-      {
-        "relation": "jwks",
-        "conname": "jwks_pkey",
-        "definition": "PRIMARY KEY (id)"
-      },
-      {
-        "relation": "jwks",
-        "conname": "jwks_privateKey_not_null",
-        "definition": "NOT NULL \"privateKey\""
-      },
-      {
-        "relation": "jwks",
-        "conname": "jwks_publicKey_not_null",
-        "definition": "NOT NULL \"publicKey\""
-      },
-      {
-        "relation": "review_comment",
-        "conname": "review_comment_at_not_null",
-        "definition": "NOT NULL at"
-      },
-      {
-        "relation": "review_comment",
-        "conname": "review_comment_author_not_null",
-        "definition": "NOT NULL author"
-      },
-      {
-        "relation": "review_comment",
-        "conname": "review_comment_n_not_null",
-        "definition": "NOT NULL n"
-      },
-      {
-        "relation": "review_comment",
-        "conname": "review_comment_pkey",
-        "definition": "PRIMARY KEY (review_id, n)"
-      },
-      {
-        "relation": "review_comment",
-        "conname": "review_comment_review_id_fkey",
-        "definition": "FOREIGN KEY (review_id) REFERENCES review_lifecycle(review_id)"
-      },
-      {
-        "relation": "review_comment",
-        "conname": "review_comment_review_id_not_null",
-        "definition": "NOT NULL review_id"
-      },
-      {
-        "relation": "review_comment",
-        "conname": "review_comment_text_not_null",
-        "definition": "NOT NULL text"
-      },
-      {
-        "relation": "review_decision",
-        "conname": "review_decision_at_not_null",
-        "definition": "NOT NULL at"
-      },
-      {
-        "relation": "review_decision",
-        "conname": "review_decision_batch_check",
-        "definition": "CHECK (((batch IS NULL) OR (batch IS JSON)))"
-      },
-      {
-        "relation": "review_decision",
-        "conname": "review_decision_id_not_null",
-        "definition": "NOT NULL id"
-      },
-      {
-        "relation": "review_decision",
-        "conname": "review_decision_issue_key_not_null",
-        "definition": "NOT NULL issue_key"
-      },
-      {
-        "relation": "review_decision",
-        "conname": "review_decision_note_not_null",
-        "definition": "NOT NULL note"
-      },
-      {
-        "relation": "review_decision",
-        "conname": "review_decision_option_label_not_null",
-        "definition": "NOT NULL option_label"
-      },
-      {
-        "relation": "review_decision",
-        "conname": "review_decision_outcome_not_null",
-        "definition": "NOT NULL outcome"
-      },
-      {
-        "relation": "review_decision",
-        "conname": "review_decision_pkey",
-        "definition": "PRIMARY KEY (id)"
-      },
-      {
-        "relation": "review_decision",
-        "conname": "review_decision_review_id_fkey",
-        "definition": "FOREIGN KEY (review_id) REFERENCES review_lifecycle(review_id)"
-      },
-      {
-        "relation": "review_decision",
-        "conname": "review_decision_review_id_not_null",
-        "definition": "NOT NULL review_id"
-      },
-      {
-        "relation": "review_decision",
-        "conname": "review_decision_review_title_not_null",
-        "definition": "NOT NULL review_title"
-      },
-      {
-        "relation": "review_decision",
-        "conname": "review_decision_session_id_not_null",
-        "definition": "NOT NULL session_id"
-      },
-      {
-        "relation": "review_frame_result",
-        "conname": "review_frame_result_check",
-        "definition": "CHECK (((verdict = 'change'::text) OR (note IS NULL)))"
-      },
-      {
-        "relation": "review_frame_result",
-        "conname": "review_frame_result_frame_id_not_null",
-        "definition": "NOT NULL frame_id"
-      },
-      {
-        "relation": "review_frame_result",
-        "conname": "review_frame_result_pkey",
-        "definition": "PRIMARY KEY (review_id, round, frame_id)"
-      },
-      {
-        "relation": "review_frame_result",
-        "conname": "review_frame_result_review_id_not_null",
-        "definition": "NOT NULL review_id"
-      },
-      {
-        "relation": "review_frame_result",
-        "conname": "review_frame_result_review_id_round_fkey",
-        "definition": "FOREIGN KEY (review_id, round) REFERENCES review_intake(review_id, n)"
-      },
-      {
-        "relation": "review_frame_result",
-        "conname": "review_frame_result_round_not_null",
-        "definition": "NOT NULL round"
-      },
-      {
-        "relation": "review_frame_result",
-        "conname": "review_frame_result_verdict_check",
-        "definition": "CHECK ((verdict = ANY (ARRAY['ok'::text, 'change'::text])))"
-      },
-      {
-        "relation": "review_frame_result",
-        "conname": "review_frame_result_verdict_not_null",
-        "definition": "NOT NULL verdict"
-      },
-      {
-        "relation": "review_identity",
-        "conname": "review_identity_id_not_null",
-        "definition": "NOT NULL id"
-      },
-      {
-        "relation": "review_identity",
-        "conname": "review_identity_pkey",
-        "definition": "PRIMARY KEY (id)"
-      },
-      {
-        "relation": "review_intake",
-        "conname": "review_intake_content_not_null",
-        "definition": "NOT NULL content"
-      },
-      {
-        "relation": "review_intake",
-        "conname": "review_intake_decision_id_fkey",
-        "definition": "FOREIGN KEY (decision_id) REFERENCES review_decision(id)"
-      },
-      {
-        "relation": "review_intake",
-        "conname": "review_intake_decision_id_key",
-        "definition": "UNIQUE (decision_id)"
-      },
-      {
-        "relation": "review_intake",
-        "conname": "review_intake_media_not_null",
-        "definition": "NOT NULL media"
-      },
-      {
-        "relation": "review_intake",
-        "conname": "review_intake_n_not_null",
-        "definition": "NOT NULL n"
-      },
-      {
-        "relation": "review_intake",
-        "conname": "review_intake_page_not_null",
-        "definition": "NOT NULL page"
-      },
-      {
-        "relation": "review_intake",
-        "conname": "review_intake_pkey",
-        "definition": "PRIMARY KEY (review_id, n)"
-      },
-      {
-        "relation": "review_intake",
-        "conname": "review_intake_review_id_n_fkey",
-        "definition": "FOREIGN KEY (review_id, n) REFERENCES review_round(review_id, n)"
-      },
-      {
-        "relation": "review_intake",
-        "conname": "review_intake_review_id_not_null",
-        "definition": "NOT NULL review_id"
-      },
-      {
-        "relation": "review_lifecycle",
-        "conname": "review_lifecycle_issue_key_not_null",
-        "definition": "NOT NULL issue_key"
-      },
-      {
-        "relation": "review_lifecycle",
-        "conname": "review_lifecycle_kind_not_null",
-        "definition": "NOT NULL kind"
-      },
-      {
-        "relation": "review_lifecycle",
-        "conname": "review_lifecycle_options_not_null",
-        "definition": "NOT NULL options"
-      },
-      {
-        "relation": "review_lifecycle",
-        "conname": "review_lifecycle_pkey",
-        "definition": "PRIMARY KEY (review_id)"
-      },
-      {
-        "relation": "review_lifecycle",
-        "conname": "review_lifecycle_review_id_fkey",
-        "definition": "FOREIGN KEY (review_id) REFERENCES review_identity(id)"
-      },
-      {
-        "relation": "review_lifecycle",
-        "conname": "review_lifecycle_review_id_not_null",
-        "definition": "NOT NULL review_id"
-      },
-      {
-        "relation": "review_lifecycle",
-        "conname": "review_lifecycle_session_id_not_null",
-        "definition": "NOT NULL session_id"
-      },
-      {
-        "relation": "review_lifecycle",
-        "conname": "review_lifecycle_status_not_null",
-        "definition": "NOT NULL status"
-      },
-      {
-        "relation": "review_lifecycle",
-        "conname": "review_lifecycle_title_not_null",
-        "definition": "NOT NULL title"
-      },
-      {
-        "relation": "review_mark",
-        "conname": "review_mark_capture_key",
-        "definition": "UNIQUE (capture)"
-      },
-      {
-        "relation": "review_mark",
-        "conname": "review_mark_id_not_null",
-        "definition": "NOT NULL id"
-      },
-      {
-        "relation": "review_mark",
-        "conname": "review_mark_marker_check",
-        "definition": "CHECK ((marker IS JSON))"
-      },
-      {
-        "relation": "review_mark",
-        "conname": "review_mark_marker_not_null",
-        "definition": "NOT NULL marker"
-      },
-      {
-        "relation": "review_mark",
-        "conname": "review_mark_n_check",
-        "definition": "CHECK ((n > 0))"
-      },
-      {
-        "relation": "review_mark",
-        "conname": "review_mark_n_not_null",
-        "definition": "NOT NULL n"
-      },
-      {
-        "relation": "review_mark",
-        "conname": "review_mark_pkey",
-        "definition": "PRIMARY KEY (id)"
-      },
-      {
-        "relation": "review_mark",
-        "conname": "review_mark_review_id_n_key",
-        "definition": "UNIQUE (review_id, n)"
-      },
-      {
-        "relation": "review_mark",
-        "conname": "review_mark_review_id_not_null",
-        "definition": "NOT NULL review_id"
-      },
-      {
-        "relation": "review_mark",
-        "conname": "review_mark_review_id_round_fkey",
-        "definition": "FOREIGN KEY (review_id, round) REFERENCES review_intake(review_id, n)"
-      },
-      {
-        "relation": "review_mark",
-        "conname": "review_mark_round_not_null",
-        "definition": "NOT NULL round"
-      },
-      {
-        "relation": "review_round",
-        "conname": "review_round_at_not_null",
-        "definition": "NOT NULL at"
-      },
-      {
-        "relation": "review_round",
-        "conname": "review_round_n_not_null",
-        "definition": "NOT NULL n"
-      },
-      {
-        "relation": "review_round",
-        "conname": "review_round_pkey",
-        "definition": "PRIMARY KEY (review_id, n)"
-      },
-      {
-        "relation": "review_round",
-        "conname": "review_round_review_id_fkey",
-        "definition": "FOREIGN KEY (review_id) REFERENCES review_identity(id)"
-      },
-      {
-        "relation": "review_round",
-        "conname": "review_round_review_id_not_null",
-        "definition": "NOT NULL review_id"
-      },
-      {
-        "relation": "review_round",
-        "conname": "review_round_summary_not_null",
-        "definition": "NOT NULL summary"
-      },
-      {
-        "relation": "session",
-        "conname": "session_id_not_null",
-        "definition": "NOT NULL id"
-      },
-      {
-        "relation": "session",
-        "conname": "session_pkey",
-        "definition": "PRIMARY KEY (id)"
-      },
-      {
-        "relation": "submission",
-        "conname": "submission_id_not_null",
-        "definition": "NOT NULL id"
-      },
-      {
-        "relation": "submission",
-        "conname": "submission_issue_key_check",
-        "definition": "CHECK ((issue_key <> ''::text))"
-      },
-      {
-        "relation": "submission",
-        "conname": "submission_marks_not_null",
-        "definition": "NOT NULL marks"
-      },
-      {
-        "relation": "submission",
-        "conname": "submission_page_title_not_null",
-        "definition": "NOT NULL page_title"
-      },
-      {
-        "relation": "submission",
-        "conname": "submission_page_url_not_null",
-        "definition": "NOT NULL page_url"
-      },
-      {
-        "relation": "submission",
-        "conname": "submission_pkey",
-        "definition": "PRIMARY KEY (id)"
-      },
-      {
-        "relation": "submission",
-        "conname": "submission_sent_at_not_null",
-        "definition": "NOT NULL sent_at"
-      },
-      {
-        "relation": "submission",
-        "conname": "submission_session_id_check",
-        "definition": "CHECK ((session_id <> ''::text))"
-      },
-      {
-        "relation": "verification",
-        "conname": "verification_createdAt_not_null",
-        "definition": "NOT NULL \"createdAt\""
-      },
-      {
-        "relation": "verification",
-        "conname": "verification_expiresAt_not_null",
-        "definition": "NOT NULL \"expiresAt\""
-      },
-      {
-        "relation": "verification",
-        "conname": "verification_id_not_null",
-        "definition": "NOT NULL id"
-      },
-      {
-        "relation": "verification",
-        "conname": "verification_identifier_not_null",
-        "definition": "NOT NULL identifier"
-      },
-      {
-        "relation": "verification",
-        "conname": "verification_pkey",
-        "definition": "PRIMARY KEY (id)"
-      },
-      {
-        "relation": "verification",
-        "conname": "verification_updatedAt_not_null",
-        "definition": "NOT NULL \"updatedAt\""
-      },
-      {
-        "relation": "verification",
-        "conname": "verification_value_not_null",
-        "definition": "NOT NULL value"
-      }
-    ],
-    "indexes": [
-      {
-        "indexdef": "CREATE UNIQUE INDEX account_pkey ON public.account USING btree (id)"
-      },
-      {
-        "indexdef": "CREATE INDEX \"account_userId_idx\" ON public.account USING btree (\"userId\")"
-      },
-      {
-        "indexdef": "CREATE INDEX \"apikey_configId_idx\" ON public.apikey USING btree (\"configId\")"
-      },
-      {
-        "indexdef": "CREATE INDEX apikey_key_idx ON public.apikey USING btree (key)"
-      },
-      {
-        "indexdef": "CREATE UNIQUE INDEX apikey_pkey ON public.apikey USING btree (id)"
-      },
-      {
-        "indexdef": "CREATE INDEX \"apikey_referenceId_idx\" ON public.apikey USING btree (\"referenceId\")"
-      },
-      {
-        "indexdef": "CREATE UNIQUE INDEX desk_attempt_pkey ON public.desk_attempt USING btree (email)"
-      },
-      {
-        "indexdef": "CREATE UNIQUE INDEX desk_auth_session_pkey ON public.desk_auth_session USING btree (id)"
-      },
-      {
-        "indexdef": "CREATE UNIQUE INDEX desk_auth_session_token_key ON public.desk_auth_session USING btree (token)"
-      },
-      {
-        "indexdef": "CREATE INDEX \"desk_auth_session_userId_idx\" ON public.desk_auth_session USING btree (\"userId\")"
-      },
-      {
-        "indexdef": "CREATE UNIQUE INDEX effect_sql_migrations_pkey ON public.effect_sql_migrations USING btree (migration_id)"
-      },
-      {
-        "indexdef": "CREATE UNIQUE INDEX follow_task_live ON public.follow_task USING btree (review_id) WHERE (status = 'working'::text)"
-      },
-      {
-        "indexdef": "CREATE UNIQUE INDEX follow_task_pkey ON public.follow_task USING btree (task_id)"
-      },
-      {
-        "indexdef": "CREATE UNIQUE INDEX follow_task_review_id_n_key ON public.follow_task USING btree (review_id, n)"
-      },
-      {
-        "indexdef": "CREATE UNIQUE INDEX jwks_pkey ON public.jwks USING btree (id)"
-      },
-      {
-        "indexdef": "CREATE INDEX \"oauthAccessToken_authorizationCodeId_idx\" ON public.\"oauthAccessToken\" USING btree (\"authorizationCodeId\")"
-      },
-      {
-        "indexdef": "CREATE INDEX \"oauthAccessToken_clientId_idx\" ON public.\"oauthAccessToken\" USING btree (\"clientId\")"
-      },
-      {
-        "indexdef": "CREATE UNIQUE INDEX \"oauthAccessToken_pkey\" ON public.\"oauthAccessToken\" USING btree (id)"
-      },
-      {
-        "indexdef": "CREATE INDEX \"oauthAccessToken_refreshId_idx\" ON public.\"oauthAccessToken\" USING btree (\"refreshId\")"
-      },
-      {
-        "indexdef": "CREATE INDEX \"oauthAccessToken_sessionId_idx\" ON public.\"oauthAccessToken\" USING btree (\"sessionId\")"
-      },
-      {
-        "indexdef": "CREATE UNIQUE INDEX \"oauthAccessToken_token_key\" ON public.\"oauthAccessToken\" USING btree (token)"
-      },
-      {
-        "indexdef": "CREATE INDEX \"oauthAccessToken_userId_idx\" ON public.\"oauthAccessToken\" USING btree (\"userId\")"
-      },
-      {
-        "indexdef": "CREATE UNIQUE INDEX \"oauthClientAssertion_pkey\" ON public.\"oauthClientAssertion\" USING btree (id)"
-      },
-      {
-        "indexdef": "CREATE INDEX \"oauthClientResource_clientId_idx\" ON public.\"oauthClientResource\" USING btree (\"clientId\")"
-      },
-      {
-        "indexdef": "CREATE UNIQUE INDEX \"oauthClientResource_clientId_resourceId_uidx\" ON public.\"oauthClientResource\" USING btree (\"clientId\", \"resourceId\")"
-      },
-      {
-        "indexdef": "CREATE UNIQUE INDEX \"oauthClientResource_pkey\" ON public.\"oauthClientResource\" USING btree (id)"
-      },
-      {
-        "indexdef": "CREATE INDEX \"oauthClientResource_resourceId_idx\" ON public.\"oauthClientResource\" USING btree (\"resourceId\")"
-      },
-      {
-        "indexdef": "CREATE UNIQUE INDEX \"oauthClient_clientId_key\" ON public.\"oauthClient\" USING btree (\"clientId\")"
-      },
-      {
-        "indexdef": "CREATE UNIQUE INDEX \"oauthClient_pkey\" ON public.\"oauthClient\" USING btree (id)"
-      },
-      {
-        "indexdef": "CREATE INDEX \"oauthClient_userId_idx\" ON public.\"oauthClient\" USING btree (\"userId\")"
-      },
-      {
-        "indexdef": "CREATE INDEX \"oauthConsent_clientId_idx\" ON public.\"oauthConsent\" USING btree (\"clientId\")"
-      },
-      {
-        "indexdef": "CREATE UNIQUE INDEX \"oauthConsent_pkey\" ON public.\"oauthConsent\" USING btree (id)"
-      },
-      {
-        "indexdef": "CREATE INDEX \"oauthConsent_userId_idx\" ON public.\"oauthConsent\" USING btree (\"userId\")"
-      },
-      {
-        "indexdef": "CREATE INDEX \"oauthRefreshToken_authorizationCodeId_idx\" ON public.\"oauthRefreshToken\" USING btree (\"authorizationCodeId\")"
-      },
-      {
-        "indexdef": "CREATE INDEX \"oauthRefreshToken_clientId_idx\" ON public.\"oauthRefreshToken\" USING btree (\"clientId\")"
-      },
-      {
-        "indexdef": "CREATE UNIQUE INDEX \"oauthRefreshToken_pkey\" ON public.\"oauthRefreshToken\" USING btree (id)"
-      },
-      {
-        "indexdef": "CREATE INDEX \"oauthRefreshToken_sessionId_idx\" ON public.\"oauthRefreshToken\" USING btree (\"sessionId\")"
-      },
-      {
-        "indexdef": "CREATE UNIQUE INDEX \"oauthRefreshToken_token_key\" ON public.\"oauthRefreshToken\" USING btree (token)"
-      },
-      {
-        "indexdef": "CREATE INDEX \"oauthRefreshToken_userId_idx\" ON public.\"oauthRefreshToken\" USING btree (\"userId\")"
-      },
-      {
-        "indexdef": "CREATE UNIQUE INDEX \"oauthResource_identifier_key\" ON public.\"oauthResource\" USING btree (identifier)"
-      },
-      {
-        "indexdef": "CREATE UNIQUE INDEX \"oauthResource_pkey\" ON public.\"oauthResource\" USING btree (id)"
-      },
-      {
-        "indexdef": "CREATE UNIQUE INDEX review_comment_pkey ON public.review_comment USING btree (review_id, n)"
-      },
-      {
-        "indexdef": "CREATE INDEX review_decision_by_review ON public.review_decision USING btree (review_id)"
-      },
-      {
-        "indexdef": "CREATE UNIQUE INDEX review_decision_pkey ON public.review_decision USING btree (id)"
-      },
-      {
-        "indexdef": "CREATE UNIQUE INDEX review_frame_result_pkey ON public.review_frame_result USING btree (review_id, round, frame_id)"
-      },
-      {
-        "indexdef": "CREATE UNIQUE INDEX review_identity_pkey ON public.review_identity USING btree (id)"
-      },
-      {
-        "indexdef": "CREATE UNIQUE INDEX review_intake_decision_id_key ON public.review_intake USING btree (decision_id)"
-      },
-      {
-        "indexdef": "CREATE UNIQUE INDEX review_intake_pkey ON public.review_intake USING btree (review_id, n)"
-      },
-      {
-        "indexdef": "CREATE UNIQUE INDEX review_lifecycle_pkey ON public.review_lifecycle USING btree (review_id)"
-      },
-      {
-        "indexdef": "CREATE UNIQUE INDEX review_mark_capture_key ON public.review_mark USING btree (capture)"
-      },
-      {
-        "indexdef": "CREATE UNIQUE INDEX review_mark_pkey ON public.review_mark USING btree (id)"
-      },
-      {
-        "indexdef": "CREATE UNIQUE INDEX review_mark_review_id_n_key ON public.review_mark USING btree (review_id, n)"
-      },
-      {
-        "indexdef": "CREATE UNIQUE INDEX review_round_pkey ON public.review_round USING btree (review_id, n)"
-      },
-      {
-        "indexdef": "CREATE UNIQUE INDEX session_pkey ON public.session USING btree (id)"
-      },
-      {
-        "indexdef": "CREATE INDEX submission_by_issue ON public.submission USING btree (issue_key)"
-      },
-      {
-        "indexdef": "CREATE INDEX submission_by_session ON public.submission USING btree (session_id)"
-      },
-      {
-        "indexdef": "CREATE UNIQUE INDEX submission_pkey ON public.submission USING btree (id)"
-      },
-      {
-        "indexdef": "CREATE UNIQUE INDEX user_email_key ON public.\"user\" USING btree (email)"
-      },
-      {
-        "indexdef": "CREATE UNIQUE INDEX user_pkey ON public.\"user\" USING btree (id)"
-      },
-      {
-        "indexdef": "CREATE INDEX verification_identifier_idx ON public.verification USING btree (identifier)"
-      },
-      {
-        "indexdef": "CREATE UNIQUE INDEX verification_pkey ON public.verification USING btree (id)"
-      }
-    ],
-    "triggers": [
-      {
-        "definition": "CREATE TRIGGER follow_task_on_decision AFTER INSERT ON public.review_decision FOR EACH ROW EXECUTE FUNCTION follow_task_on_decision()",
-        "implementation": "CREATE OR REPLACE FUNCTION public.follow_task_on_decision()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\n      BEGIN\n        \n    UPDATE follow_task SET status = 'completed', last_updated_at = NEW.at, result = CAST(json_build_object('status', 'decided','comments', CAST(COALESCE((SELECT comments FROM follow_comments WHERE review_id = NEW.review_id), '[]') AS json),'decision', CAST((SELECT decision FROM follow_decision WHERE id = NEW.id) AS json)) AS text)\n    WHERE review_id = NEW.review_id AND status = 'working';\n  \n        RETURN NULL;\n      END\n      $function$\n"
-      },
-      {
-        "definition": "CREATE TRIGGER follow_task_on_new_round AFTER INSERT ON public.review_intake FOR EACH ROW WHEN ((new.n > (1)::double precision)) EXECUTE FUNCTION follow_task_on_new_round()",
-        "implementation": "CREATE OR REPLACE FUNCTION public.follow_task_on_new_round()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\n      BEGIN\n        \n    UPDATE follow_task SET status = 'completed', last_updated_at = (\n    SELECT at FROM review_round WHERE review_id = NEW.review_id AND n = NEW.n\n  ), result = CAST(json_build_object('status', 'waiting-user','comments', CAST(COALESCE((SELECT comments FROM follow_comments WHERE review_id = NEW.review_id), '[]') AS json)) AS text)\n    WHERE review_id = NEW.review_id AND status = 'working';\n  \n        RETURN NULL;\n      END\n      $function$\n"
-      },
-      {
-        "definition": "CREATE TRIGGER follow_task_on_owner_comment AFTER INSERT ON public.review_comment FOR EACH ROW WHEN ((new.author = 'user'::text)) EXECUTE FUNCTION follow_task_on_owner_comment()",
-        "implementation": "CREATE OR REPLACE FUNCTION public.follow_task_on_owner_comment()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\n      BEGIN\n        \n    UPDATE follow_task SET status = 'completed', last_updated_at = NEW.at, result = CAST(json_build_object('status', (SELECT status FROM review_lifecycle WHERE review_id = NEW.review_id),'comments', CAST((SELECT comments FROM follow_comments WHERE review_id = NEW.review_id) AS json)) AS text)\n    WHERE review_id = NEW.review_id AND status = 'working';\n  \n        RETURN NULL;\n      END\n      $function$\n"
-      },
-      {
-        "definition": "CREATE TRIGGER follow_task_on_withdrawal AFTER UPDATE OF status ON public.review_lifecycle FOR EACH ROW WHEN ((new.status = 'superseded'::text)) EXECUTE FUNCTION follow_task_on_withdrawal()",
-        "implementation": "CREATE OR REPLACE FUNCTION public.follow_task_on_withdrawal()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\n      BEGIN\n        \n    UPDATE follow_task SET status = 'completed', last_updated_at = NEW.withdrawn_at, result = CAST(json_build_object('status', 'withdrawn') AS text)\n    WHERE review_id = NEW.review_id AND status = 'working';\n  \n        RETURN NULL;\n      END\n      $function$\n"
-      },
-      {
-        "definition": "CREATE TRIGGER review_frame_reopen_on_mark AFTER INSERT ON public.review_mark FOR EACH ROW WHEN (((((new.marker)::json ->> 'frameId'::text) IS NOT NULL) AND (COALESCE(((new.marker)::json ->> 'author'::text), 'user'::text) = 'user'::text))) EXECUTE FUNCTION review_frame_reopen_on_mark()",
-        "implementation": "CREATE OR REPLACE FUNCTION public.review_frame_reopen_on_mark()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\n      BEGIN\n        \n      DELETE FROM review_frame_result\n      WHERE review_id = NEW.review_id AND round = NEW.round\n        AND frame_id = (CAST(NEW.marker AS json) ->> 'frameId') AND verdict = 'ok';\n    \n        RETURN NULL;\n      END\n      $function$\n"
-      },
-      {
-        "definition": "CREATE TRIGGER review_intake_record_decision AFTER INSERT ON public.review_decision FOR EACH ROW EXECUTE FUNCTION review_intake_record_decision()",
-        "implementation": "CREATE OR REPLACE FUNCTION public.review_intake_record_decision()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\n      BEGIN\n        \n      UPDATE review_intake SET decision_id = NEW.id\n      WHERE review_id = NEW.review_id\n        AND n = (SELECT MAX(n) FROM review_round WHERE review_id = NEW.review_id);\n    \n        RETURN NULL;\n      END\n      $function$\n"
-      }
-    ]
-  },
+  "schema": [
+    "CREATE TABLE \"oauthAccessToken\" (id text NOT NULL, token text NOT NULL, \"clientId\" text NOT NULL, \"sessionId\" text, \"userId\" text, \"referenceId\" text, \"authorizationCodeId\" text, resources jsonb, \"requestedUserInfoClaims\" jsonb, \"refreshId\" text, \"expiresAt\" timestamp with time zone NOT NULL, \"createdAt\" timestamp with time zone NOT NULL, revoked timestamp with time zone, confirmation jsonb, scopes jsonb NOT NULL)",
+    "CREATE TABLE \"oauthClient\" (id text NOT NULL, \"clientId\" text NOT NULL, \"clientSecret\" text, \"clientDiscoveryId\" text, disabled boolean, \"skipConsent\" boolean, \"enableEndSession\" boolean, \"subjectType\" text, scopes jsonb, \"clientCredentialsScopes\" jsonb, \"userId\" text, \"createdAt\" timestamp with time zone, \"updatedAt\" timestamp with time zone, name text, uri text, icon text, contacts jsonb, tos text, policy text, \"softwareId\" text, \"softwareVersion\" text, \"softwareStatement\" text, \"redirectUris\" jsonb NOT NULL, \"postLogoutRedirectUris\" jsonb, \"backchannelLogoutUri\" text, \"backchannelLogoutSessionRequired\" boolean, \"tokenEndpointAuthMethod\" text, \"applicationType\" text, jwks text, \"jwksUri\" text, \"grantTypes\" jsonb, \"responseTypes\" jsonb, \"requirePKCE\" boolean, \"dpopBoundAccessTokens\" boolean, \"referenceId\" text, metadata jsonb)",
+    "CREATE TABLE \"oauthClientAssertion\" (id text NOT NULL, \"expiresAt\" timestamp with time zone NOT NULL)",
+    "CREATE TABLE \"oauthClientResource\" (id text NOT NULL, \"clientId\" text NOT NULL, \"resourceId\" text NOT NULL, metadata jsonb, \"createdAt\" timestamp with time zone)",
+    "CREATE TABLE \"oauthConsent\" (id text NOT NULL, \"clientId\" text NOT NULL, \"userId\" text, \"referenceId\" text, resources jsonb, \"requestedUserInfoClaims\" jsonb, scopes jsonb NOT NULL, \"createdAt\" timestamp with time zone NOT NULL, \"updatedAt\" timestamp with time zone NOT NULL)",
+    "CREATE TABLE \"oauthRefreshToken\" (id text NOT NULL, token text NOT NULL, \"clientId\" text NOT NULL, \"sessionId\" text, \"userId\" text NOT NULL, \"referenceId\" text, \"authorizationCodeId\" text, resources jsonb, \"requestedUserInfoClaims\" jsonb, \"expiresAt\" timestamp with time zone NOT NULL, \"createdAt\" timestamp with time zone NOT NULL, revoked timestamp with time zone, \"rotatedAt\" timestamp with time zone, \"rotationReplayResponse\" text, \"rotationReplayExpiresAt\" timestamp with time zone, \"authTime\" timestamp with time zone, confirmation jsonb, scopes jsonb NOT NULL)",
+    "CREATE TABLE \"oauthResource\" (id text NOT NULL, identifier text NOT NULL, name text NOT NULL, \"accessTokenTtl\" integer, \"refreshTokenTtl\" integer, \"signingAlgorithm\" text, \"signingKeyId\" text, \"allowedScopes\" jsonb, \"customClaims\" jsonb, \"dpopBoundAccessTokensRequired\" boolean, disabled boolean, \"createdAt\" timestamp with time zone, \"updatedAt\" timestamp with time zone, \"policyVersion\" integer, metadata jsonb)",
+    "CREATE TABLE \"user\" (id text NOT NULL, name text NOT NULL, email text NOT NULL, \"emailVerified\" boolean NOT NULL, image text, \"createdAt\" timestamp with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP, \"updatedAt\" timestamp with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP, role text, banned boolean, \"banReason\" text, \"banExpires\" timestamp with time zone, theme text, mode text, language text)",
+    "CREATE TABLE account (id text NOT NULL, \"accountId\" text NOT NULL, \"providerId\" text NOT NULL, \"userId\" text NOT NULL, \"accessToken\" text, \"refreshToken\" text, \"idToken\" text, \"accessTokenExpiresAt\" timestamp with time zone, \"refreshTokenExpiresAt\" timestamp with time zone, scope text, password text, \"createdAt\" timestamp with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP, \"updatedAt\" timestamp with time zone NOT NULL)",
+    "CREATE TABLE apikey (id text NOT NULL, \"configId\" text NOT NULL, name text, start text, \"referenceId\" text NOT NULL, prefix text, key text NOT NULL, \"refillInterval\" integer, \"refillAmount\" integer, \"lastRefillAt\" timestamp with time zone, enabled boolean, \"rateLimitEnabled\" boolean, \"rateLimitTimeWindow\" integer, \"rateLimitMax\" integer, \"requestCount\" integer, remaining integer, \"lastRequest\" timestamp with time zone, \"expiresAt\" timestamp with time zone, \"createdAt\" timestamp with time zone NOT NULL, \"updatedAt\" timestamp with time zone NOT NULL, permissions text, metadata text)",
+    "CREATE TABLE desk_attempt (email text NOT NULL, attempts integer NOT NULL, until_ms bigint NOT NULL)",
+    "CREATE TABLE desk_auth_session (id text NOT NULL, \"expiresAt\" timestamp with time zone NOT NULL, token text NOT NULL, \"createdAt\" timestamp with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP, \"updatedAt\" timestamp with time zone NOT NULL, \"ipAddress\" text, \"userAgent\" text, \"userId\" text NOT NULL, \"impersonatedBy\" text)",
+    "CREATE TABLE effect_sql_migrations (migration_id integer NOT NULL, created_at timestamp with time zone NOT NULL DEFAULT now(), name text NOT NULL)",
+    "CREATE TABLE follow_comments (review_id text, comments text)",
+    "CREATE TABLE follow_decision (id text, decision text)",
+    "CREATE TABLE follow_task (task_id text NOT NULL, review_id text NOT NULL, n integer NOT NULL, title text NOT NULL, created_at text NOT NULL, status text NOT NULL DEFAULT 'working'::text, result text, last_updated_at text NOT NULL DEFAULT ''::text)",
+    "CREATE TABLE jwks (id text NOT NULL, \"publicKey\" text NOT NULL, \"privateKey\" text NOT NULL, \"createdAt\" timestamp with time zone NOT NULL, \"expiresAt\" timestamp with time zone, alg text, crv text)",
+    "CREATE TABLE review_comment (review_id text NOT NULL, n integer NOT NULL, author text NOT NULL, text text NOT NULL, at text NOT NULL)",
+    "CREATE TABLE review_decision (id text NOT NULL, review_id text NOT NULL, review_title text NOT NULL, issue_key text NOT NULL, session_id text NOT NULL, outcome text NOT NULL, option_id text, option_label text NOT NULL, note text NOT NULL, at text NOT NULL, batch text)",
+    "CREATE TABLE review_frame_result (review_id text NOT NULL, round integer NOT NULL, frame_id text NOT NULL, verdict text NOT NULL, note text)",
+    "CREATE TABLE review_identity (id text NOT NULL)",
+    "CREATE TABLE review_intake (review_id text NOT NULL, n double precision NOT NULL, page text NOT NULL, content text NOT NULL, media text NOT NULL, decision_id text)",
+    "CREATE TABLE review_lifecycle (review_id text NOT NULL, status text NOT NULL, kind text NOT NULL, title text NOT NULL, issue_key text NOT NULL, session_id text NOT NULL, options text NOT NULL, withdrawal_reason text, withdrawn_at text)",
+    "CREATE TABLE review_mark (id text NOT NULL, review_id text NOT NULL, round integer NOT NULL, n bigint NOT NULL, marker text NOT NULL, capture text)",
+    "CREATE TABLE review_round (review_id text NOT NULL, n double precision NOT NULL, at text NOT NULL, summary text NOT NULL, outcome text, note text)",
+    "CREATE TABLE session (id text NOT NULL)",
+    "CREATE TABLE submission (id text NOT NULL, page_url text NOT NULL, page_title text NOT NULL, sent_at text NOT NULL, marks text NOT NULL, session_id text, issue_key text)",
+    "CREATE TABLE verification (id text NOT NULL, identifier text NOT NULL, value text NOT NULL, \"expiresAt\" timestamp with time zone NOT NULL, \"createdAt\" timestamp with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP, \"updatedAt\" timestamp with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP)",
+    "ALTER TABLE \"oauthAccessToken\" ADD CONSTRAINT \"oauthAccessToken_pkey\" PRIMARY KEY (id)",
+    "ALTER TABLE \"oauthAccessToken\" ADD CONSTRAINT \"oauthAccessToken_token_key\" UNIQUE (token)",
+    "ALTER TABLE \"oauthClient\" ADD CONSTRAINT \"oauthClient_clientId_key\" UNIQUE (\"clientId\")",
+    "ALTER TABLE \"oauthClient\" ADD CONSTRAINT \"oauthClient_pkey\" PRIMARY KEY (id)",
+    "ALTER TABLE \"oauthClientAssertion\" ADD CONSTRAINT \"oauthClientAssertion_pkey\" PRIMARY KEY (id)",
+    "ALTER TABLE \"oauthClientResource\" ADD CONSTRAINT \"oauthClientResource_pkey\" PRIMARY KEY (id)",
+    "ALTER TABLE \"oauthConsent\" ADD CONSTRAINT \"oauthConsent_pkey\" PRIMARY KEY (id)",
+    "ALTER TABLE \"oauthRefreshToken\" ADD CONSTRAINT \"oauthRefreshToken_pkey\" PRIMARY KEY (id)",
+    "ALTER TABLE \"oauthRefreshToken\" ADD CONSTRAINT \"oauthRefreshToken_token_key\" UNIQUE (token)",
+    "ALTER TABLE \"oauthResource\" ADD CONSTRAINT \"oauthResource_identifier_key\" UNIQUE (identifier)",
+    "ALTER TABLE \"oauthResource\" ADD CONSTRAINT \"oauthResource_pkey\" PRIMARY KEY (id)",
+    "ALTER TABLE \"user\" ADD CONSTRAINT user_email_key UNIQUE (email)",
+    "ALTER TABLE \"user\" ADD CONSTRAINT user_pkey PRIMARY KEY (id)",
+    "ALTER TABLE account ADD CONSTRAINT account_pkey PRIMARY KEY (id)",
+    "ALTER TABLE apikey ADD CONSTRAINT apikey_pkey PRIMARY KEY (id)",
+    "ALTER TABLE desk_attempt ADD CONSTRAINT desk_attempt_pkey PRIMARY KEY (email)",
+    "ALTER TABLE desk_auth_session ADD CONSTRAINT desk_auth_session_pkey PRIMARY KEY (id)",
+    "ALTER TABLE desk_auth_session ADD CONSTRAINT desk_auth_session_token_key UNIQUE (token)",
+    "ALTER TABLE effect_sql_migrations ADD CONSTRAINT effect_sql_migrations_pkey PRIMARY KEY (migration_id)",
+    "ALTER TABLE follow_task ADD CONSTRAINT follow_task_check CHECK (((status = 'working'::text) = (result IS NULL)))",
+    "ALTER TABLE follow_task ADD CONSTRAINT follow_task_n_check CHECK ((n > 0))",
+    "ALTER TABLE follow_task ADD CONSTRAINT follow_task_pkey PRIMARY KEY (task_id)",
+    "ALTER TABLE follow_task ADD CONSTRAINT follow_task_result_check CHECK ((result IS JSON))",
+    "ALTER TABLE follow_task ADD CONSTRAINT follow_task_review_id_n_key UNIQUE (review_id, n)",
+    "ALTER TABLE follow_task ADD CONSTRAINT follow_task_status_check CHECK ((status = ANY (ARRAY['working'::text, 'completed'::text, 'cancelled'::text])))",
+    "ALTER TABLE jwks ADD CONSTRAINT jwks_pkey PRIMARY KEY (id)",
+    "ALTER TABLE review_comment ADD CONSTRAINT review_comment_pkey PRIMARY KEY (review_id, n)",
+    "ALTER TABLE review_decision ADD CONSTRAINT review_decision_batch_check CHECK (((batch IS NULL) OR (batch IS JSON)))",
+    "ALTER TABLE review_decision ADD CONSTRAINT review_decision_pkey PRIMARY KEY (id)",
+    "ALTER TABLE review_frame_result ADD CONSTRAINT review_frame_result_check CHECK (((verdict = 'change'::text) OR (note IS NULL)))",
+    "ALTER TABLE review_frame_result ADD CONSTRAINT review_frame_result_pkey PRIMARY KEY (review_id, round, frame_id)",
+    "ALTER TABLE review_frame_result ADD CONSTRAINT review_frame_result_verdict_check CHECK ((verdict = ANY (ARRAY['ok'::text, 'change'::text])))",
+    "ALTER TABLE review_identity ADD CONSTRAINT review_identity_pkey PRIMARY KEY (id)",
+    "ALTER TABLE review_intake ADD CONSTRAINT review_intake_decision_id_key UNIQUE (decision_id)",
+    "ALTER TABLE review_intake ADD CONSTRAINT review_intake_pkey PRIMARY KEY (review_id, n)",
+    "ALTER TABLE review_lifecycle ADD CONSTRAINT review_lifecycle_pkey PRIMARY KEY (review_id)",
+    "ALTER TABLE review_mark ADD CONSTRAINT review_mark_capture_key UNIQUE (capture)",
+    "ALTER TABLE review_mark ADD CONSTRAINT review_mark_marker_check CHECK ((marker IS JSON))",
+    "ALTER TABLE review_mark ADD CONSTRAINT review_mark_n_check CHECK ((n > 0))",
+    "ALTER TABLE review_mark ADD CONSTRAINT review_mark_pkey PRIMARY KEY (id)",
+    "ALTER TABLE review_mark ADD CONSTRAINT review_mark_review_id_n_key UNIQUE (review_id, n)",
+    "ALTER TABLE review_round ADD CONSTRAINT review_round_pkey PRIMARY KEY (review_id, n)",
+    "ALTER TABLE session ADD CONSTRAINT session_pkey PRIMARY KEY (id)",
+    "ALTER TABLE submission ADD CONSTRAINT submission_issue_key_check CHECK ((issue_key <> ''::text))",
+    "ALTER TABLE submission ADD CONSTRAINT submission_pkey PRIMARY KEY (id)",
+    "ALTER TABLE submission ADD CONSTRAINT submission_session_id_check CHECK ((session_id <> ''::text))",
+    "ALTER TABLE verification ADD CONSTRAINT verification_pkey PRIMARY KEY (id)",
+    "ALTER TABLE \"oauthAccessToken\" ADD CONSTRAINT \"oauthAccessToken_clientId_fkey\" FOREIGN KEY (\"clientId\") REFERENCES \"oauthClient\"(\"clientId\") ON DELETE CASCADE",
+    "ALTER TABLE \"oauthAccessToken\" ADD CONSTRAINT \"oauthAccessToken_refreshId_fkey\" FOREIGN KEY (\"refreshId\") REFERENCES \"oauthRefreshToken\"(id) ON DELETE CASCADE",
+    "ALTER TABLE \"oauthAccessToken\" ADD CONSTRAINT \"oauthAccessToken_sessionId_fkey\" FOREIGN KEY (\"sessionId\") REFERENCES desk_auth_session(id) ON DELETE SET NULL",
+    "ALTER TABLE \"oauthAccessToken\" ADD CONSTRAINT \"oauthAccessToken_userId_fkey\" FOREIGN KEY (\"userId\") REFERENCES \"user\"(id) ON DELETE CASCADE",
+    "ALTER TABLE \"oauthClient\" ADD CONSTRAINT \"oauthClient_userId_fkey\" FOREIGN KEY (\"userId\") REFERENCES \"user\"(id) ON DELETE CASCADE",
+    "ALTER TABLE \"oauthClientResource\" ADD CONSTRAINT \"oauthClientResource_clientId_fkey\" FOREIGN KEY (\"clientId\") REFERENCES \"oauthClient\"(\"clientId\") ON DELETE CASCADE",
+    "ALTER TABLE \"oauthClientResource\" ADD CONSTRAINT \"oauthClientResource_resourceId_fkey\" FOREIGN KEY (\"resourceId\") REFERENCES \"oauthResource\"(identifier) ON DELETE CASCADE",
+    "ALTER TABLE \"oauthConsent\" ADD CONSTRAINT \"oauthConsent_clientId_fkey\" FOREIGN KEY (\"clientId\") REFERENCES \"oauthClient\"(\"clientId\") ON DELETE CASCADE",
+    "ALTER TABLE \"oauthConsent\" ADD CONSTRAINT \"oauthConsent_userId_fkey\" FOREIGN KEY (\"userId\") REFERENCES \"user\"(id) ON DELETE CASCADE",
+    "ALTER TABLE \"oauthRefreshToken\" ADD CONSTRAINT \"oauthRefreshToken_clientId_fkey\" FOREIGN KEY (\"clientId\") REFERENCES \"oauthClient\"(\"clientId\") ON DELETE CASCADE",
+    "ALTER TABLE \"oauthRefreshToken\" ADD CONSTRAINT \"oauthRefreshToken_sessionId_fkey\" FOREIGN KEY (\"sessionId\") REFERENCES desk_auth_session(id) ON DELETE SET NULL",
+    "ALTER TABLE \"oauthRefreshToken\" ADD CONSTRAINT \"oauthRefreshToken_userId_fkey\" FOREIGN KEY (\"userId\") REFERENCES \"user\"(id) ON DELETE CASCADE",
+    "ALTER TABLE account ADD CONSTRAINT \"account_userId_fkey\" FOREIGN KEY (\"userId\") REFERENCES \"user\"(id) ON DELETE CASCADE",
+    "ALTER TABLE desk_auth_session ADD CONSTRAINT \"desk_auth_session_userId_fkey\" FOREIGN KEY (\"userId\") REFERENCES \"user\"(id) ON DELETE CASCADE",
+    "ALTER TABLE follow_task ADD CONSTRAINT follow_task_review_id_fkey FOREIGN KEY (review_id) REFERENCES review_identity(id)",
+    "ALTER TABLE review_comment ADD CONSTRAINT review_comment_review_id_fkey FOREIGN KEY (review_id) REFERENCES review_lifecycle(review_id)",
+    "ALTER TABLE review_decision ADD CONSTRAINT review_decision_review_id_fkey FOREIGN KEY (review_id) REFERENCES review_lifecycle(review_id)",
+    "ALTER TABLE review_frame_result ADD CONSTRAINT review_frame_result_review_id_round_fkey FOREIGN KEY (review_id, round) REFERENCES review_intake(review_id, n)",
+    "ALTER TABLE review_intake ADD CONSTRAINT review_intake_decision_id_fkey FOREIGN KEY (decision_id) REFERENCES review_decision(id)",
+    "ALTER TABLE review_intake ADD CONSTRAINT review_intake_review_id_n_fkey FOREIGN KEY (review_id, n) REFERENCES review_round(review_id, n)",
+    "ALTER TABLE review_lifecycle ADD CONSTRAINT review_lifecycle_review_id_fkey FOREIGN KEY (review_id) REFERENCES review_identity(id)",
+    "ALTER TABLE review_mark ADD CONSTRAINT review_mark_review_id_round_fkey FOREIGN KEY (review_id, round) REFERENCES review_intake(review_id, n)",
+    "ALTER TABLE review_round ADD CONSTRAINT review_round_review_id_fkey FOREIGN KEY (review_id) REFERENCES review_identity(id)",
+    "CREATE INDEX \"account_userId_idx\" ON public.account USING btree (\"userId\")",
+    "CREATE INDEX \"apikey_configId_idx\" ON public.apikey USING btree (\"configId\")",
+    "CREATE INDEX \"apikey_referenceId_idx\" ON public.apikey USING btree (\"referenceId\")",
+    "CREATE INDEX \"desk_auth_session_userId_idx\" ON public.desk_auth_session USING btree (\"userId\")",
+    "CREATE INDEX \"oauthAccessToken_authorizationCodeId_idx\" ON public.\"oauthAccessToken\" USING btree (\"authorizationCodeId\")",
+    "CREATE INDEX \"oauthAccessToken_clientId_idx\" ON public.\"oauthAccessToken\" USING btree (\"clientId\")",
+    "CREATE INDEX \"oauthAccessToken_refreshId_idx\" ON public.\"oauthAccessToken\" USING btree (\"refreshId\")",
+    "CREATE INDEX \"oauthAccessToken_sessionId_idx\" ON public.\"oauthAccessToken\" USING btree (\"sessionId\")",
+    "CREATE INDEX \"oauthAccessToken_userId_idx\" ON public.\"oauthAccessToken\" USING btree (\"userId\")",
+    "CREATE INDEX \"oauthClientResource_clientId_idx\" ON public.\"oauthClientResource\" USING btree (\"clientId\")",
+    "CREATE INDEX \"oauthClientResource_resourceId_idx\" ON public.\"oauthClientResource\" USING btree (\"resourceId\")",
+    "CREATE INDEX \"oauthClient_userId_idx\" ON public.\"oauthClient\" USING btree (\"userId\")",
+    "CREATE INDEX \"oauthConsent_clientId_idx\" ON public.\"oauthConsent\" USING btree (\"clientId\")",
+    "CREATE INDEX \"oauthConsent_userId_idx\" ON public.\"oauthConsent\" USING btree (\"userId\")",
+    "CREATE INDEX \"oauthRefreshToken_authorizationCodeId_idx\" ON public.\"oauthRefreshToken\" USING btree (\"authorizationCodeId\")",
+    "CREATE INDEX \"oauthRefreshToken_clientId_idx\" ON public.\"oauthRefreshToken\" USING btree (\"clientId\")",
+    "CREATE INDEX \"oauthRefreshToken_sessionId_idx\" ON public.\"oauthRefreshToken\" USING btree (\"sessionId\")",
+    "CREATE INDEX \"oauthRefreshToken_userId_idx\" ON public.\"oauthRefreshToken\" USING btree (\"userId\")",
+    "CREATE INDEX apikey_key_idx ON public.apikey USING btree (key)",
+    "CREATE INDEX review_decision_by_review ON public.review_decision USING btree (review_id)",
+    "CREATE INDEX submission_by_issue ON public.submission USING btree (issue_key)",
+    "CREATE INDEX submission_by_session ON public.submission USING btree (session_id)",
+    "CREATE INDEX verification_identifier_idx ON public.verification USING btree (identifier)",
+    "CREATE UNIQUE INDEX \"oauthClientResource_clientId_resourceId_uidx\" ON public.\"oauthClientResource\" USING btree (\"clientId\", \"resourceId\")",
+    "CREATE UNIQUE INDEX follow_task_live ON public.follow_task USING btree (review_id) WHERE (status = 'working'::text)",
+    "CREATE OR REPLACE FUNCTION public.follow_task_on_decision()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\n      BEGIN\n        \n    UPDATE follow_task SET status = 'completed', last_updated_at = NEW.at, result = CAST(json_build_object('status', 'decided','comments', CAST(COALESCE((SELECT comments FROM follow_comments WHERE review_id = NEW.review_id), '[]') AS json),'decision', CAST((SELECT decision FROM follow_decision WHERE id = NEW.id) AS json)) AS text)\n    WHERE review_id = NEW.review_id AND status = 'working';\n  \n        RETURN NULL;\n      END\n      $function$\n",
+    "CREATE OR REPLACE FUNCTION public.follow_task_on_new_round()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\n      BEGIN\n        \n    UPDATE follow_task SET status = 'completed', last_updated_at = (\n    SELECT at FROM review_round WHERE review_id = NEW.review_id AND n = NEW.n\n  ), result = CAST(json_build_object('status', 'waiting-user','comments', CAST(COALESCE((SELECT comments FROM follow_comments WHERE review_id = NEW.review_id), '[]') AS json)) AS text)\n    WHERE review_id = NEW.review_id AND status = 'working';\n  \n        RETURN NULL;\n      END\n      $function$\n",
+    "CREATE OR REPLACE FUNCTION public.follow_task_on_owner_comment()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\n      BEGIN\n        \n    UPDATE follow_task SET status = 'completed', last_updated_at = NEW.at, result = CAST(json_build_object('status', (SELECT status FROM review_lifecycle WHERE review_id = NEW.review_id),'comments', CAST((SELECT comments FROM follow_comments WHERE review_id = NEW.review_id) AS json)) AS text)\n    WHERE review_id = NEW.review_id AND status = 'working';\n  \n        RETURN NULL;\n      END\n      $function$\n",
+    "CREATE OR REPLACE FUNCTION public.follow_task_on_withdrawal()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\n      BEGIN\n        \n    UPDATE follow_task SET status = 'completed', last_updated_at = NEW.withdrawn_at, result = CAST(json_build_object('status', 'withdrawn') AS text)\n    WHERE review_id = NEW.review_id AND status = 'working';\n  \n        RETURN NULL;\n      END\n      $function$\n",
+    "CREATE OR REPLACE FUNCTION public.review_frame_reopen_on_mark()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\n      BEGIN\n        \n      DELETE FROM review_frame_result\n      WHERE review_id = NEW.review_id AND round = NEW.round\n        AND frame_id = (CAST(NEW.marker AS json) ->> 'frameId') AND verdict = 'ok';\n    \n        RETURN NULL;\n      END\n      $function$\n",
+    "CREATE OR REPLACE FUNCTION public.review_intake_record_decision()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\n      BEGIN\n        \n      UPDATE review_intake SET decision_id = NEW.id\n      WHERE review_id = NEW.review_id\n        AND n = (SELECT MAX(n) FROM review_round WHERE review_id = NEW.review_id);\n    \n        RETURN NULL;\n      END\n      $function$\n",
+    "CREATE TRIGGER follow_task_on_decision AFTER INSERT ON public.review_decision FOR EACH ROW EXECUTE FUNCTION follow_task_on_decision()",
+    "CREATE TRIGGER follow_task_on_new_round AFTER INSERT ON public.review_intake FOR EACH ROW WHEN ((new.n > (1)::double precision)) EXECUTE FUNCTION follow_task_on_new_round()",
+    "CREATE TRIGGER follow_task_on_owner_comment AFTER INSERT ON public.review_comment FOR EACH ROW WHEN ((new.author = 'user'::text)) EXECUTE FUNCTION follow_task_on_owner_comment()",
+    "CREATE TRIGGER follow_task_on_withdrawal AFTER UPDATE OF status ON public.review_lifecycle FOR EACH ROW WHEN ((new.status = 'superseded'::text)) EXECUTE FUNCTION follow_task_on_withdrawal()",
+    "CREATE TRIGGER review_frame_reopen_on_mark AFTER INSERT ON public.review_mark FOR EACH ROW WHEN (((((new.marker)::json ->> 'frameId'::text) IS NOT NULL) AND (COALESCE(((new.marker)::json ->> 'author'::text), 'user'::text) = 'user'::text))) EXECUTE FUNCTION review_frame_reopen_on_mark()",
+    "CREATE TRIGGER review_intake_record_decision AFTER INSERT ON public.review_decision FOR EACH ROW EXECUTE FUNCTION review_intake_record_decision()"
+  ],
   "history": [
     {
       "migration_id": 1,

@@ -61,25 +61,50 @@
       "path": "/api/preferences",
       "session": "classic@example.invalid"
     },
-    "review": {
+    "anonymousReview": {
       "method": "GET",
       "path": "/api/reviews/2c393756-1081-4b79-8c66-d315e7a4c635"
     },
+    "anonymousMedia": {
+      "method": "GET",
+      "path": "/api/media/4feb7359-6ada-443d-b4da-10674c05aa18%2F1.png"
+    },
+    "anonymousAssignment": {
+      "method": "PATCH",
+      "path": "/api/submissions/4feb7359-6ada-443d-b4da-10674c05aa18/assignment",
+      "body": {
+        "issueKey": "SHOP-201"
+      }
+    },
+    "keyReview": {
+      "method": "GET",
+      "path": "/api/reviews/2c393756-1081-4b79-8c66-d315e7a4c635",
+      "key": "classic"
+    },
+    "review": {
+      "method": "GET",
+      "path": "/api/reviews/2c393756-1081-4b79-8c66-d315e7a4c635",
+      "session": "classic@example.invalid"
+    },
     "missing": {
       "method": "GET",
-      "path": "/api/reviews/missing"
+      "path": "/api/reviews/missing",
+      "session": "classic@example.invalid"
     },
     "decision": {
       "method": "GET",
-      "path": "/api/decisions/D-0001"
+      "path": "/api/decisions/D-0001",
+      "session": "classic@example.invalid"
     },
     "screenshot": {
       "method": "GET",
-      "path": "/api/media/4feb7359-6ada-443d-b4da-10674c05aa18%2F1.png"
+      "path": "/api/media/4feb7359-6ada-443d-b4da-10674c05aa18%2F1.png",
+      "session": "classic@example.invalid"
     },
     "badAssignment": {
       "method": "PATCH",
       "path": "/api/submissions/4feb7359-6ada-443d-b4da-10674c05aa18/assignment",
+      "session": "classic@example.invalid",
       "body": {
         "issueKey": ""
       }
@@ -87,6 +112,7 @@
     "assign": {
       "method": "PATCH",
       "path": "/api/submissions/4feb7359-6ada-443d-b4da-10674c05aa18/assignment",
+      "session": "classic@example.invalid",
       "body": {
         "sessionId": "review-session",
         "issueKey": "SHOP-101"
@@ -143,6 +169,26 @@
       "status": 200,
       "contentType": "application/json;charset=utf-8",
       "body": "{\"theme\":\"klasszikus\",\"mode\":\"light\",\"language\":\"en\"}"
+    },
+    "anonymousReview": {
+      "status": 401,
+      "contentType": null,
+      "body": ""
+    },
+    "anonymousMedia": {
+      "status": 401,
+      "contentType": null,
+      "body": ""
+    },
+    "anonymousAssignment": {
+      "status": 401,
+      "contentType": null,
+      "body": ""
+    },
+    "keyReview": {
+      "status": 401,
+      "contentType": null,
+      "body": ""
     },
     "review": {
       "status": 200,

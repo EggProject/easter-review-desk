@@ -1,5 +1,5 @@
 import { Effect, Schema } from "effect"
-import type { openPreferencesServer } from "../auth/preferences/server.ts"
+import { openPreferencesServer } from "../auth/preferences/server.ts"
 import { openQueryHttp } from "../queries/http.ts"
 import { openSubmissionHttp } from "../submissions/http.ts"
 
@@ -19,17 +19,25 @@ const response = Effect.fnUntraced(function* (value: Response) {
   return { status: value.status, contentType, body }
 })
 
+export const openReleaseServer = Effect.fnUntraced(function* (folder: string) {
+  const queries = yield* openQueryHttp
+  const submissions = yield* openSubmissionHttp(folder)
+  return yield* openPreferencesServer(folder, undefined, (incoming) => {
+    const { pathname } = new URL(incoming.url)
+    return pathname.startsWith("/api/submissions/") || pathname.startsWith("/api/media/")
+      ? submissions.handler(incoming)
+      : queries.handler(incoming)
+  })
+})
+
 export const releaseResponses = Effect.fnUntraced(function* (
   server: Effect.Success<ReturnType<typeof openPreferencesServer>>,
-  folder: string,
   password: string,
   keys: ReadonlyMap<string, string>,
   reviewId: string,
   submissionId: string,
   mediaPath: string,
 ) {
-  const { request } = yield* openQueryHttp
-  const submissions = yield* openSubmissionHttp(folder)
   const { auth, url } = server
   const email = "classic@example.invalid"
   const login = yield* Effect.promise(() => auth.api.signInEmail({ body: { email, password }, asResponse: true }))
@@ -48,12 +56,16 @@ export const releaseResponses = Effect.fnUntraced(function* (
     original: { method: "GET", path: preferences, session: email },
     update: { method: "PATCH", path: preferences, session: email, body: { mode: "light" } },
     updated: { method: "GET", path: preferences, session: email },
-    review: { method: "GET", path: review },
-    missing: { method: "GET", path: "/api/reviews/missing" },
-    decision: { method: "GET", path: "/api/decisions/D-0001" },
-    screenshot: { method: "GET", path: mediaPath },
-    badAssignment: { method: "PATCH", path: assignment, body: { issueKey: "" } },
-    assign: { method: "PATCH", path: assignment, body: { sessionId: "review-session", issueKey: "SHOP-101" } },
+    anonymousReview: { method: "GET", path: review },
+    anonymousMedia: { method: "GET", path: mediaPath },
+    anonymousAssignment: { method: "PATCH", path: assignment, body: { issueKey: "SHOP-201" } },
+    keyReview: { method: "GET", path: review, key: "classic" },
+    review: { method: "GET", path: review, session: email },
+    missing: { method: "GET", path: "/api/reviews/missing", session: email },
+    decision: { method: "GET", path: "/api/decisions/D-0001", session: email },
+    screenshot: { method: "GET", path: mediaPath, session: email },
+    badAssignment: { method: "PATCH", path: assignment, session: email, body: { issueKey: "" } },
+    assign: { method: "PATCH", path: assignment, session: email, body: { sessionId: "review-session", issueKey: "SHOP-101" } },
   }
   const responses = yield* Effect.forEach(Object.entries(requests), ([name, entry]) => Effect.gen(function* () {
     const { method, path, body } = entry
@@ -63,9 +75,7 @@ export const releaseResponses = Effect.fnUntraced(function* (
     if (body) headers.set("content-type", "application/json")
     const loginAttempt = path === "/api/auth/sign-in/email"
     if (loginAttempt || (entry.session && body)) headers.set("origin", url)
-    const send = path === preferences || loginAttempt ? server.request :
-      path === assignment || path === mediaPath ? submissions.request : request
-    const result = yield* send(path, {
+    const result = yield* server.request(path, {
       method, headers, ...(body && { body: JSON.stringify(loginAttempt ? { ...body, password } : body) }),
     })
     return [name, yield* response(result)] as const

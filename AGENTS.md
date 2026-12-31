@@ -236,7 +236,7 @@ Keep the GitHub evidence and independent code review required below.
 - **An issue is accepted only with a proof, derived step by step,** whoever reports it. What the proof of a bug and of a proposal has to show stands in the forms of `.github/ISSUE_TEMPLATE/`.
 - Every function that can be checked in a browser has a real-browser test among the issue's mandatory acceptance criteria.
 - Where it makes sense, an issue carries detailed diagrams, pictures, screenshots, flowcharts or architecture diagrams.
-- Issues and their acceptance criteria follow the plan pages, the owner's decisions recorded in the issue and the developed application strictly.
+- Issues and their acceptance criteria follow the approved OpenSpec, product documentation, recorded owner decisions and developed application.
 - The full, safe dependency graph of execution is defined, with direct and indirect dependencies, and each dependency is an edge between the GitHub issues themselves.
 - The graph has no cycle and lets independent issues run in parallel safely.
 - An issue starts only when every issue it is blocked by is closed. Independent issues run in parallel, and dependent issues run in the order of the graph.
@@ -296,10 +296,10 @@ Keep the GitHub evidence and independent code review required below.
 
 ## Plan and reference
 
-- The plan pages in `docs/artifact/site-src/pages` decide what the product does.
+- Use the approved [OpenSpec](openspec/changes/modernize-review-desk/), [product documentation](docs/product/) and recorded owner decisions to determine product requirements.
 - The developed application is the visual and functional reference. A change to its look or its behaviour is decided by the owner and recorded in its issue, and the application's approved screenshots prove it.
 - The prototype in `docs/prototype` and `docs/extension` is an earlier reference. It no longer decides the look or the behaviour.
-- No solution is invented that differs from the accepted plan, the owner's decisions recorded in the issue or the developed application.
+- Keep changes within those requirements and the behaviour of the developed application.
 
 ## Failed gate
 
