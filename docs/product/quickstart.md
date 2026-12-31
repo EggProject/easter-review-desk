@@ -16,6 +16,8 @@ A szűrő a kiadott Docker image-ek próbaépítését hagyja ki. A szűrő nél
 
 ## Chrome
 
+A bővítményhez [Chrome 148 vagy újabb verzió](../../apps/extension/wxt.config.ts) szükséges.
+
 **Egyszeri telepítés a mindennap használt Chrome-ban.** Ha HTML-t jelölnél vagy élő oldalról küldenél be, a szerver indítása előtt végezd el az első két lépést.
 
 1. Töltsd le a [legújabb kiadás bővítményét](https://github.com/EggProject/easter-review-desk/releases/latest/download/review-desk-chrome-extension.zip), és csomagold ki egy olyan mappába, amelyet megtartasz. A Chrome innen futtatja a bővítményt. Ha a forrásból dolgozol, letöltés helyett a saját build `apps/extension/.output/chrome-mv3` könyvtárát használd. A mindennap használt Chrome-ban nyisd meg a `chrome://extensions` lapot. Kapcsold be a **Developer mode** kapcsolót, majd a **Load unpacked** gombbal válaszd ki azt a mappát, amelyben közvetlenül a `manifest.json` áll.
