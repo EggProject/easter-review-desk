@@ -11,8 +11,8 @@ test.describe.configure({ mode: "parallel" })
 test.beforeAll(() => { requirePlatform() })
 test.use({ launchOptions: screenLaunch })
 
-for (const stored of [null, "klasszikus"]) {
-  test.describe(stored === null ? "empty cache" : "retired theme", () => {
+for (const [cache, stored] of [["empty cache", null], ["retired theme", "klasszikus"], ["unknown theme", "unknown"]] as const) {
+  test.describe(cache, () => {
     for (const host of modes) {
       for (const initial of ["system", ...modes] as const) {
         test(`web boot with ${initial} on a ${host} system`, async ({ page }) => {
@@ -51,7 +51,8 @@ for (const stored of [null, "klasszikus"]) {
           await page.goto(`chrome-extension://${chrome.extensionId}/options.html`)
           await expect(page.getByLabel("A Desk szerver címe")).toHaveValue("")
           await expect(page.locator("html")).toHaveAttribute("data-theme", themeConfig.default)
-          await expect(page.locator("html")).toHaveAttribute("data-mode", "dark")
+          await expect(page.locator("html")).toHaveAttribute("data-mode", stored === "klasszikus" ? host : "dark")
+          expect(await page.locator("html").getAttribute("data-system-mode")).toBe(stored === "klasszikus" ? "" : null)
           expect(await page.evaluate(key => localStorage.getItem(key), themeConfig.storageKey)).toBe(stored)
           await expect(page.locator("html")).toHaveAttribute("lang", "hu")
           await expect(page.getByRole("button")).toHaveText(["Mentés"])

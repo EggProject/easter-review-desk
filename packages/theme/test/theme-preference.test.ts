@@ -184,6 +184,34 @@ it("a late failure cannot undo a new account's identical selection", () => {
   preference.dispose()
 })
 
+it.each([
+  { theme: "klasszikus", mode: null, expected: defaults },
+  { theme: "klasszikus", mode: "", expected: defaults },
+  { theme: "klasszikus", mode: "auto", expected: defaults },
+  { theme: "eggproject", mode: null, expected: defaults },
+  { theme: "unknown", mode: null, expected: { theme: "eggproject", mode: "dark" } },
+  { theme: null, mode: null, expected: { theme: "eggproject", mode: "dark" } },
+])("recognizes a prior extension connection with theme $theme and mode $mode", ({ theme, mode, expected }) => {
+  const { values, media, dataset, boot } = page(theme, mode)
+  const preference = createThemePreference("dark", "extension")
+  try {
+    expect(boot(true)).toEqual(expected)
+    preference.apply(undefined)
+    expect(dataset).toEqual(expected)
+    media.matches = true
+    media.dispatchEvent(new Event("change"))
+    expect(dataset).toEqual({ ...expected, mode: "dark" })
+    expect(boot(true)).toEqual(dataset)
+    media.matches = false
+    media.dispatchEvent(new Event("change"))
+    expect(dataset).toEqual(expected)
+    expect(values.get(storageKey) ?? null).toBe(theme)
+    expect(values.get(modeStorageKey) ?? null).toBe(mode)
+  } finally {
+    preference.dispose()
+  }
+})
+
 it("keeps the extension dark before connection and follows system mode after a successful empty read", () => {
   const { values, media, dataset, boot } = page(null, null)
   const preference = createThemePreference("dark", "extension")

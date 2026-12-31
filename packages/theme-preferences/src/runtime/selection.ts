@@ -22,9 +22,9 @@ export function themeSelection(
     return value === "system" || value === "light" || value === "dark"
   }
   function select(cached: ReturnType<typeof readThemeCache>, server?: Pick<Preferences, "theme" | "mode">) {
-    // Older extension caches contain only the theme id. A connected extension follows
-    // the system until the user chooses a mode, even when both server fields are null.
-    const connected = extension && (server !== undefined || isTheme(cached.theme))
+    // Older extensions stored only the theme. Both previously shipped IDs indicate
+    // a connection that followed the system before the user chose a mode.
+    const connected = extension && (server !== undefined || cached.theme === "klasszikus" || isTheme(cached.theme))
     return {
       theme: resolve(server?.theme, cached.theme, isTheme, fallback),
       mode: resolve(server?.mode, cached.mode, isMode, connected ? "system" : initialMode),
