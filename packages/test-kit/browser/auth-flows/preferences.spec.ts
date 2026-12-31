@@ -1,8 +1,9 @@
 import { preferencesPath } from "@easter-review-desk/http-contract/preferences/preferences"
 import { expect, type Route } from "@playwright/test"
-import { createReader, signIn } from "../../src/browser/login.ts"
-import { chooseMode, expectNoThemeSelector, languageSelector, modeControl, preferenceResponse, saveRegisteredTheme, waitForTheme } from "../../src/browser/preferences.ts"
-import { withRelease } from "../../src/browser/rendered.ts"
+import { createReader } from "../../../../scripts/browser/accounts.mts"
+import { signIn } from "@easter-review-desk/browser-harness/browser/login"
+import { chooseMode, expectNoThemeSelector, languageSelector, modeControl, preferenceResponse, saveRegisteredTheme, waitForTheme } from "@easter-review-desk/browser-harness/browser/preferences"
+import { withRelease } from "@easter-review-desk/browser-harness/browser/rendered"
 import { cached, capture, interactive, saved, setCache, signOut, test } from "./preferences.ts"
 
 test.use({ colorScheme: "light" })

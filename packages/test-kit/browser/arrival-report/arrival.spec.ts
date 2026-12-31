@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test"
-import { startService } from "../../src/browser/service.ts"
+import { startService } from "@easter-review-desk/browser-harness/browser-harness"
 
 const cases = [
   { mode: "confirmed", name: "delivers the browser report for the saved review" },
@@ -10,7 +10,7 @@ const cases = [
 for (const { mode, name } of cases) {
   test(name, async ({ page }) => {
     const service = await startService(
-      "apps/server/test/events/serve-arrival.ts", mode === "disconnected" ? ["--test-clock"] : [],
+      "apps/server/test/events/browser-arrival.ts", mode === "disconnected" ? ["--test-clock"] : [],
     )
     try {
       const { line } = service

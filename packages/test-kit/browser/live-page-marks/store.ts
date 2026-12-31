@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process"
 import { createHash, X509Certificate } from "node:crypto"
 import { once } from "node:events"
 import { createServer } from "node:https"
-import { config } from "../../src/config.ts"
+import { config } from "@easter-review-desk/browser-harness/config"
 
 export const storeHost = "chromewebstore.google.com"
 

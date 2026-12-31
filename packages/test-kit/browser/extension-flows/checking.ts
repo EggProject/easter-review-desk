@@ -1,4 +1,4 @@
-import { scale } from "./config.ts"
+import { scale } from "@easter-review-desk/test-fixtures/browser/extension-flows/config"
 import { expect, type Page } from "@playwright/test"
 import type { Rectangle } from "../review-flows/shared/compare.ts"
 

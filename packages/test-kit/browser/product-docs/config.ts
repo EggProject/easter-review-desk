@@ -1,4 +1,4 @@
-import { config as shared } from "../../src/config.ts"
+import { config as shared } from "@easter-review-desk/browser-harness/config"
 import { resolve } from "node:path"
 import { Schema } from "effect"
 import input from "../../config/product-docs.json" with { type: "json" }

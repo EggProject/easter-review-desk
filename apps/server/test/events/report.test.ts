@@ -3,7 +3,7 @@ import { Deferred, Effect, Fiber } from "effect"
 import { TestClock } from "effect/testing"
 import { arrivalDeadlineMs } from "../../src/events/arrival.ts"
 import { inBatchStore } from "../reviews/batch/store.ts"
-import { form, json, textItem, upload } from "../reviews/intake/requests.ts"
+import { form, json, textItem, upload } from "@easter-review-desk/test-fixtures/server/reviews/intake/requests"
 import { openFrames } from "./frames.ts"
 import { openEventHttp } from "./http.ts"
 

@@ -1,4 +1,4 @@
-import { isElementRect, isNumberArray, type ElementRect } from "../../src/guards.ts"
+import { isElementRect, isNumberArray, type ElementRect } from "@easter-review-desk/browser-harness/guards"
 
 export interface InteriorGolden {
   readonly area: ElementRect

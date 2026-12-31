@@ -1,8 +1,8 @@
 import { spawn } from "node:child_process"
 import { once } from "node:events"
 import { createInterface } from "node:readline"
-import { startService } from "../../packages/test-kit/src/browser/service.ts"
-import { config } from "../../packages/test-kit/src/config.ts"
+import { startService } from "@easter-review-desk/browser-harness/browser-harness"
+import { config } from "@easter-review-desk/browser-harness/config"
 
 export default async function setup({ workers }: { workers: number }) {
   const server = await startService("scripts/browser/static-pages.ts")

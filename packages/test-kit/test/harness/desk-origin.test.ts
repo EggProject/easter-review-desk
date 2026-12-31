@@ -2,7 +2,7 @@ import { createServer, request } from "node:http"
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { startDeskOrigin } from "../../browser/arrival-notification/desk-origin.ts"
-import { config, fixtureAddress } from "../../src/config.ts"
+import { config, fixtureAddress } from "@easter-review-desk/browser-harness/config"
 
 const { host } = config.fixtures
 

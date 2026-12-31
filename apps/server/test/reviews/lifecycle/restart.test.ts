@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process"
 import { fileURLToPath } from "node:url"
 import { Decision } from "@easter-review-desk/domain-schemas/decision"
-import { tempFolder } from "@easter-review-desk/test-kit/effect/temp-folder"
+import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
 import { expect, it } from "@effect/vitest"
 import { Effect, Schema } from "effect"
 import { readLifecycle } from "../../../src/reviews/lifecycle/read.ts"

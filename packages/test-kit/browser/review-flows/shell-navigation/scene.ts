@@ -4,12 +4,12 @@ import { scenes } from "../../../goldens/review-flows/shell-navigation/prototype
 import { replaceArtwork } from "../shared/artwork.ts"
 import { createHash } from "node:crypto"
 import { expect, type Locator, type Page } from "@playwright/test"
-import { queue } from "../../../fixtures/review-flows/shell-navigation/queue.ts"
-import { samples } from "../../../fixtures/review-flows/shell-navigation/uploads.ts"
+import { queue } from "@easter-review-desk/test-fixtures/review-flows/shell-navigation/queue"
+import { samples } from "@easter-review-desk/test-fixtures/review-flows/shell-navigation/uploads"
 import { footerButton } from "../../../goldens/review-flows/shell-navigation/queue.ts"
 import { footer } from "../../../goldens/review-flows/shell-navigation/shell.ts"
 import { readSidebar } from "../../inbox/read.ts"
-import { scale } from "../config.ts"
+import { scale } from "@easter-review-desk/test-fixtures/browser/review-flows/config"
 
 export interface Scene {
   // Drives the product to the scene.

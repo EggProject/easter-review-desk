@@ -35,6 +35,10 @@
   },
   "planner": {
     "testSuccessors": [
+      {
+        "previous": "packages/test-kit/test/harness/service.test.ts",
+        "current": "packages/browser-harness/test/browser-harness.test.ts"
+      },
       { "previous": "apps/server/test/storage/wal.test.ts", "current": "apps/server/test/storage/upgrade.test.ts" }
     ],
     "noTestInputs": [
@@ -62,34 +66,6 @@
       "openspec/changes/modernize-review-desk/specs/server-drafts/spec.md",
       "openspec/changes/modernize-review-desk/specs/tab-drafts/spec.md",
       "openspec/changes/modernize-review-desk/specs/type-safety/spec.md",
-      "docs/extension/.gitignore",
-      "docs/extension/.prettierignore",
-      "docs/extension/.prettierrc",
-      "docs/extension/AGENTS.md",
-      "docs/extension/README.md",
-      "docs/extension/entrypoints/background.ts",
-      "docs/extension/entrypoints/content.ts",
-      "docs/extension/lib/background.test.ts",
-      "docs/extension/lib/background.ts",
-      "docs/extension/lib/content.test.ts",
-      "docs/extension/lib/content.ts",
-      "docs/extension/lib/messages.test.ts",
-      "docs/extension/lib/messages.ts",
-      "docs/extension/lib/origin.test.ts",
-      "docs/extension/lib/origin.ts",
-      "docs/extension/package-lock.json",
-      "docs/extension/package.json",
-      "docs/extension/scripts/lib/chrome.test.ts",
-      "docs/extension/scripts/lib/chrome.ts",
-      "docs/extension/scripts/lib/debug-pipe.test.ts",
-      "docs/extension/scripts/lib/debug-pipe.ts",
-      "docs/extension/scripts/lib/static-files.test.ts",
-      "docs/extension/scripts/lib/static-files.ts",
-      "docs/extension/scripts/open-prototype.test.ts",
-      "docs/extension/scripts/open-prototype.ts",
-      "docs/extension/tsconfig.json",
-      "docs/extension/vitest.config.ts",
-      "docs/extension/wxt.config.ts",
       "docs/evidence/issue-181/address-en.png",
       "docs/evidence/issue-181/address-hu.png",
       "docs/evidence/issue-181/chrome.png",
@@ -132,6 +108,9 @@
       "docs/evidence/issue-114/chrome.png",
       "docs/evidence/issue-114/chrome-dark.png",
       "docs/evidence/issue-114/extension.png",
+      "docs/evidence/issue-115/chrome.png",
+      "docs/evidence/issue-115/chrome-dark.png",
+      "docs/evidence/issue-115/extension.png",
       "docs/evidence/issue-126/chrome-dark.png",
       "docs/evidence/issue-126/chrome.png",
       "docs/evidence/issue-126/extension.png",
@@ -1476,7 +1455,7 @@
       "testKit": ["test", "ci"],
       "optIn": ["packages/test-kit/test/docs/walkthrough.test.ts"],
       "optionalTestKit": ["integration"],
-      "affected": "ci/affected"
+      "affected": "packages/planner-tests/test"
     },
     "maxBrowserGroups": 4,
     "maxHostedBrowserGroups": 16,
@@ -1517,6 +1496,7 @@
     "project": "tsconfig.json",
     "fixtures": "fixtures",
     "testKit": "packages/test-kit",
+    "plannerTests": "packages/planner-tests",
     "skillTests": {
       "folder": ".agents/skills",
       "scripts": "scripts",

@@ -1,7 +1,7 @@
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { vi } from "vitest"
-import { waitUntil } from "../../src/browser/extension-install/chrome/wait.ts"
+import { waitUntil } from "@easter-review-desk/browser-harness/browser/extension-install/chrome/wait"
 
 it.effect("uses an already visible window without launching an observer", () => Effect.promise(async () => {
   const subscribe = vi.fn(() => vi.fn())

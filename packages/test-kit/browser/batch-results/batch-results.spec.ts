@@ -1,5 +1,5 @@
-import { matches, rendered } from "../../src/browser/rendered.ts"
-import { config as shared } from "../../src/config.ts"
+import { matches, rendered } from "@easter-review-desk/browser-harness/browser/rendered"
+import { config as shared } from "@easter-review-desk/browser-harness/config"
 import { expect, type Page } from "@playwright/test"
 import {
   clickWithMouse,

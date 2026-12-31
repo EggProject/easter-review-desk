@@ -1,9 +1,9 @@
 import { preferencesPath, type Preferences } from "@easter-review-desk/http-contract/preferences/preferences"
 import { themeConfig } from "@easter-review-desk/theme-registry/theme-registry"
 import { expect, test as base, type Page } from "@playwright/test"
-import { config } from "../../src/config.ts"
-import { authenticate } from "../../src/browser/login.ts"
-import { modeControl, preferenceEvidence } from "../../src/browser/preferences.ts"
+import { config } from "@easter-review-desk/browser-harness/config"
+import { authenticate } from "@easter-review-desk/browser-harness/browser/login"
+import { modeControl, preferenceEvidence } from "@easter-review-desk/browser-harness/browser/preferences"
 import { startProductionDesk } from "../live-page-submit/service.ts"
 
 type Desk = Awaited<ReturnType<typeof startProductionDesk>>

@@ -5,7 +5,7 @@ import { MarkerResponse, SnapshotResponse, UploadResponse } from "@easter-review
 import type { LiveEvent } from "@easter-review-desk/http-contract/events/events"
 import { expect } from "@effect/vitest"
 import { Effect, Schema, Struct } from "effect"
-import { form, json } from "../reviews/intake/requests.ts"
+import { form, json } from "@easter-review-desk/test-fixtures/server/reviews/intake/requests"
 import { textItem, textMark } from "../reviews/marks/samples.ts"
 import type { CheckResponse } from "./responses.ts"
 

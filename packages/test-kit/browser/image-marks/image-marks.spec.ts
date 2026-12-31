@@ -1,13 +1,13 @@
-import { isServeLine } from "../../src/guards.ts"
+import { isServeLine } from "@easter-review-desk/browser-harness/guards"
 import { eventsRoutes } from "@easter-review-desk/http-contract/events/group"
 import { reviewsRoutes } from "@easter-review-desk/http-contract/reviews/group"
-import { config as shared } from "../../src/config.ts"
+import { config as shared } from "@easter-review-desk/browser-harness/config"
 import { evidencePath, suite } from "./config.ts"
 import { mkdir } from "node:fs/promises"
 import { join } from "node:path"
 import { expect, type Locator, type Page } from "@playwright/test"
-import { test } from "../../src/browser/pinned-theme.ts"
-import { startService, type StartedService } from "../../src/browser/service.ts"
+import { test } from "@easter-review-desk/browser-harness/browser/pinned-theme"
+import { startService, type StartedService } from "@easter-review-desk/browser-harness/browser-harness"
 
 const evidenceFolder = evidencePath(suite.evidence)
 

@@ -3,7 +3,7 @@ import { browserPlan } from "../../.github/scripts/affected/browser-plan.ts"
 import graph from "../../turbo.json" with { type: "json" }
 import { createHash } from "node:crypto"
 import { isDeepStrictEqual } from "node:util"
-import { config } from "../../packages/test-kit/src/config.ts"
+import { config } from "@easter-review-desk/browser-harness/config"
 import { execFileSync } from "node:child_process"
 import { access, cp, mkdir, mkdtemp, rm, writeFile, readdir, readFile, lstat, symlink } from "node:fs/promises"
 import { join, resolve, relative } from "node:path"
@@ -163,7 +163,7 @@ export async function consume(suites: string[], standalone = false) {
     await symlink(relative(target, join(web, "dist")), join(target, "web"))
   }
   if (suites.includes("app-shell")) {
-    const { prototypeDist, prototypeSettings } = await import("../../packages/test-kit/fixtures/prototype/config.ts")
+    const { prototypeDist, prototypeSettings } = await import("@easter-review-desk/test-fixtures/prototype/config")
     const directory = fileURLToPath(prototypeDist(prototypeSettings))
     await access(join(directory, "index.html"))
     await symlink(relative(target, directory), join(target, "prototype"))

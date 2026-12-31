@@ -1,13 +1,14 @@
+import { createReader } from "../../../../scripts/browser/accounts.mts"
 import type { Language } from "@easter-review-desk/domain-schemas/domain-schemas"
 import { preferencesPath } from "@easter-review-desk/http-contract/preferences/preferences"
 import { expect, type Page, type Worker } from "@playwright/test"
 import settings from "@easter-review-desk/i18n/config.json" with { type: "json" }
 import english from "@easter-review-desk/translation-catalogues/locales/en/extension.json" with { type: "json" }
 import hungarian from "@easter-review-desk/translation-catalogues/locales/hu/extension.json" with { type: "json" }
-import type { ChromeWithExtension } from "../../src/browser/extension-loader.ts"
-import { observe } from "../../src/browser/i18n/collect.ts"
-import { userWithKey } from "../../src/browser/preferences.ts"
-import { matches, rendered, withRelease } from "../../src/browser/rendered.ts"
+import type { ChromeWithExtension } from "@easter-review-desk/browser-harness/browser/extension-loader"
+import { observe } from "@easter-review-desk/browser-harness/browser/i18n/collect"
+import { userWithKey } from "@easter-review-desk/browser-harness/browser/preferences"
+import { matches, rendered, withRelease } from "@easter-review-desk/browser-harness/browser/rendered"
 import { saveLanguage } from "../auth-flows/language.ts"
 import { connect, panelUrl } from "../extension-flows/preferences-fixture.ts"
 import type { Panel } from "../live-page-submit/panel.ts"
@@ -59,7 +60,7 @@ export async function expectExtension(options: Page, panel: Panel, language: Lan
 }
 
 export async function prepareUser(desk: Page, service: DeskService, language: Language) {
-  const { key } = await userWithKey(desk, service)
+  const { key } = await userWithKey(desk, service, createReader)
   const response = await desk.request.patch(service.url + preferencesPath, { data: { language } })
   expect(response.status()).toBe(200)
   expect(await response.json()).toStrictEqual({ theme: null, mode: null, language })
@@ -157,7 +158,7 @@ export async function changeLanguage(desk: Page, panel: Panel, options: Page, la
 }
 
 export async function replaceAccount(options: Page, panel: Panel, second: Page, service: DeskService, readPreferences: ReadPreferences) {
-  const { key } = await userWithKey(second, service)
+  const { key } = await userWithKey(second, service, createReader)
   const [read, saved] = await Promise.all([
     readPreferences(),
     connectAccount(options, service.url, key, "en", "hu"),

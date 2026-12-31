@@ -1,12 +1,12 @@
-import { authenticate, deskFetch } from "../../src/browser/login.ts"
-import { suite } from "./config.ts"
+import { authenticate, deskFetch } from "@easter-review-desk/browser-harness/browser/login"
+import { suite } from "@easter-review-desk/test-fixtures/browser/server-restart/config"
 import { mkdir, readFile } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
 import { UploadResponse } from "@easter-review-desk/http-contract/reviews/responses"
 import { Schema } from "effect"
 import { expect, type Page } from "@playwright/test"
-import { test, pinTheme } from "../../src/browser/pinned-theme.ts"
-import { readDeskReviews, sha256 } from "../app-routes/api.ts"
+import { test, pinTheme } from "@easter-review-desk/browser-harness/browser/pinned-theme"
+import { readDeskReviews, sha256 } from "@easter-review-desk/test-fixtures/browser/app-routes/api"
 import { withServer } from "./server.ts"
 
 const recording = new URL("../../fixtures/prototype/media/recording.mp4", import.meta.url)

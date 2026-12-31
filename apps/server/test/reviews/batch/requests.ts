@@ -3,7 +3,7 @@ import { Frame } from "@easter-review-desk/domain-schemas/media"
 import type { BatchResultRequest } from "@easter-review-desk/http-contract/reviews/requests"
 import { expect } from "@effect/vitest"
 import { Effect, Schema } from "effect"
-import { json } from "../intake/requests.ts"
+import { json } from "@easter-review-desk/test-fixtures/server/reviews/intake/requests"
 import type { webBatch } from "./http.ts"
 
 export type BatchRequest = Effect.Success<ReturnType<typeof webBatch>>

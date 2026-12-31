@@ -1,4 +1,4 @@
-import { config } from "@easter-review-desk/test-kit/config"
+import { config } from "@easter-review-desk/browser-harness/config"
 import { defineConfig } from "vitest/config"
 
 // The Docker checks start real containers. They are *.docker.ts files, so only test:docker includes them.

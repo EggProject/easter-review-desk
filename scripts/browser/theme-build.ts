@@ -6,7 +6,7 @@ import webSettings from "../../apps/web/config.json" with { type: "json" }
 import { bundleArgs } from "../../packages/test-kit/browser/inbox/bundle.ts"
 import { suite as bundleSettings } from "../../packages/test-kit/browser/inbox/config.ts"
 import { settings } from "../../packages/test-kit/browser/theme-screens/settings.ts"
-import { config } from "../../packages/test-kit/src/config.ts"
+import { config } from "@easter-review-desk/browser-harness/config"
 
 const root = resolve(import.meta.dirname, "../..")
 

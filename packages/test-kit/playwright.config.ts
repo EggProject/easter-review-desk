@@ -1,4 +1,4 @@
-import { config } from "./src/config.ts"
+import { config } from "@easter-review-desk/browser-harness/config"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { defineConfig } from "@playwright/test"

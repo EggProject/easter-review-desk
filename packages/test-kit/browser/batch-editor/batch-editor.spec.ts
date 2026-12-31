@@ -1,13 +1,13 @@
-import { isServeLine } from "../../src/guards.ts"
-import { rendered, matches } from "../../src/browser/rendered.ts"
-import { config as shared } from "../../src/config.ts"
+import { isServeLine } from "@easter-review-desk/browser-harness/guards"
+import { rendered, matches } from "@easter-review-desk/browser-harness/browser/rendered"
+import { config as shared } from "@easter-review-desk/browser-harness/config"
 import { suite as scenario } from "./config.ts"
 import { mkdir } from "node:fs/promises"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { expect, type Locator, type Page } from "@playwright/test"
-import { test } from "../../src/browser/pinned-theme.ts"
-import { startService, type StartedService } from "../../src/browser/service.ts"
+import { test } from "@easter-review-desk/browser-harness/browser/pinned-theme"
+import { startService, type StartedService } from "@easter-review-desk/browser-harness/browser-harness"
 import { seededDraftNote } from "./fixture-source.ts"
 
 const evidenceFolder = fileURLToPath(

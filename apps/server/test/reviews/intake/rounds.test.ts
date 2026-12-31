@@ -1,11 +1,13 @@
+import { join } from "node:path"
+import { storage } from "../../../src/config.ts"
 import { expect, it } from "@effect/vitest"
 import type { UploadMeta } from "@easter-review-desk/http-contract/reviews/requests"
 import { Effect } from "effect"
 import { SqlClient } from "effect/sql"
 import { TestClock } from "effect/testing"
-import { hash, member, picture, readMedia, zipFile } from "./assets.ts"
+import { hash, member, picture, readMedia, zipFile } from "@easter-review-desk/test-fixtures/server/reviews/intake/assets"
 import { webIntake } from "./http.ts"
-import { base, decide, form, textItem, upload } from "./requests.ts"
+import { base, decide, form, textItem, upload } from "@easter-review-desk/test-fixtures/server/reviews/intake/requests"
 import { readState } from "./state.ts"
 import { inIntakeStore } from "./store.ts"
 
@@ -42,7 +44,7 @@ it.effect("retains all ten side, width, path, commit and hash mappings in round 
     const checkOriginal = (round: typeof prior.rounds[number]) => Effect.gen(function* () {
       const mapping = yield* Effect.forEach(round.sides ?? [], (side) =>
         Effect.forEach(side.images, (image) => Effect.gen(function* () {
-          const asset = yield* readMedia(folder, round.media.files, image.path)
+          const asset = yield* readMedia(join(folder, storage.media), round.media.files, image.path)
           return { ...image, side: side.id, label: side.label, hash: asset.hash, bytes: asset.bytes }
         })))
       expect(mapping.flat()).toStrictEqual(originalFiles)
@@ -81,7 +83,7 @@ it.effect("retains all ten side, width, path, commit and hash mappings in round 
     yield* checkOriginal(archived)
     expect(after.decisions).toStrictEqual([decision])
     for (const { path, bytes, hash } of correctedPanes) {
-      expect(yield* readMedia(folder, after.media.files, path)).toMatchObject({ bytes, hash })
+      expect(yield* readMedia(join(folder, storage.media), after.media.files, path)).toMatchObject({ bytes, hash })
       expect(archived.media.files.find((file) => file.path === path)?.hash).not.toBe(hash)
     }
   })))
@@ -117,12 +119,12 @@ it.effect("archives the original two HTML sources in pane order with the origina
     expect(archived).toMatchObject({ question: original.question, decisionId: decision.id, note })
     expect(archived.html.states).toStrictEqual(states)
     const assets = yield* Effect.forEach(archived.html.states, ({ folder: pane, entry }) =>
-      readMedia(folder, archived.media.files, `${pane}/${entry}`))
+      readMedia(join(folder, storage.media), archived.media.files, `${pane}/${entry}`))
     expect(assets.map(({ bytes }) => bytes)).toStrictEqual(sources)
     expect(assets.map(({ hash }) => hash)).toStrictEqual(sourceHashes)
     expect(assets.map(({ bytes }) => hash(bytes))).toStrictEqual(sourceHashes)
     for (const path of paths) {
-      const media = yield* readMedia(folder, saved.media.files, path)
+      const media = yield* readMedia(join(folder, storage.media), saved.media.files, path)
       expect(media.bytes).toStrictEqual(Buffer.from(`<button>Corrected ${path}</button>`))
       expect(sourceHashes).not.toContain(media.hash)
     }

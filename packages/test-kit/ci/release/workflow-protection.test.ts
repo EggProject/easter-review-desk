@@ -3,7 +3,7 @@ import { readFileSync, readdirSync, writeFileSync } from "node:fs"
 import { delimiter, join, parse as parsePath } from "node:path"
 import { expect, it } from "@effect/vitest"
 import { Effect, Schema } from "effect"
-import { tempFolder } from "../../src/effect/temp-folder.ts"
+import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
 import { runStep, titleWorkflow, workflow as release } from "./workflow.ts"
 
 const Fields = Schema.Record(Schema.String, Schema.Unknown)

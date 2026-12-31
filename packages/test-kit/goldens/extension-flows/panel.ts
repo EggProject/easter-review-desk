@@ -1,4 +1,4 @@
-import { desktop, flows, scale, viewport } from "../../browser/extension-flows/config.ts"
+import { desktop, flows, scale, viewport } from "@easter-review-desk/test-fixtures/browser/extension-flows/config"
 import { settings } from "../../browser/theme-screens/settings.ts"
 export type Field = "gap" | "height" | "left" | "width" | "right" | "ink"
 

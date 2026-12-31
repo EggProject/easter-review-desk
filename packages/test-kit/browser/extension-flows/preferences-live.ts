@@ -2,13 +2,13 @@ import { preferencesPath } from "@easter-review-desk/http-contract/preferences/p
 import type { Mode } from "@easter-review-desk/theme-registry/theme-registry"
 import { expect, type CDPSession, type Page } from "@playwright/test"
 import { Option, Schema } from "effect"
-import type { ChromeWithExtension } from "../../src/browser/extension-loader.ts"
-import { preferenceEvidence } from "../../src/browser/preferences.ts"
-import { contains, matches, rendered, withRelease } from "../../src/browser/rendered.ts"
-import { emulateMode } from "../../src/browser/theme.ts"
+import type { ChromeWithExtension } from "@easter-review-desk/browser-harness/browser/extension-loader"
+import { preferenceEvidence } from "@easter-review-desk/browser-harness/browser/preferences"
+import { contains, matches, rendered, withRelease } from "@easter-review-desk/browser-harness/browser/rendered"
+import { emulateMode } from "@easter-review-desk/browser-harness/browser/theme"
 import { panelReady, waitForTarget } from "../live-page-marks/panel.ts"
 import { attachPanel, type Panel } from "../live-page-submit/panel.ts"
-import { flows } from "./config.ts"
+import { flows } from "@easter-review-desk/test-fixtures/browser/extension-flows/config"
 import { cacheKeys, expectAppearance, panelUrl } from "./preferences-fixture.ts"
 
 declare const chrome: {

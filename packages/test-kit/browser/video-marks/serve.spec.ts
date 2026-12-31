@@ -59,7 +59,6 @@ const test = baseTest.extend<{
         const bin = join(base, "bin")
         const suiteDir = "packages/test-kit/browser/video-marks"
         mkdirSync(join(copy, suiteDir), { recursive: true })
-        mkdirSync(join(copy, "packages/test-kit/src/browser"), { recursive: true })
         mkdirSync(join(copy, "packages/test-kit/config"))
         mkdirSync(fixtureTmp)
         mkdirSync(log)
@@ -67,13 +66,8 @@ const test = baseTest.extend<{
         for (const file of [
           `${suiteDir}/serve.ts`,
           `${suiteDir}/config.ts`,
-          "packages/test-kit/config/shared.json",
           "packages/test-kit/config/video-marks.json",
-          "packages/test-kit/src/config.ts",
           `${suiteDir}/fixture-source.ts`,
-          "packages/test-kit/src/browser/compiler-runtime-alias.ts",
-          "packages/test-kit/src/browser/service.ts",
-          "packages/test-kit/src/guards.ts",
         ]) {
           copyFileSync(join(repositoryRoot, file), join(copy, file))
         }

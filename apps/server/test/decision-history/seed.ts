@@ -1,13 +1,13 @@
 import { isDeepStrictEqual } from "node:util"
 import { Effect } from "effect"
-import { accentControl, accentDecision } from "../../../../packages/test-kit/fixtures/decision-accent-search.ts"
+import { accentControl, accentDecision } from "@easter-review-desk/test-fixtures/decision-accent-search"
 import { openQueryHttp, type QueryRequest } from "../queries/http.ts"
 import { seedDecision, uploadReview } from "../queries/seed.ts"
 import { decodeDecision, patchFrame } from "../reviews/batch/requests.ts"
 import { batchUpload, firstNote } from "../reviews/batch/samples.ts"
 import { openBatchStore } from "../reviews/batch/store.ts"
-import { form, textItem, upload } from "../reviews/intake/requests.ts"
-import { restartNotes, historyNotes, waitingIds, type FixtureCase } from "../../../../packages/test-kit/browser/decision-history/cases.ts"
+import { form, textItem, upload } from "@easter-review-desk/test-fixtures/server/reviews/intake/requests"
+import { restartNotes, historyNotes, waitingIds, type FixtureCase } from "@easter-review-desk/test-fixtures/browser/decision-history/cases"
 import { saveDecision, submitRound } from "./seed-rounds.ts"
 
 const instant = (index: number) => Date.UTC(2026, 0, index + 1)

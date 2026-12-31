@@ -3,7 +3,7 @@ import { extensionArchive } from "../../../../.github/scripts/release/extension-
 import { basename } from "node:path"
 import { text } from "node:stream/consumers"
 import { Effect } from "effect"
-import { config } from "../../src/config.ts"
+import { config } from "@easter-review-desk/browser-harness/config"
 import { repositoryUrl } from "./history.ts"
 
 const repository = new URL(repositoryUrl).pathname.slice(1)

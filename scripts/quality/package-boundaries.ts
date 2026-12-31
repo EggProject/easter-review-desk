@@ -5,7 +5,7 @@ import ts from "typescript"
 import manifest from "../../package.json" with { type: "json" }
 import policy from "./package-boundaries.json" with { type: "json" }
 import { styleImports, themeList, themeRegistry } from "../../.github/scripts/affected/style-inputs.ts"
-import { packageInputs } from "./package-inputs.ts"
+import { packageInputs, resolvedModuleSpecifier } from "./package-inputs.ts"
 
 function references(file: string, text: string) {
   const names = new Set<string>()
@@ -17,6 +17,8 @@ function references(file: string, text: string) {
   collect(text)
   // Generated test programs and URL-based entry points bypass the import graph.
   function visit(node: ts.Node) {
+    const name = resolvedModuleSpecifier(node)
+    if (name !== undefined) names.add(name)
     if (ts.isStringLiteralLike(node) || ts.isTemplateHead(node) || ts.isTemplateMiddleOrTemplateTail(node)) {
       if (/^\s*(?:import|export)\b/mu.test(node.text)) {
         const call = ts.findAncestor(node, ts.isCallExpression)
@@ -27,8 +29,11 @@ function references(file: string, text: string) {
         const path = url && ts.isNewExpression(url) && url.expression.getText() === "URL" ? url.arguments?.[0] : url
         collect(node.text, path && ts.isStringLiteralLike(path) ? path.text : undefined)
       }
-      if (node.text.startsWith(".") && /\.[cm]?[jt]sx?$/u.test(node.text) &&
-        ts.isNewExpression(node.parent) && node.parent.expression.getText() === "URL") names.add(node.text)
+      if (node.text.startsWith(".") && ts.isNewExpression(node.parent) && node.parent.expression.getText() === "URL") {
+        // A shared package can also reach an application by loading its settings or starting a command in it.
+        const application = /^packages\/[^/]+\/src\//u.test(file) && join(dirname(file), node.text).startsWith("apps/")
+        if (application || /\.[cm]?[jt]sx?$/u.test(node.text)) names.add(node.text)
+      }
     }
     ts.forEachChild(node, visit)
   }
@@ -100,7 +105,7 @@ export function boundaryViolations(root: string, folders: readonly string[], fil
 }
 
 export function verifyBoundaries(problems: readonly string[], legacy: readonly string[]) {
-  const unexpected = problems.filter(problem => !legacy.includes(problem))
+  const unexpected = problems.filter(problem => problem.startsWith("cycle: ") || !legacy.includes(problem))
   const obsolete = legacy.filter(problem => !problems.includes(problem)).map(problem => "obsolete: " + problem)
   if (unexpected.length || obsolete.length) throw new Error([...unexpected, ...obsolete].join("\n"))
 }
@@ -109,6 +114,5 @@ if (import.meta.main) {
   const files = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard",
     "--", "apps", "packages"], { encoding: "utf8" }).split("\0").filter(Boolean)
   const recorded = Object.entries(policy.legacy).flatMap(([file, entries]) => entries.map(entry => file + " -> " + entry))
-  for (const cycle of policy.legacyCycles) recorded.push("cycle: " + cycle.join(" -> "))
   verifyBoundaries(boundaryViolations(process.cwd(), manifest.workspaces, files), recorded)
 }

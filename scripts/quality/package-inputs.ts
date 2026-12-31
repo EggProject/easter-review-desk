@@ -7,6 +7,28 @@ function entries(value: unknown): [string, unknown][] {
   return typeof value === "object" && value !== null && !Array.isArray(value) ? Object.entries(value) : []
 }
 
+function unparenthesized(expression: ts.Expression): ts.Expression {
+  return ts.isParenthesizedExpression(expression) ? unparenthesized(expression.expression) : expression
+}
+
+// TypeScript's import list omits the paths resolved for URL and filesystem reads.
+export function resolvedModuleSpecifier(node: ts.Node): string | undefined {
+  if (!ts.isCallExpression(node)) return
+  const access = unparenthesized(node.expression)
+  if (!ts.isPropertyAccessExpression(access) && !ts.isElementAccessExpression(access)) return
+  const target = unparenthesized(access.expression)
+  if (!ts.isMetaProperty(target) || target.keywordToken !== ts.SyntaxKind.ImportKeyword || target.name.text !== "meta") return
+  if (ts.isPropertyAccessExpression(access)) {
+    if (access.name.text !== "resolve") return
+  } else {
+    const key = unparenthesized(access.argumentExpression)
+    if (!ts.isStringLiteralLike(key) || key.text !== "resolve") return
+  }
+  const [argument] = node.arguments
+  const name = argument && unparenthesized(argument)
+  return name && ts.isStringLiteralLike(name) ? name.text : undefined
+}
+
 // Node repeats the capture for every target wildcard. A callback keeps
 // replacement tokens such as $& literal in file names.
 function expandWildcard(target: string, capture: string) {

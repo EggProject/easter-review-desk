@@ -1,4 +1,4 @@
-import { contains, matches, rendered } from "../../src/browser/rendered.ts"
+import { contains, matches, rendered } from "@easter-review-desk/browser-harness/browser/rendered"
 import { expect, type Page } from "@playwright/test"
 import { readMarks } from "./harness.ts"
 import type { Panel } from "./panel.ts"

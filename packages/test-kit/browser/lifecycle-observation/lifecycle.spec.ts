@@ -1,10 +1,10 @@
-import { isServeLine } from "../../src/guards.ts"
-import { rendered } from "../../src/browser/rendered.ts"
+import { isServeLine } from "@easter-review-desk/browser-harness/guards"
+import { rendered } from "@easter-review-desk/browser-harness/browser/rendered"
 import { assetUrl } from "../../../../scripts/browser/assets.ts"
 import { resolveEvidence, settings } from "./config.ts"
 import { expect, test } from "@playwright/test"
 import type { Page } from "@playwright/test"
-import { startService } from "../../src/browser/service.ts"
+import { startService } from "@easter-review-desk/browser-harness/browser-harness"
 
 const evidenceScreenshot = resolveEvidence(settings.evidence)
 
@@ -50,7 +50,7 @@ async function stepResult(page: Page, id: string): Promise<unknown> {
 }
 
 test("decides, comments and withdraws through the real lifecycle handlers on a disk store", async ({ page }) => {
-  const service = await startService("apps/server/test/reviews/lifecycle/serve.ts")
+  const service = await startService("apps/server/test/reviews/lifecycle/browser.ts")
   try {
     if (!isServeLine(service.line)) throw new Error(`unexpected serve line: ${JSON.stringify(service.line)}`)
     const { url } = service.line

@@ -1,13 +1,13 @@
-import { isServeLine } from "../../src/guards.ts"
-import { config as shared } from "../../src/config.ts"
+import { isServeLine } from "@easter-review-desk/browser-harness/guards"
+import { config as shared } from "@easter-review-desk/browser-harness/config"
 import { suite as scenario } from "./config.ts"
 import { mkdir } from "node:fs/promises"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { expect, type Page } from "@playwright/test"
-import { test } from "../../src/browser/pinned-theme.ts"
+import { test } from "@easter-review-desk/browser-harness/browser/pinned-theme"
 import { loadReferenceGolden } from "../app-routes/reference-golden.ts"
-import { startService, type StartedService } from "../../src/browser/service.ts"
+import { startService, type StartedService } from "@easter-review-desk/browser-harness/browser-harness"
 
 const evidenceFolder = fileURLToPath(
   new URL(`../../../../docs/evidence/${scenario.evidence}/`, import.meta.url)

@@ -1,4 +1,4 @@
-import { tempFolder } from "@easter-review-desk/test-kit/effect/temp-folder"
+import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
 import { expect, it } from "@effect/vitest"
 import { Effect, Exit, Scope } from "effect"
 import { openTestPostgres } from "../runtime/postgres.ts"

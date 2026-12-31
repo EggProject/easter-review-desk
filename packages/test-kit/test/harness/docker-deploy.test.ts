@@ -3,7 +3,7 @@ import { Effect } from "effect"
 import { decodeConfig, decodeTarget, deploy } from "../../browser/docker-deploy/config.ts"
 import { appOptions, databaseConnection, postgresOptions } from "../../browser/docker-deploy/engine.ts"
 import { forward } from "../../browser/docker-deploy/proxy.ts"
-import { config } from "../../src/config.ts"
+import { config } from "@easter-review-desk/browser-harness/config"
 
 const target = {
   image: "sha256:" + "a".repeat(64), network: "private", data: "/fixture", user: "1:1", timezone: "UTC",

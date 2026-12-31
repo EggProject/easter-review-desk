@@ -1,5 +1,5 @@
 import { Schema } from "effect"
-import { config } from "../../packages/test-kit/src/config.ts"
+import { config } from "@easter-review-desk/browser-harness/config"
 
 // Playwright declares `-u, --update-snapshots [mode]` with these choices and the preset "changed":
 // https://playwright.dev/docs/test-cli and https://playwright.dev/docs/api/class-testconfig#test-config-update-snapshots

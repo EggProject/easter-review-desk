@@ -20,6 +20,10 @@
     "packages/mark-drawing",
     "packages/desk-navigation",
     "packages/review-state",
+    "packages/browser-harness",
+    "packages/browser-inputs",
+    "packages/planner-tests",
+    "packages/test-fixtures",
     "packages/test-kit",
     "packages/theme",
     "packages/theme-registry",
@@ -57,6 +61,9 @@
     "check:skill-tests": "bun run .github/scripts/check/run.ts skill-tests"
   },
   "devDependencies": {
+    "@easter-review-desk/browser-harness": "workspace:*",
+    "@easter-review-desk/review-state": "workspace:*",
+    "@easter-review-desk/test-fixtures": "workspace:*",
     "effect": "4.2.3",
     "turbo": "2.11.17",
     "typescript": "6.0.3",

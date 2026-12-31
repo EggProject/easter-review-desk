@@ -1,9 +1,9 @@
-import { isServeLine } from "../../src/guards.ts"
+import { isServeLine } from "@easter-review-desk/browser-harness/guards"
 import { receivePage } from "../../../../scripts/browser/receive-page.mts"
 import { reviewsRoutes } from "@easter-review-desk/http-contract/reviews/group"
 import { eventsRoutes } from "@easter-review-desk/http-contract/events/group"
 import { mediaPrefix } from "@easter-review-desk/http-contract/media/group"
-import { config } from "../../src/config.ts"
+import { config } from "@easter-review-desk/browser-harness/config"
 import { rmSync } from "node:fs"
 import { mkdtemp, readdir } from "node:fs/promises"
 import { tmpdir } from "node:os"
@@ -11,7 +11,7 @@ import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { Schema } from "effect"
 import { Refused } from "@easter-review-desk/http-contract/reviews/responses"
-import { startService, type StartedService } from "../../src/browser/service.ts"
+import { startService, type StartedService } from "@easter-review-desk/browser-harness/browser-harness"
 
 let tmpRoot: string | undefined
 let marks: StartedService | undefined
@@ -164,7 +164,7 @@ try {
   tmpRoot = await mkdtemp(join(tmpdir(), "image-variants-fixture-"))
   const root = tmpRoot
   const outDir = await receivePage("image-variants", root)
-  marks = await startService("apps/server/test/reviews/marks/serve.ts")
+  marks = await startService("apps/server/test/reviews/marks/browser.ts")
   if (!isServeLine(marks.line)) throw new Error("unexpected mark service line")
   marksUrl = marks.line.url
   if (process.env["IMAGE_VARIANTS_FIXTURE_FAIL"] === "after-marks") {

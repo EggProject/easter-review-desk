@@ -1,7 +1,7 @@
 import { expect, it } from "@effect/vitest"
 import {
   isNonArrayRecord, isNumber, isNumberArray, isRecord, isServeLine, isString, isStringArray, isUrlLine,
-} from "../src/guards.ts"
+} from "@easter-review-desk/browser-harness/guards"
 
 it("distinguishes objects from primitives and optionally excludes arrays", () => {
   for (const value of [undefined, null, false, 0, ""]) {

@@ -124,7 +124,7 @@ const valid = settings({
   checks: settings({ typecheck: name, lint: name, quality: name, affected: name, skillTests: name }),
   root: settings({
     scripts: path, qualityDir: path, qualityFiles: list(path), ciDirs: list(path), warningPolicy: path,
-    project: path, fixtures: path, testKit: path, compiler: command, linter: name,
+    project: path, fixtures: path, testKit: path, plannerTests: path, compiler: command, linter: name,
     excludeFlag: matches(/^--ignore-pattern$/u), bun: name, qualityScript: scriptName, affectedScript: scriptName,
     npm: name, skillTests: validSkillTests,
   }),
@@ -162,7 +162,7 @@ function checkAudit(audit: typeof ci.audit) {
   }
 }
 
-function checkDiscovery(discovery: typeof planner.discovery, testKitRoot: string) {
+function checkDiscovery(discovery: typeof planner.discovery, testKitRoot: string, plannerRoot: string, historical = false) {
   const { extension, testKit, affected } = discovery
   for (const folders of [extension, [...testKit, ...discovery.optionalTestKit]]) {
     distinct(folders)
@@ -170,11 +170,12 @@ function checkDiscovery(discovery: typeof planner.discovery, testKitRoot: string
       throw new Error("Overlapping test directories")
     }
   }
-  if (!testKit.some(dir => affected.startsWith(dir + "/"))) throw new Error("Unowned planner tests")
+  const legacy = historical && testKit.some(dir => affected.startsWith(dir + "/"))
+  if (!legacy && !affected.startsWith(plannerRoot + "/")) throw new Error("Unowned planner tests")
   distinct(discovery.optIn)
   for (const file of discovery.optIn) {
     if (!testKit.some(dir => file.startsWith(testKitRoot + "/" + dir + "/")) ||
-      file.startsWith(testKitRoot + "/" + affected + "/") || !/\.(test|spec)\.[cm]?[jt]sx?$/u.test(file)) {
+      file.startsWith((legacy ? testKitRoot + "/" : "") + affected + "/") || !/\.(test|spec)\.[cm]?[jt]sx?$/u.test(file)) {
       throw new Error("Invalid opt-in test: " + file)
     }
   }
@@ -204,12 +205,14 @@ export function decodeConfig(source: string) {
   const globals = [p.graph, p.manifest, p.lockfile, ...p.additionalGlobals]
   distinct(globals)
   const files = [...globals, p.localTurbo, ...root.qualityFiles, `${root.scripts}/${root.warningPolicy}`, `${quality}/${root.project}`]
-  const directories = [root.scripts, quality, `${quality}/${root.fixtures}`, root.testKit, ...root.ciDirs, root.skillTests.folder]
+  const directories = [root.scripts, quality, `${quality}/${root.fixtures}`, root.testKit, root.plannerTests, ...root.ciDirs, root.skillTests.folder]
   const paths = [...files, ...directories]
   if (files.some((file) => directories.includes(file) || paths.some((entry) => entry.startsWith(`${file}/`)))) {
     throw new Error("Conflicting CI file and directory paths")
   }
-  checkDiscovery(p.discovery, root.testKit)
+  if (root.testKit === root.plannerTests || [root.testKit, root.plannerTests].some(folder =>
+    !/^packages\/[a-z][a-z0-9-]*$/u.test(folder))) throw new Error("Invalid test workspaces")
+  checkDiscovery(p.discovery, root.testKit, root.plannerTests)
   distinct(p.testSuccessors.map(entry => entry.previous))
   for (const { previous, current } of p.testSuccessors) {
     if (previous === current || ![previous, current].every(file => /\.(test|spec)\.[cm]?[jt]sx?$/u.test(file))) {
@@ -239,12 +242,13 @@ export function decodeDiscovery(source: string) {
   if (!prior || typeof prior !== "object" || Array.isArray(prior)) throw new Error("Invalid CI planner")
   if (!("discovery" in prior)) return planner.discovery
   if (!validDiscovery(prior.discovery)) throw new Error("Invalid CI discovery")
-  checkDiscovery(prior.discovery, ci.root.testKit)
+  checkDiscovery(prior.discovery, ci.root.testKit, ci.root.plannerTests, true)
   return prior.discovery
 }
 
 export function testDirectories(folder: string, discovery = planner.discovery) {
   if (folder === ci.root.testKit) return [...discovery.testKit, ...discovery.optionalTestKit]
+  if (folder === ci.root.plannerTests) return [discovery.affected.slice(folder.length + 1)]
   if (folder === "apps/extension") return discovery.extension
   return undefined
 }
@@ -254,5 +258,5 @@ export function testIncludes(folder: string) {
 }
 
 export function plannerTest(file: string, discovery = planner.discovery) {
-  return file.startsWith(ci.root.testKit + "/" + discovery.affected + "/")
+  return file.startsWith(discovery.affected + "/")
 }

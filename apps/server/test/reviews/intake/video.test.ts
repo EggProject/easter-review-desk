@@ -7,9 +7,9 @@ import { Multipart } from "effect/http"
 import { SqlClient } from "effect/sql"
 import { prepareSave } from "../../../src/reviews/intake/save.ts"
 import { createTrigger } from "../../../src/storage/sql/trigger.ts"
-import { hash, member, readMedia, zipFile } from "./assets.ts"
+import { hash, member, readMedia, zipFile } from "@easter-review-desk/test-fixtures/server/reviews/intake/assets"
 import { webIntake } from "./http.ts"
-import { base, decide, form, json, upload, uploadHeaders } from "./requests.ts"
+import { base, decide, form, json, upload, uploadHeaders } from "@easter-review-desk/test-fixtures/server/reviews/intake/requests"
 import { readState } from "./state.ts"
 import { inIntakeStore } from "./store.ts"
 
@@ -64,7 +64,7 @@ it.effect("matches raw and archive video names before the first insert and for c
       expect(round).toBe(1)
       const state = yield* readState(reviewId)
       expect(state.src).toBe(name)
-      const stored = yield* readMedia(folder, state.media.files, name)
+      const stored = yield* readMedia(join(folder, storage.media), state.media.files, name)
       expect(hash(stored.bytes)).toBe(hash(bytes))
       expect(yield* observed(reviewId, 1, 0)).toStrictEqual([{ src: name, path: name }])
       if (index >= 2) continue
@@ -74,7 +74,7 @@ it.effect("matches raw and archive video names before the first insert and for c
       expect((yield* upload(request, form({ ...video, reviewId, src }, ["video.zip", archive]), src)).round).toBe(2)
       const revised = yield* readState(reviewId)
       expect(revised.src).toBe(src)
-      expect(hash((yield* readMedia(folder, revised.media.files, src)).bytes)).toBe(hash(correction))
+      expect(hash((yield* readMedia(join(folder, storage.media), revised.media.files, src)).bytes)).toBe(hash(correction))
       expect(yield* observed(reviewId, 2, 1)).toStrictEqual([{ src, path: src }])
     }
   })))
@@ -148,7 +148,7 @@ it.effect("validates direct saves and corrections through the same file referenc
     expect(round).toBe(1)
     const first = yield* readState(reviewId)
     expect(first.src).toBe(raw.name)
-    expect(hash((yield* readMedia(folder, first.media.files, raw.name)).bytes)).toBe(hash(bytes))
+    expect(hash((yield* readMedia(join(folder, storage.media), first.media.files, raw.name)).bytes)).toBe(hash(bytes))
     const next = { ...video, reviewId }
     const afterFirst = yield* durableState(folder)
     expect(yield* Effect.flip(saveUpload({ ...next, src: "wrong.mp4" }, [raw]))).toMatchObject({
@@ -162,5 +162,5 @@ it.effect("validates direct saves and corrections through the same file referenc
     expect((yield* saveUpload({ ...next, src }, [zip])).round).toBe(2)
     const second = yield* readState(reviewId)
     expect(second.src).toBe(src)
-    expect(hash((yield* readMedia(folder, second.media.files, src)).bytes)).toBe(hash(revised))
+    expect(hash((yield* readMedia(join(folder, storage.media), second.media.files, src)).bytes)).toBe(hash(revised))
   })))

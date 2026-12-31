@@ -1,4 +1,4 @@
-import { config as shared } from "../../src/config.ts"
+import { config as shared } from "@easter-review-desk/browser-harness/config"
 import { suite as scenario } from "./config.ts"
 import { expect } from "@playwright/test"
 import { colorNames, drag, editor, insideViewport, sampleRect, saveMark, saveNote } from "./editor.ts"

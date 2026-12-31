@@ -1,13 +1,13 @@
-import { rendered } from "../../src/browser/rendered.ts"
-import { config as shared } from "../../src/config.ts"
+import { rendered } from "@easter-review-desk/browser-harness/browser/rendered"
+import { config as shared } from "@easter-review-desk/browser-harness/config"
 import { options } from "./config.ts"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { expect, type Page } from "@playwright/test"
-import { test as base, pinChrome } from "../../src/browser/pinned-theme.ts"
+import { test as base, pinChrome } from "@easter-review-desk/browser-harness/browser/pinned-theme"
 import { Schema } from "effect"
-import { launchChromeWithExtension } from "../../src/browser/extension-loader.ts"
-import { startService } from "../../src/browser/service.ts"
+import { launchChromeWithExtension } from "@easter-review-desk/browser-harness/browser/extension-loader"
+import { startService } from "@easter-review-desk/browser-harness/browser-harness"
 
 const repository = fileURLToPath(new URL("../../../../", import.meta.url))
 const extensionPath = "apps/extension"

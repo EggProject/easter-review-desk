@@ -244,15 +244,15 @@ class FakeExecution extends Execution {
       })
     }
     if (text.includes("affected/select.ts")) return "selection " + JSON.stringify({
-      base: comparison, head, files: [{ owner: checks.affected, file: "packages/test-kit/ci/affected/check.test.ts", reasons: ["test"] }],
+      base: comparison, head, files: [{ owner: checks.affected, file: "packages/planner-tests/test/check.test.ts", reasons: ["test"] }],
     }) + "\ncheck " + checks.affected + "\n"
     if (step === "root checks") {
-      const folder = join(cwd, "packages/test-kit")
-      const config = readFileSync(join(env?.REVIEW_DESK_TEST_CONFIGS ?? "", "test-kit.mjs"), "utf8")
+      const folder = join(cwd, "packages/planner-tests")
+      const config = readFileSync(join(env?.REVIEW_DESK_TEST_CONFIGS ?? "", "planner-tests.mjs"), "utf8")
       const output = config.match(/"json":"([^"]+)"/)?.[1]
       if (!output) throw new Error("Missing reporter")
       writeFileSync(output, JSON.stringify({ success: true, testResults: [
-        { name: join(folder, "ci/affected/check.test.ts"), status: "passed", assertionResults: [{ status: "passed" }] },
+        { name: join(folder, "test/check.test.ts"), status: "passed", assertionResults: [{ status: "passed" }] },
       ] }))
     }
     if (command === "docker" && args[1] === "rm" && this.cleanupFailure) throw new Error("temporary image removal failed")

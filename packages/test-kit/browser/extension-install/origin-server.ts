@@ -1,4 +1,4 @@
-import { config as shared } from "../../src/config.ts"
+import { config as shared } from "@easter-review-desk/browser-harness/config"
 import { decodeReport } from "./report.ts"
 import type { Report } from "./report.ts"
 

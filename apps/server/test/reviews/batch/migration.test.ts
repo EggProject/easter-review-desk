@@ -1,6 +1,6 @@
 import type { BatchSummary } from "@easter-review-desk/domain-schemas/batch-summary"
 import { FollowResult } from "@easter-review-desk/http-contract/tasks/results"
-import { tempFolder } from "@easter-review-desk/test-kit/effect/temp-folder"
+import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
 import { expect, it } from "@effect/vitest"
 import { Effect, Schema } from "effect"
 import { SqlClient } from "effect/sql"
@@ -10,7 +10,7 @@ import { migrate } from "../../../src/storage/migrator.ts"
 import { hasColumn } from "../../../src/storage/sql/columns.ts"
 import { follow } from "../../../src/tasks/follow.ts"
 import { readTask } from "../../../src/tasks/read.ts"
-import { upload } from "../intake/requests.ts"
+import { upload } from "@easter-review-desk/test-fixtures/server/reviews/intake/requests"
 import {
   archiveNextRound, archiveOriginal, archiveOtherDecisions, archiveRepeatedFrames, clearedBatch, migrateThroughTen, originalBatch,
 } from "./archived.ts"

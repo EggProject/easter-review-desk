@@ -1,5 +1,5 @@
 import { config } from "../../../../src/config.ts"
-import { config as kit } from "@easter-review-desk/test-kit/config"
+import { config as kit } from "@easter-review-desk/browser-harness/config"
 import { MediaGroup } from "@easter-review-desk/http-contract/media/group"
 import { QueriesGroup } from "@easter-review-desk/http-contract/queries/group"
 import { ReviewsGroup } from "@easter-review-desk/http-contract/reviews/group"

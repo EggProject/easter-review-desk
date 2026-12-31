@@ -5,8 +5,8 @@ import { readFile } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
 import { expect, test } from "@playwright/test"
 import type { Page } from "@playwright/test"
-import { startStaticServer } from "../../src/browser/static-server.ts"
-import { config as shared } from "../../src/config.ts"
+import { startStaticServer } from "@easter-review-desk/browser-harness/browser/static-server"
+import { config as shared } from "@easter-review-desk/browser-harness/config"
 import { activateMugPlus, expectCartState, openCart } from "./cart.ts"
 
 const suiteFolder = fileURLToPath(new URL(".", import.meta.url))

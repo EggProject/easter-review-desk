@@ -1,5 +1,5 @@
-import { rendered, matches as sameValue } from "../../src/browser/rendered.ts"
-import { flows, scale } from "./config.ts"
+import { rendered, matches as sameValue } from "@easter-review-desk/browser-harness/browser/rendered"
+import { flows, scale } from "@easter-review-desk/test-fixtures/browser/extension-flows/config"
 import { expect, type Page } from "@playwright/test"
 
 export interface FrameRead {

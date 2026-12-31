@@ -1,8 +1,8 @@
 import type { Decision } from "@easter-review-desk/domain-schemas/decision"
 import type { Language } from "@easter-review-desk/domain-schemas/domain-schemas"
 import { expect, type Page } from "@playwright/test"
-import { config } from "../../src/config.ts"
-import { readDeskReviews } from "../app-routes/api.ts"
+import { config } from "@easter-review-desk/browser-harness/config"
+import { readDeskReviews } from "@easter-review-desk/test-fixtures/browser/app-routes/api"
 import { prepareDecision } from "../app-routes/decision-cases.ts"
 import { catalogues, expectedDecision } from "../app-routes/decision-language.ts"
 import {

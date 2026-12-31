@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test"
-import { jelolesSzoveg, szoveg } from "../../../fixtures/review-flows/ordinary-viewers/text.ts"
+import { jelolesSzoveg, szoveg } from "@easter-review-desk/test-fixtures/review-flows/ordinary-viewers/text"
 import * as golden from "../../../goldens/review-flows/ordinary-viewers/text.ts"
 import { flowScene, type Fault, type Fixtures } from "./scenes.ts"
 

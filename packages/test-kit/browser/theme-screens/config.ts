@@ -1,6 +1,6 @@
 import { modes, type Mode } from "@easter-review-desk/theme-registry/theme-registry"
 import { expect, type Page } from "@playwright/test"
-import { emulateMode, selectTheme } from "../../src/browser/theme.ts"
+import { emulateMode, selectTheme } from "@easter-review-desk/browser-harness/browser/theme"
 import { checkColors } from "./probes/colors.ts"
 import { checkContrast } from "./probes/contrast.ts"
 import { inspectProbe, prepareProbe } from "./probes/extra.ts"

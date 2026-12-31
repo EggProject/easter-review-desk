@@ -6,11 +6,11 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { expect, type APIRequestContext, type Page } from "@playwright/test"
-import { test as base } from "../../src/browser/pinned-theme.ts"
+import { test as base } from "@easter-review-desk/browser-harness/browser/pinned-theme"
 import { Schema } from "effect"
 import { Submission } from "@easter-review-desk/domain-schemas/submission"
 import { SubmitRequest } from "@easter-review-desk/http-contract/submissions/requests"
-import { startService } from "../../src/browser/service.ts"
+import { startService } from "@easter-review-desk/browser-harness/browser-harness"
 
 const decodeService = Schema.decodeUnknownSync(Schema.Struct({ url: Schema.String }))
 const decodeInput = Schema.decodeUnknownSync(SubmitRequest)
@@ -75,7 +75,7 @@ export const test = base.extend<{ submissions: SubmissionsFixture; bothPictures:
     const folder = await mkdtemp(join(tmpdir(), "submissions-screen-"))
     try {
       const dist = await buildScreen(folder)
-      const serverEntry = fileURLToPath(new URL("../../../../apps/server/test/submissions/serve.ts", import.meta.url))
+      const serverEntry = "apps/server/test/submissions/browser.ts"
       const server = await startService(serverEntry)
       try {
         const { url } = decodeService(server.line)

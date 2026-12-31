@@ -1,10 +1,10 @@
 import { expect, it } from "@effect/vitest"
 import { basename } from "node:path"
 import { vi } from "vitest"
-import type { ChromeWindow } from "../../src/browser/extension-install/macos/chrome-window.ts"
-import type { Action, Check } from "../../src/browser/extension-install/macos/cua-driver.ts"
-import { InstallError } from "../../src/browser/extension-install/cli/install-error.ts"
-import { loadUnpacked } from "../../src/browser/extension-install/macos/extensions-page.ts"
+import type { ChromeWindow } from "@easter-review-desk/browser-harness/browser/extension-install/macos/chrome-window"
+import type { Action, Check } from "@easter-review-desk/browser-harness/browser/extension-install/macos/cua-driver"
+import { InstallError } from "@easter-review-desk/browser-harness/browser/extension-install/cli/install-error"
+import { loadUnpacked } from "@easter-review-desk/browser-harness/browser/extension-install/macos/extensions-page"
 
 const extension = { name: "Test Extension", version: "1.2.3", manifest_version: 3 } as const
 const folder = "/tmp/local build/chrome-mv3"

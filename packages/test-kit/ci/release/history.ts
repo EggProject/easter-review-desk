@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process"
 import { readFileSync, mkdirSync, symlinkSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 import { extensionArchive } from "../../../../.github/scripts/release/extension-archive.mts"
-import { workspaceRoot } from "../affected/workspace.ts"
+import { workspaceRoot } from "@easter-review-desk/planner-tests/planner-tests"
 
 export const repositoryUrl = "https://github.com/EggProject/easter-review-desk"
 

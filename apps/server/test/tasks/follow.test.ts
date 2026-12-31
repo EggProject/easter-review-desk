@@ -1,6 +1,6 @@
 import { config } from "../../src/config.ts"
 import { UploadResponse } from "@easter-review-desk/http-contract/reviews/responses"
-import { tempFolder } from "@easter-review-desk/test-kit/effect/temp-folder"
+import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
 import { expect, it } from "@effect/vitest"
 import { Effect, Schema } from "effect"
 import { textMark } from "../reviews/marks/samples.ts"

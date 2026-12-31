@@ -25,6 +25,10 @@
 !packages/mark-anchor/**
 !packages/mark-drawing/**
 !packages/mark-target/**
+!packages/browser-harness/package.json
+!packages/browser-inputs/package.json
+!packages/planner-tests/package.json
+!packages/test-fixtures/package.json
 !packages/desk-navigation/**
 !packages/review-state/**
 !packages/test-kit/package.json

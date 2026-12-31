@@ -2,9 +2,9 @@ import { EventEmitter } from "node:events"
 import { expect, it } from "@effect/vitest"
 import { vi } from "vitest"
 import { rm } from "node:fs/promises"
-import { installation } from "../../src/browser/extension-install/settings.ts"
-import { launchChrome } from "../../src/browser/extension-install/chrome/chrome-process.ts"
-import { removeProfile } from "../../src/browser/extension-install/chrome/profile.ts"
+import { installation } from "@easter-review-desk/browser-harness/browser/extension-install/settings"
+import { launchChrome } from "@easter-review-desk/browser-harness/browser/extension-install/chrome/chrome-process"
+import { removeProfile } from "@easter-review-desk/browser-harness/browser/extension-install/chrome/profile"
 
 const spawn = vi.hoisted(() => vi.fn<() => EventEmitter>())
 vi.mock("node:child_process", () => ({ spawn }))

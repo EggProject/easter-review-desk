@@ -1,7 +1,7 @@
 import { browserFiles, distributeBrowserFiles } from "../../../../.github/scripts/affected/hosted-browser.ts"
 import { verifyBrowser } from "../../../../.github/scripts/affected/verify-browser.ts"
 import { planner } from "../../../../.github/scripts/config.ts"
-import { tempFolder } from "../../src/effect/temp-folder.ts"
+import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
 import { promisify } from "node:util"
 import { execFile, spawnSync } from "node:child_process"
 import { existsSync, mkdirSync, readdirSync, readFileSync, utimesSync, writeFileSync } from "node:fs"
@@ -14,9 +14,9 @@ import { browserPlan } from "../../../../.github/scripts/affected/browser-plan.t
 import { changedFiles } from "../../../../.github/scripts/affected/git-range.mts"
 import { isTurboRootInput } from "../../../../.github/scripts/affected/turbo-inputs.ts"
 import { affectedTasks, selectedTasks, taskGraph } from "../../../../.github/scripts/affected/turbo-tasks.ts"
-import { affected, graph } from "./mock-tasks.ts"
-import { run, select, withFixtureEffect, workspaceRoot, type Fixture } from "../affected/fixture.ts"
-import { browserSuites } from "./suites.ts"
+import { affected, graph } from "@easter-review-desk/browser-inputs/mock-tasks"
+import { select, withFixtureEffect, workspaceRoot, type Fixture } from "@easter-review-desk/planner-tests/fixture"
+import { browserSuites } from "@easter-review-desk/browser-inputs/suites"
 import manifest from "../../../../package.json" with { type: "json" }
 import turbo from "../../../../turbo.json" with { type: "json" }
 
@@ -36,6 +36,12 @@ function workflowStep(id: string): string {
   const script = readFileSync(workflow, "utf8").match(pattern)?.[1]
   if (script === undefined) throw new Error(`Missing run script for ${id}`)
   return script
+}
+
+function runWorkflow(args: readonly string[], cwd: string, env: NodeJS.ProcessEnv) {
+  const result = spawnSync("bash", args, { cwd, env, encoding: "utf8", shell: false })
+  if (result.error) throw result.error
+  return result
 }
 
 const suites = browserSuites()
@@ -199,7 +205,7 @@ it.effect("runs one browser command and propagates its failure", () => Effect.sy
 function resolveRange(fixture: Fixture, event: string, dispatchBase = "", pushBase = "") {
   const output = join(fixture.root, ".git", "range")
   return {
-    ...run("bash", ["-e", "-o", "pipefail", "-c", workflowStep("range")], fixture.root, {
+    ...runWorkflow(["-e", "-o", "pipefail", "-c", workflowStep("range")], fixture.root, {
       ...process.env, GITHUB_OUTPUT: output, GITHUB_EVENT_NAME: event, DISPATCH_BASE: dispatchBase, PUSH_BASE: pushBase,
     }),
     output,
@@ -214,7 +220,7 @@ it.effect("publishes the whole plan and checks the transfer before installation,
     const head = fixture.commit("change root checks")
     const execute = (step: string, variables: NodeJS.ProcessEnv) => {
       writeFileSync(output, "")
-      const result = run("bash", ["-e", "-o", "pipefail", "-c", `
+      const result = runWorkflow(["-e", "-o", "pipefail", "-c", `
         bun() { command bun "$WORKSPACE/$2" "\${@:3}"; }
         ${workflowStep(step)}
       `], fixture.root, {
@@ -323,7 +329,7 @@ it.effect("compares a push to main with its previous tip and passes the same tra
     const output = join(fixture.root, ".git", "outputs")
     const plan = select(fixture.root, ["--plan", before, head])
     expect(plan.install).toBe("true")
-    const transfer = run("bash", ["-e", "-o", "pipefail", "-c", `
+    const transfer = runWorkflow(["-e", "-o", "pipefail", "-c", `
       bun() { command bun "$WORKSPACE/$2" "\${@:3}"; }
       ${workflowStep("verify_plan")}
     `], fixture.root, {
@@ -353,7 +359,7 @@ it.effect("rejects a push whose previous tip is missing, malformed, new or outsi
 function cacheStep(id: string, folder: string, variables: NodeJS.ProcessEnv = {}) {
   const output = join(folder, "outputs")
   writeFileSync(output, "")
-  const result = run("bash", ["-e", "-o", "pipefail", "-c", workflowStep(id)], folder, {
+  const result = runWorkflow(["-e", "-o", "pipefail", "-c", workflowStep(id)], folder, {
     ...process.env, GITHUB_OUTPUT: output, GITHUB_JOB: "verify_1", RUNNER_TEMP: join(folder, "temporary"), ...variables,
   })
   expect(result.status, result.stderr).toBe(0)
@@ -402,7 +408,7 @@ it.effect("names the task cache after the runner, the tools and nothing that cha
     node() { echo v3.0.0; }
     ${workflowStep("task_cache")}`
   const output = join(folder, "outputs")
-  const name = (variables: NodeJS.ProcessEnv) => run("bash", ["-e", "-o", "pipefail", "-c", step], folder,
+  const name = (variables: NodeJS.ProcessEnv) => runWorkflow(["-e", "-o", "pipefail", "-c", step], folder,
     { ...process.env, GITHUB_OUTPUT: output, RUNNER_ARCH: "X64", ...variables })
   expect(name({ ImageOS: "ubuntu24" }).status).toBe(0)
   expect(readFileSync(output, "utf8")).toBe("prefix=turbo-ubuntu24-X64-2.0.0-bun-1.0.0-node-v3.0.0-\n")
@@ -472,7 +478,7 @@ it.effect("ends a stalled Git transfer in every job, so the checkout can retry i
 it.effect("publishes the hosted job limits even without a build", () => Effect.gen(function* () {
   const folder = yield* tempFolder
   const output = join(folder, "limits")
-  const result = run("bash", ["-e", "-c", workflowStep("job_limits")], workspaceRoot, { ...process.env, GITHUB_OUTPUT: output })
+  const result = runWorkflow(["-e", "-c", workflowStep("job_limits")], workspaceRoot, { ...process.env, GITHUB_OUTPUT: output })
   expect(result.status, result.stderr).toBe(0)
   const limits = { verify: planner.maxHostedVerificationGroups, browser: planner.maxHostedBrowserGroups }
   expect(readFileSync(output, "utf8")).toBe("limits=" + JSON.stringify(limits) + "\n")
@@ -480,7 +486,7 @@ it.effect("publishes the hosted job limits even without a build", () => Effect.g
 
 it.effect("accepts a plan whose browser suites all came from the shared cache and no count that differs from the matrix", () => Effect.sync(() => {
   const check = (BROWSER_GROUPS: string, MATRIX: string, EXPECTED: string) =>
-    run("bash", ["-e", "-c", workflowStep("check_plan")], workspaceRoot, { ...process.env, BROWSER_GROUPS, MATRIX, EXPECTED }).status
+    runWorkflow(["-e", "-c", workflowStep("check_plan")], workspaceRoot, { ...process.env, BROWSER_GROUPS, MATRIX, EXPECTED }).status
   const one = '{"include":[{"id":1}]}'
   const none = '{"include":[]}'
   expect(check("3", one, "1")).toBe(0)

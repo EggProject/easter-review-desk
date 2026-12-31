@@ -1,4 +1,4 @@
-import { isRecord } from "../../src/guards.ts"
+import { isRecord } from "@easter-review-desk/browser-harness/guards"
 
 interface ServeLine {
   readonly url: string

@@ -1,6 +1,6 @@
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
-import { form, json, textItem, upload } from "../intake/requests.ts"
+import { form, json, textItem, upload } from "@easter-review-desk/test-fixtures/server/reviews/intake/requests"
 import { changeMark } from "../marks/requests.ts"
 import { webBatch } from "./http.ts"
 import { decodeDecision, patchFrame, send } from "./requests.ts"

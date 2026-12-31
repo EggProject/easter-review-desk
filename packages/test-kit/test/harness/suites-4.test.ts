@@ -1,7 +1,7 @@
 import * as arrival from "../../browser/arrival-notification/config.ts"
 import * as assembled from "../../browser/assembled-mcp/config.ts"
 import * as live from "../../browser/live-state/config.ts"
-import * as restart from "../../browser/server-restart/config.ts"
+import * as restart from "@easter-review-desk/test-fixtures/browser/server-restart/config"
 import * as announcement from "../../browser/session-announcement/config.ts"
 import * as reconnect from "../../browser/sse-reconnect/config.ts"
 import { mkdir, writeFile } from "node:fs/promises"
@@ -9,8 +9,8 @@ import { join } from "node:path"
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { vi } from "vitest"
-import { config, fixtureAddress } from "../../src/config.ts"
-import { tempFolder } from "../../src/effect/temp-folder.ts"
+import { config, fixtureAddress } from "@easter-review-desk/browser-harness/config"
+import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
 
 it.effect("requires complete and immutable evidence settings for each suite", () => Effect.sync(() => {
   for (const { suite, decodeConfig: decode } of [arrival, assembled, live, restart, announcement, reconnect]) {

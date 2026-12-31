@@ -1,3 +1,5 @@
+import { join } from "node:path"
+import { storage } from "../../../src/config.ts"
 import { expect, it } from "@effect/vitest"
 import { DecisionDetail } from "@easter-review-desk/http-contract/queries/shapes"
 import type { UploadMeta } from "@easter-review-desk/http-contract/reviews/requests"
@@ -12,9 +14,9 @@ import { readMarks } from "../../../src/reviews/marks/read.ts"
 import { openQueryHttp } from "../../queries/http.ts"
 import { decodeDecision, patchFrame, send } from "../batch/requests.ts"
 import { inBatchStore } from "../batch/store.ts"
-import { hash, member, picture, readMedia, zipFile } from "./assets.ts"
+import { hash, member, picture, readMedia, zipFile } from "@easter-review-desk/test-fixtures/server/reviews/intake/assets"
 import { webIntake } from "./http.ts"
-import { base, form, json, textItem, upload, uploadHeaders } from "./requests.ts"
+import { base, form, json, textItem, upload, uploadHeaders } from "@easter-review-desk/test-fixtures/server/reviews/intake/requests"
 import { readState } from "./state.ts"
 import { inIntakeStore } from "./store.ts"
 
@@ -139,7 +141,7 @@ it.effect("keeps the submitted single HTML bundle and both ordered HTML folder a
       const stored = yield* readState(answer.reviewId)
       expect(stored.html).toStrictEqual(html)
       for (const { folder: pane, entry } of states) {
-        expect((yield* readMedia(folder, stored.media.files, `${pane}/${entry}`)).bytes).toEqual(markup)
+        expect((yield* readMedia(join(folder, storage.media), stored.media.files, `${pane}/${entry}`)).bytes).toEqual(markup)
       }
       expect(stored.media.files.map(({ path }) => path)).toStrictEqual(["new/card.html", "new/styles.css", "old/main.html"])
     }
@@ -164,7 +166,7 @@ it.effect("stores mixed variant and current picture bytes, option descriptions a
     expect(stored.current).toStrictEqual({ path: "current/card.png", width: 320, commit: "current-capture" })
     expect(stored.options).toStrictEqual(options)
     for (const [path, expected] of [[current.path, currentBytes], [image.path, optionBytes], ["new/card.html", markup]] as const) {
-      expect(yield* readMedia(folder, stored.media.files, path)).toMatchObject({ bytes: expected, hash: hash(expected) })
+      expect(yield* readMedia(join(folder, storage.media), stored.media.files, path)).toMatchObject({ bytes: expected, hash: hash(expected) })
     }
 
     const src = "recordings/card.mp4"
@@ -172,7 +174,7 @@ it.effect("stores mixed variant and current picture bytes, option descriptions a
     const { reviewId } = yield* upload(request, form({ ...base, kind: "video", src }, ["video.zip", video]), "recording")
     const saved = yield* readState(reviewId)
     expect(saved.src).toBe(src)
-    expect(yield* readMedia(folder, saved.media.files, src)).toMatchObject({ bytes: recording, hash: hash(recording) })
+    expect(yield* readMedia(join(folder, storage.media), saved.media.files, src)).toMatchObject({ bytes: recording, hash: hash(recording) })
   })))
 
 it.effect("keeps the original mark on only the second HTML option when both pages use the same selector", () =>

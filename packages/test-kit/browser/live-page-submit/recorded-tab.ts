@@ -1,5 +1,5 @@
 import { expect, type Page, type Worker } from "@playwright/test"
-import { withRelease } from "../../src/browser/rendered.ts"
+import { withRelease } from "@easter-review-desk/browser-harness/browser/rendered"
 
 declare const chrome: {
   tabs: { captureVisibleTab(windowId: number, options: { format: "png" }): Promise<string> }

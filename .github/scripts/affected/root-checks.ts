@@ -1,4 +1,4 @@
-import { checks, ci, planner } from "../config.ts"
+import { checks, ci, planner, plannerTest } from "../config.ts"
 
 const { scripts, qualityDir, qualityFiles, ciDirs, warningPolicy, skillTests } = ci.root
 export const qualityPath = `${scripts}/${qualityDir}`
@@ -47,7 +47,7 @@ export function rootChecks(changedFiles: readonly string[], workspaces: readonly
       selected.add(checks.quality)
     }
     // The selection tests read the real task graph, so a graph change must rerun them.
-    if (ciDirs.some((dir) => under(file, dir)) || isFile(file, [planner.graph, `${scripts}/${warningPolicy}`])) {
+    if (plannerTest(file) || ciDirs.some((dir) => under(file, dir)) || isFile(file, [planner.graph, `${scripts}/${warningPolicy}`])) {
       selected.add(checks.affected)
     }
     // Some skill tests also read documents and settings outside the scripts folders.

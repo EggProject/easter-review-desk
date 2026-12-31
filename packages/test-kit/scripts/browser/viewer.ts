@@ -1,8 +1,8 @@
 import { eventsRoutes } from "@easter-review-desk/http-contract/events/group"
 import { Schema } from "effect"
 import { staticRoutes } from "../../../../scripts/browser/assets.ts"
-import { startService } from "../../src/browser/service.ts"
-import { config } from "../../src/config.ts"
+import { startService } from "@easter-review-desk/browser-harness/browser-harness"
+import { config } from "@easter-review-desk/browser-harness/config"
 
 interface DeskFixture {
   readonly events: (request: Request) => Promise<Response>
@@ -11,7 +11,7 @@ interface DeskFixture {
 }
 
 export async function startFixture(name: string, prepare: (desk: string, html: string) => Promise<DeskFixture>) {
-  const html = await startService("apps/server/test/html/serve.ts")
+  const html = await startService("apps/server/test/html/browser.ts")
   let viewer: ReturnType<typeof Bun.serve> | undefined
   try {
     const { desk, entry } = Schema.decodeUnknownSync(Schema.Struct({ desk: Schema.String, entry: Schema.String }))(html.line)

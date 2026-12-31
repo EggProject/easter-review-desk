@@ -2,7 +2,7 @@ import { readdir, readFile } from "node:fs/promises"
 import { join, relative, sep } from "node:path"
 import { fileURLToPath } from "node:url"
 import { expect, type APIRequestContext } from "@playwright/test"
-import { isRecord, isString } from "../../src/guards.ts"
+import { isRecord, isString } from "@easter-review-desk/browser-harness/guards"
 
 const distFolder = new URL("../../../../dist/browser/web/", import.meta.url)
 const snapshotFile = new URL("../../fixtures/prototype/snapshot.json", import.meta.url)

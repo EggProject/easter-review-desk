@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs"
 import { join } from "node:path"
 
 import { changedFiles, validateRange } from "./git-range.mts"
-import { rootChecks } from "./root-checks.ts"
+import { rootCheckIds, rootChecks } from "./root-checks.ts"
 import { isTurboRootInput, turboRootInputs } from "./turbo-inputs.ts"
 import { testPlan } from "./test-plan.ts"
 import { declaredInput } from "./test-files.ts"
@@ -99,10 +99,9 @@ export async function main(argv: readonly string[]): Promise<number> {
       return 0
     }
 
-    const result = await testPlan(root, range, changed, options.selection)
+    const result = await testPlan(root, range, changed)
     if (options.selection) console.log("selection " + JSON.stringify({ ...range, files: result.files }))
     // The legacy controller shares a checkout between planning and Turbo.
-    // Its verified test-kit task also owns the planner tests.
     if (!options.selection && process.env.CI === "true" &&
       process.env[planner.baseVariable] === range.base && process.env[planner.headVariable] === range.head) {
       const byPackage = new Map<string, string[]>()
@@ -117,9 +116,10 @@ export async function main(argv: readonly string[]): Promise<number> {
     for (const task of result.tasks) {
       console.log(`task ${task}`)
     }
-    for (const check of checks.filter(id => !options.selection || id !== ids.affected)) {
-      console.log(`check ${check}`)
-    }
+    const selected = options.selection
+      ? checks.filter(id => id !== ids.affected)
+      : rootCheckIds.filter(id => id === ids.affected ? result.affected : checks.includes(id))
+    for (const check of selected) console.log("check " + check)
     if (options.selection && result.affected) console.log("check " + ids.affected)
     return 0
   } catch (error) {

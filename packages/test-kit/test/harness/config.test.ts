@@ -5,9 +5,9 @@ import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { vi } from "vitest"
 import playwright from "../../playwright.config.ts"
-import { config, decodeConfig, fixtureAddress } from "../../src/config.ts"
-import { startStaticServer } from "../../src/browser/static-server.ts"
-import { tempFolder } from "../../src/effect/temp-folder.ts"
+import { config, decodeConfig, fixtureAddress } from "@easter-review-desk/browser-harness/config"
+import { startStaticServer } from "@easter-review-desk/browser-harness/browser/static-server"
+import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
 
 it.effect("uses shared browser conditions and temporary output with exact headed screenshots", () => Effect.sync(() => {
   const { outputDirectoryName, reporter, ...options } = config.playwright
@@ -119,7 +119,7 @@ it.effect("applies alternate JSON to both launchers and honors explicit scale", 
   const settings = { ...config, browser, playwright: { ...config.playwright, outputDirectoryName, workers, reporter } }
   const launch = vi.fn().mockRejectedValue(new Error("stop before Chrome"))
   vi.resetModules()
-  vi.doMock("../../config/shared.json", () => ({ default: settings }))
+  vi.doMock("@easter-review-desk/browser-harness/config/shared.json", () => ({ default: settings }))
   vi.doMock("@playwright/test", async (original) => ({
     ...await original<typeof import("@playwright/test")>(),
     chromium: { launchPersistentContext: launch },
@@ -129,7 +129,7 @@ it.effect("applies alternate JSON to both launchers and honors explicit scale", 
     expect(alternate.outputDir).toBe(join(tmpdir(), outputDirectoryName))
     expect(alternate).toMatchObject({ workers, reporter: [[reporter]] })
     expect(alternate.use).toMatchObject(browser)
-    const { launchChromeWithExtension } = await import("../../src/browser/extension-loader.ts")
+    const { launchChromeWithExtension } = await import("@easter-review-desk/browser-harness/browser/extension-loader")
     for (const scale of [undefined, 1]) {
       await expect(launchChromeWithExtension("fixture", scale)).rejects.toThrow("stop before Chrome")
       expect(launch).toHaveBeenLastCalledWith(expect.any(String), expect.objectContaining({
@@ -137,8 +137,12 @@ it.effect("applies alternate JSON to both launchers and honors explicit scale", 
         reducedMotion: browser.reducedMotion,
       }))
     }
+    await expect(launchChromeWithExtension("fixture", null)).rejects.toThrow("stop before Chrome")
+    expect(launch).toHaveBeenLastCalledWith(expect.any(String), expect.objectContaining({
+      headless: false, viewport: null, deviceScaleFactor: undefined, reducedMotion: browser.reducedMotion,
+    }))
   } finally {
-    vi.doUnmock("../../config/shared.json")
+    vi.doUnmock("@easter-review-desk/browser-harness/config/shared.json")
     vi.doUnmock("@playwright/test")
     vi.resetModules()
   }
@@ -162,7 +166,7 @@ it.effect("registers the configured viewport for batch snapshot tests", () => Ef
   const viewport = { width: width === 1 ? 2 : width - 1, height: height === 1 ? 2 : height - 1 }
   const use = vi.fn()
   vi.resetModules()
-  vi.doMock("../../config/shared.json", () => ({
+  vi.doMock("@easter-review-desk/browser-harness/config/shared.json", () => ({
     default: { ...config, browser: { ...config.browser, viewport } },
   }))
   vi.doMock("../../browser/batch-results/fixture.ts", () => ({ test: Object.assign(vi.fn(), { use }) }))
@@ -171,7 +175,7 @@ it.effect("registers the configured viewport for batch snapshot tests", () => Ef
     expect(use).toHaveBeenCalledWith(expect.objectContaining({ viewport }))
   } finally {
     vi.doUnmock("../../browser/batch-results/fixture.ts")
-    vi.doUnmock("../../config/shared.json")
+    vi.doUnmock("@easter-review-desk/browser-harness/config/shared.json")
     vi.resetModules()
   }
 }))

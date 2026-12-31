@@ -1,7 +1,7 @@
 import { fileURLToPath } from "node:url"
 import { Schema } from "effect"
 import settings from "../../config/image-pair.json" with { type: "json" }
-import { config } from "../../src/config.ts"
+import { config } from "@easter-review-desk/browser-harness/config"
 
 const count = Schema.Number.check(Schema.isInt32(), Schema.isGreaterThan(0))
 const positive = Schema.Finite.check(Schema.isGreaterThan(0))

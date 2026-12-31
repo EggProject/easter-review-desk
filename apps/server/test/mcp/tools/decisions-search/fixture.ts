@@ -1,7 +1,7 @@
 import { handler } from "../handler.ts"
 import { registerDecisionsSearch } from "../../../../src/mcp/tools/decisions-search/register.ts"
 import { config } from "../../../../src/config.ts"
-import { config as kit } from "@easter-review-desk/test-kit/config"
+import { config as kit } from "@easter-review-desk/browser-harness/config"
 import { expect } from "@effect/vitest"
 import { CLIENT_CAPABILITIES_META_KEY, PROTOCOL_VERSION_META_KEY } from "@modelcontextprotocol/server"
 import { Effect } from "effect"

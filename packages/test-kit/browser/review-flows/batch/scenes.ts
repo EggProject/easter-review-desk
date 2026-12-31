@@ -2,7 +2,7 @@ import type { Language } from "@easter-review-desk/domain-schemas/domain-schemas
 import { catalogues } from "../../app-routes/decision-language.ts"
 import { reviewsRoutes } from "@easter-review-desk/http-contract/reviews/group"
 import { expect, type Page } from "@playwright/test"
-import { batch } from "../../../fixtures/review-flows/batch/batch.ts"
+import { batch } from "@easter-review-desk/test-fixtures/review-flows/batch/batch"
 import { scrollCardAndAncestorsToTop } from "../../batch-results/editor.ts"
 import { drawRegion, type Drawn, type Prescribed } from "./region.ts"
 

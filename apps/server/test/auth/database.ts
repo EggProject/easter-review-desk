@@ -1,6 +1,6 @@
 import { PGlite } from "@electric-sql/pglite"
 import { dataDir } from "@electric-sql/pglite-prepopulatedfs"
-import { tempFolder } from "@easter-review-desk/test-kit/effect/temp-folder"
+import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
 import { once } from "node:events"
 import { createConnection, createServer } from "node:net"
 import { join } from "node:path"

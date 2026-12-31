@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test"
-import { test } from "../../src/browser/pinned-theme.ts"
-import { matches, rendered, withRelease } from "../../src/browser/rendered.ts"
+import { test } from "@easter-review-desk/browser-harness/browser/pinned-theme"
+import { matches, rendered, withRelease } from "@easter-review-desk/browser-harness/browser/rendered"
 import { markLayer } from "../live-page-marks/harness.ts"
 import { configureDesk, dragArea, expectEmptyDraft, markElement, readMarks, typeNote } from "./harness.ts"
 import { activate, panelShot, withLivePanel } from "./headless.ts"

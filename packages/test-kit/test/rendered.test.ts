@@ -1,5 +1,5 @@
 import { expect, it, vi } from "@effect/vitest"
-import { contains, matches, rendered } from "../src/browser/rendered.ts"
+import { contains, matches, rendered } from "@easter-review-desk/browser-harness/browser/rendered"
 
 it("reads once per change and releases the subscription when the exact value arrives", async () => {
   const change = Promise.withResolvers<undefined>()

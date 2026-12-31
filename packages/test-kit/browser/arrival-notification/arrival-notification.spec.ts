@@ -1,12 +1,12 @@
-import { matches, rendered } from "../../src/browser/rendered.ts"
-import { config } from "../../src/config.ts"
+import { matches, rendered } from "@easter-review-desk/browser-harness/browser/rendered"
+import { config } from "@easter-review-desk/browser-harness/config"
 import { deskOrigins, resolverRule, suite } from "./config.ts"
 import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { expect, type Browser, type BrowserContext, type Page } from "@playwright/test"
-import { test } from "../../src/browser/pinned-theme.ts"
-import { startService } from "../../src/browser/service.ts"
+import { test } from "@easter-review-desk/browser-harness/browser/pinned-theme"
+import { startService } from "@easter-review-desk/browser-harness/browser-harness"
 import { buildProbe } from "./bundle.ts"
 import {
   arrivalToast,
@@ -42,7 +42,7 @@ async function withService(run: (scene: Scene) => Promise<void>, args: readonly 
   const folder = await mkdtemp(join(tmpdir(), "arrival-notification-"))
   try {
     const dist = await buildProbe(folder)
-    const service = await startService("apps/server/test/events/serve-arrival.ts", args)
+    const service = await startService("apps/server/test/events/browser-arrival.ts", args)
     try {
       const api = serviceUrl(service.line)
       const origin = await startDeskOrigin(dist, api)

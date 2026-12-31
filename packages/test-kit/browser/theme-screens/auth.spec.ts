@@ -1,7 +1,7 @@
 import { preferencesPath } from "@easter-review-desk/http-contract/preferences/preferences"
 import { themeConfig } from "@easter-review-desk/theme-registry/theme-registry"
 import { expect, test as base } from "@playwright/test"
-import { authenticate } from "../../src/browser/login.ts"
+import { authenticate } from "@easter-review-desk/browser-harness/browser/login"
 import { startProductionDesk } from "../live-page-submit/service.ts"
 import { checkScreen, screenPairs, prepare, screenLaunch } from "./config.ts"
 import { openConsent } from "./scenes/auth.ts"

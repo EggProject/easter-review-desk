@@ -1,11 +1,11 @@
 import { assetUrl } from "../../../../scripts/browser/assets.ts"
-import { rendered, matches } from "../../src/browser/rendered.ts"
+import { rendered, matches } from "@easter-review-desk/browser-harness/browser/rendered"
 import { evidence, options } from "./config.ts"
 import { fileURLToPath } from "node:url"
 import { expect, test } from "@playwright/test"
 import type { BrowserContext, CDPSession, Frame, Page } from "@playwright/test"
-import { launchChromeWithExtension } from "../../src/browser/extension-loader.ts"
-import { startService } from "../../src/browser/service.ts"
+import { launchChromeWithExtension } from "@easter-review-desk/browser-harness/browser/extension-loader"
+import { startService } from "@easter-review-desk/browser-harness/browser-harness"
 import {
   drawnBoxes,
   edgeError,

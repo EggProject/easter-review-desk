@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, expect, it } from "@effect/vitest"
 import { themeConfig } from "@easter-review-desk/theme-registry/theme-registry"
 import { vi } from "vitest"
-import { launchChromeWithExtension } from "../../src/browser/extension-loader.ts"
-import { emulateMode, selectTheme, writeExtensionTheme } from "../../src/browser/theme.ts"
+import { launchChromeWithExtension } from "@easter-review-desk/browser-harness/browser/extension-loader"
+import { emulateMode, selectTheme, writeExtensionTheme } from "@easter-review-desk/browser-harness/browser/theme"
 
 const chrome = vi.hoisted(() => ({ launch: vi.fn(), send: vi.fn(), close: vi.fn() }))
 

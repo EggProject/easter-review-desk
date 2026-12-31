@@ -1,9 +1,9 @@
 import { reviewsRoutes } from "@easter-review-desk/http-contract/reviews/group"
 import { expect } from "@playwright/test"
-import { test as base } from "../../src/browser/pinned-theme.ts"
+import { test as base } from "@easter-review-desk/browser-harness/browser/pinned-theme"
 import { Schema } from "effect"
 import { SnapshotResponse } from "@easter-review-desk/http-contract/reviews/responses"
-import { startService } from "../../src/browser/service.ts"
+import { startService } from "@easter-review-desk/browser-harness/browser-harness"
 
 const decodeService = Schema.decodeUnknownSync(Schema.Struct({ origin: Schema.String, reviewId: Schema.String }))
 const decodeReview = Schema.decodeUnknownSync(Schema.toCodecJson(SnapshotResponse))

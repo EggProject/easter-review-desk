@@ -1,4 +1,4 @@
-import { config, fixtureAddress } from "../../src/config.ts"
+import { config, fixtureAddress } from "@easter-review-desk/browser-harness/config"
 import { createServer } from "node:http"
 import type { IncomingMessage, ServerResponse } from "node:http"
 import { readFile } from "node:fs/promises"

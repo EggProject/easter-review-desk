@@ -1,9 +1,9 @@
 import { expect, type Page } from "@playwright/test"
-import { queue } from "../../../fixtures/review-flows/shell-navigation/queue.ts"
-import { seedDesk } from "../../../fixtures/review-flows/shell-navigation/decisions.ts"
+import { queue } from "@easter-review-desk/test-fixtures/review-flows/shell-navigation/queue"
+import { seedDesk } from "@easter-review-desk/test-fixtures/review-flows/shell-navigation/decisions"
 import { decisions as golden } from "../../../goldens/review-flows/shell-navigation/shell.ts"
 import * as prototype from "../../../goldens/review-flows/shell-navigation/prototype.ts"
-import { readDeskReviews } from "../../app-routes/api.ts"
+import { readDeskReviews } from "@easter-review-desk/test-fixtures/browser/app-routes/api"
 import { driveScene, type Scene } from "./scene.ts"
 import { seededTest } from "../shared/service.ts"
 

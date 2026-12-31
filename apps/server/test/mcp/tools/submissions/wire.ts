@@ -1,12 +1,10 @@
+import { withListener } from "@easter-review-desk/test-fixtures/server/mcp/tools/submissions/wire"
 import { handler, type Wire } from "../handler.ts"
-import { createServer } from "node:http"
-import { once } from "node:events"
 import { randomUUID } from "node:crypto"
 import { transfers } from "../../../../src/mcp/media/transfers.ts"
 import { registerSubmissionAssign } from "../../../../src/mcp/tools/submission-assign/register.ts"
 import { registerSubmissionsList } from "../../../../src/mcp/tools/submissions-list/register.ts"
 import { config } from "../../../../src/config.ts"
-import { config as kit } from "@easter-review-desk/test-kit/config"
 import { CLIENT_CAPABILITIES_META_KEY, PROTOCOL_VERSION_META_KEY } from "@modelcontextprotocol/server"
 import { projectAddress } from "../project.ts"
 
@@ -16,13 +14,7 @@ type Request = Wire
 type Call = (name: Tool, args: Record<string, unknown>) => Promise<Awaited<ReturnType<Request>>>
 
 export async function withWire(address: string, _folder: string, use: (call: Call, listTools: () => ReturnType<Request>) => Promise<void>) {
-  const listener = createServer()
-  listener.listen(kit.fixtures.port, kit.fixtures.host)
-  await once(listener, "listening")
-  try {
-    const bound = listener.address()
-    if (!bound || typeof bound === "string") throw new Error("Missing HTTP address")
-    const origin = "http://" + kit.fixtures.host + ":" + String(bound.port)
+  await withListener(async (listener, origin) => {
     const files = transfers(origin, randomUUID(), Date.now)
     listener.on("request", (req, res) => {
       const request = new Request(new URL(req.url ?? "/", origin).href)
@@ -40,10 +32,7 @@ export async function withWire(address: string, _folder: string, use: (call: Cal
       (name, args) => request("tools/call", { _meta, name, arguments: args }),
       () => request("tools/list", { _meta }),
     )
-  } finally {
-    listener.close()
-    await once(listener, "close")
-  }
+  })
 }
 
 export async function toolBody(call: Call, name: Tool, args: Record<string, unknown>) {

@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test"
-import { queue } from "../../../fixtures/review-flows/shell-navigation/queue.ts"
-import { seedDesk } from "../../../fixtures/review-flows/shell-navigation/decisions.ts"
+import { queue } from "@easter-review-desk/test-fixtures/review-flows/shell-navigation/queue"
+import { seedDesk } from "@easter-review-desk/test-fixtures/review-flows/shell-navigation/decisions"
 import { frame } from "../../../goldens/review-flows/shell-navigation/shell.ts"
 import { activeReviewId, openReview, title, waitingReviews } from "./review.ts"
 import { seededTest } from "../shared/service.ts"

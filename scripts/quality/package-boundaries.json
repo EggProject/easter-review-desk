@@ -1,11 +1,9 @@
 {
   "fixtureAliases": { "packages/test-kit/browser": "apps/web" },
-  "testPackages": ["packages/test-kit"],
+  "testPackages": ["packages/browser-harness", "packages/browser-inputs", "packages/planner-tests", "packages/test-fixtures", "packages/test-kit"],
   "wildcards": {
-    "apps/web": "./ui/*",
-    "packages/test-kit": "./*"
+    "apps/web": "./ui/*"
   },
-  "legacyCycles": [["apps/server", "packages/test-kit", "apps/server"]],
   "legacy": {
     "application to application: apps/deploy/test/compose/nas-model.test.ts": [
       "../../../server/config.json"
@@ -51,9 +49,6 @@
     "application to application: apps/server/package.json": [
       "devDependencies/@easter-review-desk/web"
     ],
-    "package to application: packages/test-kit/browser/app-routes/zip.ts": [
-      "../../../../apps/server/test/app-routes/zip.ts"
-    ],
     "package to application: packages/test-kit/browser/arrival-notification/bundle.ts": [
       "../../../../apps/web/build-options.ts"
     ],
@@ -72,16 +67,6 @@
       "@/components/ui/tooltip",
       "@/lib/desk-feedback",
       "@/screens/inbox"
-    ],
-    "package to application: packages/test-kit/browser/assembled-mcp/assembled-mcp.spec.ts": [
-      "../../../../apps/server/test/mcp/integration/wire.ts"
-    ],
-    "package to application: packages/test-kit/browser/assembled-mcp/client.ts": [
-      "../../../../apps/server/test/auth/browser-user.ts",
-      "../../../../apps/server/test/mcp/integration/http.ts"
-    ],
-    "package to application: packages/test-kit/browser/auth-flows/consent.spec.ts": [
-      "../../../../apps/server/test/auth/browser-user.ts"
     ],
     "package to application: packages/test-kit/browser/batch-editor/fixture-source.ts": [
       "../../../../apps/web/build-options.ts",
@@ -113,10 +98,6 @@
       "@/lib/desk-feedback",
       "@/screens/batch"
     ],
-    "package to application: packages/test-kit/browser/batch-marking/fixture.ts": [
-      "../../../../apps/server/./test/reviews/intake/assets.ts",
-      "../../../../apps/server/./test/uploads/archive/zip-writer.ts"
-    ],
     "package to application: packages/test-kit/browser/batch-results/fixture-entry.ts": [
       "@/components/app-header",
       "@/components/app-providers",
@@ -128,10 +109,6 @@
       "@/lib/desk-feedback",
       "@/screens/batch",
       "@/screens/inbox"
-    ],
-    "package to application: packages/test-kit/browser/batch-results/fixture.ts": [
-      "../../../../apps/server/./test/reviews/intake/assets.ts",
-      "../../../../apps/server/./test/uploads/archive/zip-writer.ts"
     ],
     "package to application: packages/test-kit/browser/command-palette/fixture-source.ts": [
       "../../../../apps/web/build-options.ts",
@@ -188,15 +165,6 @@
       "@/lib/desk-feedback",
       "@/screens/review-html"
     ],
-    "package to application: packages/test-kit/browser/frame-messages/serve.ts": [
-      "../../../../apps/server/test/reviews/intake/assets.ts",
-      "../../../../apps/server/test/uploads/archive/fixtures.ts",
-      "../../../../apps/server/test/uploads/archive/zip-writer.ts"
-    ],
-    "package to application: packages/test-kit/browser/html-mark-capture/bundles.ts": [
-      "../../../../apps/server/test/uploads/archive/fixtures.ts",
-      "../../../../apps/server/test/uploads/archive/zip-writer.ts"
-    ],
     "package to application: packages/test-kit/browser/html-mark-capture/fixture-app.ts": [
       "@/components/app-providers",
       "@/components/review/leave-guard",
@@ -237,10 +205,6 @@
     "package to application: packages/test-kit/browser/html-viewer/project.ts": [
       "../../../../apps/web/build-options.ts",
       "@/components/theme-provider"
-    ],
-    "package to application: packages/test-kit/browser/html-viewer/serve.ts": [
-      "../../../../apps/server/test/uploads/archive/fixtures.ts",
-      "../../../../apps/server/test/uploads/archive/zip-writer.ts"
     ],
     "package to application: packages/test-kit/browser/image-marks/fixture-source.ts": [
       "../../../../apps/web/build-options.ts",
@@ -313,13 +277,7 @@
     ],
     "package to application: packages/test-kit/browser/review-changes/serve.ts": [
       "../../../../apps/server/test/mcp/tools/changes/http.ts",
-      "../../../../apps/server/test/reviews/batch/store.ts",
-      "../../../../apps/server/test/reviews/intake/assets.ts",
-      "../../../../apps/server/test/reviews/intake/requests.ts"
-    ],
-    "package to application: packages/test-kit/browser/review-flows/shared/service.ts": [
-      "../../../../../apps/server/test/reviews/intake/assets.ts",
-      "../../../../../apps/server/test/uploads/archive/zip-writer.ts"
+      "../../../../apps/server/test/reviews/batch/store.ts"
     ],
     "package to application: packages/test-kit/browser/review-frame/fixture-source.ts": [
       "../../../../apps/web/build-options.ts",
@@ -347,19 +305,6 @@
       "../../../../apps/server/src/mcp/tools/review-send/register.ts",
       "../../../../apps/server/test/mcp/tools/handler.ts"
     ],
-    "package to application: packages/test-kit/browser/review-send/html-marks.spec.ts": [
-      "../../../../apps/server/test/mcp/tools/review-send/samples.ts"
-    ],
-    "package to application: packages/test-kit/browser/review-send/notification.spec.ts": [
-      "../../../../apps/server/test/mcp/tools/review-send/samples.ts"
-    ],
-    "package to application: packages/test-kit/browser/review-send/review-send.spec.ts": [
-      "../../../../apps/server/test/mcp/tools/review-send/samples.ts"
-    ],
-    "package to application: packages/test-kit/browser/server-restart/clients.ts": [
-      "../../../../apps/server/test/mcp/integration/wire.ts",
-      "../../../../apps/server/test/mcp/tools/review-send/samples.ts"
-    ],
     "package to application: packages/test-kit/browser/submission-storage/bundle.ts": [
       "../../../../apps/web/build-options.ts"
     ],
@@ -369,7 +314,6 @@
       "@/components/ui/empty"
     ],
     "package to application: packages/test-kit/browser/submission-tools/submissions.spec.ts": [
-      "../../../../apps/server/test/mcp/tools/submissions/serve.ts",
       "../../../../apps/server/test/mcp/tools/submissions/wire.ts"
     ],
     "package to application: packages/test-kit/browser/submissions/fixture-entry.jsx": [
@@ -383,9 +327,6 @@
       "@/lib/desk-feedback",
       "@/screens/submissions"
     ],
-    "package to application: packages/test-kit/browser/submissions/fixture.ts": [
-      "../../../../apps/server/test/submissions/serve.ts"
-    ],
     "package to application: packages/test-kit/browser/text-diff/fixture-source.ts": [
       "../../../../apps/web/build-options.ts",
       "@/components/review/leave-guard",
@@ -396,9 +337,6 @@
       "@/lib/desk-feedback",
       "@/screens/review-text"
     ],
-    "package to application: packages/test-kit/browser/theme-screens/scenes/auth.ts": [
-      "../../../../../apps/server/test/auth/browser-user.ts"
-    ],
     "package to application: packages/test-kit/browser/video-marks/fixture-source.ts": [
       "../../../../apps/web/build-options.ts",
       "@/components/review/leave-guard",
@@ -407,26 +345,6 @@
       "@/components/ui/tooltip",
       "@/lib/desk-feedback",
       "@/screens/review-video"
-    ],
-    "package to application: packages/test-kit/ci/browser/inputs.ts": [
-      "../../../../apps/server/src/config.ts"
-    ],
-    "package to application: packages/test-kit/src/browser/login.ts": [
-      "../../../../apps/server/test/auth/browser-user.ts"
-    ],
-    "package to application: packages/test-kit/test/docs/walkthrough.test.ts": [
-      "../../../../apps/server/test/mcp/integration/wire.ts"
-    ],
-    "private module: apps/server/test/decision-history/seed-rounds.ts": [
-      "../../../../packages/test-kit/browser/decision-history/cases.ts"
-    ],
-    "private module: apps/server/test/decision-history/seed.ts": [
-      "../../../../packages/test-kit/browser/decision-history/cases.ts",
-      "../../../../packages/test-kit/fixtures/decision-accent-search.ts"
-    ],
-    "private module: apps/server/test/decision-history/serve.ts": [
-      "../../../../packages/test-kit/browser/decision-history/bundle.ts",
-      "../../../../packages/test-kit/browser/decision-history/cases.ts"
     ],
     "private module: apps/server/test/events/arrival.test.ts": [
       "../../../../packages/contract/test/http/tasks/samples.json"
@@ -439,31 +357,14 @@
     "private module: apps/server/test/mcp/integration/calls.ts": [
       "../../../../../packages/contract/test/mcp/tasks.json"
     ],
-    "private module: apps/server/test/mcp/integration/crop.test.ts": [
-      "../../../../../packages/test-kit/browser/assembled-mcp/pictures.ts",
-      "../../../../../packages/test-kit/fixtures/assembled-mcp/pair.json",
-      "../../../../../packages/test-kit/goldens/assembled-mcp/decision.json"
-    ],
     "private module: apps/server/test/mcp/integration/discovery.test.ts": [
       "../../../../../packages/contract/test/mcp/matrix.json"
     ],
     "private module: apps/server/test/mcp/integration/operations.test.ts": [
       "../../../../../packages/contract/test/mcp/tools.json"
     ],
-    "private module: apps/server/test/mcp/tools/decisions-search/search.test.ts": [
-      "../../../../../../packages/test-kit/fixtures/decision-accent-search.ts"
-    ],
     "private module: apps/server/test/mcp/tools/follow/wire.ts": [
       "../../../../../../packages/contract/test/mcp/tasks.json"
-    ],
-    "private module: apps/server/test/mcp/tools/review-send/samples.ts": [
-      "../../../../../../packages/test-kit/browser/app-routes/zip.ts"
-    ],
-    "private module: apps/server/test/queries/decisions.test.ts": [
-      "../../../../packages/test-kit/fixtures/decision-accent-search.ts"
-    ],
-    "private module: apps/server/vitest.config.ts": [
-      "../../packages/test-kit/src/config.ts"
     ],
     "private module: packages/test-kit/browser/assembled-mcp/assembled-mcp.spec.ts": [
       "../../../contract/test/mcp/tasks.json"

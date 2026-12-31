@@ -2,7 +2,7 @@ import { suite } from "./config.ts"
 import { mkdir, symlink, writeFile } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
 import { join } from "node:path"
-import { compilerRuntimeAliasSource } from "../../src/browser/compiler-runtime-alias.ts"
+import { compilerRuntimeAliasSource } from "@easter-review-desk/browser-harness/browser/compiler-runtime-alias"
 
 function indexHtml(): string {
   return `<!doctype html>

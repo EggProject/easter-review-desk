@@ -1,4 +1,4 @@
-import { config as defaults } from "../../src/config.ts"
+import { config as defaults } from "@easter-review-desk/browser-harness/config"
 import { writeFile } from "node:fs/promises"
 import { createRequire } from "node:module"
 import type { TestInfo } from "@playwright/test"

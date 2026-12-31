@@ -1,4 +1,4 @@
-import { config } from "../../src/config.ts"
+import { config } from "@easter-review-desk/browser-harness/config"
 import { promisify } from "node:util"
 import { execFile } from "node:child_process"
 import { readFileSync } from "node:fs"
@@ -6,7 +6,7 @@ import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { expect, it } from "@effect/vitest"
 import { Effect, Schema } from "effect"
-import { tempFolder } from "../../src/effect/temp-folder.ts"
+import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
 
 const reportSchema = Schema.Struct({
   testResults: Schema.Array(Schema.Struct({

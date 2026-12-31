@@ -1,4 +1,4 @@
-import { flows } from "../config.ts"
+import { flows } from "@easter-review-desk/test-fixtures/browser/review-flows/config"
 import { execFileSync } from "node:child_process"
 
 export interface Rectangle {

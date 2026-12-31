@@ -1,7 +1,7 @@
 import { WorkingTask } from "@easter-review-desk/http-contract/tasks/tasks"
 import { expect } from "@effect/vitest"
 import { Effect, Schema } from "effect"
-import { form, json, uploadHeaders } from "../reviews/intake/requests.ts"
+import { form, json, uploadHeaders } from "@easter-review-desk/test-fixtures/server/reviews/intake/requests"
 import { textItem } from "../reviews/marks/samples.ts"
 
 export const sentAt = "2026-01-03T10:00:00.000Z"

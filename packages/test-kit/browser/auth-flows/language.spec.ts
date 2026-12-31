@@ -1,9 +1,10 @@
 import { preferencesPath } from "@easter-review-desk/http-contract/preferences/preferences"
 import { expect, type Page, type Route } from "@playwright/test"
 import settings from "@easter-review-desk/i18n/config.json" with { type: "json" }
-import { authenticate, createReader, signIn } from "../../src/browser/login.ts"
-import { chooseMode, expectNoThemeSelector, preferenceResponse, saveRegisteredTheme } from "../../src/browser/preferences.ts"
-import { withRelease } from "../../src/browser/rendered.ts"
+import { createReader } from "../../../../scripts/browser/accounts.mts"
+import { authenticate, signIn } from "@easter-review-desk/browser-harness/browser/login"
+import { chooseMode, expectNoThemeSelector, preferenceResponse, saveRegisteredTheme } from "@easter-review-desk/browser-harness/browser/preferences"
+import { withRelease } from "@easter-review-desk/browser-harness/browser/rendered"
 import { expectEnglishStartup, recordLanguageStartup } from "./language-startup.ts"
 import { cachedLanguage, expectLanguage, languageControl, modeChoice, saveLanguage, selectLanguage, themeChoice } from "./language.ts"
 import { cached, saved, signOut, test } from "./preferences.ts"

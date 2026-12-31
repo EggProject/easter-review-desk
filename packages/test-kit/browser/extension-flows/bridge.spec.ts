@@ -1,12 +1,12 @@
-import { rendered, matches as sameValue } from "../../src/browser/rendered.ts"
-import { flows, scale } from "./config.ts"
+import { rendered, matches as sameValue } from "@easter-review-desk/browser-harness/browser/rendered"
+import { flows, scale } from "@easter-review-desk/test-fixtures/browser/extension-flows/config"
 import { expect, type Page } from "@playwright/test"
-import { launchChromeWithExtension } from "../../src/browser/extension-loader.ts"
+import { launchChromeWithExtension } from "@easter-review-desk/browser-harness/browser/extension-loader"
 import { bridge } from "../../goldens/extension-flows/prototype.ts"
 import { scene } from "../../goldens/extension-flows/scenes.ts"
 import { bridgeReady, bridgeTest, drawButton } from "./chrome.ts"
 import { type FrameRead, readFrames, settledFrames, widthProblems } from "./frames.ts"
-import { pinChrome } from "../../src/browser/pinned-theme.ts"
+import { pinChrome } from "@easter-review-desk/browser-harness/browser/pinned-theme"
 
 const test = bridgeTest()
 const key = "r-cart-html"

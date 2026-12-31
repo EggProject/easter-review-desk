@@ -1,10 +1,10 @@
 import { isFixture, type Fixture } from "./guards.ts"
 import { expect, test as base, type Page } from "@playwright/test"
-import { startService } from "../../src/browser/service.ts"
+import { startService } from "@easter-review-desk/browser-harness/browser-harness"
 
 export const test = base.extend<{ fixture: Fixture }>({
   fixture: async ({}, use) => {
-    const service = await startService("apps/server/test/html/serve.ts")
+    const service = await startService("apps/server/test/html/browser.ts")
     try {
       if (!isFixture(service.line)) throw new Error("Missing HTML fixture addresses and Desk review")
       await use(service.line)

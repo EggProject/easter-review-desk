@@ -1,6 +1,6 @@
 import { isDecisionLine } from "./guards.ts"
-import { isUrlLine } from "../../src/guards.ts"
-import { config as shared } from "../../src/config.ts"
+import { isUrlLine } from "@easter-review-desk/browser-harness/guards"
+import { config as shared } from "@easter-review-desk/browser-harness/config"
 import { screenshotAnimations } from "../../playwright.config.ts"
 import { eventsRoutes } from "@easter-review-desk/http-contract/events/group"
 import { reviewsRoutes } from "@easter-review-desk/http-contract/reviews/group"
@@ -11,8 +11,8 @@ import { mkdir } from "node:fs/promises"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { expect, type Locator, type Page } from "@playwright/test"
-import { test } from "../../src/browser/pinned-theme.ts"
-import { startService, type StartedService } from "../../src/browser/service.ts"
+import { test } from "@easter-review-desk/browser-harness/browser/pinned-theme"
+import { startService, type StartedService } from "@easter-review-desk/browser-harness/browser-harness"
 import { capture } from "../app-routes/reads.ts"
 import {
   AGENT_COMMENT,
@@ -68,7 +68,7 @@ function id(name: string): string {
 }
 
 test.beforeAll(async () => {
-  intake = await startService("apps/server/test/reviews/intake/serve.ts")
+  intake = await startService("apps/server/test/reviews/intake/browser.ts")
   if (!isUrlLine(intake.line))
     throw new Error(`unexpected serve line: ${JSON.stringify(intake.line)}`)
   process.env["REVIEW_DESK_INTAKE_URL"] = intake.line.url

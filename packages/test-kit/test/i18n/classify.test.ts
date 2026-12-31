@@ -1,5 +1,5 @@
 import { expect, it } from "vitest"
-import { classifier } from "../../src/browser/i18n/classify.ts"
+import { classifier } from "@easter-review-desk/browser-harness/browser/i18n/classify"
 
 const instant = new Date("2026-03-26T14:00:00Z")
 const date = (locale: string) =>
@@ -62,6 +62,17 @@ it("matches only individual Trans text segments, including named and numeric tag
   }
   expect(accepts("Press Esc to close.")).toBe(false)
   expect(accepts("unknown now")).toBe(false)
+})
+
+it("keeps quoted component properties separate from translated text", () => {
+  const translated = classifier({
+    messages: ['Open <link title="Size > 1">details</link> or <0  title="Small" >close</0>.'],
+    fixtures: [], patterns: [], formatted: [],
+  })
+  expect(translated("details")).toBe(true)
+  expect(translated("close")).toBe(true)
+  expect(translated("Small")).toBe(false)
+  expect(translated("Open details or close.")).toBe(false)
 })
 
 it("does not turn punctuation and bare placeholders into wildcard messages", () => {
