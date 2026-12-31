@@ -281,6 +281,9 @@ Keep the GitHub evidence and independent code review required below.
 - Smoke tests, golden tests and input and output based checks and measurements carry the weight.
 - Tests meet the quality bar for software built with LLM agents in 2026: deterministic, isolated from each other, and checking behaviour rather than implementation detail.
 - Every function that can be checked in a browser is tested in a real Chrome browser.
+  For every change visible in the browser, check the built application manually in
+  real Chrome through the Chrome DevTools MCP. Run the required Playwright end-to-end
+  suites against the same build. Record both results separately in the issue.
 - Where it makes sense, screenshots prove the visual and functional result.
 - Checks cover invalid input, boundary values and error handling flows.
 - The implementing agent verifies the real behaviour in the ready PR’s GitHub Actions results before merge.
