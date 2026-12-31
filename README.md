@@ -6,11 +6,17 @@ A Review Deskben képeket, mentett HTML-oldalakat, szövegeket és videókat né
 
 A [fejlesztői környezetben](docs/product/quickstart.md#összeállítás) indítsd el a Dockert. A tároló gyökerében építsd fel az alkalmazást, majd indítsd el a helyi PostgreSQL-adatbázissal és a mentőszolgáltatással.
 
+Új példányt normál felhasználóként indíts. A parancs a te nevedben hozza létre az adatmappát, és megáll, ha az már létezik. Korábbi telepítésnél előbb olvasd el [az adatok megőrzéséről szóló útmutatót](docs/deployment/docker.md#korábbi-fájlos-telepítés).
+
 ```sh
 bun install --frozen-lockfile
 bun run build --filter='!./apps/deploy'
-DESK_PORT=3000 HTML_PORT=3001 mise exec -- bun apps/deploy/src/local-compose.ts \
-  --env-file apps/deploy/docker/local.env -f apps/deploy/docker/compose.yaml
+test "$(id -u)" -ne 0 &&
+  mkdir -p apps/deploy/docker/.local &&
+  mkdir -m 700 apps/deploy/docker/.local/data &&
+  PUID="$(id -u)" PGID="$(id -g)" DESK_PORT=3000 HTML_PORT=3001 \
+  mise exec -- bun apps/deploy/src/local-compose.ts \
+    --env-file apps/deploy/docker/local.env -f apps/deploy/docker/compose.yaml
 ```
 
 Hozd létre az [első fiókot](docs/deployment/docker.md#az-első-belépés), és nyisd meg Chrome-ban a [Review Desket](http://127.0.0.1:3000/). A **Várakozók** listán keresd majd a feltöltött tételt.

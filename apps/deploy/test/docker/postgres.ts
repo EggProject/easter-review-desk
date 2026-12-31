@@ -1,17 +1,8 @@
 import { execFileSync } from "node:child_process"
 import { randomUUID } from "node:crypto"
-import { mkdirSync } from "node:fs"
 import { composeFile, type Stack } from "./stack.ts"
 
 export const compose = (stack: Stack) => ["compose", "--env-file", stack.env, "-f", composeFile]
-
-// Let Compose bind a directory owned by the test user instead of creating one as root.
-export function dataFolder(stack: Stack) {
-  const folder = stack.values.get("DATA_DIR")
-  if (!folder) throw new Error("Missing test data folder")
-  mkdirSync(folder, { recursive: true })
-  return folder
-}
 
 // Use the running application's own flags, password file and identity code without exposing the database port.
 const create = String.raw`

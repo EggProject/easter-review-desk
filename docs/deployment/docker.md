@@ -59,11 +59,18 @@ A [Compose](https://docs.docker.com/reference/compose-file/secrets/) a `/run/sec
 
 ## Indítás
 
-A tároló gyökerében futtasd a helyi telepítőt.
+Új telepítésnél normál felhasználóként hozd létre az adatmappát a tároló gyökeréből. Ha a [Docker hozza létre a hiányzó mappát](https://docs.docker.com/engine/storage/bind-mounts/), Linuxon a `root` lehet a tulajdonosa, és az alkalmazás nem tudja beleírni az adatokat. Az alábbi parancs meglévő adatmappánál megáll.
 
 ```sh
-mise exec -- bun apps/deploy/src/local-compose.ts --env-file apps/deploy/docker/local.env -f apps/deploy/docker/compose.yaml
+test "$(id -u)" -ne 0 &&
+  mkdir -p apps/deploy/docker/.local &&
+  mkdir -m 700 apps/deploy/docker/.local/data &&
+  PUID="$(id -u)" PGID="$(id -g)" \
+  mise exec -- bun apps/deploy/src/local-compose.ts \
+    --env-file apps/deploy/docker/local.env -f apps/deploy/docker/compose.yaml
 ```
+
+Meglévő PostgreSQL-telepítés újraindításakor hagyd ki a mappa létrehozását. A telepítőnek ugyanazt a `PUID` és `PGID` értéket add meg, mint az első indításkor. Az adatmappa tulajdonosát és jogosultságait őrizd meg.
 
 A telepítő a [Buildx 0.14 vagy újabb verziójának automatikus betöltését](https://docs.docker.com/build/builders/drivers/) és a [Compose build `--builder` kapcsolóját](https://docs.docker.com/reference/cli/docker/compose/build/) használja. Az alkalmazás és a mentő képének elkészülte után eltávolítja a saját builderét és annak gyorsítótárát. Hiba vagy kezelt megszakítás után is megteszi. Takarítási hiba esetén ellenőrizd a kiírt nevet a `docker buildx inspect <név>` paranccsal. Csak az adott futáshoz tartozó buildert távolítsd el a `docker buildx rm <név>` paranccsal.
 
@@ -100,19 +107,22 @@ Az alábbi példa megőrzi a korábbi kötetet és adatmappát. Az új [Compose-
    docker compose --env-file apps/deploy/docker/local.env -f apps/deploy/docker/compose.yaml down
    ```
 
-2. Indítsd el az új projekt adatbázisát.
+2. Az első indításkor használt normál felhasználóként hozd létre az új adatmappát, majd indítsd el az adatbázist. Ha a mappa már létezik, állj meg és válassz másik nevet.
 
    ```sh
    export PROJECT_NAME=review-desk-restore
    export DATA_DIR=./.local/restored
-   docker compose --env-file apps/deploy/docker/local.env -f apps/deploy/docker/compose.yaml up -d --wait postgres
+   export PUID="$(id -u)" PGID="$(id -g)"
+   test "$PUID" -ne 0 &&
+     mkdir -m 700 "apps/deploy/docker/$DATA_DIR" &&
+     docker compose --env-file apps/deploy/docker/local.env -f apps/deploy/docker/compose.yaml up -d --wait postgres
    ```
 
-3. Töltsd vissza az adatbázist [egyetlen tranzakcióban](https://www.postgresql.org/docs/17/app-pgrestore.html), majd másold a médiát az üres adatmappába. A `PUID` és a `PGID` értéke egyezzen a beállítófájllal.
+3. Ugyanabban a terminálban töltsd vissza az adatbázist [egyetlen tranzakcióban](https://www.postgresql.org/docs/17/app-pgrestore.html), majd másold a médiát az üres adatmappába. Az alkalmazás és a mentő így ugyanazt a `PUID` és `PGID` értéket kapja.
 
    ```sh
    docker compose --env-file apps/deploy/docker/local.env -f apps/deploy/docker/compose.yaml \
-     run --rm --no-deps --entrypoint sh -e PUID=1000 -e PGID=1000 backup -ec \
+     run --rm --no-deps --entrypoint sh -e PUID="$PUID" -e PGID="$PGID" backup -ec \
      'restic restore latest --target /tmp/restore && PGPASSWORD="$(cat /run/secrets/postgres_password)" pg_restore --single-transaction --dbname=review_desk /tmp/restore/snapshot/review_desk.dump && cp -R /tmp/restore/data/media /data/media && chown -R "$PUID:$PGID" /data'
    ```
 

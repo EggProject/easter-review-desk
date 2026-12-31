@@ -6,7 +6,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs"
 import { describe, expect, it } from "@effect/vitest"
 import { onTestFinished } from "vitest"
 import { Effect, Schema } from "effect"
-import { compose, dataFolder, seedReader } from "./postgres.ts"
+import { compose, seedReader } from "./postgres.ts"
 import { decide, item, readItem, sendItem } from "./desk.ts"
 import { makeStack, type Stack } from "./stack.ts"
 
@@ -64,13 +64,12 @@ describe("the local Compose run", () => {
   it.effect("keeps bound files as PUID:PGID, refreshes a session during a write and keeps records over down and up", () => Effect.promise(async (signal) => {
     const stack = await makeStack("persist")
     onTestFinished(() => { stack.down() })
-    const data = dataFolder(stack)
     let release: (() => void) | undefined
     try {
       stack.compose("up", "-d", "--build", "--wait")
       const home = await fetch(`${stack.desk}/`)
       expect(home.status).toBe(200)
-      release = await login(data, stack.desk, seedReader(stack))
+      release = await login(stack.dataFolder, stack.desk, seedReader(stack))
       await checkConcurrentSession(stack, signal)
       const { reviewId } = await sendItem(stack.desk)
       await decide(stack.desk, reviewId)

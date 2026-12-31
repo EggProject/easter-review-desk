@@ -1,12 +1,9 @@
 import { login } from "@easter-review-desk/test-kit/browser/login"
 import { spawn } from "node:child_process"
-import { mkdtempSync } from "node:fs"
-import { tmpdir } from "node:os"
-import { join } from "node:path"
 import { describe, expect, it } from "@effect/vitest"
 import { onTestFinished } from "vitest"
 import { Effect } from "effect"
-import { dataFolder, seedReader } from "./postgres.ts"
+import { seedReader } from "./postgres.ts"
 import { decide, readItem, sendItem } from "./desk.ts"
 import { composeFile, makeStack, snapshots, type Stack } from "./stack.ts"
 
@@ -39,14 +36,13 @@ describe("the backup service", () => {
   it.effect("restores a consistent PostgreSQL dump while the app keeps writing", () => Effect.promise(async () => {
     const stack = await makeStack("consistent")
     onTestFinished(() => { stack.down() })
-    const data = dataFolder(stack)
     let release: (() => void) | undefined
     try {
       stack.compose("up", "-d", "--build", "--wait")
       await waitForLog(stack, "Scheduling backup job according to cron expression.")
       const previous = snapshots(stack).map(({ id }) => id)
       const reader = seedReader(stack)
-      release = await login(data, stack.desk, reader)
+      release = await login(stack.dataFolder, stack.desk, reader)
       const { reviewId } = await sendItem(stack.desk)
       await decide(stack.desk, reviewId)
       const state = { finished: false }
@@ -85,28 +81,26 @@ describe("the backup service", () => {
   it.effect("restores the latest snapshot into an empty data folder with item, mark and decision", () => Effect.promise(async () => {
     const stack = await makeStack("restore")
     onTestFinished(() => { stack.down() })
-    const data = dataFolder(stack)
     let release: (() => void) | undefined
     try {
       stack.compose("up", "-d", "--build", "--wait")
       await waitForLog(stack, "Scheduling backup job according to cron expression.")
       const reader = seedReader(stack)
-      release = await login(data, stack.desk, reader)
+      release = await login(stack.dataFolder, stack.desk, reader)
       const { reviewId } = await sendItem(stack.desk)
       await decide(stack.desk, reviewId)
       const saved = await readItem(stack.desk, reviewId)
       stack.compose("exec", "-T", "backup", "backup")
       stack.compose("down", "--volumes")
-      const empty = join(mkdtempSync(join(tmpdir(), "rd-restored-")), "data")
       const restored = await makeStack("restore", { PROJECT_NAME: stack.values.get("PROJECT_NAME") ?? "",
-        APP_IMAGE: stack.values.get("APP_IMAGE") ?? "", BACKUP_IMAGE: stack.values.get("BACKUP_IMAGE") ?? "", DATA_DIR: empty, BACKUP_DIR: stack.values.get("BACKUP_DIR") ?? "",
+        APP_IMAGE: stack.values.get("APP_IMAGE") ?? "", BACKUP_IMAGE: stack.values.get("BACKUP_IMAGE") ?? "", BACKUP_DIR: stack.values.get("BACKUP_DIR") ?? "",
         DESK_PORT: stack.values.get("DESK_PORT") ?? "", HTML_PORT: stack.values.get("HTML_PORT") ?? "" })
       restored.compose("up", "-d", "--wait", "postgres")
       restored.compose("run", "--rm", "--no-deps", "--entrypoint", "sh",
         "-e", `PUID=${restored.values.get("PUID") ?? ""}`, "-e", `PGID=${restored.values.get("PGID") ?? ""}`, "backup", "-ec", restoreScript)
       restored.compose("up", "-d", "--wait")
       release()
-      release = await login(empty, restored.desk, reader)
+      release = await login(restored.dataFolder, restored.desk, reader)
       expect(await readItem(restored.desk, reviewId)).toEqual(saved)
     } finally {
       release?.()
