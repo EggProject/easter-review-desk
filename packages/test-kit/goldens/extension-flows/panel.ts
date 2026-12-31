@@ -139,8 +139,7 @@ export const mockupDifferences: Readonly<Record<string, "glyph" | "glyph-gap" | 
   "submit gap": "submit",
 }
 
-// The faces of @fontsource-variable/geist 5.3.1, the release the prototype pins (docs/prototype/package-lock.json:913-916),
-// by the sha256 of each woff2 file of the package. The panel must serve exactly these bytes.
+// The panel must serve the recorded @fontsource-variable/geist 5.3.1 files byte for byte.
 export const geistFaces = settings.geistFaces
 
 export interface TextStyle {
@@ -149,41 +148,39 @@ export interface TextStyle {
   readonly lineHeight: string
 }
 
-// The text styles the prototype declares for the shadcn parts the panel shows, in Tailwind 4 units
+// The recorded shadcn styles for panel controls, in Tailwind 4 units
 // (text-sm 14px over 20px, text-base 16px over 24px, leading-snug 1.375, leading-normal 1.5).
-// The prototype has no declaration for the title and URL. Their reference is the independent font fit of run133.
+// The independent font fit of run133 defines the reference for the title and URL.
 export const declaredText: Readonly<Record<"title" | "url" | "toggle" | "label" | "heading" | "description" | "select" | "submit" | "note", TextStyle>> = {
   // The approved panel uses text-lg for its heading. The original ink remains in referenceBands.
   title: { size: "18px", weight: "600", lineHeight: "28px" },
   // The same fit for the URL (14px/400 score 268.51, runner-up 13px/700 score 1864.02): text-sm text-muted-foreground
-  // as docs/prototype/src/components/ui/card.tsx CardDescription.
   url: { size: "14px", weight: "400", lineHeight: "20px" },
   // apps/extension/src/components/ui/button.tsx:6 text-sm font-medium
   toggle: { size: "14px", weight: "500", lineHeight: "20px" },
-  // docs/prototype/src/components/ui/field.tsx:107 leading-snug over label.tsx:11 text-sm font-medium
+  // leading-snug over label.tsx:11 text-sm font-medium
   label: { size: "14px", weight: "500", lineHeight: "19.25px" },
-  // docs/prototype/src/components/ui/field.tsx:31 font-medium data-[variant=legend]:text-base
+  // font-medium data-[variant=legend]:text-base
   heading: { size: "16px", weight: "500", lineHeight: "24px" },
-  // docs/prototype/src/components/ui/field.tsx:134 text-sm leading-normal font-normal
+  // text-sm leading-normal font-normal
   description: { size: "14px", weight: "400", lineHeight: "21px" },
-  // docs/prototype/src/components/ui/select.tsx:41 text-sm
+  // text-sm
   select: { size: "14px", weight: "400", lineHeight: "20px" },
-  // docs/prototype/src/components/ui/button.tsx:6 text-sm font-medium
+  // text-sm font-medium
   submit: { size: "14px", weight: "500", lineHeight: "20px" },
-  // docs/prototype/src/components/ui/textarea.tsx:9 text-base, md:text-sm only from 768 CSS px
+  // text-base, md:text-sm only from 768 CSS px
   note: { size: "16px", weight: "400", lineHeight: "24px" },
 }
 
 // The assignment description of the plan (goldens/live-page-submit/prototype.json:17).
 export const description = "Nem kötelező. Üresen hagyva a „Nem hozzárendelt” csoportba kerül."
 
-// The colour tokens of the prototype theme (docs/prototype/src/index.css:75 --foreground, :85 --muted-foreground).
+// The recorded foreground and muted foreground colours.
 const foreground = "oklch(0.145 0 0)"
 const mutedForeground = "oklch(0.556 0 0)"
 
 // The declared texts the controls draw, in band order: the element to observe, the
-// declared style, the colour token (field.tsx:31 legend and field.tsx:107 label inherit the foreground of body,
-// index.css:147, field.tsx:134 description text-muted-foreground) and the string (goldens/live-page-submit/prototype.json:16-19).
+// declared style, the colour token and the string (goldens/live-page-submit/prototype.json:16-19).
 // The description is one paragraph: it gives the description-1 and description-2 bands.
 export const glyphControls = [
   { roles: ["title"], selector: "h1", style: "title", color: foreground, text: "Review Desk" },

@@ -19,7 +19,6 @@ const workspaceRoot = resolve(import.meta.dirname, "../../../..")
 const workspaces = packageInputs(workspaceRoot, manifest.workspaces)
 const kit = "packages/test-kit/"
 const web = "apps/web"
-const batchReference = "docs/prototype/src/components/review/batch/batch-detail.tsx"
 const extension = "apps/extension"
 const source = /\.[cm]?[jt]sx?$/
 const theme = "packages/theme"
@@ -176,12 +175,7 @@ function referencesOf(file: string): ReadonlySet<string> {
   }
   const syntax = ts.createSourceFile(file, text, ts.ScriptTarget.Latest)
   visit(syntax)
-  for (const path of runtimePaths(file, syntax)) {
-    // The batch shortcut comparison reads the prototype text as data. Register
-    // this new input below with the other provenance files, outside the JS graph.
-    if (file === `${kit}browser/app-shell/provenance.ts` && path === batchReference) continue
-    paths.add(path)
-  }
+  for (const path of runtimePaths(file, syntax)) paths.add(path)
   references.set(file, paths)
   return paths
 }
@@ -264,6 +258,7 @@ export function importedInputs(suite: string, snapshotText?: string): string[] {
   // The browser step packages the prebuilt web and frame with the server sources.
   if (suite === "docker-deploy") {
     entries.push("apps/server/src/main.ts", "apps/server/build-frame.ts", `${web}/dist`,
+      ...["deployment-settings", "image-build", "upgrade-checks"].map(name => `packages/${name}/package.json`),
       ...["Dockerfile", "Dockerfile.dockerignore", "compose.yaml", "local.env"].map((name) => `apps/deploy/docker/${name}`))
   }
   if (suite === "session-announcement") entries.push("scripts/browser/submissions-project.ts")
@@ -295,18 +290,8 @@ export function importedInputs(suite: string, snapshotText?: string): string[] {
   }
   for (const asset of fixtureAssets(suite, snapshotText)) inputs.add(asset)
   if (inputs.has(`${own}provenance.ts`)) {
-    // The provenance check compares copies of the components reachable from the web entry point.
-    for (const path of dependencies([`${web}/src/main.tsx`])) {
-      if (path.startsWith(`${web}/src/components/ui/`) || path === `${web}/src/hooks/use-mobile.ts`) {
-        inputs.add(path.replace(web, "docs/prototype"))
-      }
-    }
-    inputs.add("docs/prototype/src/App.tsx")
-    inputs.add("docs/prototype/src/components/app-sidebar.tsx")
-    inputs.add(batchReference)
-    for (const name of ["checkbox", "compare-slider", "media-player"]) {
+    for (const name of ["checkbox", "compare-slider", "media-player", "spinner"]) {
       inputs.add(`${web}/src/components/ui/${name}.tsx`)
-      inputs.add(`docs/prototype/src/components/ui/${name}.tsx`)
     }
   }
   if (inputs.has(`${own}source.spec.ts`) && suite === "live-page-marks") {

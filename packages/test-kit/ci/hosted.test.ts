@@ -547,16 +547,17 @@ it.effect("names the lockfile in each cached task that reads another package and
   expect(forgotten.map(([id]) => id)).toEqual([])
 }))
 
-// The planner counts a file that a served fixture reads for each test that reads the fixture.
-it.effect("names the sample video of the served media fixture in the inputs of the test kit", () => Effect.sync(() => {
-  const inputs = turbo.tasks["@easter-review-desk/test-kit#test"].inputs.map(input => input.slice("$TURBO_ROOT$/".length))
-  expect(declared["apps/server/test/http/media/fixtures.ts"].filter(path => !isTurboRootInput(path, inputs))).toEqual([])
-}))
-
 const entry = (taskId: string, inputs: string[], dependencies: string[] = [], status = "MISS") => ({
   taskId, directory: "apps/" + String(taskId.split("#")[0]), dependencies, cache: { status },
   inputs: Object.fromEntries(inputs.map(input => [input, "0123456789abcdef"])),
 })
+
+// The planner counts a file that a served fixture reads for each test that reads the fixture.
+it.effect("names the sample video of the served media fixture in the inputs of the test kit", () => Effect.sync(() => {
+  const task = { ...entry(test, []), directory: "packages/test-kit" }
+  const graph = { tasks: { [test]: turbo.tasks[test] } }
+  expect(undeclaredFiles(graph, [task], task, declared["apps/server/test/http/media/fixtures.ts"])).toEqual([])
+}))
 
 it.effect("reports each file that a task reads outside its inputs and those of its dependencies", () => Effect.sync(() => {
   const app = entry("app#lint", ["package.json", "../../tsconfig.json"], ["lib#build"])

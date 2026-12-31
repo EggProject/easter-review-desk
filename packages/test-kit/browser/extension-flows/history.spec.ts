@@ -53,7 +53,7 @@ function recordFrames(page: Page) {
   return loaded
 }
 
-// The prototype cart bundle renders #summary in both states (docs/prototype/src/lib/sample-html.ts).
+// Both saved cart states render #summary.
 async function loadedSources(page: Page, loaded: ReadonlyMap<Frame, Response>, frames: number) {
   await expect(page.locator("iframe")).toHaveCount(frames)
   const sources: FrameSource[] = []

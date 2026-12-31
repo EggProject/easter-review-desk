@@ -104,6 +104,8 @@
       "docs/evidence/issue-50/pair-loading-before.png",
       "docs/evidence/issue-50/stacked-loading-after.png",
       "docs/evidence/issue-50/stacked-loading-before.png",
+      "docs/evidence/issue-116/chrome.png",
+      "docs/evidence/issue-116/chrome-dark.png",
       "docs/evidence/issue-533/video-focus/after/dark.png",
       "docs/evidence/issue-533/video-focus/after/light.png",
       "docs/evidence/issue-533/video-focus/before/dark.png",
@@ -1299,6 +1301,8 @@
       ".agents/skills/skill-authoring/SKILL.md",
       "docs/deployment/tailnet.md", "apps/deploy/test/docker/desk.ts", "apps/deploy/test/docker/image.docker.ts", "apps/deploy/test/docker/backup.docker.ts", "apps/deploy/test/docker/local.docker.ts", "apps/deploy/test/docker/tailscale.docker.ts", "docs/evidence/issue-516/docker-html-submitted.png", "docs/evidence/issue-516/docker-html-marked.png", "docs/evidence/issue-516/docker-html-decided.png", "docs/evidence/issue-516/docker-html-after-restart.png", "docs/deployment/synology.md", "docs/deployment/docker.md", "packages/test-kit/ci/commits/fake-gh.mts", "docs/product/system.md", "docs/product/quickstart.md", "CHANGELOG.md", ".agents/skills/github-issue-workflow/SKILL.md",
       "docs/product/screens.md",
+      "docs/evidence/issue-183/chrome.png", "docs/evidence/issue-183/chrome-dark.png",
+      "docs/evidence/issue-183/cart.png", "docs/evidence/issue-183/marks.png",
       "docs/extension/README.md", "docs/extension/scripts/open-prototype.ts",
       "docs/evidence/issue-517/restored-postgres-decision.png",
       "docs/evidence/issue-475/consent.png", "docs/evidence/issue-475/consent-reference.png",
@@ -1450,7 +1454,6 @@
     "lint": "root-lint",
     "quality": "quality",
     "affected": "ci-affected",
-    "prototype": "prototype",
     "skillTests": "skill-tests"
   },
   "root": {
@@ -1462,7 +1465,6 @@
     "project": "tsconfig.json",
     "fixtures": "fixtures",
     "testKit": "packages/test-kit",
-    "prototype": "docs/prototype",
     "skillTests": {
       "folder": ".agents/skills",
       "scripts": "scripts",
@@ -1481,15 +1483,14 @@
     "bun": "bun",
     "qualityScript": "test:quality",
     "affectedScript": "test:ci-affected",
-    "npm": "npm",
-    "prototypeSteps": [["ci"], ["run", "typecheck"], ["run", "lint"], ["test"], ["run", "build"]]
+    "npm": "npm"
   },
   "audit": {
     "registry": "https://registry.npmjs.org/",
     "npmLockFiles": ["package-lock.json", "npm-shrinkwrap.json"],
     "bunLockFiles": ["bun.lock"],
     "uncheckedLockFiles": ["bun.lockb", "yarn.lock", "pnpm-lock.yaml", "deno.lock"],
-    "excludedLockFiles": ["docs/prototype/package-lock.json"],
+    "excludedLockFiles": [],
     "exceptions": {
       "lockFile": "bun.lock",
       "advisories": [

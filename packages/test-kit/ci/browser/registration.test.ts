@@ -270,7 +270,7 @@ it.effect("rejects a missing runtime read and an extra fixture or component", ()
   }).toThrow("missing [fixtures/prototype/media/picture-15.svg]")
   for (const extra of [
     "fixtures/prototype/media/picture-55.png",
-    "$TURBO_ROOT$/docs/prototype/src/components/ui/spinner.tsx",
+    "fixtures/cart-bundle.ts",
   ]) {
     expect(() => { verifyInputs("app-shell", [...inputs, extra]) }).toThrow(extra)
   }
@@ -501,6 +501,14 @@ it.effect.each(["events", "submissions", "tasks"])(
 )
 
 const sampleTasks = [
+  { directory: "packages/deployment-settings", kind: "test",
+    paths: ["test/deployment-settings.test.ts", "src/deployment-settings.ts", "src/cli.ts", "src/terminal/prompt-layer.ts",
+      "src/locales/messages.json", "src/cli/catalog.json"],
+    outputs: [".turbo/vitest-report*.json"] },
+  { directory: "packages/image-build", kind: "test", paths: ["test/image-build.test.ts", "src/image-build.ts", "src/package/images.ts"],
+    outputs: [".turbo/vitest-report*.json"] },
+  { directory: "packages/upgrade-checks", kind: "test", paths: ["test/upgrade-checks.test.ts", "src/upgrade-checks.ts", "src/deploy/check.ts"],
+    outputs: [".turbo/vitest-report*.json"] },
   ...contractPackages.map(name => ({
     directory: "packages/" + name, kind: "test", paths: ["test/" + name + ".test.ts", "src/" + name + ".ts"],
     outputs: [".turbo/vitest-report*.json"],
@@ -554,6 +562,11 @@ it.effect("ships registered build sources and the production server's workspace 
     "packages/i18n/**", "packages/theme/**", "packages/contract/package.json", "packages/contract/openapi.json",
     "packages/mark-engine/**", ...contracts.map(directory => directory + "/**")]) {
     expect(included).toContain("!" + path)
+  }
+  for (const name of ["deployment-settings", "image-build", "upgrade-checks"]) {
+    const directory = "packages/" + name
+    expect(included.filter(line => line.startsWith("!" + directory + "/"))).toEqual(["!" + directory + "/package.json"])
+    expect(instructions.filter(line => line.includes("/src/" + directory + "/"))).toEqual([])
   }
   expect(instructions).toContain("COPY --from=build /src/apps/web/dist ./apps/web/dist")
   expect(instructions).toContain("COPY --from=build /src/apps/server/dist/html ./apps/server/dist/html")

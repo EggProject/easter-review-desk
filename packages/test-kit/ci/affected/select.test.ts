@@ -29,6 +29,7 @@ const packages = [
   contract, internationalization, markEngine, testKit, web, server, extension, deploy, theme,
   "@easter-review-desk/domain-schemas", "@easter-review-desk/http-contract", "@easter-review-desk/frame-messages",
   "@easter-review-desk/extension-messages", "@easter-review-desk/mcp-contract",
+  "@easter-review-desk/deployment-settings", "@easter-review-desk/image-build", "@easter-review-desk/upgrade-checks",
 ]
 
 function tasks(...entries: readonly string[]): string[] {
@@ -217,7 +218,7 @@ async function select(plan = false, status = 0, detailed = false) {
 const cases = [
   { path: "packages/contract/src/index.ts", ids: contractTasks, checks: [checks.quality] },
   { path: "packages/test-kit/src/index.ts", ids: testKitTasks, checks: [checks.quality] },
-  { path: `${ci.root.prototype}/src/assets/samples/skeleton-load.mp4`, ids: sampleInputTasks, checks: [checks.prototype] },
+  { path: "packages/test-kit/fixtures/prototype/media/recording.mp4", ids: sampleInputTasks, checks: [checks.quality] },
   { path: ".releaserc.json", ids: tasks(build, kit) },
   { path: "docs/plan/page.md", ids: [], install: false },
   { path: "tsconfig.base.json", ids: toolchainTasks, checks: [checks.quality] },
@@ -375,15 +376,33 @@ function readTasks(output: string, checks: readonly RootCheckId[]): readonly str
 
 it.effect("serves ordered legacy checks and supplies file ownership only on request", () =>
   Effect.promise(async () => {
-    setup({ paths: [".github/workflows/ci.yml", ci.root.prototype + "/src/index.ts"], after: [] })
+    setup({ paths: [".github/workflows/ci.yml", ".agents/skills/sample/scripts/index.mjs"], after: [] })
     const plan = readPlan((await select(true)).output.join("\n"))
-    expect(plan.checks).toEqual([checks.affected, checks.prototype])
+    expect(plan.checks).toEqual([checks.affected, checks.skillTests])
     const legacy = (await select()).output.join("\n")
     expect(readTasks(legacy, plan.checks)).toEqual([])
     expect(() => readSelection(legacy, plan.checks, base, head)).toThrow("Missing test selection")
     expect(() => readSelection("selection {}", plan.checks, base, head)).toThrow("Invalid test selection")
     const detailed = (await select(false, 0, true)).output.join("\n")
     expect(readSelection(detailed, plan.checks, base, head).tasks).toEqual([])
+  }))
+
+it.effect("selects the local Compose command test when only its entry point changes", () =>
+  withFixtureEffect(async fixture => {
+    const entry = "apps/deploy/src/local-compose.ts"
+    const command = "apps/deploy/test/process/local-compose.test.ts"
+    const work = "apps/deploy/test/package/work.test.ts"
+    fixture.write(".github/scripts/test-inputs.json", JSON.stringify(ledger))
+    for (const path of [entry, command, work, "apps/deploy/test/package/build.test.ts"]) fixture.write(path, "export {}")
+    const base = fixture.commit("register the deployment commands")
+    fixture.append(entry, "\n")
+    const head = fixture.commit("change the local Compose command")
+    const result = await selectAsync(fixture.root, base, head)
+    expect(result.status, result.stderr).toBe(0)
+    expect(readSelection(result.stdout, [checks.quality], base, head).files).toEqual([
+      { file: work, owner: deploy + "#test", reasons: [entry] },
+      { file: command, owner: deploy + "#test", reasons: [entry] },
+    ])
   }))
 
 it.effect("retains migration, save, bundled smoke, dialect golden and backup readers together", () =>

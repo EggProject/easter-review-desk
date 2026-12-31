@@ -1,17 +1,12 @@
+import { config, deploymentLayer, deployRoot } from "../../src/operations.ts"
 import { describe, expect, it } from "@effect/vitest"
 import { Effect } from "effect"
-import { readSettingsFile } from "../../src/config/read.ts"
-import { deployRoot } from "../../src/paths.ts"
-import { parseEnvFile } from "../../src/config/env-file.ts"
-import { nasKeys } from "../../src/config/nas-fields.ts"
-import { translate } from "../../src/i18n/index.ts"
-import { config } from "../../src/settings.ts"
-import { validateNasConfig } from "../../src/config/nas-config.ts"
+import { nasKeys, parseEnvFile, readSettingsFile, translate, validateNasConfig } from "@easter-review-desk/deployment-settings/deployment-settings"
 import { exampleText, nasSettings } from "../support/nas-settings.ts"
 
 const problems = (text: string) => {
   const file = parseEnvFile(text)
-  const result = validateNasConfig(file.values)
+  const result = validateNasConfig(config, file.values)
   return [...file.problems, ...(result._tag === "Invalid" ? result.problems : [])]
 }
 
@@ -36,7 +31,7 @@ describe("NAS settings file", () => {
   }))
 
   it.effect("keeps the active settings outside the checkout", () => Effect.gen(function* () {
-    const error = yield* Effect.flip(readSettingsFile(deployRoot + "docker/nas.env.example"))
+    const error = yield* Effect.flip(readSettingsFile(deployRoot + "docker/nas.env.example").pipe(Effect.provide(deploymentLayer)))
     expect(error.message).toContain("repón kívül")
   }))
 

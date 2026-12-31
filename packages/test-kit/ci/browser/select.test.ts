@@ -45,7 +45,7 @@ const cases = [
     "inbox", "live-page-marks", "live-page-submit", "review-flows", "review-send", "server-mark-reload",
     "server-restart", "session-announcement", "text-diff", "theme-screens",
   ] },
-  { path: "docs/prototype/src/components/review/batch/batch-detail.tsx", expected: ["app-shell"] },
+  { path: "packages/test-kit/goldens/app-shell/sources.json", expected: ["app-shell"] },
   { path: `${suiteRoot}/app-routes/bundle.ts`, expected: ["app-routes", "extension-flows", "i18n-screens", "review-flows", "review-send", "server-mark-reload", "text-diff", "theme-screens"] },
   { path: `${suiteRoot}/inbox/bundle.ts`, expected: [
     "app-routes", "extension-flows", "i18n-screens", "inbox", "review-flows", "review-send", "server-mark-reload", "session-announcement", "text-diff", "theme-screens",
@@ -76,14 +76,14 @@ const cases = [
   { path: `${suiteRoot}/image-pair/image-pair.spec.ts`, expected: ["image-pair"] },
   { path: "packages/test-kit/goldens/image-pair/prototype.json", expected: ["image-pair"] },
   { path: "apps/server/test/reviews/intake/serve.ts", expected: ["decision-panel", "intake-observation"] },
-  { path: "docs/prototype/src/lib/sample-html.ts", expected: [
+  { path: "packages/test-kit/fixtures/cart-bundle.ts", expected: [
     "chrome-driver", "ci-browser-smoke", "extension-flows", "html-capture-errors", "html-mark-capture", "html-variants",
   ] },
-  { path: "docs/prototype/src/components/app-sidebar.tsx", expected: ["app-shell"] },
   { path: "apps/web/components.json", expected: ["app-shell"] },
-  { path: "docs/prototype/src/components/ui/button.tsx", expected: ["app-shell"] },
-  { path: "docs/prototype/src/components/ui/spinner.tsx", expected: [] },
-  { path: "docs/prototype/src/components/ui/checkbox.tsx", expected: ["app-shell"] },
+  { path: "apps/web/src/components/ui/spinner.tsx", expected: [
+    "app-shell", "auth-flows", "docker-deploy", "extension-capture", "extension-flows", "html-capture-errors",
+    "html-mark-capture", "i18n-screens", "live-page-marks", "live-page-submit", "theme-screens",
+  ] },
   { path: "apps/web/src/components/ui/checkbox.tsx", expected: ["app-shell"] },
   { path: "apps/web/src/screens/review-image.tsx", expected: [
     "app-routes", "app-shell", "assembled-mcp", "auth-flows", "docker-deploy", "extension-flows", "i18n-screens", "image-pair", "inbox", "live-page-marks", "live-page-submit",
@@ -95,7 +95,8 @@ const cases = [
     "html-mark-capture", "i18n-screens", "live-page-marks", "live-page-submit", "theme-screens",
   ] },
   { path: "packages/test-kit/fixtures/prototype/snapshot.json", expected: [
-    "app-shell", "batch-editor", "batch-results", "extension-flows", "html-variants", "html-viewer", "i18n-screens", "image-pair",
+    "app-shell", "batch-editor", "batch-results", "chrome-driver", "ci-browser-smoke", "extension-flows",
+    "html-capture-errors", "html-mark-capture", "html-variants", "html-viewer", "i18n-screens", "image-pair",
     "image-variants", "review-flows", "review-frame", "server-restart", "text-diff", "theme-screens", "video-marks",
   ] },
   { path: "packages/domain-schemas/src/domain/mark.ts", expected: [
@@ -110,6 +111,10 @@ const cases = [
     "text-diff", "theme-screens", "video-marks",
   ] },
   { path: "packages/mark-engine/src/index.ts", expected: [] },
+  ...["deployment-settings", "image-build", "upgrade-checks"].flatMap(name => [
+    { path: `packages/${name}/package.json`, expected: ["docker-deploy"] },
+    { path: `packages/${name}/src/${name}.ts`, expected: [] },
+  ]),
   ...["packages/theme/config.json", "packages/theme/src/config.ts", "packages/test-kit/src/browser/theme.ts",
     "packages/test-kit/src/browser/pinned-theme.ts"].map((path) => ({ path, expected: [
     "app-routes", "app-shell", "arrival-notification", "assembled-mcp", "auth-flows", "batch-editor", "batch-marking",
@@ -195,7 +200,7 @@ const cases = [
   })),
   { path: `${media}/picture-27.svg`, expected: ["app-shell", "batch-results", "extension-flows", "i18n-screens", "review-flows", "server-restart", "theme-screens"] },
   { path: `${media}/picture-28.svg`, expected: ["batch-editor", "batch-results", "extension-flows", "i18n-screens", "review-flows", "server-restart", "theme-screens"] },
-  { path: `${media}/recording.mp4`, expected: ["app-routes", "extension-flows", "i18n-screens", "review-flows", "server-mark-reload", "server-restart", "theme-screens", "video-marks"] },
+  { path: `${media}/recording.mp4`, expected: ["app-routes", "extension-flows", "i18n-screens", "media-http", "review-flows", "server-mark-reload", "server-restart", "theme-screens", "video-marks"] },
   { path: `${media}/picture-55.png`, expected: [
     "auth-flows", "extension-flows", "i18n-screens", "live-page-submit", "session-announcement", "submission-storage", "submission-tools", "submissions", "theme-screens",
   ] },
@@ -310,7 +315,7 @@ it.effect("uses the merge base and keeps both paths of a rename", () =>
     fixture.write(source, "test\n")
     fixture.write(`${suiteRoot}/video-marks/.keep`, "")
     const fork = fixture.commit("suite at fork")
-    fixture.write("docs/prototype/src/lib/sample-html.ts", "base only\n")
+    fixture.write("packages/test-kit/fixtures/cart-bundle.ts", "base only\n")
     const base = fixture.commit("base advanced")
     fixture.git("checkout", "--detach", fork)
     const destination = `${suiteRoot}/video-marks/video-marks.spec.ts`

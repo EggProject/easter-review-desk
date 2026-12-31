@@ -27,9 +27,6 @@ const steps: Record<RootCheckId, readonly CheckStep[]> = {
   }],
   [checks.quality]: [{ command: settings.bun, args: ["run", settings.qualityScript], cwd: root }],
   [checks.affected]: [{ command: settings.bun, args: ["run", settings.affectedScript], cwd: join(root, settings.testKit) }],
-  [checks.prototype]: settings.prototypeSteps.map((args) => ({
-    command: settings.npm, args, cwd: join(root, settings.prototype),
-  })),
   [checks.skillTests]: [{
     command: settings.skillTests.command,
     args: [...settings.skillTests.arguments, skillTestPattern],

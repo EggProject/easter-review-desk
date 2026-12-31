@@ -1,3 +1,4 @@
+import { config, deploymentLayer, deployRoot, repositoryRoot, source } from "../../src/operations.ts"
 import { spawnSync } from "node:child_process"
 import { mkdtempSync, readFileSync } from "node:fs"
 import { tmpdir } from "node:os"
@@ -5,19 +6,16 @@ import { join } from "node:path"
 import { BunServices } from "@effect/platform-bun"
 import { describe, expect, it } from "@effect/vitest"
 import { Cause, Effect, Exit, Layer } from "effect"
-import { parseEnvFile } from "../../src/config/env-file.ts"
-import { validateNasConfig } from "../../src/config/nas-config.ts"
-import { withTagReservation } from "../../src/package/tag-reservation.ts"
-import { preparePackage } from "../../src/package/assemble.ts"
-import { deployRoot, repositoryRoot, source } from "../../src/paths.ts"
-import { config } from "../../src/settings.ts"
+import { parseEnvFile, validateNasConfig } from "@easter-review-desk/deployment-settings/deployment-settings"
+import { imageBuild, withTagReservation } from "@easter-review-desk/image-build/image-build"
+import { scenario, signIn } from "../support/deploy-run.ts"
 import { nasSettings } from "../support/nas-settings.ts"
 import { imageArchive } from "../support/package-fixture.ts"
 import { stubCalls, stubTools, type StubAnswers } from "../support/stubs.ts"
 import { terminal } from "../support/terminal.ts"
 
 const settings = (platform: string) => {
-  const result = validateNasConfig(parseEnvFile(nasSettings({ PLATFORM: platform })).values)
+  const result = validateNasConfig(config, parseEnvFile(nasSettings({ PLATFORM: platform })).values)
   if (result._tag === "Invalid") throw new Error(JSON.stringify(result.problems))
   return result.config
 }
@@ -26,14 +24,14 @@ const run = (platform: string, inspected: string, status: string, archived: stri
   stubTools({ platform: inspected, archive: archived, status, build })
   const folder = mkdtempSync(join(tmpdir(), "nas-build-"))
   const report = terminal([])
-  return Effect.exit(preparePackage(settings(platform), folder).pipe(Effect.provide(Layer.mergeAll(BunServices.layer, report.layer))))
+  return Effect.exit(imageBuild.preparePackage(settings(platform), folder).pipe(Effect.provide(Layer.mergeAll(BunServices.layer, deploymentLayer, report.layer))))
     .pipe(Effect.map((exit) => ({ exit, folder, calls: stubCalls(), lines: report.lines })))
 }
 
 describe("the image build check", () => {
   const check = (build?: StubAnswers["build"]) => {
     stubTools({ platform: "linux/amd64", archive: "", build })
-    const { status, stdout, stderr } = spawnSync(process.execPath, ["build-images.ts"], { cwd: deployRoot, encoding: "utf8", env: process.env })
+    const { status, stdout, stderr } = spawnSync(process.execPath, ["src/build-images.ts"], { cwd: deployRoot, encoding: "utf8", env: process.env })
     return { status, output: stdout + stderr, calls: stubCalls() }
   }
 
@@ -49,6 +47,23 @@ describe("the image build check", () => {
     expect(calls.some(call => call.startsWith("docker save"))).toBe(false)
     expect(calls.filter(call => call.startsWith("docker image rm "))).toHaveLength(2)
     expect(calls.at(-1)).toMatch(/^docker buildx rm rd-/)
+  }))
+
+  it.effect("uses the same Dockerfiles, contexts, arguments and target platform in CI and installation", () => Effect.gen(function* () {
+    const checked = check()
+    expect(checked.status, checked.output).toBe(0)
+    yield* scenario({ answers: [...signIn, "", ""] }).run
+    const installed = stubCalls()
+    const builds = (calls: readonly string[]) => calls.filter(call => call.startsWith("docker buildx build ")).map(call =>
+      call.replace(/--builder (rd-[a-f0-9-]+) --label org\.eggproject\.review-desk\.build=\1 /, "--builder builder --label owner ").replace(/:(check-[a-f0-9-]+|19700101-abc1234) /, ":tag "))
+    expect(builds(checked.calls)).toHaveLength(2)
+    expect(builds(checked.calls)).toEqual(builds(installed))
+    expect(installed.some(call => call.startsWith("docker save "))).toBe(true)
+  }))
+
+  it.effect("inspects the NAS without running Git or Docker", () => Effect.gen(function* () {
+    yield* scenario({ check: true, noEngine: true }).run
+    expect(stubCalls()).toEqual([])
   }))
 
   it.effect("fails and releases its builder when an image does not build", () => Effect.sync(() => {
@@ -133,7 +148,7 @@ describe("packaging with a build", () => {
       expect(stubCalls().some(line => line.startsWith("docker volume rm "))).toBe(false)
       return yield* Effect.interrupt
     }))
-    const exit = yield* Effect.exit(nested.pipe(Effect.provide(Layer.mergeAll(BunServices.layer, terminal([]).layer))))
+    const exit = yield* Effect.exit(nested.pipe(Effect.provide(Layer.mergeAll(BunServices.layer, deploymentLayer, terminal([]).layer))))
     expect(Exit.hasInterrupts(exit)).toBe(true)
     expect(stubCalls().filter(line => line.startsWith("docker volume rm "))).toEqual(["docker volume rm rd-nas-shared"])
   }))

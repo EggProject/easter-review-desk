@@ -2,7 +2,7 @@ import { PassThrough } from "node:stream"
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Exit } from "effect"
 import { afterEach, vi } from "vitest"
-import { dockerProgress } from "../../src/terminal/docker-progress.ts"
+import { dockerProgress } from "@easter-review-desk/image-build/image-build"
 
 function terminal(interactive = true, noColor?: string) {
   const errors = Object.assign(new PassThrough(), {
