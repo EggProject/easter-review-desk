@@ -7,7 +7,7 @@ export function paneFixture(count: number) {
   const plugins: Bun.BunPlugin[] = [{
     name: "isolated-settings",
     setup(build) {
-      build.onLoad({ filter: /\/packages\/contract\/config\.json$/ }, () => ({
+      build.onLoad({ filter: /\/packages\/domain-schemas\/config\.json$/ }, () => ({
         loader: "json", contents: JSON.stringify({ ...contractConfig, taskVersion, minHtmlPanes: count, maxHtmlPanes: count }),
       }))
       build.onLoad({ filter: /\/apps\/server\/config\.json$/ }, () => {

@@ -900,18 +900,18 @@ it.effect("separates inherited inputs when a test changes package and retains a 
 
 it.effect("keeps a removed workspace in the reasons without charging it to the current consumer", () =>
   withFixtureEffect(async fixture => {
-    const name = "@easter-review-desk/contract"
-    const manifest = "packages/contract/package.json"
-    const input = "packages/contract/src/fields.ts"
-    const sharedInput = "packages/contract/test/sample.json"
+    const name = "@easter-review-desk/domain-schemas"
+    const manifest = "packages/domain-schemas/package.json"
+    const input = "packages/domain-schemas/src/domain-schemas.ts"
+    const sharedInput = "packages/domain-schemas/test/sample.json"
     const consumer = "apps/server/package.json"
     const settings = { name: "@easter-review-desk/server", scripts: { test: "echo test" } }
     fixture.write(consumer, JSON.stringify({ ...settings, dependencies: { [name]: "workspace:*" } }))
-    fixture.write(manifest, JSON.stringify({ name, exports: { "./fields": "./src/fields.ts" } }))
-    fixture.write(input, "export const message = 1")
+    fixture.write(manifest, JSON.stringify({ name, exports: { "./domain-schemas": "./src/domain-schemas.ts" } }))
+    fixture.write(input, 'export const Language = "hu"')
     fixture.write(sharedInput, "{}")
     fixture.write(".github/scripts/test-inputs.json", JSON.stringify({ [server]: [sharedInput] }))
-    fixture.write(server, 'import "@easter-review-desk/contract/fields"\n' + probe)
+    fixture.write(server, 'import "@easter-review-desk/domain-schemas/domain-schemas"\n' + probe)
     const base = fixture.commit("consumer uses the former workspace")
     fixture.write(consumer, JSON.stringify(settings))
     fixture.write(manifest, JSON.stringify({ name }))
