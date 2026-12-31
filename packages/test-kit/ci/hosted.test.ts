@@ -4,10 +4,9 @@ import { execFileSync, spawnSync } from "node:child_process"
 import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 import { pathToFileURL } from "node:url"
-import { vi } from "vitest"
 import { browserFiles } from "../../../.github/scripts/affected/hosted-browser.ts"
 import { isTurboRootInput } from "../../../.github/scripts/affected/turbo-inputs.ts"
-import { isDatabaseSettings, prepareTests, testEnvironment } from "../../../.github/scripts/affected/vitest-plan.ts"
+import { prepareTests, testEnvironment } from "../../../.github/scripts/affected/vitest-plan.ts"
 import { rootCheckIds, rootTask } from "../../../.github/scripts/affected/root-checks.ts"
 import { cachedTasks, cacheLists, partition, remainingSuites, reportRoot, runGates, verifyInstalledPlan } from "../../../.github/scripts/check/hosted.ts"
 import { shareBrowsers, shareResults, shareableGroups } from "../../../.github/scripts/check/share-results.ts"
@@ -300,39 +299,35 @@ it.effect("shares the passing browser suites one after another and names the fai
   })).toEqual([suite])
 }))
 
-const database = { variable: "EXAMPLE_DATABASE", pglite: "pglite", sqliteOnly: ["test/runtime/**"] }
-
-function example(root: string, settings?: object) {
+function example(root: string) {
   mkdirSync(join(root, "apps/example"), { recursive: true })
-  if (settings) writeFileSync(join(root, "apps/example/config.json"), JSON.stringify(settings))
   return ["apps/example/test/store.test.ts", "apps/example/test/runtime/entry.test.ts"]
 }
 
-it.effect("keeps one report for each database a package tests", () => Effect.gen(function* () {
+it.effect("requires one fresh report for every selected server file", () => Effect.gen(function* () {
   const root = realpathSync(yield* tempFolder)
   const configs = join(root, "configs")
-  const both = example(root, { tests: { database } })
-  const { runs } = prepareTests(root, configs, both)
+  const both = example(root)
   const folder = join(root, "apps/example/.turbo")
-  const [plain, pglite] = [join(folder, "vitest-report.json"), join(folder, "vitest-report-pglite.json")]
-  expect(runs).toEqual([{ output: plain, files: both }, { output: pglite, files: both.slice(0, 1) }])
+  const output = join(folder, "vitest-report.json")
+  mkdirSync(folder)
+  writeFileSync(output, "previous report")
+  expect(prepareTests(root, configs, both).runs).toEqual([{ output, files: both }])
+  expect(existsSync(output)).toBe(false)
   const outputs = turbo.tasks["@easter-review-desk/server#test"].outputs
   expect(outputs).toEqual([".turbo/vitest-report*.json"])
 
   const generated: unknown = yield* Effect.promise(() => import(pathToFileURL(join(configs, "example.mjs")).href))
   if (!record(generated) || typeof generated.default !== "function") throw new Error("Missing generated settings")
-  const settings = generated.default
-  const reportPath = () => Effect.promise(async () => {
-    const value: unknown = await Reflect.apply(settings, undefined, [{}])
-    return record(value) && record(value.test) && record(value.test.outputFile) ? value.test.outputFile.json : undefined
+  const settings: unknown = Reflect.apply(generated.default, undefined, [{}])
+  const result = yield* Effect.promise(() => Promise.resolve(settings))
+  expect(result).toMatchObject({
+    test: {
+      include: ["test/runtime/entry.test.ts", "test/store.test.ts"], passWithNoTests: false,
+      reporters: ["default", "json"], outputFile: { json: output },
+    },
   })
-  yield* Effect.addFinalizer(() => Effect.sync(() => { vi.unstubAllEnvs() }))
-  vi.stubEnv(database.variable, "")
-  expect(yield* reportPath()).toBe(plain)
-  vi.stubEnv(database.variable, database.pglite)
-  expect(yield* reportPath()).toBe(pglite)
-  // A selection that the first database skips has no report to require.
-  expect(prepareTests(root, configs, both.slice(1)).runs).toEqual([{ output: plain, files: both.slice(1) }])
+  expect(prepareTests(root, configs, both.slice(1)).runs).toEqual([{ output, files: both.slice(1) }])
 }))
 
 it.effect("gives the same key to the same files in every checkout, and another one to every other selection", () => Effect.gen(function* () {
@@ -416,15 +411,6 @@ it.effect.each([
   const { calls, read, run } = buildMachine(root, versions)
   expect(() => { shareResults(root, settings, read, run) }).toThrow(message)
   expect(calls).toEqual([])
-}))
-
-it.effect("recognizes only complete database settings", () => Effect.sync(() => {
-  expect(isDatabaseSettings({ tests: { database } })).toBe(true)
-  for (const value of [undefined, null, 1, "a", {}, { tests: null }, { tests: 1 }, { tests: {} }, { tests: { database: null } },
-    ...["variable", "pglite", "sqliteOnly"].flatMap(name => [undefined, "", 1, [1]].map(field =>
-      ({ tests: { database: { ...database, [name]: field } } })))]) {
-    expect(isDatabaseSettings(value), JSON.stringify(value)).toBe(false)
-  }
 }))
 
 const vite = `import { appendFileSync, writeFileSync } from "node:fs"

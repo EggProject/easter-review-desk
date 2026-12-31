@@ -1,3 +1,4 @@
+import { openTestPostgres, postgresFlags } from "./postgres.ts"
 import { client } from "../auth/client.ts"
 import { config as settings } from "../../src/config.ts"
 import { fileURLToPath } from "node:url"
@@ -75,9 +76,10 @@ export const spawnEntry = (folder: string, args: ReadonlyArray<string>, entry = 
 export const openProcess = Effect.fnUntraced(function* (
   folder: string, entry: URL = main, args: string[] = [], ipc?: (message: unknown) => void,
 ) {
+  const database = yield* openTestPostgres(folder)
   const { child, output } = yield* Effect.acquireRelease(
     Effect.sync(() => {
-      const child = spawnEntry(folder, ["--host", settings.listener.host, "--port", "0", "--data-dir", folder, ...args], entry, ipc)
+      const child = spawnEntry(folder, ["--host", settings.listener.host, "--port", "0", "--data-dir", folder, ...postgresFlags(database), ...args], entry, ipc)
       const output = observeOutput(child.stdout, child.exited, (chunk) => { process.stdout.write(chunk) })
       return { child, output }
     }),

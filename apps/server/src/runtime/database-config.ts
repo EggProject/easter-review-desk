@@ -3,7 +3,6 @@ import { hostName, portNumber } from "../config.ts"
 import { databaseFlags, type DatabaseConfig } from "../storage/database.ts"
 
 export interface DatabaseFlags {
-  readonly driver: string
   readonly host: string | undefined
   readonly port: string
   readonly database: string | undefined
@@ -19,7 +18,6 @@ const port = Schema.String.check(Schema.isPattern(/^\d+$/)).pipe(
 )
 
 // The schema keys are the flag names, so a decoding failure names the flag to fix.
-const driverSchema = Schema.Struct({ [databaseFlags.driver]: Schema.Literals(["sqlite", "postgres"]) })
 const postgresSchema = Schema.Struct({
   [databaseFlags.host]: Schema.Union([hostName, socketDirectory]),
   [databaseFlags.port]: port,
@@ -29,8 +27,6 @@ const postgresSchema = Schema.Struct({
 })
 
 export const decodeDatabase = Effect.fnUntraced(function* (flags: DatabaseFlags) {
-  const { [databaseFlags.driver]: driver } = yield* Schema.decodeUnknownEffect(driverSchema)({ [databaseFlags.driver]: flags.driver })
-  if (driver === "sqlite") return { driver } satisfies DatabaseConfig
   const decoded = yield* Schema.decodeUnknownEffect(postgresSchema)({
     [databaseFlags.host]: flags.host,
     [databaseFlags.port]: flags.port,
@@ -39,7 +35,6 @@ export const decodeDatabase = Effect.fnUntraced(function* (flags: DatabaseFlags)
     [databaseFlags.passwordFile]: flags.passwordFile,
   })
   return {
-    driver,
     host: decoded[databaseFlags.host],
     port: decoded[databaseFlags.port],
     database: decoded[databaseFlags.database],

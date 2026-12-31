@@ -230,6 +230,10 @@ export function importedInputs(suite: string, snapshotText?: string): string[] {
     .filter((file) => /\.(spec|test)\.[cm]?[jt]sx?$/i.test(file))
   // The prebuild launches these projects outside the spec import graph.
   const entries = [...tests]
+  if (["server-restart", "assembled-mcp", "live-page-submit"].includes(suite)) {
+    entries.push("apps/server/test/runtime/test-entry.ts")
+  }
+  if (suite === "live-page-submit") entries.push("apps/server/test/runtime/live-submit.ts")
   if (suite === "server-restart") entries.push("apps/server/src/main.ts")
   if (suite === "assembled-mcp") entries.push("apps/server/test/runtime/clock-entry.ts")
   if (["batch-editor", "command-palette", "decision-panel", "html-variants"].includes(suite)) {

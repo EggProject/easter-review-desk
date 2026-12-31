@@ -7,7 +7,6 @@ export interface Migration {
   readonly run: Effect.Effect<void, unknown, SqlClient.SqlClient>
 }
 
-// The migrator of the open database: each driver package brings its own.
 export class StoreMigrator extends Context.Service<StoreMigrator, {
   readonly run: (options: Migrator.MigratorOptions) => Effect.Effect<
     ReadonlyArray<readonly [id: number, name: string]>,

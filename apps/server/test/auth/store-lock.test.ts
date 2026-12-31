@@ -1,6 +1,4 @@
-import { storage } from "../../src/config.ts"
-import { join } from "node:path"
-import { Database } from "bun:sqlite"
+import { transientTestStore } from "../storage/test-store.ts"
 import { BunFileSystem } from "@effect/platform-bun"
 import { tempFolder } from "@easter-review-desk/test-kit/effect/temp-folder"
 import { expect, it } from "@effect/vitest"
@@ -11,7 +9,6 @@ import { redeemPath } from "../../src/auth/html.ts"
 import { readDeskSnapshot } from "../../src/queries/desk-snapshot.ts"
 import { migrations } from "../../src/runtime/migrations.ts"
 import { migrate } from "../../src/storage/migrator.ts"
-import { sqliteTestStore } from "../storage/test-store.ts"
 import { desk, htmlOrigin, openAuth, signIn } from "./signed-session.ts"
 
 const day = 86_400_000
@@ -19,9 +16,11 @@ const day = 86_400_000
 // A signed-in Desk on a migrated store, and the two requests of a page load that need the session.
 const openDesk = Effect.gen(function* () {
   const folder = yield* tempFolder
-  const store = yield* Layer.build(sqliteTestStore(folder).pipe(Layer.provideMerge(BunFileSystem.layer)))
+  // PGlite serializes every transaction on a single connection. Give the identity pool
+  // its own cluster to exercise concurrent requests while the application transaction is paused.
+  const { auth, secret } = yield* openAuth(yield* tempFolder)
+  const store = yield* Layer.build(transientTestStore(folder).pipe(Layer.provideMerge(BunFileSystem.layer)))
   yield* migrate(migrations).pipe(Effect.provideContext(store))
-  const { auth, secret } = yield* openAuth(folder)
   const { session, cookie } = yield* signIn(auth)
   const handle = access(auth, secret, desk, htmlOrigin, () => Promise.resolve(new Response()), () => 0, () => {})
   const respond = (request: Request) => Effect.promise(async () => {
@@ -37,19 +36,19 @@ const openDesk = Effect.gen(function* () {
     }))
     return [issued.status, redeemed.status]
   })
-  return { folder, store, auth, session, loadHtml }
+  return { store, auth, session, loadHtml }
 })
 
-it.live("loads the page while another connection holds the write lock of the store", () =>
+it.live("loads the page while an independent writer holds a PostgreSQL table lock", () =>
   Effect.scoped(Effect.gen(function* () {
-    const { folder, loadHtml } = yield* openDesk
-    const writer = yield* Effect.acquireRelease(
-      Effect.sync(() => new Database(join(folder, storage.database))),
-      (database) => Effect.sync(() => { database.close() }),
-    )
-    writer.run("BEGIN IMMEDIATE")
-    expect(yield* loadHtml).toStrictEqual([200, 204])
-    writer.run("ROLLBACK")
+    const { store, loadHtml } = yield* openDesk
+    yield* Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient
+      yield* sql.withTransaction(Effect.gen(function* () {
+        yield* sql`LOCK TABLE submission IN ACCESS EXCLUSIVE MODE`
+        expect(yield* loadHtml).toStrictEqual([200, 204])
+      }))
+    }).pipe(Effect.provideContext(store))
   })))
 
 it.live("refreshes an old session and loads the page while the Desk snapshot is being read", () =>

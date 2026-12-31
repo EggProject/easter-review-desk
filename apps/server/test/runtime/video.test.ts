@@ -1,5 +1,6 @@
 import { storage } from "../../src/config.ts"
-import { Database } from "bun:sqlite"
+import { SqlClient } from "effect/sql"
+import { withStore } from "../storage/fixtures.ts"
 import { createHash } from "node:crypto"
 import { readdir, readFile } from "node:fs/promises"
 import { join } from "node:path"
@@ -42,10 +43,10 @@ describe("raw video without a source", () => {
       expect(round).toBe(1)
 
       const expectedIds = [reviewId, unrelated.reviewId].sort()
-      expect(rows(folder, "SELECT id FROM review_identity ORDER BY id")).toStrictEqual(expectedIds.map((id) => ({ id })))
-      expect(rows(folder, "SELECT review_id, n FROM review_round ORDER BY review_id, n"))
+      expect(yield* Effect.promise(() => rows(folder, "SELECT id FROM review_identity ORDER BY id"))).toStrictEqual(expectedIds.map((id) => ({ id })))
+      expect(yield* Effect.promise(() => rows(folder, "SELECT review_id, n FROM review_round ORDER BY review_id, n")))
         .toStrictEqual(expectedIds.map((id) => ({ review_id: id, n: 1 })))
-      const intake = rows(folder, "SELECT review_id, n FROM review_intake WHERE json_extract(content, '$.kind') = 'video'")
+      const intake = yield* Effect.promise(() => rows(folder, "SELECT review_id, n FROM review_intake WHERE content::json ->> 'kind' = 'video'"))
       expect(Schema.decodeUnknownSync(persistedVideo)(intake)).toStrictEqual([{ review_id: reviewId, n: round }])
       const entries = yield* Effect.promise(() => readdir(join(folder, storage.media), { recursive: true, withFileTypes: true }))
       const files = entries.filter((file) => file.isFile())
@@ -113,7 +114,7 @@ it.live("keeps decisions and live snapshots readable after refusal, correction a
       const next = yield* openFrames(request)
       const initial = yield* next
       expect(initial).toMatchObject({ kind: "snapshot", state: { decisions: [decision] } })
-      const intake = rows(folder, "SELECT * FROM review_intake ORDER BY review_id, n")
+      const intake = yield* Effect.promise(() => rows(folder, "SELECT * FROM review_intake ORDER BY review_id, n"))
       for (const id of [undefined, reviewId]) {
         const input = { ...meta, reviewId: id }
         const raw = ["actual.mp4", new Blob([revised])] as const
@@ -128,7 +129,7 @@ it.live("keeps decisions and live snapshots readable after refusal, correction a
           expect(refusal.reason).toBe("missing")
           if (missing !== undefined) expect(refusal.message).toBe(`Missing uploaded file: ${missing}`)
         }
-        expect(rows(folder, "SELECT * FROM review_intake ORDER BY review_id, n")).toStrictEqual(intake)
+        expect(yield* Effect.promise(() => rows(folder, "SELECT * FROM review_intake ORDER BY review_id, n"))).toStrictEqual(intake)
         expect(yield* checkDesk(request, reviewId, ids, bytes)).toStrictEqual(before)
       }
       const sentinel = yield* upload(request, form({ ...textItem, title: "Sentinel" }), "sentinel after refusal")
@@ -159,8 +160,9 @@ it.live("reports a deliberately corrupted video on both item and complete snapsh
         ["clip.mp4", new Blob(["existing media"])]), "video to corrupt")
       return { reviewId: video.reviewId, other }
     }))
-    using db = new Database(join(folder, storage.database))
-    db.run("UPDATE review_intake SET content = json_remove(content, '$.src') WHERE review_id = ?", [reviewId])
+    yield* withStore(folder, Effect.flatMap(SqlClient.SqlClient, (sql) => sql`
+      UPDATE review_intake SET content = (content::jsonb - 'src')::text WHERE review_id = ${reviewId}
+    `))
     const request = yield* start(folder, entry)
     expect((yield* request(`/api/reviews/${other.reviewId}`)).status).toBe(200)
     expect((yield* request(`/api/reviews/${reviewId}`)).status).toBe(500)

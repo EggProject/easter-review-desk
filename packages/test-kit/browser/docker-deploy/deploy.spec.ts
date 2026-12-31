@@ -10,7 +10,7 @@ import { readDecisionDetail, readDeskReviews, uploadReview } from "../app-routes
 import { expectScreen, saveDecisionThroughPanel } from "../app-routes/reads.ts"
 import { configureDesk } from "../live-page-submit/harness.ts"
 import { decodeTarget, deploy, evidence } from "./config.ts"
-import { createApp, runUntilHealthy } from "./engine.ts"
+import { createApp, databaseConnection, runUntilHealthy } from "./engine.ts"
 import { decisionNote, htmlReview, markNote, option } from "./item.ts"
 import { forward } from "./proxy.ts"
 
@@ -86,7 +86,7 @@ async function deployDesk(separate: boolean, use: (deployment: Deployment) => Pr
       try {
         if (app.status === "rejected") throw new Error("Container startup failed", { cause: app.reason })
         const folder = join(target().data, host)
-        const user = createReader(folder, origin)
+        const user = createReader(folder, origin, databaseConnection(target(), host))
         const release = await login(folder, origin, user)
         try {
           const { reviewId } = await uploadReview(origin, htmlReview.meta, htmlReview.files)

@@ -1,6 +1,4 @@
-import { mkdirSync } from "node:fs"
-import type { Stack } from "./stack.ts"
-import { createReader, deskFetch } from "@easter-review-desk/test-kit/browser/login"
+import { deskFetch } from "@easter-review-desk/test-kit/browser/login"
 import { Schema } from "effect"
 
 // A text item with an agent mark, its decision and the read back state, through the real HTTP API.
@@ -42,12 +40,4 @@ export async function readItem(desk: string, reviewId: string) {
   if (!response.ok) throw new Error(`read ${String(response.status)}`)
   const { id, title, markers, decision } = Snapshot(await response.json())
   return { id, title, markers: markers.map(({ note, passage }) => ({ note, quote: passage?.quote })), decision }
-}
-
-// The host and Docker VM cannot share SQLite's WAL index. Finish seeding before Compose starts.
-export function seedReader(stack: Stack) {
-  const data = stack.values.get("DATA_DIR")
-  if (!data) throw new Error("Missing test data folder")
-  mkdirSync(data)
-  return { data, reader: createReader(data, stack.desk) }
 }

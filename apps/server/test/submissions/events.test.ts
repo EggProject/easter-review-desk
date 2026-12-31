@@ -2,10 +2,9 @@ import { storage } from "../../src/config.ts"
 import type { AssignmentRequest } from "@easter-review-desk/http-contract/submissions/requests"
 import { join } from "node:path"
 import { expect, it } from "@effect/vitest"
-import { Effect, Fiber, FileSystem, Layer } from "effect"
+import { Effect, Fiber, FileSystem } from "effect"
 import { SqlClient } from "effect/sql"
 import { TestClock } from "effect/testing"
-import { testDialect, testStore } from "../storage/test-store.ts"
 import { listSubmissions, readSubmission } from "../../src/submissions/read.ts"
 import { openFrames } from "../events/frames.ts"
 import { cartSubmission, cartTargets } from "./cart.ts"
@@ -25,16 +24,11 @@ it.effect("streams one committed event per creation, assignment and reassignment
     const { request } = yield* openSubmissionHttp(folder)
     const next = yield* openFrames(request)
     expect((yield* next).kind).toBe("snapshot")
-    // A second SQLite reader observes commits. PGlite serializes observers on its single connection.
-    const observer = testDialect === "sqlite"
-      ? yield* Layer.build(testStore(folder))
-      : yield* Effect.context<SqlClient.SqlClient>()
-
     const sample = yield* Effect.promise(cartSubmission)
     const posting = yield* Effect.forkScoped(write(request, "POST", "", sample))
     const creation = yield* next
     if (creation.kind !== "submission") throw new Error("Missing submission event")
-    expect(yield* readSubmission(creation.submission.id).pipe(Effect.provideContext(observer)))
+    expect(yield* readSubmission(creation.submission.id))
       .toStrictEqual(creation.submission)
     const saved = yield* savedRecord(yield* Fiber.join(posting))
     expect(creation.submission).toStrictEqual(saved)
@@ -71,7 +65,7 @@ it.effect("streams one committed event per creation, assignment and reassignment
     const patching = yield* Effect.forkScoped(write(request, "PATCH", path, cartTargets))
     const assignment = yield* next
     if (assignment.kind !== "submission") throw new Error("Missing assignment event")
-    expect(yield* readSubmission(assignment.submission.id).pipe(Effect.provideContext(observer)))
+    expect(yield* readSubmission(assignment.submission.id))
       .toStrictEqual(assignment.submission)
     const assigned = yield* savedRecord(yield* Fiber.join(patching))
     expect(assigned).toStrictEqual({ ...saved, ...cartTargets })
@@ -81,7 +75,7 @@ it.effect("streams one committed event per creation, assignment and reassignment
       const updated = yield* savedRecord(yield* write(request, "PATCH", path, target))
       expect(updated).toStrictEqual({ ...saved, ...target })
       expect(yield* next).toStrictEqual({ kind: "submission", submission: updated })
-      expect(yield* readSubmission(saved.id).pipe(Effect.provideContext(observer))).toStrictEqual(updated)
+      expect(yield* readSubmission(saved.id)).toStrictEqual(updated)
     }
     yield* expectRefusal(yield* write(request, "PATCH", "missing/assignment", cartTargets), 404, { _tag: "NotFound" })
     expect(yield* readSubmission(saved.id)).toStrictEqual({ ...saved, issueKey: "OTHER" })

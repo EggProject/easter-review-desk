@@ -13,7 +13,6 @@ export class DatabaseCollationUnsupported extends Schema.TaggedError<DatabaseCol
 
 const decode = Schema.decodeUnknownSync(Schema.Array(Schema.Struct({ collation: Schema.String })))
 
-// SQLite compares text byte by byte; a PostgreSQL database must sort the same way.
 export const requireCollation = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient
   const [row] = decode(yield* sql`SELECT datcollate AS collation FROM pg_database WHERE datname = current_database()`)

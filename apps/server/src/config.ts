@@ -38,7 +38,7 @@ const extensionOrigin = Schema.String.check(Schema.makeFilter((value) =>
 export const isExtensionOrigin = Schema.is(extensionOrigin)
 export const tokenBytes = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 64 }))
 
-// Distinct forms separate durable paths, SQLite sidecars and temporary directories.
+// Distinct forms separate durable paths from temporary directories.
 const segment = Schema.String.check(Schema.isPattern(/^[a-zA-Z0-9][a-zA-Z0-9_-]*$/), Schema.isMaxLength(255))
 const prefix = Schema.String.check(Schema.isPattern(/^\.[a-zA-Z0-9_-]+-$/), Schema.isMaxLength(249))
 
@@ -63,7 +63,6 @@ const configSchema = Schema.Struct({
     lockMs: Schema.Int.check(Schema.isGreaterThan(0)),
   }),
   storage: Schema.Struct({
-    database: Schema.String.check(Schema.isPattern(/^[a-zA-Z0-9_-]+\.sqlite$/), Schema.isMaxLength(247)),
     media: segment,
     intakePrefix: prefix,
     payload: segment,
@@ -90,12 +89,11 @@ const configSchema = Schema.Struct({
   protocols: Schema.NonEmptyArray(Schema.Literals(["http:", "https:"])).check(Schema.makeFilter(unique)),
   idleSeconds: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 255 })),
   database: Schema.Struct({
-    driver: Schema.Literals(["sqlite", "postgres"]),
     postgres: Schema.Struct({
       port: portNumber.check(Schema.isGreaterThan(0)),
-      // The store's writers rely on serialized transactions, as with the single SQLite connection.
+      // The store's writers rely on serialized transactions.
       maxConnections: Schema.Literal(1),
-      // Byte-order sorting keeps the API responses identical to SQLite's BINARY comparison.
+      // Keep byte-order sorting stable across installations.
       collation: Schema.Literal("C"),
     }),
   }),
@@ -145,12 +143,7 @@ const configSchema = Schema.Struct({
     shutdownMs: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 2 ** 31 - 1 })),
     disableListenLog: Schema.Boolean,
     signInBytes: Schema.Int.check(Schema.isGreaterThan(0)),
-    database: Schema.Struct({
-      variable: Schema.String.check(Schema.isPattern(/^[A-Z][A-Z0-9_]*$/)),
-      pglite: Schema.Literal("pglite"),
-      pgliteDirectory: segment,
-      sqliteOnly: Schema.Array(Schema.String.check(Schema.isPattern(/^test\/[\w./*-]+$/))).check(Schema.makeFilter(unique)),
-    }),
+    pgliteDirectory: segment,
   }).check(Schema.makeFilter((t) =>
     (t.bunBodyLimit < t.recordingBytes && t.recordingBytes < t.multipartBytes &&
       t.multipartBytes < t.intakeBodyLimit && t.recordingBytes % t.blockBytes === 0) ||

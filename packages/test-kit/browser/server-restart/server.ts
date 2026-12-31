@@ -9,7 +9,9 @@ import { Schema } from "effect"
 const decodeReady = Schema.decodeUnknownSync(Schema.Struct({ url: Schema.URLFromString }))
 
 async function launch(folder: string, port: string) {
-  const service = await startService("apps/server/dist/runtime/main.js", ["--host", config.fixtures.host, "--port", port, "--data-dir", folder])
+  const service = await startService("apps/server/test/runtime/test-entry.ts", [
+    "apps/server/dist/runtime/main.js", folder, "--host", config.fixtures.host, "--port", port,
+  ])
   try {
     const { url } = decodeReady(service.line)
     if (url.protocol !== `${config.fixtures.scheme}:` || url.hostname !== config.fixtures.host || Number(url.port) <= 0 || url.href !== url.origin + "/") {

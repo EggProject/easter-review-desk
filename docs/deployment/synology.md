@@ -1,6 +1,6 @@
 # Review Desk Synology NAS-on
 
-A telepítő a saját gépeden építi meg a Review Desket, majd a DSM webes felületén keresztül létrehoz vagy frissít egy Container Manager projektet. SSH nem kell hozzá. A NAS-on PostgreSQL fut. A [helyi Docker-telepítés](docker.md) SQLite-tal és PostgreSQL-lel is használható.
+A telepítő a saját gépeden építi meg a Review Desket, majd a DSM webes felületén keresztül létrehoz vagy frissít egy Container Manager projektet. SSH nem kell hozzá. A NAS és a [helyi Docker-telepítés](docker.md) is PostgreSQL-t használ.
 
 Ha a Desk már fut, ugorj a [frissítéshez](#frissítés). Új telepítéshez készíts elő egy DSM 7.2 vagy újabb rendszert Container Managerrel, egy DSM-rendszergazdai fiókot, egy Tailscale-hálózatot és a saját gépeden a [fejlesztői környezetet](../../README.md) Docker Buildx-szel.
 
@@ -53,7 +53,7 @@ DSM_CERT_NAME=pelda.synology.me
 NAS_DIR=/volume1/docker/review-desk
 ```
 
-A [teljes minta](../../apps/deploy/docker/nas.env.example) további beállításokat is tartalmaz. Ne tegyél jelszót vagy kulcsot a beállítófájlba vagy a parancssorba. A telepítő a NAS processzorához illő Docker-képet épít. Intel és AMD esetén a `PLATFORM` értéke `linux/amd64`, ARM64 esetén `linux/arm64`. Az adatbázist nem kérdezi. A `DB=sqlite` beállítást elutasítja, a korábbi SQLite-adatokat nem alakítja át.
+A [teljes minta](../../apps/deploy/docker/nas.env.example) további beállításokat is tartalmaz. Ne tegyél jelszót vagy kulcsot a beállítófájlba vagy a parancssorba. A telepítő a NAS processzorához illő Docker-képet épít. Intel és AMD esetén a `PLATFORM` értéke `linux/amd64`, ARM64 esetén `linux/arm64`. A telepítő csak a `DB=postgres` beállítást fogadja el.
 
 A `CONFIG` változóba a saját beállítófájlod teljes útvonalát írd. A telepítéshez vagy frissítéshez futtasd a repó gyökeréből a következő parancsokat.
 

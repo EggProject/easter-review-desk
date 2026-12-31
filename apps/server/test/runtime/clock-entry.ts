@@ -1,11 +1,20 @@
 import { runMain } from "../../src/runtime/run-main.ts"
-import { Clock, Effect, Queue, Schema } from "effect"
+import { Clock, Effect, Option, Queue, Schema } from "effect"
+import { HttpServerRequest } from "effect/http"
 import { TestClock } from "effect/testing"
 import { runServerCommand } from "../../src/runtime/config.ts"
 import { serve } from "../../src/runtime/serve.ts"
 
 runMain(Effect.scoped(Effect.gen(function* () {
+  const runtime = yield* Clock.Clock
   const clock = yield* TestClock.make()
+  // Advance HTTP requests and their arrival timeouts. Outside a request the PostgreSQL
+  // pool retires idle connections on the process clock, independently of user time.
+  const serverClock: Clock.Clock = {
+    ...clock,
+    sleep: (duration) => Effect.flatMap(Effect.serviceOption(HttpServerRequest.HttpServerRequest),
+      (request) => (Option.isSome(request) ? clock : runtime).sleep(duration)),
+  }
   const time = yield* Schema.decodeUnknownEffect(Schema.NumberFromString.pipe(Schema.decodeTo(Schema.Int)))(Bun.argv.at(-1))
   yield* clock.setTime(time)
   const messages = yield* Queue.unbounded<unknown>()
@@ -24,5 +33,5 @@ runMain(Effect.scoped(Effect.gen(function* () {
     })
   })
   yield* runServerCommand(Bun.argv.slice(2, -1), (config) =>
-    Effect.raceFirst(serve(config), Effect.forever(advance)).pipe(Effect.provideService(Clock.Clock, clock)))
+    Effect.raceFirst(serve(config), Effect.forever(advance)).pipe(Effect.provideService(Clock.Clock, serverClock)))
 })))

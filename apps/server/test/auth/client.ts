@@ -1,3 +1,4 @@
+import { testDatabase } from "../runtime/postgres.ts"
 import { Effect } from "effect"
 import { randomUUID } from "node:crypto"
 import { frameBindingPath, htmlPrefix } from "@easter-review-desk/frame-messages/frame-messages"
@@ -16,7 +17,7 @@ export const client = Effect.fnUntraced(function* (dataFolder: string, url: URL,
   const desk = new URL(origin("--desk-origin"))
   const html = origin("--html-origin")
   const { auth, secret } = yield* openIdentity({
-    dataFolder, host: url.hostname, port: Number(url.port), database: { driver: "sqlite" },
+    dataFolder, host: url.hostname, port: Number(url.port), database: testDatabase(dataFolder),
   }, desk)
   const email = randomUUID() + "@example.invalid"
   const password = randomUUID()

@@ -6,38 +6,49 @@ import { join } from "node:path"
 import { describe, expect, it } from "@effect/vitest"
 import { onTestFinished } from "vitest"
 import { Effect } from "effect"
-import { seedReader, decide, readItem, sendItem } from "./desk.ts"
+import { dataFolder, seedReader } from "./postgres.ts"
+import { decide, readItem, sendItem } from "./desk.ts"
 import { composeFile, makeStack, snapshots, type Stack } from "./stack.ts"
 
-// The restore of docs/deployment/docker.md: the latest snapshot into an empty data folder, owned by PUID:PGID.
-const restoreScript = 'restic restore latest --target /tmp/restore && cp /tmp/restore/snapshot/store.sqlite /data/store.sqlite && cp -R /tmp/restore/data/media /data/media && chown -R "$PUID:$PGID" /data'
+const restoreDump = (database: string, directory: string) =>
+  `PGPASSWORD="$(cat /run/secrets/postgres_password)" pg_restore --single-transaction --dbname=${database} ${directory}/snapshot/review_desk.dump`
+
+// Restore into a new PostgreSQL volume and an empty media directory owned by PUID:PGID.
+const restoreScript = [
+  "restic restore latest --target /tmp/restore",
+  restoreDump("review_desk", "/tmp/restore"),
+  "cp -R /tmp/restore/data/media /data/media",
+  'chown -R "$PUID:$PGID" /data',
+].join(" && ")
 
 describe("the backup service", () => {
-  it.effect("takes a snapshot on start with the online backup copy and the media folder", () => Effect.promise(async () => {
+  it.effect("takes a snapshot on start with the PostgreSQL dump and the media folder", () => Effect.promise(async () => {
     const stack = await makeStack("startup")
     onTestFinished(() => { stack.down() })
     stack.compose("up", "-d", "--build", "--wait")
     // resticker logs this line after the startup backup and before it schedules the next one.
     await waitForLog(stack, "Scheduling backup job according to cron expression.")
     const [first] = snapshots(stack)
-    expect(first?.paths).toEqual(["/data/media", "/snapshot/store.sqlite"])
+    expect(first?.paths).toEqual(["/data/media", "/snapshot/review_desk.dump"])
     const listed = stack.compose("exec", "-T", "backup", "restic", "ls", "latest")
-    expect(listed).toContain("/snapshot/store.sqlite")
+    expect(listed).toContain("/snapshot/review_desk.dump")
     expect(listed).toContain("/data/media")
     expect(stack.compose("logs", "--no-log-prefix", "backup")).toContain(`new cron: ${stack.values.get("BACKUP_CRON") ?? ""}`)
   }))
 
-  it.effect("backs up the live WAL database while the app writes, and the restored copy passes integrity_check", () => Effect.promise(async () => {
+  it.effect("restores a consistent PostgreSQL dump while the app keeps writing", () => Effect.promise(async () => {
     const stack = await makeStack("consistent")
     onTestFinished(() => { stack.down() })
-    const { data, reader } = seedReader(stack)
+    const data = dataFolder(stack)
     let release: (() => void) | undefined
     try {
       stack.compose("up", "-d", "--build", "--wait")
       await waitForLog(stack, "Scheduling backup job according to cron expression.")
       const previous = snapshots(stack).map(({ id }) => id)
-      expect(stack.compose("exec", "-T", "backup", "sqlite3", "/data/store.sqlite", "PRAGMA journal_mode").trim()).toBe("wal")
+      const reader = seedReader(stack)
       release = await login(data, stack.desk, reader)
+      const { reviewId } = await sendItem(stack.desk)
+      await decide(stack.desk, reviewId)
       const state = { finished: false }
       const backup = new Promise<number | null>((resolve) => {
         spawn("docker", ["compose", "--env-file", stack.env, "-f", composeFile, "exec", "-T", "backup", "backup"], { env: stack.environment, stdio: "ignore" })
@@ -53,7 +64,10 @@ describe("the backup service", () => {
       expect(writes.length).toBeGreaterThan(0)
       expect(writes.filter(({ status }) => status === "rejected")).toEqual([])
       stack.compose("exec", "-T", "backup", "restic", "restore", "latest", "--target", "/tmp/check")
-      expect(stack.compose("exec", "-T", "backup", "sqlite3", "/tmp/check/snapshot/store.sqlite", "PRAGMA integrity_check").trim()).toBe("ok")
+      stack.compose("exec", "-T", "postgres", "createdb", "-U", "review_desk", "restore_check")
+      stack.compose("exec", "-T", "backup", "sh", "-ec", restoreDump("restore_check", "/tmp/check"))
+      expect(stack.compose("exec", "-T", "postgres", "psql", "-XAt", "-U", "review_desk", "-d", "restore_check",
+        "-c", "SELECT review_id FROM review_decision").trim()).toBe(reviewId)
     } finally {
       release?.()
     }
@@ -71,21 +85,23 @@ describe("the backup service", () => {
   it.effect("restores the latest snapshot into an empty data folder with item, mark and decision", () => Effect.promise(async () => {
     const stack = await makeStack("restore")
     onTestFinished(() => { stack.down() })
-    const { data, reader } = seedReader(stack)
+    const data = dataFolder(stack)
     let release: (() => void) | undefined
     try {
       stack.compose("up", "-d", "--build", "--wait")
       await waitForLog(stack, "Scheduling backup job according to cron expression.")
+      const reader = seedReader(stack)
       release = await login(data, stack.desk, reader)
       const { reviewId } = await sendItem(stack.desk)
       await decide(stack.desk, reviewId)
       const saved = await readItem(stack.desk, reviewId)
       stack.compose("exec", "-T", "backup", "backup")
-      stack.compose("down")
+      stack.compose("down", "--volumes")
       const empty = join(mkdtempSync(join(tmpdir(), "rd-restored-")), "data")
       const restored = await makeStack("restore", { PROJECT_NAME: stack.values.get("PROJECT_NAME") ?? "",
         APP_IMAGE: stack.values.get("APP_IMAGE") ?? "", BACKUP_IMAGE: stack.values.get("BACKUP_IMAGE") ?? "", DATA_DIR: empty, BACKUP_DIR: stack.values.get("BACKUP_DIR") ?? "",
         DESK_PORT: stack.values.get("DESK_PORT") ?? "", HTML_PORT: stack.values.get("HTML_PORT") ?? "" })
+      restored.compose("up", "-d", "--wait", "postgres")
       restored.compose("run", "--rm", "--no-deps", "--entrypoint", "sh",
         "-e", `PUID=${restored.values.get("PUID") ?? ""}`, "-e", `PGID=${restored.values.get("PGID") ?? ""}`, "backup", "-ec", restoreScript)
       restored.compose("up", "-d", "--wait")

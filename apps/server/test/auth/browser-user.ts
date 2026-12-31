@@ -1,16 +1,21 @@
+import { testDatabase } from "../runtime/postgres.ts"
 import { randomUUID } from "node:crypto"
 import { config } from "../../src/config.ts"
 import { Effect, Schema } from "effect"
 import { openIdentity } from "../../src/auth/open.ts"
 import { runMain } from "../../src/runtime/run-main.ts"
 
-const { dataFolder, email, password, origin, redirect, mcp } = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Struct({
+const { dataFolder, email, password, origin, redirect, mcp, postgres } = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Struct({
+  postgres: Schema.optionalKey(Schema.Struct({
+    host: Schema.NonEmptyString, database: Schema.NonEmptyString, user: Schema.NonEmptyString, passwordFile: Schema.NonEmptyString,
+  })),
   mcp: Schema.optionalKey(Schema.Boolean), dataFolder: Schema.String, email: Schema.String, password: Schema.String, origin: Schema.URLFromString, redirect: Schema.optionalKey(Schema.String),
 })))(await Bun.stdin.text())
 
 runMain(Effect.scoped(Effect.gen(function* () {
   const { auth } = yield* openIdentity({
-    dataFolder, host: origin.hostname, port: Number(origin.port), database: { driver: "sqlite" },
+    dataFolder, host: origin.hostname, port: Number(origin.port),
+    database: postgres ? { ...postgres, port: config.database.postgres.port } : testDatabase(dataFolder),
   }, origin)
   const { user } = yield* Effect.promise(() => auth.api.createUser({ body: { email, password, name: "Reader", role: "admin" } }))
   if (mcp) {

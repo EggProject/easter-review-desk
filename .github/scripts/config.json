@@ -34,7 +34,9 @@
     "noTags": "--no-tags"
   },
   "planner": {
-    "testSuccessors": [],
+    "testSuccessors": [
+      { "previous": "apps/server/test/storage/wal.test.ts", "current": "apps/server/test/storage/upgrade.test.ts" }
+    ],
     "noTestInputs": [
       ".release-please-manifest.json",
       "CONTRIBUTING.md",

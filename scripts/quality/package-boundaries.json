@@ -497,7 +497,6 @@
       "../../../../apps/server/test/auth/browser-user.ts"
     ],
     "package to application: packages/test-kit/test/docs/walkthrough.test.ts": [
-      "../../../../apps/server/src/config.ts",
       "../../../../apps/server/test/mcp/integration/wire.ts"
     ],
     "private module: apps/server/test/decision-history/seed-rounds.ts": [

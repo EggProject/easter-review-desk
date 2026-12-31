@@ -22,12 +22,13 @@ const start = Effect.fnUntraced(function* (folder: string, flags: ReadonlyArray<
   return { status, output: stdout + stderr }
 })
 
-const postgres = (folder: string) => ["--database", "postgres", "--postgres-host", folder, "--postgres-database", "review_desk",
+const postgres = (folder: string) => ["--postgres-host", folder, "--postgres-database", "review_desk",
   "--postgres-user", "review_desk", "--postgres-password-file", join(folder, "password")]
 
 it.live.each([
-  { name: "an unknown driver", flags: () => ["--database", "mysql"], key: "database" },
-  { name: "a missing host", flags: () => ["--database", "postgres", "--postgres-database", "review_desk",
+  { name: "the removed driver option", flags: (folder: string) => [...postgres(folder), "--database", "postgres"], key: "database" },
+  { name: "no database settings", flags: () => [], key: "postgres-host" },
+  { name: "a missing host", flags: () => ["--postgres-database", "review_desk",
     "--postgres-user", "review_desk", "--postgres-password-file", "password"], key: "postgres-host" },
   { name: "an invalid port", flags: (folder: string) => [...postgres(folder), "--postgres-port", "0"], key: "postgres-port" },
   { name: "a missing password file", flags: postgres, key: "--postgres-password-file" },

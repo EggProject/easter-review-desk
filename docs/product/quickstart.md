@@ -4,7 +4,7 @@ A példában egy HTML-fájlt küldesz a szervernek, majd ugyanazt a tételt megn
 
 ## Összeállítás
 
-Tiszta checkoutból, a tároló gyökerében dolgozz. Az elkülönített Docker-környezetben legyen Bun 1.5.0, Node 26.13.1, Chrome grafikus felülettel, curl, zip és sha256sum. A böngésző és a parancsok ugyanazt a helyi címet érjék el.
+Tiszta checkoutból, a tároló gyökerében dolgozz. Legyen a gépen mise, Bun 1.5.0, Node 26.13.1, futó Docker a Compose és Buildx eszközökkel, grafikus Chrome, curl, zip és sha256sum. A böngésző és a parancsok ugyanazt a helyi címet érjék el.
 
 ```sh
 bun install --frozen-lockfile
@@ -31,17 +31,18 @@ A [Chrome útmutatójában](https://developer.chrome.com/docs/extensions/get-sta
 
 ## A szerver indítása
 
-Üres adatkönyvtárral indulj. Ha a [README](../../README.md) alapján már elindítottad a szervert, használd tovább ugyanazt a folyamatot.
+Ha a [README](../../README.md) alapján már elindítottad a szervert, használd tovább ugyanazt a példányt. Egyébként futtasd az alábbi parancsot a tároló gyökerében.
 
 ```sh
-bun apps/server/src/main.ts --data-dir ./data --host 127.0.0.1 --port 3000
+DESK_PORT=3000 HTML_PORT=3001 mise exec -- bun apps/deploy/src/local-compose.ts \
+  --env-file apps/deploy/docker/local.env -f apps/deploy/docker/compose.yaml
 ```
+
+A [helyi telepítő](../deployment/docker.md#indítás) először a PostgreSQL-t indítja el. Az alkalmazás a `review_desk` adatbázist használja. Az első indítás után [hozz létre egy fiókot](../deployment/docker.md#az-első-belépés), majd lépj be a Deskbe. A példában a Desk a `http://127.0.0.1:3000` címen, a mentett HTML-oldalak a `http://127.0.0.1:3001` címen érhetők el. Ha más portot adsz meg, a bővítményben és az összes további példában is azt használd.
 
 Élő oldali beküldéshez nem kell külön kapcsoló. A szerver egy Chrome-bővítmény eredetéről érkező írások közül csak a `POST /api/submissions/` kérést engedi át.
 
-A `--data-dir` kötelező. A fenti cím és port az alapérték. A `--port 0` szabad portot választ. Induláskor a szerver kiírja a címét, a fenti példában `{"url":"http://127.0.0.1:3000"}`. Ha más portot kapsz, a bővítményben és az összes további példában is azt használd. A `--desk-origin` és a `--html-origin` külön közzétett HTTP(S)-címeket fogad, záró perjel nélkül. Ha mindkettőt megadod, a gépnév és a port együtt különbözzön.
-
-[Kapcsolók](../../apps/server/src/runtime/config.ts#L12-L47) · [Cím kiírása](../../apps/server/src/runtime/serve.ts#L75) · [Engedélyezett kérések](../../apps/server/src/runtime/request-trust.ts#L12-L47)
+[Az adatbázis kapcsolói](../../apps/server/src/runtime/database-config.ts) · [A szerver kapcsolói](../../apps/server/src/runtime/config.ts) · [Engedélyezett kérések](../../apps/server/src/runtime/request-trust.ts#L12-L47)
 
 ## HTML-csomag feltöltése
 

@@ -7,15 +7,14 @@ import { migrations } from "../../src/runtime/migrations.ts"
 import { services } from "../../src/runtime/services.ts"
 import { testStore } from "../storage/test-store.ts"
 import { migrate } from "../../src/storage/migrator.ts"
-import { rows } from "../tasks/database.ts"
+import { releaseSchema } from "../storage/release-records.ts"
 import { entry } from "./bundled-entry.ts"
 import { start } from "./process.ts"
 
-const schema = (folder: string) => rows(folder, "SELECT type, name, tbl_name, sql FROM sqlite_schema ORDER BY name")
-const history = (folder: string) => rows(folder, "SELECT * FROM effect_sql_migrations ORDER BY migration_id")
+const history = Effect.flatMap(SqlClient.SqlClient, (sql) => sql`
+  SELECT migration_id, name, created_at::text FROM effect_sql_migrations ORDER BY migration_id`)
 const createdAt = "2026-01-03T10:00:00.000Z"
 const updatedAt = "2026-01-04T10:00:00.000Z"
-const taskColumns = "task_id, review_id, n, title, created_at, status, result"
 const retainedTask = {
   task_id: "retained-task",
   review_id: "retained-review",
@@ -25,8 +24,8 @@ const retainedTask = {
   status: "working",
   result: null,
 }
-const seededTask = (folder: string, prefix: number) => {
-  expect(rows(folder, `SELECT ${taskColumns} FROM follow_task`), "Expected exactly the retained follow task").toStrictEqual([retainedTask])
+const seededTask = (rows: readonly unknown[], prefix: number) => {
+  expect(rows, "Expected exactly the retained follow task").toStrictEqual([retainedTask])
   return [{ ...retainedTask, last_updated_at: prefix === 7 ? createdAt : updatedAt }]
 }
 
@@ -37,20 +36,36 @@ const prepare = Effect.fnUntraced(function* (_folder: string, prefix: number, in
   if (insertTask) yield* sql`INSERT INTO follow_task (task_id, review_id, n, title, created_at)
     VALUES (${retainedTask.task_id}, ${retainedTask.review_id}, ${retainedTask.n}, ${retainedTask.title}, ${createdAt})`
   if (prefix === 8) yield* sql`UPDATE follow_task SET last_updated_at = ${updatedAt}`
+  return {
+    tasks: yield* sql`SELECT task_id, review_id, n, title, created_at, status, result FROM follow_task`,
+    history: yield* history,
+  }
 }, (effect, folder) => Effect.provide(effect, services(folder, testStore(folder))))
 
 it.live.each([7, 8])("rejects a migration-%i seed with no retained follow task", (prefix) =>
   Effect.scoped(Effect.gen(function* () {
     const folder = yield* tempFolder
-    yield* prepare(folder, prefix, false)
-    expect(() => seededTask(folder, prefix)).toThrow("Expected exactly the retained follow task")
+    const { tasks } = yield* prepare(folder, prefix, false)
+    expect(() => seededTask(tasks, prefix)).toThrow("Expected exactly the retained follow task")
   })))
+
+const afterStartup = Effect.fnUntraced(function* (folder: string) {
+  yield* Effect.scoped(start(folder, entry))
+  return yield* Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient
+    return {
+      schema: yield* releaseSchema,
+      history: yield* history,
+      tasks: yield* sql`SELECT task_id, review_id, n, title, created_at, status, result, last_updated_at FROM follow_task`,
+      reviews: yield* sql`SELECT id FROM review_identity`,
+    }
+  }).pipe(Effect.provide(services(folder, testStore(folder))))
+})
 
 it.live("upgrades both previous production schemas and reopens without replay or data loss", () =>
   Effect.scoped(Effect.gen(function* () {
     const fresh = yield* tempFolder
-    yield* Effect.scoped(start(fresh, entry))
-    const expected = schema(fresh)
+    const expected = yield* afterStartup(fresh)
     const expectedHistory = [
       { migration_id: 1, name: "review" }, { migration_id: 2, name: "lifecycle" },
       { migration_id: 3, name: "intake" }, { migration_id: 4, name: "marks" },
@@ -60,23 +75,17 @@ it.live("upgrades both previous production schemas and reopens without replay or
       { migration_id: 11, name: "batch-summary" },
       { migration_id: 12, name: "whole-element-marks" },
     ]
-    expect(history(fresh)).toMatchObject(expectedHistory)
+    expect(expected.history).toMatchObject(expectedHistory)
     yield* Effect.forEach([7, 8], (prefix) => Effect.gen(function* () {
       const folder = yield* tempFolder
-      yield* prepare(folder, prefix)
-      const before = history(folder)
-      const task = seededTask(folder, prefix)
-      const readTask = () => rows(folder, `SELECT ${taskColumns}, last_updated_at FROM follow_task`)
-      yield* Effect.scoped(start(folder, entry))
-      expect(schema(folder)).toStrictEqual(expected)
-      expect(history(folder).slice(0, prefix)).toStrictEqual(before)
-      const upgraded = history(folder)
-      expect(upgraded).toMatchObject(expectedHistory)
-      expect(readTask()).toStrictEqual(task)
-      expect(rows(folder, "SELECT id FROM review_identity")).toStrictEqual([{ id: "retained-review" }])
-      yield* Effect.scoped(start(folder, entry))
-      expect(history(folder)).toStrictEqual(upgraded)
-      expect(schema(folder)).toStrictEqual(expected)
-      expect(readTask()).toStrictEqual(task)
+      const before = yield* prepare(folder, prefix)
+      const task = seededTask(before.tasks, prefix)
+      const upgraded = yield* afterStartup(folder)
+      expect(upgraded.schema).toStrictEqual(expected.schema)
+      expect(upgraded.history.slice(0, prefix)).toStrictEqual(before.history)
+      expect(upgraded.history).toMatchObject(expectedHistory)
+      expect(upgraded.tasks).toStrictEqual(task)
+      expect(upgraded.reviews).toStrictEqual([{ id: "retained-review" }])
+      expect(yield* afterStartup(folder)).toStrictEqual(upgraded)
     }), { concurrency: config.tests.fanoutConcurrency, discard: true })
   })))
