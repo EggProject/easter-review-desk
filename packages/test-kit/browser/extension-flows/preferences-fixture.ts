@@ -1,8 +1,8 @@
-import { themeConfig, type Mode } from "@easter-review-desk/theme/config"
+import { themeConfig, type Mode } from "@easter-review-desk/theme-registry/theme-registry"
 import { expect, test as base, type Page } from "@playwright/test"
 import { launchChromeWithExtension, type ChromeWithExtension } from "@easter-review-desk/browser-harness/browser/extension-loader"
 import { modeControl, themeControl, waitForTheme } from "@easter-review-desk/browser-harness/browser/preferences"
-import { withRelease } from "@easter-review-desk/browser-harness/browser/rendered"
+import { matches, rendered, withRelease } from "@easter-review-desk/browser-harness/browser/rendered"
 import { extension } from "../live-page-marks/config.ts"
 import { startProductionDesk, type DeskService } from "../live-page-submit/service.ts"
 
@@ -52,7 +52,9 @@ export const cacheKeys = [themeConfig.storageKey, themeConfig.modeStorageKey]
 
 export async function expectAppearance(page: Page, theme: string, mode: Mode, cache: readonly (string | null)[]) {
   await waitForTheme(page, theme, mode)
-  expect(await page.evaluate(keys => keys.map(key => localStorage.getItem(key)), cacheKeys)).toEqual(cache)
+  // A connected account can have the same appearance as an empty extension.
+  const stored = () => page.evaluate(keys => keys.map(key => localStorage.getItem(key)), cacheKeys)
+  expect(await rendered(page, stored, matches(cache))).toEqual(cache)
   await expect(themeControl(page)).toHaveCount(0)
   await expect(modeControl(page)).toHaveCount(0)
 }

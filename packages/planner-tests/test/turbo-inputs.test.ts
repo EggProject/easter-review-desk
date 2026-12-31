@@ -97,7 +97,7 @@ it.effect("restores selected outputs, reruns uncached tasks and invalidates tran
     expect(expected).toEqual([extensionTask, webTask])
     expect(selection.tasks.filter(id => id.endsWith("#test")).sort()).toEqual(expected)
     const execute = () => cachedTasks(fixture.root, expected, environment)
-    const outputs = ["packages/mark-drawing/dist/label", "packages/theme/dist/label",
+    const outputs = ["packages/mark-drawing/dist/label", "packages/theme-styles/dist/label",
       "apps/web/dist/label", "apps/extension/dist/label", "apps/web/dist/test", "apps/extension/dist/test"]
     fixture.write(".turbo/runs/.keep", "")
     const cold = execute()
@@ -122,17 +122,36 @@ it.effect("restores selected outputs, reruns uncached tasks and invalidates tran
     }
   }))
 
-it.effect("restores each translation report and invalidates only readers of the changed input", () =>
-  withFixtureEffect(fixture => {
-    const catalogue = "translation-catalogues/src/locales/hu/common.json"
-    const core = "translations/src/runtime.ts"
-    const checks = "catalogue-checks/src/catalogue-checks.ts"
-    const readers = [
+const catalogue = "translation-catalogues/src/locales/hu/common.json"
+const core = "translations/src/runtime.ts"
+const checks = "catalogue-checks/src/catalogue-checks.ts"
+const registry = "theme-registry/config.json"
+const styles = "theme-styles/src/themes/eggproject/mapping.css"
+const preferences = "theme-preferences/src/theme-preferences.ts"
+const boot = "theme-boot/src/vite/boot.ts"
+
+it.effect.each([
+  {
+    label: "translation",
+    readers: [
       { name: "translation-catalogues", inputs: [catalogue] },
       { name: "translations", inputs: [catalogue, core] },
       { name: "catalogue-checks", inputs: [checks] },
       { name: "i18n", inputs: [catalogue, core, checks] },
-    ]
+    ],
+  },
+  {
+    label: "theme",
+    readers: [
+      { name: "theme-registry", inputs: [registry] },
+      { name: "theme-styles", inputs: [registry, styles] },
+      { name: "theme-preferences", inputs: [registry, preferences] },
+      { name: "theme-boot", inputs: [registry, styles, preferences, boot] },
+      { name: "theme", inputs: [registry, styles, preferences, boot] },
+    ],
+  },
+])("restores each $label report and invalidates only readers of the changed input", ({ label, readers }) =>
+  withFixtureEffect(fixture => {
     const report = ".turbo/vitest-report.json"
     const expected = readers.map(({ name }) => "@easter-review-desk/" + name + "#test")
     const environment = { ...process.env }
@@ -148,9 +167,9 @@ it.effect("restores each translation report and invalidates only readers of the 
         `const files = ${JSON.stringify(inputs)}
 await Bun.write("${report}", JSON.stringify(await Promise.all(files.map(file => Bun.file("../" + file).text()))))`)
     }
-    const changed = [catalogue, core, checks]
+    const changed = new Set(readers.flatMap(reader => reader.inputs))
     for (const input of changed) fixture.write("packages/" + input, "{}")
-    fixture.commit("translation reports")
+    fixture.commit(label + " reports")
     const cold = execute()
     for (const task of expected) expect(cold.get(task), task).toBe("MISS")
     for (const { name } of readers) rmSync(join(fixture.root, "packages", name, report))

@@ -1,4 +1,4 @@
-import { themeConfig } from "@easter-review-desk/theme/config"
+import { themeConfig } from "@easter-review-desk/theme-registry/theme-registry"
 import { expect, test } from "@playwright/test"
 import { launchChromeWithExtension } from "@easter-review-desk/browser-harness/browser/extension-loader"
 import { extension } from "../live-page-marks/config.ts"

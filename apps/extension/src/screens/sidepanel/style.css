@@ -1,8 +1,6 @@
 @import "tailwindcss";
 @import "shadcn/tailwind.css";
-@import "@fontsource-variable/geist";
-@import "@easter-review-desk/theme/base.css";
-@import "@easter-review-desk/theme/themes.css";
+@import "@easter-review-desk/theme-styles/index.css";
 @source "../../../../web/src/components/ui";
 
 @layer base {

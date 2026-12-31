@@ -1,5 +1,5 @@
 import { expect, test as base } from "@playwright/test"
-import { modes, type Mode } from "@easter-review-desk/theme/config"
+import { modes, type Mode } from "@easter-review-desk/theme-registry/theme-registry"
 import { queue } from "@easter-review-desk/test-fixtures/review-flows/shell-navigation/queue"
 import { chooseMode } from "@easter-review-desk/browser-harness/browser/preferences"
 import { scaleArgument } from "@easter-review-desk/test-fixtures/browser/extension-flows/config"

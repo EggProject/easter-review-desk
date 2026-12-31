@@ -112,6 +112,11 @@ export async function jelolesSzovegScene(fixtures: Fixtures) {
     },
     faults: [
       {
+        name: "the action one pixel to the right of the selection",
+        apply: (page) => page.getByRole("button", { name: /^Megjelölés/ }).evaluate(node => { if (node instanceof HTMLElement) node.style.marginLeft = "1px" }),
+        restore: (page) => page.getByRole("button", { name: /^Megjelölés/ }).evaluate(node => { if (node instanceof HTMLElement) node.style.marginLeft = "" }),
+      },
+      {
         name: "the action below the selection",
         apply: (page) => page.getByRole("button", { name: /^Megjelölés/ }).evaluate((node) => { if (node instanceof HTMLElement) node.style.marginTop = "80px" }),
         restore: (page) => page.getByRole("button", { name: /^Megjelölés/ }).evaluate((node) => { if (node instanceof HTMLElement) node.style.marginTop = "" }),

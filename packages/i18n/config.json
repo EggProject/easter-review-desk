@@ -6,7 +6,7 @@
   "extract": {
     "input": [
       "../../apps/web/src/**/*.{ts,tsx}",
-      "../{desk-navigation,review-state}/src/**/*.{ts,tsx}",
+      "../{desk-navigation,review-state,theme-boot,theme-preferences}/src/**/*.{ts,tsx}",
       "../{chrome-integration,extension-sign-in,page-capture,tab-drafts}/src/**/*.{ts,tsx}",
       "../../apps/extension/src/**/*.{ts,tsx}",
       "src/**/*.{ts,tsx}",
@@ -49,7 +49,6 @@
     { "key": "web:editors.frame", "reason": "The supplied page name and localized width use the same CSS unit." },
     { "key": "web:author.agent", "reason": "The author role Agent has the same spelling in both languages." },
     { "key": "common:brand", "reason": "Review Desk is the product name in both languages." },
-    { "key": "web:themes.eggproject", "reason": "EggProject is a brand name in both languages." },
     { "key": "common:language.hu", "reason": "The language picker displays Hungarian in its own language." },
     { "key": "common:language.en", "reason": "The language picker displays English in its own language." }
   ],
@@ -63,6 +62,8 @@
       { "pattern": "^(?:desk-server-url|desk-address-error|desk-key(?:-hint)?|note-|drawing-help|submit-reason)$", "reason": "Extension form and ARIA reference IDs." },
       { "pattern": "^(?:success|off)$", "reason": "Form autocomplete setting and successful submission data attribute." },
       { "pattern": "^button, \\[tabindex='0'\\]$", "reason": "Video keyboard help focus selector." },
+      { "pattern": "^\\(prefers-color-scheme: dark\\)$", "reason": "The system colour preference media query." },
+      { "pattern": "^Unregistered theme$", "reason": "The internal theme setter rejects unknown identifiers." },
       { "pattern": "^Missing application root$", "reason": "The boot module throws this diagnostic before a root exists." },
       { "pattern": "^useTheme must be used within ThemeProvider$", "reason": "The hook reports a missing provider to developers." },
       { "pattern": "^(?:react|effect|base-ui|videojs|vendor)$", "reason": "Rolldown output group names." },

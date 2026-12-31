@@ -12,7 +12,7 @@
     "@easter-review-desk/domain-schemas": "workspace:*",
     "@easter-review-desk/http-contract": "workspace:*",
     "@easter-review-desk/i18n": "workspace:*",
-    "@easter-review-desk/theme": "workspace:*",
+    "@easter-review-desk/theme-preferences": "workspace:*",
     "@easter-review-desk/translations": "workspace:*",
     "effect": "4.2.3"
   },

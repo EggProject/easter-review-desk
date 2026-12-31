@@ -1,7 +1,7 @@
-import { themeConfig, type Mode } from "@easter-review-desk/theme/config"
-import { expect, type Locator, type Page, type Route } from "@playwright/test"
+import { themeConfig, type Mode } from "@easter-review-desk/theme-registry/theme-registry"
+import { expect, test, type Locator, type Page, type Route } from "@playwright/test"
 import { Schema } from "effect"
-import { mkdir, readdir, readFile, writeFile } from "node:fs/promises"
+import { readdir, readFile } from "node:fs/promises"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { entryModule } from "@easter-review-desk/browser-harness/browser/entry-module"
@@ -10,11 +10,8 @@ import { fixtureAddress } from "@easter-review-desk/browser-harness/config"
 import { pixels } from "../../review-flows/shared/compare.ts"
 import { settings } from "../config.ts"
 
-const directory = new URL(`../../../../../docs/evidence/${settings.bootEvidence}/`, import.meta.url)
-
 export async function evidence(name: string, image: Buffer) {
-  await mkdir(directory, { recursive: true })
-  await writeFile(new URL(name + ".png", directory), image)
+  await test.info().attach(settings.bootEvidence + "-" + name, { body: image, contentType: "image/png" })
 }
 
 const builds = {
@@ -76,7 +73,7 @@ async function measure(key: string, mode: Mode) {
     return new DataView(context.getImageData(0, 0, 1, 1).data.buffer).getUint32(0, true)
   }
   return {
-    theme: root.dataset.theme, mode: root.dataset.mode, system: root.hasAttribute("data-system-mode"),
+    theme: root.dataset.theme, language: root.lang, mode: root.dataset.mode, system: root.hasAttribute("data-system-mode"),
     host: matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light",
     stored: localStorage.getItem(key), ready: document.readyState, empty: document.getElementById("root")?.childNodes.length,
     module: document.querySelector<HTMLScriptElement>('script[type="module"]')?.src,
@@ -91,12 +88,12 @@ const readColours = Schema.decodeUnknownSync(Schema.Struct({
 
 export async function proveBoot(
   target: { evaluate(expression: string): Promise<unknown>; screenshot(): Promise<Buffer> },
-  name: string, module: string, host: Mode, initial: Mode | "system", splash?: Locator,
+  name: string, module: string, host: Mode, initial: Mode | "system", splash?: Locator, stored: string | null = null,
 ) {
   const mode = initial === "system" ? host : initial
   const state = await target.evaluate(`(${measure.toString()})(${JSON.stringify(themeConfig.storageKey)}, "${mode}")`)
   expect(state).toMatchObject({
-    theme: "eggproject", mode, system: initial === "system", host, stored: null, ready: "interactive", empty: 0, module,
+    theme: "eggproject", language: "hu", mode, system: initial === "system", host, stored, ready: "interactive", empty: 0, module,
   })
   const { expected, background, body } = readColours(state)
   expect(background).toBe(expected)

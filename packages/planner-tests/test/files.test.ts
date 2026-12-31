@@ -30,6 +30,8 @@ const tasks = (ids: string) => ids.split(" ").filter(Boolean).map(id => "@easter
 const consumers = ["check", "local-ci-status", "local-ci-workflow", "local-ci",
   "merge-confirmation", "merge-lock", "merge-pr", "merge-validation"]
   .map(name => kit + "/ci/commits/" + name + ".test.ts")
+const themeBuilds = "theme-registry#build theme-styles#build theme-boot#build theme-preferences#build"
+const themeReaders = "theme#build theme#lint theme#typecheck theme-boot#lint theme-boot#typecheck theme-preferences#lint theme-preferences#typecheck"
 const translationBuilds = "catalogue-checks#build translation-catalogues#build translations#build"
 const webCaptureBuilds = "extension-sign-in#build mark-anchor#build mark-target#build page-capture#build"
 const extensionPackageTasks = ["chrome-integration", "extension-sign-in", "page-capture", "tab-drafts"]
@@ -38,19 +40,19 @@ const cases: [string, string[], string][] = [
   ["six", consumers, "test-kit#lint test-kit#test test-kit#typecheck"],
   [commit, [commit], "test-kit#lint test-kit#test test-kit#typecheck"],
   [helper, [commit], "test-kit#lint test-kit#test test-kit#typecheck"],
-  [catalogue, [catalogueTest], `browser-harness#build browser-inputs#build ${translationBuilds} ${extensionPackageTasks} desk-navigation#build domain-schemas#build extension-messages#build frame-messages#build http-contract#build review-state#build deploy#build extension#build extension#lint extension#typecheck i18n#build desk-navigation#lint desk-navigation#typecheck review-state#lint review-state#typecheck i18n#lint i18n#test i18n#typecheck mark-anchor#build mark-drawing#build mark-target#build test-kit#lint test-kit#typecheck theme#build translation-catalogues#lint translation-catalogues#typecheck translations#lint translations#typecheck web#build web#lint web#typecheck`],
-  [source, [server], `browser-inputs#build ${translationBuilds} ${webCaptureBuilds} desk-navigation#build domain-schemas#build extension-messages#build frame-messages#build http-contract#build review-state#build deploy#build i18n#build mark-drawing#build server#build server#lint server#test server#typecheck test-kit#lint test-kit#typecheck theme#build web#build`],
-  ["apps/server/src/index.ts", [integration, server], `browser-inputs#build ${translationBuilds} ${webCaptureBuilds} desk-navigation#build domain-schemas#build extension-messages#build frame-messages#build http-contract#build review-state#build deploy#build i18n#build mark-drawing#build server#build server#lint server#test server#typecheck test-kit#lint test-kit#typecheck theme#build web#build`],
-  ["packages/test-fixtures/src/server/media/images/interior-crop.json", [golden], `browser-inputs#build ${translationBuilds} ${webCaptureBuilds} desk-navigation#build domain-schemas#build extension-messages#build frame-messages#build http-contract#build review-state#build i18n#build mark-drawing#build server#build server#lint server#test server#typecheck test-fixtures#lint test-fixtures#typecheck test-kit#lint test-kit#typecheck theme#build web#build`],
-  ["apps/server/test/mcp/skill/expected.md", [skill], `browser-inputs#build ${translationBuilds} ${webCaptureBuilds} desk-navigation#build domain-schemas#build extension-messages#build frame-messages#build http-contract#build review-state#build i18n#build mark-drawing#build server#build server#lint server#test server#typecheck test-kit#lint test-kit#typecheck theme#build web#build`],
+  [catalogue, [catalogueTest], `${themeReaders} browser-harness#build browser-inputs#build ${translationBuilds} ${extensionPackageTasks} desk-navigation#build domain-schemas#build extension-messages#build frame-messages#build http-contract#build review-state#build deploy#build extension#build extension#lint extension#typecheck i18n#build desk-navigation#lint desk-navigation#typecheck review-state#lint review-state#typecheck i18n#lint i18n#test i18n#typecheck mark-anchor#build mark-drawing#build mark-target#build test-kit#lint test-kit#typecheck ${themeBuilds} translation-catalogues#lint translation-catalogues#typecheck translations#lint translations#typecheck web#build web#lint web#typecheck`],
+  [source, [server], `browser-inputs#build ${translationBuilds} ${webCaptureBuilds} desk-navigation#build domain-schemas#build extension-messages#build frame-messages#build http-contract#build review-state#build deploy#build i18n#build mark-drawing#build server#build server#lint server#test server#typecheck test-kit#lint test-kit#typecheck ${themeBuilds} web#build`],
+  ["apps/server/src/index.ts", [integration, server], `browser-inputs#build ${translationBuilds} ${webCaptureBuilds} desk-navigation#build domain-schemas#build extension-messages#build frame-messages#build http-contract#build review-state#build deploy#build i18n#build mark-drawing#build server#build server#lint server#test server#typecheck test-kit#lint test-kit#typecheck ${themeBuilds} web#build`],
+  ["packages/test-fixtures/src/server/media/images/interior-crop.json", [golden], `browser-inputs#build ${translationBuilds} ${webCaptureBuilds} desk-navigation#build domain-schemas#build extension-messages#build frame-messages#build http-contract#build review-state#build i18n#build mark-drawing#build server#build server#lint server#test server#typecheck test-fixtures#lint test-fixtures#typecheck test-kit#lint test-kit#typecheck ${themeBuilds} web#build`],
+  ["apps/server/test/mcp/skill/expected.md", [skill], `browser-inputs#build ${translationBuilds} ${webCaptureBuilds} desk-navigation#build domain-schemas#build extension-messages#build frame-messages#build http-contract#build review-state#build i18n#build mark-drawing#build server#build server#lint server#test server#typecheck test-kit#lint test-kit#typecheck ${themeBuilds} web#build`],
   [".github/workflows/ci.yml", [commit, workflow], "test-kit#test"],
-  [shared, [server, integration], `browser-inputs#build ${translationBuilds} ${webCaptureBuilds} desk-navigation#build domain-schemas#build extension-messages#build frame-messages#build http-contract#build review-state#build i18n#build mark-drawing#build server#build server#test test-kit#lint test-kit#typecheck theme#build web#build`],
-  ["apps/server/vitest.config.ts", [skill, integration, server, golden], `browser-inputs#build ${translationBuilds} ${webCaptureBuilds} desk-navigation#build domain-schemas#build extension-messages#build frame-messages#build http-contract#build review-state#build i18n#build mark-drawing#build server#build server#lint server#test server#typecheck theme#build web#build`],
+  [shared, [server, integration], `browser-inputs#build ${translationBuilds} ${webCaptureBuilds} desk-navigation#build domain-schemas#build extension-messages#build frame-messages#build http-contract#build review-state#build i18n#build mark-drawing#build server#build server#test test-kit#lint test-kit#typecheck ${themeBuilds} web#build`],
+  ["apps/server/vitest.config.ts", [skill, integration, server, golden], `browser-inputs#build ${translationBuilds} ${webCaptureBuilds} desk-navigation#build domain-schemas#build extension-messages#build frame-messages#build http-contract#build review-state#build i18n#build mark-drawing#build server#build server#lint server#test server#typecheck ${themeBuilds} web#build`],
   // The decision-label scan reads every .ts file under the server source tree.
   ["apps/server/src/unused.mts", [], "deploy#build server#build server#lint server#typecheck test-kit#lint test-kit#typecheck"],
-  ["add", ["apps/server/test/new.test.ts"], `browser-inputs#build ${translationBuilds} ${webCaptureBuilds} desk-navigation#build domain-schemas#build extension-messages#build frame-messages#build http-contract#build review-state#build deploy#build i18n#build mark-drawing#build server#build server#lint server#test server#typecheck test-kit#lint test-kit#typecheck theme#build web#build`],
-  ["remove", [server], `browser-inputs#build ${translationBuilds} ${webCaptureBuilds} desk-navigation#build domain-schemas#build extension-messages#build frame-messages#build http-contract#build review-state#build deploy#build i18n#build mark-drawing#build server#build server#lint server#test server#typecheck test-kit#lint test-kit#typecheck theme#build web#build`],
-  ["rename", ["apps/server/test/renamed.test.ts"], `browser-inputs#build ${translationBuilds} ${webCaptureBuilds} desk-navigation#build domain-schemas#build extension-messages#build frame-messages#build http-contract#build review-state#build deploy#build i18n#build mark-drawing#build server#build server#lint server#test server#typecheck test-kit#lint test-kit#typecheck theme#build web#build`],
+  ["add", ["apps/server/test/new.test.ts"], `browser-inputs#build ${translationBuilds} ${webCaptureBuilds} desk-navigation#build domain-schemas#build extension-messages#build frame-messages#build http-contract#build review-state#build deploy#build i18n#build mark-drawing#build server#build server#lint server#test server#typecheck test-kit#lint test-kit#typecheck ${themeBuilds} web#build`],
+  ["remove", [server], `browser-inputs#build ${translationBuilds} ${webCaptureBuilds} desk-navigation#build domain-schemas#build extension-messages#build frame-messages#build http-contract#build review-state#build deploy#build i18n#build mark-drawing#build server#build server#lint server#test server#typecheck test-kit#lint test-kit#typecheck ${themeBuilds} web#build`],
+  ["rename", ["apps/server/test/renamed.test.ts"], `browser-inputs#build ${translationBuilds} ${webCaptureBuilds} desk-navigation#build domain-schemas#build extension-messages#build frame-messages#build http-contract#build review-state#build deploy#build i18n#build mark-drawing#build server#build server#lint server#test server#typecheck test-kit#lint test-kit#typecheck ${themeBuilds} web#build`],
   ["mixed", [commit, planner], "planner-tests#lint planner-tests#typecheck test-kit#lint test-kit#test test-kit#typecheck"],
 ]
 
@@ -624,6 +626,51 @@ it.effect("resolves a public JSON subpath only from the tracked workspace", () =
   const missing = select(fixture.root, [ci.planner.selectionFlag, head, broken])
   expect(missing.status).toBe(2)
   expect(missing.stderr).toContain("Unresolved dependency @easter-review-desk/domain-schemas/config.json")
+}))
+
+it.effect("traces an exported workspace SVG in the current and previous trees", () => withFixtureEffect(fixture => {
+  const pkg = "packages/theme-boot"
+  const manifest = pkg + "/package.json"
+  const before = pkg + "/src/logo.svg"
+  const after = pkg + "/src/mark.svg"
+  const expose = (file: string) => JSON.stringify({
+    name: "@easter-review-desk/theme-boot", exports: { "./assets/logo.svg": "./src/" + file },
+    scripts: { build: "echo build", test: "echo test" },
+  })
+  fixture.write(manifest, expose("logo.svg"))
+  fixture.write(before, "<svg/>")
+  fixture.write(server, 'import "@easter-review-desk/theme-boot/assets/logo.svg"')
+  const base = fixture.commit("export an SVG")
+  fixture.git("rm", before)
+  fixture.write(manifest, expose("mark.svg"))
+  fixture.write(after, '<svg width="10"/>')
+  const head = fixture.commit("replace the exported SVG")
+  const result = select(fixture.root, [ci.planner.selectionFlag, base, head])
+  expect(result.status, result.stderr).toBe(0)
+  expect(readSelection(result.stdout, [ci.checks.quality], base, head).files).toEqual([
+    // The owner survives. The deleted logo can only enter its reasons through the earlier tree.
+    { file: server, owner: "@easter-review-desk/server#test", reasons: [before, after, manifest].sort() },
+  ])
+}))
+
+it.effect.each(["unexported", "untracked"])("rejects an %s workspace SVG in either tree", state => withFixtureEffect(fixture => {
+  const asset = "packages/theme-boot/src/logo.svg"
+  const path = "@easter-review-desk/theme-boot/assets/logo.svg"
+  fixture.write("packages/theme-boot/package.json", JSON.stringify({
+    name: "@easter-review-desk/theme-boot",
+    exports: { [state === "unexported" ? "./private.svg" : "./assets/logo.svg"]: "./src/logo.svg" },
+  }))
+  if (state === "unexported") fixture.write(asset, "<svg/>")
+  fixture.write(server, 'import "' + path + '"')
+  const head = fixture.commit("invalid SVG import")
+  if (state === "untracked") fixture.write(asset, "<svg/>")
+  fixture.write(server, probe)
+  const repaired = fixture.commit("remove invalid import")
+  for (const [base, next] of [[fixture.head, head], [head, repaired]] as const) {
+    const result = select(fixture.root, [ci.planner.selectionFlag, base, next])
+    expect(result.status).toBe(2)
+    expect(result.stderr).toContain(state === "untracked" ? "Unresolved dependency " + path : "./assets/logo.svg")
+  }
 }))
 
 it.effect("uses the same workspace graph through a symlinked temporary root", () => withFixtureEffect(fixture => {

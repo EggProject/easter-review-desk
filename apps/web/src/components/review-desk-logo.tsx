@@ -1,6 +1,6 @@
-import logo from "../assets/logo.svg"
-import inverseLogo from "../assets/logo-inverse.svg"
-import mark from "../assets/mark.svg"
+import logo from "@easter-review-desk/theme-boot/assets/logo.svg"
+import inverseLogo from "@easter-review-desk/theme-boot/assets/logo-inverse.svg"
+import mark from "@easter-review-desk/theme-boot/assets/mark.svg"
 
 interface ReviewDeskLogoProps {
   readonly variant: "mark" | "wordmark"

@@ -623,6 +623,8 @@ test("matches the plan picture state at 1440 x 900: paused sample frame, timelin
 
   // The paused sample frame with the player timeline, against the committed reference.
   const player = page.locator('[data-slot="media-player"]')
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "eggproject")
+  await expect(player).toHaveAttribute("data-mode", "dark")
   await player.hover()
   await rendered(page, () => page.evaluate(() => {
     const controls = document.querySelector(
@@ -662,10 +664,10 @@ test("matches the plan picture state at 1440 x 900: paused sample frame, timelin
   }
   expect(lefts[0] ?? 1).toBeLessThan(lefts[1] ?? 0)
 
-  // Chrome rounds the translucent controls backdrop differently on Linux x64.
+  // Chrome rounds the controls gradient and the timeline marker colors differently on Linux x64.
   const suffix = process.platform === "linux" && process.arch === "x64" ? "-linux-x64" : ""
   await expect(player).toHaveScreenshot(`video-player${suffix}.png`)
-  await expect(track).toHaveScreenshot("video-timeline.png")
+  await expect(track).toHaveScreenshot(`video-timeline${suffix}.png`)
 })
 
 test("jumps to 2.5s and 3s on agent marks and steps by the configured interval clamping at 0 and file length", async ({

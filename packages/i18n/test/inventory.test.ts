@@ -76,6 +76,7 @@ it("checks all Hungarian web, extension and theme literals from the main invento
   let checked = 0
   const replaced: string[] = []
   const hints: string[] = []
+  const retired: string[] = []
   for (const [file, entries] of Object.entries(inventory)) {
     for (const { line, column, text } of entries) {
       checked++
@@ -84,6 +85,11 @@ it("checks all Hungarian web, extension and theme literals from the main invento
         continue
       }
       const source = file + ":" + String(line) + ":" + String(column)
+      if (source === "apps/web/src/components/theme-switcher.tsx:16:39" || source === "packages/theme/config.json:9:17") {
+        retired.push(text)
+        expect(templates, source).not.toContain(text)
+        continue
+      }
       const hint = captureHints.get(source)
       if (hint) {
         expect(hash("sha256", text), source).toBe(hint.originalDigest)
@@ -96,6 +102,7 @@ it("checks all Hungarian web, extension and theme literals from the main invento
     }
   }
   expect(checked).toBe(511)
+  expect(retired).toEqual(["Téma", "Klasszikus"])
   expect(replaced).toStrictEqual(refusals)
   expect(hints).toStrictEqual([
     "Telepítsd vagy engedélyezd a Review Desk bővítményt a Chrome-ban. Mentsd a Desk címét a bővítmény beállításaiban, majd töltsd újra az oldalt.",

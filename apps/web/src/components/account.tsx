@@ -1,6 +1,6 @@
 import { useTranslation } from "@easter-review-desk/i18n/react"
 import { auth } from "@easter-review-desk/review-state/lib/auth"
-import { webPreferences } from "@/lib/preferences/handlers"
+import { webPreferences } from "@/components/theme-provider"
 import { useId, useState, useTransition } from "react"
 import { Button } from "@/components/ui/button"
 import {

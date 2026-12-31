@@ -37,7 +37,7 @@ const styled = all.filter(suite => ![
 ].includes(suite))
 const cases = [
   { path: "apps/web/src/components/ui/button.tsx", expected: styled.filter(suite => suite !== "submission-storage") },
-  ...["packages/theme/src/base.css", "packages/theme/src/themes/eggproject/mapping.css", "packages/translation-catalogues/src/locales/hu/common.json",
+  ...["packages/theme-styles/src/base.css", "packages/theme-styles/src/themes/eggproject/mapping.css", "packages/translation-catalogues/src/locales/hu/common.json",
     "packages/translations/src/translations.ts", "packages/i18n/src/react.ts"]
     .map(path => ({ path, expected: styled })),
   { path: "packages/test-fixtures/config/extension-flows.json", expected: ["extension-flows", "i18n-screens", "theme-screens"] },
@@ -116,11 +116,11 @@ const cases = [
     { path: `packages/${name}/package.json`, expected: ["docker-deploy"] },
     { path: `packages/${name}/src/${name}.ts`, expected: [] },
   ]),
-  ...["packages/theme/config.json", "packages/theme/src/config.ts", "packages/browser-harness/src/browser/theme.ts",
+  ...["packages/theme-registry/config.json", "packages/theme-registry/src/config.ts", "packages/browser-harness/src/browser/theme.ts",
     "packages/browser-harness/src/browser/pinned-theme.ts"].map((path) => ({ path, expected: [
     "app-routes", "app-shell", "arrival-notification", "assembled-mcp", "auth-flows", "batch-editor", "batch-marking",
     "batch-results", "command-palette", "decision-history", "decision-panel", "docker-deploy",
-    ...(path.startsWith("packages/theme/") ? ["extension-capture"] : []), "extension-flows", "frame-messages",
+    ...(path.startsWith("packages/theme-registry/") ? ["extension-capture"] : []), "extension-flows", "frame-messages",
     "html-capture-errors", "html-mark-capture", "html-variants", "html-viewer", "i18n-screens", "image-marks", "image-pair",
     "image-variants", "inbox", "live-page-marks", "live-page-submit", "live-state",
     "review-changes", "review-flows", "review-frame", "review-send", "server-mark-reload", "server-restart", "session-announcement",

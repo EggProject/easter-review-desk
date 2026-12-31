@@ -1,4 +1,4 @@
-import { themeConfig } from "@easter-review-desk/theme/config"
+import { themeConfig } from "@easter-review-desk/theme-registry/theme-registry"
 import { expect, type Page } from "@playwright/test"
 import { fileURLToPath } from "node:url"
 import marks from "@easter-review-desk/mark-drawing/config.json" with { type: "json" }

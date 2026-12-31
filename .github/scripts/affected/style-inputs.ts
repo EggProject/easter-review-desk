@@ -1,6 +1,6 @@
 // The theme plugin synthesizes this sheet from the registry of each revision.
-export const themeList = "@easter-review-desk/theme/themes.css"
-export const themeRegistry = "packages/theme/config.json"
+export const themeList = "@easter-review-desk/theme-styles/themes.css"
+export const themeRegistry = "packages/theme-registry/config.json"
 
 function afterComment(text: string, start: number) {
   const end = text.indexOf("*/", start + 2)

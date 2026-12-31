@@ -1,4 +1,4 @@
-import { themeConfig, type Mode } from "@easter-review-desk/theme/config"
+import { themeConfig, type Mode } from "@easter-review-desk/theme-registry/theme-registry"
 
 interface Entry {
   readonly key: string

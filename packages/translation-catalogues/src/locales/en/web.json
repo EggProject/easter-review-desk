@@ -421,11 +421,6 @@
     "empty": "No submissions in this group.",
     "unassigned": "Unassigned"
   },
-  "theme": "Theme",
-  "themes": {
-    "eggproject": "EggProject",
-    "klasszikus": "Classic"
-  },
   "themeSaveError": "Could not save the theme.",
   "ui": {
     "breadcrumb": "Breadcrumb",

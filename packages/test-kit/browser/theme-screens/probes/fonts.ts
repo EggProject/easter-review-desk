@@ -2,16 +2,15 @@ import { expect, test, type Page, type Request } from "@playwright/test"
 import { createHash } from "node:crypto"
 import { readdir, readFile } from "node:fs/promises"
 import { basename } from "node:path"
-import { settings, type Pair } from "../config.ts"
+import type { Pair } from "../config.ts"
 
-const eggFonts = new URL("../../../../theme/src/themes/eggproject/assets/fonts/", import.meta.url)
+const eggFonts = new URL("../../../../theme-styles/src/themes/eggproject/assets/fonts/", import.meta.url)
 
 function digest(bytes: Buffer) {
   return createHash("sha256").update(bytes).digest("hex")
 }
 
 async function expectedFiles(theme: string) {
-  if (theme === "klasszikus") return settings.geistFaces
   if (theme !== "eggproject") throw new Error("Missing font inventory for " + theme)
   // The theme package independently verifies these files against the design skill.
   const names = (await readdir(eggFonts)).filter(name => name.endsWith(".woff2"))
@@ -41,7 +40,7 @@ export async function proveFonts(page: Page, pair: Pair, url: string) {
   await expect(button).toBeVisible()
   await expect(page.locator("html")).toHaveAttribute("data-theme", pair.theme)
   await expect(page.locator("html")).toHaveAttribute("data-mode", pair.mode)
-  const families = pair.theme === "klasszikus" ? ["Geist Variable"] : ["Roboto", "JetBrains Mono"]
+  const families = ["Roboto", "JetBrains Mono"]
   const primary = await button.evaluate(element => getComputedStyle(element).fontFamily.split(",")[0]?.replaceAll('"', ""))
   expect(primary).toBe(families[0])
 
@@ -65,7 +64,6 @@ export async function proveFonts(page: Page, pair: Pair, url: string) {
   expect([...new Set(loaded.families)].sort()).toEqual([...families].sort())
   const names = Object.keys(expected)
   const expectedFamilies = names.map(name => {
-    if (name.startsWith("geist-")) return "Geist Variable"
     if (name.startsWith("jetbrains-mono-")) return "JetBrains Mono"
     if (name.startsWith("roboto-")) return "Roboto"
     throw new Error("Unregistered font: " + name)

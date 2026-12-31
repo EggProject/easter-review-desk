@@ -169,8 +169,9 @@ export function TextWorkspace({
               data-passage-start={selection.start}
               data-passage-end={selection.end}
               data-passage-quote={selection.quote}
-              className="absolute -translate-x-1/2 -translate-y-[calc(100%+6px)] shadow-md"
-              style={place}
+              className="absolute left-0 -translate-x-1/2 -translate-y-[calc(100%+6px)] shadow-md"
+              // A transform preserves the fractional midpoint of a selected line.
+              style={{ top: place.top, transform: `translateX(${String(place.left)}px)` }}
               // The click must not take the selection it is about.
               onMouseDown={(event) => {
                 event.preventDefault()

@@ -1,6 +1,6 @@
 import { Language } from "@easter-review-desk/domain-schemas/domain-schemas"
 import { preferencesPath } from "@easter-review-desk/http-contract/preferences/preferences"
-import { themeConfig } from "@easter-review-desk/theme/config"
+import { themeConfig } from "@easter-review-desk/theme-registry/theme-registry"
 import { expect } from "@playwright/test"
 import { withRelease } from "@easter-review-desk/browser-harness/browser/rendered"
 import { expectLanguage, saveLanguage } from "../auth-flows/language.ts"

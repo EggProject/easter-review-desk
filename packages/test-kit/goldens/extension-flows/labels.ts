@@ -1,26 +1,20 @@
-// Frozen session text, typography, baselines and bounds measured at DPR 2 before retiring the reference pages.
-const type12px = {fontFamily: "\"Geist Variable\", sans-serif", fontSize: "12px", fontWeight: "500", lineHeight: "16px"}
+// Session text and type from #533. Bounds and baselines measured with EggProject at DPR 2 for #127.
+const type12px = {fontFamily: "Roboto, -apple-system, BlinkMacSystemFont, system-ui, sans-serif", fontSize: "12px", fontWeight: "500", lineHeight: "16px"}
 
-const bekuldesekHozzarendeles = [
-  { ...type12px, text: "s-coord", left: 297, baseline: 3031.53125, box: {x: 288, y: 3017.53125, width: 61.515625, height: 20} },
+// The D-0010 wrapping grid and its session badge in the released Roboto face.
+const gridLabels = [
+  { ...type12px, text: "s-coord", left: 297, baseline: 2247.90625, box: {x: 288, y: 2233.90625, width: 59.03125, height: 20} },
 ] as const
 
-// D-0010 follow-up: the approved wrapping card grid shortens the preceding group.
-// The badge itself keeps its frozen text, inset, type, baseline offset and size.
-const gridLabels = bekuldesekHozzarendeles.map(label => {
-  const y = 2233.90625
-  return { ...label, box: { ...label.box, y }, baseline: y + (label.baseline - label.box.y) }
-})
-
 const html = [
-  { ...type12px, text: "s-w27", left: 512.2890625, baseline: 117.5, box: {x: 503.2890625, y: 104, width: 52.890625, height: 20} },
+  { ...type12px, text: "s-w27", left: 509.4921875, baseline: 118, box: {x: 500.4921875, y: 104, width: 50.8046875, height: 20} },
 ] as const
 
 export const sessionLabels = {
   "bekuldesek-hozzarendeles.png": gridLabels,
   "bekuldesek.png": gridLabels,
-  "html-ket-allapot.png": [{ ...type12px, text: "s-coord", left: 512.2890625, baseline: 117.5, box: {x: 503.2890625, y: 104, width: 61.515625, height: 20} }],
-  "html-valtozatok.png": [{ ...type12px, text: "s-w22", left: 540.203125, baseline: 117.5, box: {x: 531.203125, y: 104, width: 54.4140625, height: 20} }],
+  "html-ket-allapot.png": [{ ...type12px, text: "s-coord", left: 509.4921875, baseline: 118, box: {x: 500.4921875, y: 104, width: 59.03125, height: 20} }],
+  "html-valtozatok.png": [{ ...type12px, text: "s-w22", left: 533.859375, baseline: 118, box: {x: 524.859375, y: 104, width: 50.8046875, height: 20} }],
   "html.png": html,
   "jeloles-html-kep.png": html,
   "jeloles-html.png": html,

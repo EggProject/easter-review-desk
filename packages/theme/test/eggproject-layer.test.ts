@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from "node:fs"
 import { expect, it } from "vitest"
 
 const skill = new URL("../../../.agents/skills/eggproject-design/", import.meta.url)
-const theme = new URL("../src/themes/eggproject/", import.meta.url)
+const theme = new URL("../../theme-styles/src/themes/eggproject/", import.meta.url)
 const modules = [
   "colors", "typography", "spacing", "breakpoints", "radius", "elevation", "motion",
   "theme-light", "theme-dark", "theme-auto", "theme-toggle",

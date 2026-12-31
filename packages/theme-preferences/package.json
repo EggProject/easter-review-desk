@@ -1,0 +1,35 @@
+{
+  "name": "@easter-review-desk/theme-preferences",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun -e \"import './package.json'\"",
+    "test": "if [ \"$CI\" = true ] && [ -z \"$REVIEW_DESK_TEST_CONFIGS\" ]; then REVIEW_DESK_TEST_CONFIGS=../../.turbo/selection; fi; if [ -n \"$REVIEW_DESK_TEST_CONFIGS\" ]; then set -- --config \"$REVIEW_DESK_TEST_CONFIGS/theme-preferences.mjs\"; else set -- --passWithNoTests; fi; vitest run --pool=threads \"$@\"",
+    "typecheck": "tsc --project tsconfig.json",
+    "lint": "eslint \"**/*.{ts,tsx,mts,cts}\" --no-error-on-unmatched-pattern"
+  },
+  "dependencies": {
+    "@easter-review-desk/domain-schemas": "workspace:*",
+    "@easter-review-desk/http-contract": "workspace:*",
+    "@easter-review-desk/i18n": "workspace:*",
+    "@easter-review-desk/theme-registry": "workspace:*",
+    "effect": "4.2.3",
+    "react": "19.3.1"
+  },
+  "devDependencies": {
+    "@easter-review-desk/review-state": "workspace:*",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "vitest": "5.1.2"
+  },
+  "exports": {
+    "./components/theme-provider": "./src/components/theme-provider.tsx",
+    "./hooks/use-mobile": "./src/hooks/use-mobile.ts",
+    "./lib/preferences": "./src/lib/preferences.ts",
+    "./lib/preferences/handlers": "./src/lib/preferences/handlers.ts",
+    "./lib/preferences/language": "./src/lib/preferences/language.ts",
+    "./mode": "./src/mode.ts",
+    "./runtime/selection": "./src/runtime/selection.ts",
+    "./theme-preferences": "./src/theme-preferences.ts"
+  }
+}

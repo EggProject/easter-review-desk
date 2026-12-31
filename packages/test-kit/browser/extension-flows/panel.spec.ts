@@ -1,3 +1,4 @@
+import { themeSheets } from "@easter-review-desk/theme-styles/theme-styles"
 import { rendered, contains, matches as sameValue } from "@easter-review-desk/browser-harness/browser/rendered"
 import { prebuiltExtension } from "../../../../scripts/browser/extension.ts"
 import { config as shared } from "@easter-review-desk/browser-harness/config"
@@ -5,7 +6,7 @@ import { flows } from "@easter-review-desk/test-fixtures/browser/extension-flows
 import { createHash } from "node:crypto"
 import { cp, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
-import { join } from "node:path"
+import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { chromium, expect, type Page } from "@playwright/test"
 import { pinChrome } from "@easter-review-desk/browser-harness/browser/pinned-theme"
@@ -13,7 +14,7 @@ import { LiveEvent } from "@easter-review-desk/http-contract/events/events"
 import { Schema } from "effect"
 import type { ChromeWithExtension } from "@easter-review-desk/browser-harness/browser/extension-loader"
 import {
-  cardStripe, columnGap, drawHeight, drawTop, submitHeight, cardTop, colorHeight, declaredText, description, drawLabel, panelLayout, geistFaces, glyphControls, mockupDifferences, panelScene, primary, referenceBands, referenceFile, textInset,
+  cardStripe, columnGap, drawHeight, drawTop, submitHeight, cardTop, colorHeight, declaredText, description, drawLabel, panelLayout, geistFaces, glyphControls, mockupDifferences, panelScene, releasedPanel, robotoFaces, referenceBands, referenceFile, textInset,
   type Band, type Field, type GlyphRole, type TextStyle,
 } from "../../goldens/extension-flows/panel.ts"
 import { submitSample } from "@easter-review-desk/test-fixtures/browser/app-routes/api"
@@ -27,7 +28,7 @@ import { deskTest } from "../review-flows/shared/service.ts"
 const root = fileURLToPath(new URL("../../../../", import.meta.url))
 const product = join(root, "apps/extension/")
 const extension = join(product, shared.extensionBuild)
-const geistPackage = join(product, "node_modules/@fontsource-variable/geist/")
+const geistPackage = join(root, "packages/test-kit/node_modules/@fontsource-variable/geist/")
 const fixtures = fileURLToPath(new URL("../live-page-marks/", import.meta.url))
 
 const test = deskTest()
@@ -64,7 +65,7 @@ const noneSession = "none"
 const sessionLabel = "Munkamenet"
 
 // The bands of ink from the top of the panel down. The panel starts at the column `left` of the raster.
-export function measureBands(raster: Raster, left: number, gutter: number): Measured[] {
+export function measureBands(raster: Raster, left: number, gutter: number, background = white): Measured[] {
   const { width, height, data } = raster
   const from = left + gutter
   const found: { top: number; bottom: number; x0: number; x1: number; ink: number }[] = []
@@ -74,7 +75,7 @@ export function measureBands(raster: Raster, left: number, gutter: number): Meas
     let ink = white
     for (let x = from; x < width; x++) {
       const word = data[y * width + x] ?? white
-      if (word === white) continue
+      if (word === background) continue
       x0 = Math.min(x0, x)
       x1 = Math.max(x1, x)
       if (distance(word) > distance(ink)) ink = word
@@ -176,6 +177,8 @@ export function causeHolds(key: string, cause: Cause, mockupProblems: readonly s
     return band?.check.kind === "box" && !mockupProblems.some((problem) => problem.startsWith(`${band.role} offset `))
   }
   switch (cause) {
+    case "palette": return key.endsWith(" ink") && ["separator", "session-select", "issue-select"].includes(role)
+      && !mockupProblems.some((problem) => problem.startsWith(key + " "))
     case "button": return (role === "toggle" || key === "card gap") && decided(index)
       && !mockupProblems.some((problem) => problem.startsWith("toggle "))
       && (key !== "toggle gap" || !failedGlyphs.has("url"))
@@ -290,11 +293,12 @@ const readPreview = (panel: OpenedPanel["panel"]) => panel.evaluate(`(() => {
 })()`).then(decodePreview)
 
 const TextFace = Schema.Struct({
-  text: Schema.String, width: Schema.Number, geist: Schema.Number, fallback: Schema.Number, left: Schema.Number, top: Schema.Number,
+  text: Schema.String, width: Schema.Number, roboto: Schema.Number, fallback: Schema.Number, left: Schema.Number, top: Schema.Number,
 })
 const decodeTypography = Schema.decodeUnknownSync(Schema.Struct({
   faces: Schema.Record(Schema.String, Schema.String),
-  loadedGeistFaces: Schema.Number,
+  loadedRobotoFaces: Schema.Number,
+  latinExtended: Schema.Boolean,
   texts: Schema.Array(Schema.Struct({
     name: Schema.String, family: Schema.String, size: Schema.String, weight: Schema.String, lineHeight: Schema.String,
     variation: Schema.String, face: Schema.NullOr(TextFace),
@@ -305,8 +309,8 @@ const decodeTypography = Schema.decodeUnknownSync(Schema.Struct({
   }),
 }))
 
-// What the panel really renders its text with: the bytes behind every Geist face it declares, the computed style
-// of each text, the width of each text against the same text measured in Geist and in the fallback face (a textarea
+// What the panel really renders its text with: the bytes behind every Roboto face it declares, the computed style
+// of each text, the width of each text against the same text measured in Roboto and in the fallback face (a textarea
 // value is no text node, so the note has its computed style only), the
 // fractional origin of each text, and the lines the description breaks into. The PostScript name, the rasterizer,
 // the hinting and the antialiasing of a face are not readable from the page: the panel driver speaks no CSS domain.
@@ -314,14 +318,15 @@ const readTypography = (panel: OpenedPanel["panel"]) => panel.evaluate(String.ra
   const hex = (buffer) => [...new Uint8Array(buffer)].map((byte) => byte.toString(16).padStart(2, "0")).join("")
   const faces = {}
   for (const sheet of document.styleSheets) for (const rule of sheet.cssRules) {
-    if (!(rule instanceof CSSFontFaceRule) || !rule.style.getPropertyValue("font-family").includes("Geist Variable")) continue
+    if (!(rule instanceof CSSFontFaceRule) || !rule.style.getPropertyValue("font-family").includes("Roboto")) continue
     const source = /url\("?([^")]+)"?\)/.exec(rule.style.getPropertyValue("src"))?.[1]
     if (!source) continue
     const href = new URL(source, sheet.href ?? location.href).href
     const name = (href.split("/").at(-1) ?? "").replace(/-[A-Za-z0-9_-]{8}\.woff2$/, "")
     faces[name] = hex(await crypto.subtle.digest("SHA-256", await (await fetch(href)).arrayBuffer()))
   }
-  const loadedGeistFaces = [...document.fonts].filter((face) => face.status === "loaded" && face.family.includes("Geist Variable")).length
+  const loaded = [...document.fonts].filter((face) => face.status === "loaded" && face.family.includes("Roboto"))
+  const latinExtended = loaded.some(face => face.unicodeRange.toUpperCase().includes("U+100-2BA"))
   const textNodes = (element) => {
     const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT)
     const nodes = []
@@ -357,7 +362,7 @@ const readTypography = (panel: OpenedPanel["panel"]) => panel.evaluate(String.ra
       const box = range.getBoundingClientRect()
       face = {
         text, width: box.width, left: box.left, top: box.top,
-        geist: advance(style, '"Geist Variable"', text), fallback: advance(style, "sans-serif", text),
+        roboto: advance(style, '"Roboto"', text), fallback: advance(style, "sans-serif", text),
       }
     }
     return {
@@ -387,7 +392,7 @@ const readTypography = (panel: OpenedPanel["panel"]) => panel.evaluate(String.ra
   }, []).map((line) => line.join(" "))
   const available = paragraph.getBoundingClientRect().width
   return {
-    faces, loadedGeistFaces, texts,
+    faces, loadedRobotoFaces: loaded.length, latinExtended, texts,
     description: {
       text: paragraph.textContent, available, panel: innerWidth, lines: lines.map((line) => line.join(" ")),
       predicted: wrap(available), mockup: wrap(${String(mockupPanelWidth - 2 * textInset)}),
@@ -458,6 +463,9 @@ test("constructed faults are rejected by the panel comparison", async () => {
   expect(causeHolds("session-select gap", "glyph-gap", ["session-select offset 253, expected 252"], new Set())).toBe(false)
   expect(causeHolds("issue-select gap", "glyph-gap", [], new Set())).toBe(true)
   expect(causeHolds("issue-select gap", "glyph-gap", ["issue-select offset 159, expected 158"], new Set())).toBe(false)
+  expect(causeHolds("separator ink", "palette", [], new Set())).toBe(true)
+  expect(causeHolds("separator ink", "palette", ["separator ink 000000, expected dcd5c3"], new Set())).toBe(false)
+  expect(causeHolds("separator width", "palette", [], new Set())).toBe(false)
   expect(causeHolds("url gap", "glyph-gap", [], new Set())).toBe(true)
   expect(causeHolds("url gap", "glyph-gap", [], new Set(["title"]))).toBe(false)
   expect(causeHolds("url gap", "glyph-gap", [], new Set(["url"]))).toBe(false)
@@ -524,19 +532,20 @@ const readLines = (target: { evaluate(script: string): Promise<unknown> }, selec
   target.evaluate(linesOf(selectors)).then(decodeLines)
 
 const controlDocument = '<!doctype html><link rel="stylesheet" href="https://fonts.test/wght.css"><body>'
-const serveFonts = (page: Page) => page.route("https://fonts.test/**", (route) =>
-  route.fulfill({ path: join(geistPackage, new URL(route.request().url()).pathname) }))
+const serveFonts = (page: Page, folder = geistPackage) => page.route("https://fonts.test/**", (route) => {
+  const path = new URL(route.request().url()).pathname
+  return route.fulfill({ path: join(folder, path === "/wght.css" && folder !== geistPackage ? "fonts.css" : path) })
+})
 
-// Draws each text in its box on a blank white page, in the given family over the Geist 5.3.1 files of the prototype
-// release, and returns the lines Chrome laid out and the ink bands of the page clipped to the given size.
+// Draw the historical and released controls with their own fonts and paper.
 async function drawControls(
-  page: Page, size: { width: number; height: number }, texts: readonly ControlText[], family: string, titleMark?: string,
+  page: Page, size: { width: number; height: number }, texts: readonly ControlText[], family: string, background = white, titleMark?: string,
 ) {
   const fonts = texts.map(({ style }) => `${style.weight} ${style.size}/${style.lineHeight} ${family}`)
   await page.evaluate(`(async () => {
     // Keep the routed stylesheet and its font faces across control draws.
     document.body.replaceChildren()
-    document.body.style.cssText = "margin:0;background:#fff"
+    document.body.style.cssText = "margin:0;background:#${hex(background)}"
     const texts = ${JSON.stringify(texts)}
     const fonts = ${JSON.stringify(fonts)}
     const mark = ${JSON.stringify(titleMark)}
@@ -573,10 +582,11 @@ async function drawControls(
     })
     await Promise.all([document.fonts.ready, painted])
   })()`)
-  const geist = await page.evaluate(() =>
-    [...document.fonts].filter((face) => face.status === "loaded" && face.family.includes("Geist Variable")).length)
+  const loadedFaces = await page.evaluate((name) =>
+    [...document.fonts].filter((face) => face.status === "loaded" && face.family.includes(name)).length,
+  background === white ? panelScene.family : releasedPanel.family)
   const laid = await readLines(page, texts.map((_, index) => `#control-${String(index)}`))
-  return { geist, lines: laid.map(({ lines }) => lines), bands: measureBands(pixels(await page.screenshot({ clip: { x: 0, y: 0, ...size } })), 0, referenceFile.gutter) }
+  return { loadedFaces, lines: laid.map(({ lines }) => lines), bands: measureBands(pixels(await page.screenshot({ clip: { x: 0, y: 0, ...size } })), 0, referenceFile.gutter, background) }
 }
 
 const declaredControls = (boxes: readonly ControlText["box"][]): ControlText[] =>
@@ -587,6 +597,12 @@ const declaredControls = (boxes: readonly ControlText["box"][]): ControlText[] =
   })
 
 const family = `"${panelScene.family}", sans-serif`
+const releasedFamily = `"${releasedPanel.family}", sans-serif`
+
+const releasedControls = (boxes: readonly ControlText["box"][]) => declaredControls(boxes).map(control => ({
+  ...control,
+  color: "#" + (control.roles.some(role => role === "url" || role.startsWith("description-")) ? releasedPanel.muted : releasedPanel.foreground),
+}))
 
 // The experiment that separates the renderer from the panel: the declared texts, in
 // the same Geist 5.3.1 bytes, drawn by the pinned Docker Chrome at device scale 2 one under the other in the text
@@ -604,7 +620,7 @@ test("the typography controls against the mockup ink", async ({ page }) => {
     await target.setContent(controlDocument)
     const result = await drawControls(target, viewport, texts, family)
     await expect(target.locator("h1 + p")).toHaveText(panelScene.pageUrl)
-    expect(result.geist, "loaded Geist faces").toBeGreaterThan(0)
+    expect(result.loadedFaces, "loaded Geist faces").toBeGreaterThan(0)
     expect(result.bands.length, "one band per line").toBe(roles.length)
     return result.bands
   }
@@ -642,11 +658,13 @@ test("the typography controls against the mockup ink", async ({ page }) => {
 async function drawPanelControls(page: Page, width: number, height: number, natural: { width: number, height: number }) {
   const column = (width - 2 * (textInset + 12) - cardStripe - columnGap) / 2
   const { size, weight, lineHeight } = declaredText.toggle
+  const { background, primary, onPrimary } = releasedPanel
   await page.setContent(`${controlDocument}
-    <button style='position:absolute;left:${String(textInset)}px;top:${String(drawTop)}px;width:${String(width - 2 * textInset)}px;box-shadow:0 0 0 2px white,0 0 0 4px ${primary};display:flex;align-items:center;gap:6px;
+    <style>body{background:#${hex(background)}}</style>
+    <button style='position:absolute;left:${String(textInset)}px;top:${String(drawTop)}px;width:${String(width - 2 * textInset)}px;box-shadow:0 0 0 2px #${hex(background)},0 0 0 4px ${primary};display:flex;align-items:center;gap:6px;
       box-sizing:border-box;justify-content:center;height:${String(drawHeight)}px;padding:0 10px 0 8px;border:1px solid transparent;
-      background:color-mix(in oklab,${primary} 80%,transparent) padding-box;color:white;
-      font:${weight} ${size}/${lineHeight} ${family}'><span style="width:16px"></span>${drawLabel}</button>
+      background:color-mix(in oklab,${primary} 80%,transparent) padding-box;color:${onPrimary};
+      font:${weight} ${size}/${lineHeight} ${releasedFamily}'><span style="width:16px"></span>${drawLabel}</button>
     <div style="visibility:hidden;display:flex;width:${String(column - 2)}px">
       <div style="max-width:100%"><img style="display:block;max-width:100%;max-height:${String(flows.pictureHeight)}px"></div>
     </div>`)
@@ -660,17 +678,19 @@ async function drawPanelControls(page: Page, width: number, height: number, natu
   const fill = await page.locator("button").evaluate((button) => getComputedStyle(button).backgroundColor)
   const previewHeight = await page.locator("img").evaluate((img) => img.getBoundingClientRect().height + 2)
   const layout = panelLayout(previewHeight, height)
-  const [button] = measureBands(pixels(await page.screenshot({ clip: { x: 0, y: 0, width, height: cardTop } })), 0, referenceFile.gutter)
+  const [button] = measureBands(pixels(await page.screenshot({ clip: { x: 0, y: 0, width, height: cardTop } })), 0, referenceFile.gutter, background)
   if (!button) throw new Error("missing drawing control")
   const expected = referenceBands.map((band) => {
     switch (band.role) {
       case "toggle": return { ...band, ...button }
       case "card": return { ...band, top: physical(cardTop - 1), height: physical(layout.cardBottom + 1) - physical(cardTop - 1) }
-      case "separator": return { ...band, top: physical(layout.separator) }
-      case "session-select": return { ...band, top: physical(layout.sessionSelect) }
-      case "issue-select": return { ...band, top: physical(layout.issueSelect) }
+      case "separator": return { ...band, ink: releasedPanel.separator, top: physical(layout.separator) }
+      case "title": return { ...band, ink: releasedPanel.titleInk }
+      case "url": case "description-1": case "description-2": return { ...band, ink: releasedPanel.muted }
+      case "session-select": return { ...band, ink: releasedPanel.foreground, top: physical(layout.sessionSelect) }
+      case "issue-select": return { ...band, ink: releasedPanel.foreground, top: physical(layout.issueSelect) }
       case "submit": return { ...band, top: physical(layout.submit + 1), height: physical(submitHeight - 2) }
-      default: return band
+      default: return { ...band, ink: releasedPanel.foreground }
     }
   })
   return { expected, fill, controlTops: layout.controlTops, previewHeight, column, contentHeight: layout.contentBottom + submitHeight + textInset }
@@ -702,7 +722,7 @@ test("the real docked panel matches the mockup of the live page", async ({ deskU
       return getComputedStyle(button).opacity
     })()`))
       .toBe("1")
-    expect(await rendered(panel, () => loadedFamilies(panel), contains(panelScene.family)), "loaded font faces").toContain(panelScene.family)
+    expect(await rendered(panel, () => loadedFamilies(panel), contains(releasedPanel.family)), "loaded font faces").toContain(releasedPanel.family)
     await panel.evaluate("new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
 
     const state = await readState(panel)
@@ -719,7 +739,8 @@ test("the real docked panel matches the mockup of the live page", async ({ deskU
     const glyphs = await readLines(panel, glyphControls.map(({ selector }) => selector))
 
     const shot = pixels(await panel.screenshot())
-    const measured = matchBands(measureBands(shot, 0, referenceFile.gutter))
+    expect.soft(shot.data[0], "EggProject background").toBe(releasedPanel.background)
+    const measured = matchBands(measureBands(shot, 0, referenceFile.gutter, releasedPanel.background))
     const outer = await page.evaluate(() => ({ width: outerWidth, height: outerHeight, dpr: devicePixelRatio }))
     console.log("PANEL", JSON.stringify({ frame, counter, outer, preview }))
     console.log("TYPOGRAPHY", JSON.stringify({
@@ -742,7 +763,7 @@ test("the real docked panel matches the mockup of the live page", async ({ deskU
     expect.soft(state.preview, "preview picture width").toBeGreaterThan(0)
     expect.soft(state.note, "note").toBe(panelScene.note)
     expect.soft(state.targets, "both selectors empty").toEqual([panelScene.unset, panelScene.unset])
-    expect.soft(state.submit, "submit button").toEqual({ text: panelScene.submit, disabled: false, fill: primary })
+    expect.soft(state.submit, "submit button").toEqual({ text: panelScene.submit, disabled: false, fill: releasedPanel.primary })
     expect.soft([physical(frame.width), physical(frame.height)], "outline against the cart counter")
       .toEqual([physical(counter.width), physical(counter.height)])
     expect.soft(typography.texts.find(({ name }) => name === "title")?.face?.text).toBe("Review Desk")
@@ -764,8 +785,9 @@ test("the real docked panel matches the mockup of the live page", async ({ deskU
         .toBe(physical(Number.parseFloat(mark[side]) / 100 * extent))
     }
 
-    expect.soft(typography.faces, "Geist bytes the panel declares").toEqual(geistFaces)
-    expect.soft(typography.loadedGeistFaces, "loaded Geist faces").toBeGreaterThan(0)
+    expect.soft(typography.faces, "Roboto bytes the panel declares").toEqual(robotoFaces)
+    expect.soft(typography.loadedRobotoFaces, "loaded Roboto faces").toBeGreaterThan(0)
+    expect.soft(typography.latinExtended, "Hungarian latin-ext face loaded").toBe(true)
     for (const { name, size, weight, lineHeight, face } of typography.texts) {
       const role = name === "issue" ? "select" : name
       const styles: Readonly<Record<string, unknown>> = declaredText
@@ -773,7 +795,7 @@ test("the real docked panel matches the mockup of the live page", async ({ deskU
         expect.soft({ size, weight, lineHeight }, `${name} text style`).toEqual(styles[role])
       }
       if (face === null) continue
-      expect.soft(face.width, `${name} drawn in Geist`).toBe(face.geist)
+      expect.soft(face.width, `${name} drawn in Roboto`).toBe(face.roboto)
       expect.soft(face.width, `${name} fallback advance`).not.toBe(face.fallback)
     }
     expect.soft(typography.description.text, "description text").toBe(description)
@@ -783,7 +805,9 @@ test("the real docked panel matches the mockup of the live page", async ({ deskU
     // Chrome supplies the viewport. Only the pinned layout and prototype supply text positions.
     const viewport = { width: state.width, height: state.height }
     const blank = await loaded.context.newPage()
-    await serveFonts(blank)
+    const sheet = themeSheets([]).find(theme => theme.id === "eggproject")
+    if (!sheet) throw new Error("Missing EggProject theme")
+    await serveFonts(blank, join(dirname(sheet.file), "assets/fonts"))
     const { expected, fill, controlTops, previewHeight, column, contentHeight } = await drawPanelControls(blank, state.width, state.height, preview.natural)
     expect.soft(preview.box.width, "preview fills one column").toBe(column)
     expect.soft(preview.box.height, "independent preview height").toBe(previewHeight)
@@ -795,19 +819,19 @@ test("the real docked panel matches the mockup of the live page", async ({ deskU
     // The title now includes the approved mark. Draw its original independently of the extension bundle.
     const artwork = await readFile(new URL("../../../../docs/design/logo/opus/2/mark.svg", import.meta.url))
     const titleMark = "data:image/svg+xml;base64," + artwork.toString("base64")
-    const control = await drawControls(blank, viewport, declaredControls(boxes), family, titleMark)
-    const shifted = await drawControls(blank, viewport, declaredControls(boxes.map((box) => ({
+    const control = await drawControls(blank, viewport, releasedControls(boxes), releasedFamily, releasedPanel.background, titleMark)
+    const shifted = await drawControls(blank, viewport, releasedControls(boxes.map((box) => ({
       ...box, top: box.top + 1 / panelScene.dpr,
-    }))), family, titleMark)
+    }))), releasedFamily, releasedPanel.background, titleMark)
     expect(shifted.bands.map(({ top }) => top)).toEqual(control.bands.map(({ top }) => top + 1))
     expect(glyphProblems(glyphRoles, shifted.bands, control.bands)).toHaveLength(glyphRoles.length)
-    const fallback = await drawControls(blank, viewport, declaredControls(boxes), "sans-serif", titleMark)
+    const fallback = await drawControls(blank, viewport, releasedControls(boxes), "sans-serif", releasedPanel.background, titleMark)
     const panelGlyphs = glyphBands(measured.matched)
     const glyphFailures = glyphProblems(glyphRoles, panelGlyphs, control.bands)
     console.log("CONTROLS", JSON.stringify({ panel: glyphs, control: control.lines, bands: control.bands, fallback: fallback.bands }))
     expect.soft(glyphs.map(({ lines }) => lines.map(({ text }) => text).join(" ")), "declared texts")
       .toEqual(glyphControls.map(({ text }) => text))
-    expect.soft(control.geist, "loaded Geist faces of the controls").toBeGreaterThan(0)
+    expect.soft(control.loadedFaces, "loaded Roboto faces of the controls").toBeGreaterThan(0)
     const lineMetrics = (lines: readonly (typeof Line.Type)[]) => lines.map(({ top, ...line }) => ({ ...line, top: physical(top) }))
     expect.soft(glyphs.map(({ lines }) => lineMetrics(lines)), "independent line positions").toEqual(control.lines.map(lineMetrics))
     expect.soft(glyphFailures, "panel glyph ink against the controls").toEqual([])
@@ -827,7 +851,7 @@ test("the real docked panel matches the mockup of the live page", async ({ deskU
     }
 
     expect.soft(measured.extra, "bands between the URL and the toggle").toBe(0)
-    expect.soft(fontProblems(panelScene.family, state.fonts), "panel fonts").toEqual([])
+    expect.soft(fontProblems(releasedPanel.family, state.fonts), "panel fonts").toEqual([])
   } finally {
     await Promise.allSettled([opened?.close(), loaded?.close()])
     await rm(folder, { recursive: true, force: true })

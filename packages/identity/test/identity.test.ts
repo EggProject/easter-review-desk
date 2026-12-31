@@ -4,11 +4,20 @@ import { preferencesResponse } from "@easter-review-desk/identity/identity"
 import { expect, it } from "@effect/vitest"
 
 it("returns only validated preferences and keeps the response out of caches", async () => {
-  const expected = { theme: "klasszikus", mode: "dark", language: "hu" }
+  const expected = { theme: "eggproject", mode: "dark", language: "hu" }
   const response = preferencesResponse({ ...expected, email: "reader@example.invalid", role: "admin", id: "reader" })
   expect(response.status).toBe(200)
   expect(response.headers.get("cache-control")).toBe("no-store")
   expect(await response.json()).toStrictEqual(expected)
+})
+
+it("hides the retired theme and preserves the saved mode and language without caching", async () => {
+  const response = preferencesResponse({
+    theme: "klasszikus", mode: "dark", language: "hu", email: "reader@example.invalid", role: "admin", id: "reader",
+  })
+  expect(response.status).toBe(200)
+  expect(response.headers.get("cache-control")).toBe("no-store")
+  expect(await response.json()).toStrictEqual({ theme: null, mode: "dark", language: "hu" })
 })
 
 it("drops unavailable themes and malformed or missing preferences without dropping valid ones", async () => {

@@ -1,4 +1,4 @@
-import { type Mode } from "@easter-review-desk/theme/config"
+import { type Mode } from "@easter-review-desk/theme-registry/theme-registry"
 import { expect, type CDPSession, type Page } from "@playwright/test"
 import { Schema } from "effect"
 import { readFile } from "node:fs/promises"
@@ -57,7 +57,7 @@ async function intercept(session: CDPSession, targetId: string, waiting: string,
   return () => send("Fetch.continueRequest", { requestId: request.requestId })
 }
 
-export async function provePanel(page: Page, host: Mode) {
+export async function provePanel(page: Page, host: Mode, stored: string | null) {
   const session = await page.context().browser()?.newBrowserCDPSession()
   if (!session) throw new Error("Missing browser CDP session")
   const url = entryModule(await readFile(join(extension, "sidepanel.html"), "utf8"), page.url())
@@ -78,13 +78,15 @@ export async function provePanel(page: Page, host: Mode) {
     ])
     const panel = await attachPanel(session, targetId)
     await withRelease(async () => {
-      await withRelease(() => proveBoot(panel, "panel-" + host, url, host, "dark"), release)
+      const initial = stored === "klasszikus" ? "system" : "dark"
+      await withRelease(() => proveBoot(panel, "panel-" + host, url, host, initial, undefined, stored), release)
       await rendered(panel, () => panel.evaluate("document.body.innerText"), contains("Még nincs beállítva a Desk szerver címe"))
       const labels = () => panel.evaluate(`[...document.querySelectorAll("button")].map(b => b.textContent.trim())`)
       expect(await labels())
         .toEqual(["Jelölés rajzolása", "Nincs megadva", "Nincs megadva", "Beállítások megnyitása", "Beküldés"])
       expect(await panel.evaluate(`document.querySelectorAll('select, input[type="radio"], [role="switch"]').length`)).toBe(0)
-      expect(await panel.evaluate(`document.documentElement.dataset.mode`)).toBe("dark")
+      expect(await panel.evaluate(`document.documentElement.dataset.mode`)).toBe(initial === "system" ? host : "dark")
+      expect(await panel.evaluate(`document.documentElement.hasAttribute("data-system-mode")`)).toBe(initial === "system")
       expect(await panel.evaluate(`document.documentElement.dataset.theme`)).toBe("eggproject")
       await evidence("panel-" + host, await captureStable(panel, settings.captureAttempts))
     }, () => panel.detach())
