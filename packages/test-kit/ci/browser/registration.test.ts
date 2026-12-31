@@ -488,6 +488,18 @@ interface TaskSettings {
 
 const contractPackages = ["domain-schemas", "http-contract", "frame-messages", "extension-messages", "mcp-contract"]
 
+it.effect.each(["events", "submissions", "tasks"])(
+  "includes the %s contract sample in the server test cache key",
+  group => Effect.sync(() => {
+    const taskId = "@easter-review-desk/server#test"
+    const task = { taskId, directory: "apps/server", dependencies: [], inputs: {}, cache: {} }
+    const file = `packages/contract/test/http/${group}/samples.json`
+    expect(statSync(join(root, file)).isFile()).toBe(true)
+    const current = { tasks: { [taskId]: taskGraphSettings.tasks[taskId] } }
+    expect(undeclaredFiles(current, [task], task, [file]), taskId).toEqual([])
+  }),
+)
+
 const sampleTasks = [
   ...contractPackages.map(name => ({
     directory: "packages/" + name, kind: "test", paths: ["test/" + name + ".test.ts", "src/" + name + ".ts"],
