@@ -21,7 +21,7 @@ export const releasedCount = releases.length
 
 export interface ReleasedMigration extends Migration {
   readonly checksum: string
-  readonly restore?: ArchiveBatch
+  readonly restore: ArchiveBatch | undefined
 }
 
 // Bind each checksum to its frozen implementation. A copy with a substituted run
