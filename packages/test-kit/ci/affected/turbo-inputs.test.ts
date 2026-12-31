@@ -16,9 +16,9 @@ it.effect("reads the root inputs of the task graph and matches changed paths aga
     const inputs = turboRootInputs(workspaceRoot)
 
     expect(inputs).toContain(".releaserc.json")
-    expect(inputs).toContain("docs/prototype/src/assets/samples/**")
+    expect(inputs).toContain("packages/test-kit/fixtures/prototype/media/**")
     expect(isTurboRootInput(".releaserc.json", inputs)).toBe(true)
-    expect(isTurboRootInput(`${ci.root.prototype}/src/assets/samples/skeleton-load.mp4`, inputs)).toBe(true)
+    expect(isTurboRootInput("packages/test-kit/fixtures/prototype/media/recording.mp4", inputs)).toBe(true)
     expect(isTurboRootInput("README.md", inputs)).toBe(false)
   }))
 

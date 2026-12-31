@@ -2,10 +2,10 @@ import { execFileSync } from "node:child_process"
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { dirname, join, matchesGlob, relative } from "node:path"
-import { checks, ci, decodeConfig, decodeDiscovery, planner, plannerTest, testDirectories } from "../config.ts"
+import { checks, ci, command, decodeConfig, decodeDiscovery, planner, plannerTest, scriptName, testDirectories } from "../config.ts"
 import inputs from "../test-inputs.json" with { type: "json" }
 import { styleImports, themeList, themeRegistry } from "./style-inputs.ts"
-import { rootChecks } from "./root-checks.ts"
+import { rootChecks, rootTask } from "./root-checks.ts"
 import { browserInputs, priorConfig, turboConfig } from "./turbo-inputs.ts"
 import { renamedFiles, type CommitRange } from "./git-range.mts"
 
@@ -23,6 +23,8 @@ export function declaredInput(path: string) {
 const ciRoot = dirname(ci.controller.scripts) + "/"
 const legacyRoot = dirname(dirname(ci.controller.legacyWorkflow)) + "/"
 const ledger = ci.controller.scripts + "/test-inputs.json"
+const formerCheck = "prototype"
+const formerPackage = "docs/" + formerCheck
 
 export async function readHyperWorkspaces() {
   const { default: hyper } = await import("../../../vendor/hyper.json", { with: { type: "json" } })
@@ -60,7 +62,8 @@ function snapshot(root: string, revision: string, historical: boolean) {
   const inputPath = tracked(ledger)
   const sources = [...paths].filter(path => path === settings || path === inputPath || historical && path === planner.lockfile
     || path === themeRegistry || /^(apps|packages)\/.*\.css$/u.test(path)
-    || /^(apps|packages|vendor|scripts|[._]github|docs\/prototype)\/.*\.[cm]?[jt]sx?$/.test(path)
+    || /^(apps|packages|vendor|scripts|[._]github)\/.*\.[cm]?[jt]sx?$/.test(path)
+    || historical && path.startsWith(formerPackage + "/") && /\.[cm]?[jt]sx?$/u.test(path)
     || /^(apps|packages|vendor)\/[^/]+\/package\.json$/.test(path))
   const bytes = git(["cat-file", "--batch"], sources.map(path => revision + ":" + path + "\n").join(""))
   const code = new Map<string, string>()
@@ -321,19 +324,40 @@ async function graph(root: string, revision: string, directory: string, current?
     await vite?.close()
   }
   const workspaceNames = new Map([...packages].map(([name, folder]) => [folder, name]))
-  return { tests, reverse, textReaders, declared, rules, dependencies, paths, workspaceNames }
+  return { tests, reverse, textReaders, declared, rules, dependencies, paths, workspaceNames, configuration }
 }
 
-function otherInputs(root: string, ancestor: string, current: ReadonlySet<string>) {
+// Only the merge base can own a deleted input through its former npm check.
+// A matching directory alone says nothing about whether the check existed.
+function retiredCheck(configuration: string | undefined, prior: ReturnType<typeof turboConfig>) {
+  if (!configuration) return
+  const settings: unknown = JSON.parse(configuration)
+  const name = field(field(settings, "checks"), formerCheck)
+  const root = field(settings, "root")
+  if (name !== formerCheck || field(root, "npm") !== "npm") return
+  // Before Turbo cached root checks the runner read their steps directly.
+  const cached = Object.keys(prior.tasks).some(task => task.startsWith(rootTask("")))
+  if (cached && !prior.tasks[rootTask(name)]) return
+  const folder = field(root, name)
+  const steps = field(root, name + "Steps")
+  if (folder === formerPackage && Array.isArray(steps) && steps.length > 0 &&
+    steps.every(step => command(step) && (step[0] !== "run" || scriptName(step[1])))) return folder + "/"
+}
+
+function otherInputs(root: string, ancestor: string, current: ReadonlySet<string>, base: Awaited<ReturnType<typeof graph>>) {
   const prior = priorConfig(root, ancestor)
   const inputs = (graph: ReturnType<typeof turboConfig>) => Object.keys(graph.tasks)
     .filter(id => id.includes("#browser:"))
     .flatMap(id => browserInputs(graph, id))
   const browser = inputs(turboConfig(root))
   const removed = inputs(prior)
-  return (path: string) => rootChecks([path], []).some(id => id !== checks.affected) ||
+  const directory = retiredCheck(base.configuration, prior)
+  const deleted = (path: string) => !current.has(path) && base.paths.has(path)
+  const retired = (path: string) => directory !== undefined && path.startsWith(directory) && deleted(path)
+  const covered = (path: string) => rootChecks([path], []).some(id => id !== checks.affected) ||
     browser.some(pattern => matchesGlob(path, pattern)) ||
-    (!current.has(path) && removed.some(pattern => matchesGlob(path, pattern)))
+    (deleted(path) && removed.some(pattern => matchesGlob(path, pattern)))
+  return { covered, retired }
 }
 
 async function readGraph(root: string, revision: string, current?: Dependencies) {
@@ -349,7 +373,7 @@ export async function selectedFiles(root: string, range: CommitRange, changed: s
   const head = await readGraph(root, range.head)
   const ancestor = execFileSync("git", ["merge-base", range.base, range.head], { cwd: root, encoding: "utf8" }).trim()
   const base = await readGraph(root, ancestor, head.dependencies)
-  const covered = otherInputs(root, ancestor, head.paths)
+  const { covered, retired } = otherInputs(root, ancestor, head.paths, base)
   const successors = [...base.tests.keys()].some(file => !head.tests.has(file))
     ? renamedFiles(root, { base: ancestor, head: range.head }) : new Map<string, string>()
   // A complete rewrite or a consolidation into an existing file can have
@@ -369,7 +393,8 @@ export async function selectedFiles(root: string, range: CommitRange, changed: s
     const replacement = ciRoot + path.slice(legacyRoot.length)
     const moved = path.startsWith(legacyRoot) && !head.paths.has(path) && !base.paths.has(replacement) &&
       head.paths.has(replacement) && changed.includes(replacement)
-    const classified = known || covered(path) || moved
+    const retiredInput = retired(path)
+    const classified = known || covered(path) || moved || retiredInput
     if (classified && head.rules.noTestInputs.includes(path)) throw new Error("Consumed test input cannot be exempt: " + path)
     if (!classified && !head.rules.noTestInputs.includes(path)) {
       throw new Error("Unclassified test input " + path + ". Declare its consumer in " + ledger)
@@ -383,13 +408,12 @@ export async function selectedFiles(root: string, range: CommitRange, changed: s
         const successor = head.tests.has(file) ? file : successors.get(file)
         if (!successor || !head.tests.has(successor)) throw new Error("Missing test successor for " + file)
         const inputs = reasons.get(successor) ?? new Map<string, boolean>()
-        // A retained test can drop a workspace when its imports move. The
-        // old inputs still select it, but only a current reader needs them
-        // in its cache key. A remaining indirect import takes precedence.
+        // Dropped workspace imports and inputs of a retired root check
+        // still select their former readers. Any current reader wins.
         const folder = file.split("/").slice(0, 2).join("/")
         const dropped = workspace !== undefined && base.dependencies.get(folder)?.get(workspace)?.startsWith("workspace:") === true &&
           !head.dependencies.get(folder)?.has(workspace)
-        const current = tests === head.tests || (!dropped && tests.get(file) === head.tests.get(successor))
+        const current = tests === head.tests || (!retiredInput && !dropped && tests.get(file) === head.tests.get(successor))
         inputs.set(path, current || inputs.get(path) === true)
         reasons.set(successor, inputs)
       }

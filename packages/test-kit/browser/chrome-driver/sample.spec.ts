@@ -1,9 +1,9 @@
 import { readFile } from "node:fs/promises"
 import { expect, test } from "@playwright/test"
-import { sampleBundle } from "../../../../docs/prototype/src/lib/sample-html.ts"
+import { cartBundle } from "../../fixtures/cart-bundle.ts"
 
-test("the saved cart sample equals the prototype output", async () => {
-  const bundle = sampleBundle({ id: "chrome-driver", flavor: "prototype", layout: "summary-right" })
+test("the saved cart sample matches all three files of the right-hand summary", async () => {
+  const bundle = cartBundle("summary-right")
   const saved = {
     "index.html": await readFile(new URL("index.html", import.meta.url), "utf8"),
     "style.css": await readFile(new URL("style.css", import.meta.url), "utf8"),
