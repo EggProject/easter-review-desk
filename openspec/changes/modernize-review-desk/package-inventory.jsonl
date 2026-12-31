@@ -3609,3 +3609,9 @@
 {"id":3701,"file":"packages/mark-target/tsconfig.json","action":"létrehozás","units":[126],"owner":"mark-target","uses":[2584],"checks":[2587,1591]}
 {"id":3702,"file":"packages/mark-anchor/tsconfig.json","action":"létrehozás","units":[126],"owner":"mark-anchor","uses":[2588],"checks":[2591,1591]}
 {"id":3703,"file":"packages/mark-drawing/tsconfig.json","action":"létrehozás","units":[126],"owner":"mark-drawing","uses":[2592],"checks":[2595,1591]}
+{"id":3704,"file":"docs/evidence/issue-126/chrome-dark.png","action":"létrehozás","units":[126],"local":"Integrátor","uses":[3285],"checks":[1087,1238],"note":"A #126 kézi Chrome-próbájának képe a 7522e4e913532b4f1b818d5db576feaff02b64ab változatról."}
+{"id":3705,"file":"docs/evidence/issue-126/chrome.png","action":"létrehozás","units":[126],"local":"Integrátor","uses":[3285],"checks":[1087,1238],"note":"A #126 kézi Chrome-próbájának képe a 7522e4e913532b4f1b818d5db576feaff02b64ab változatról."}
+{"id":3706,"file":"docs/evidence/issue-126/extension.png","action":"létrehozás","units":[126],"local":"Integrátor","uses":[3285],"checks":[1087,1238],"note":"A #126 kézi Chrome-próbájának képe a 7522e4e913532b4f1b818d5db576feaff02b64ab változatról."}
+{"id":3707,"file":"docs/evidence/issue-126/frame.png","action":"létrehozás","units":[126],"local":"Integrátor","uses":[3285],"checks":[1087,1238],"note":"A #126 kézi Chrome-próbájának képe a 7522e4e913532b4f1b818d5db576feaff02b64ab változatról."}
+{"id":3708,"file":"docs/evidence/issue-126/live.png","action":"létrehozás","units":[126],"local":"Integrátor","uses":[3285],"checks":[1087,1238],"note":"A #126 kézi Chrome-próbájának képe a 7522e4e913532b4f1b818d5db576feaff02b64ab változatról."}
+{"id":3709,"file":"docs/evidence/issue-126/reloaded.png","action":"létrehozás","units":[126],"local":"Integrátor","uses":[3285],"checks":[1087,1238],"note":"A #126 kézi Chrome-próbájának képe a 7522e4e913532b4f1b818d5db576feaff02b64ab változatról."}
