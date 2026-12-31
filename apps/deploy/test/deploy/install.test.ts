@@ -216,6 +216,19 @@ describe("update against the fake DSM", () => {
     expect(dsm.file(`${nasDir}/nas.env`)).toBe(storedSettings(stored))
   }))
 
+  it.effect.each([true, false])("refuses an older stored Bun image before writing to the NAS (check=%s)", check => Effect.gen(function* () {
+    const previous = "oven/bun:1.4.5-slim@sha256:b780593f3e10918cbdaec3d5a08d52224b9198069a65eb47812085c2ec007643"
+    const files = installed({}, { "nas.env": storedSettings().replace(/^BUN_IMAGE=.*$/m, "BUN_IMAGE=" + previous) })
+    const { dsm, run } = scenario({
+      check, settings: { BUN_IMAGE: undefined }, script: { project, files, statuses: ["RUNNING", "STOPPED", "RUNNING"] },
+    })
+    const error = failure(yield* Effect.exit(run))
+    expect(exitCode(error)).toBe(65)
+    expect(errorText(error)).toContain("BUN_IMAGE: ")
+    expect(errorText(error)).toContain(config.defaults.BUN_IMAGE)
+    expect(dsm.calls.some(({ method }) => ["upload", "stop", "create", "update"].includes(method))).toBe(false)
+  }))
+
   it.effect.each(["local", "stored"])("rejects a %s SQLite setting before modifying the NAS", (source) => Effect.gen(function* () {
     const { dsm, run } = scenario(source === "local" ? { settings: { DB: "sqlite" } }
       : { script: { files: installed({}, { "nas.env": storedSettings().replace("DB=postgres", "DB=sqlite") }) } })

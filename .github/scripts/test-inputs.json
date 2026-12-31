@@ -96,6 +96,10 @@
     ".github/workflows/{audit,ci,pull-request-title,release}.yml", "scripts/browser/index.ts",
     "apps/deploy/config.json", "apps/deploy/docker/{local.env,nas.env.example}"
   ],
+  "packages/test-kit/ci/affected/hyper-workspaces.test.ts": [
+    ".github/dependabot.yml", "vendor/hyper-*/**", "bun.lock", "package.json", "apps/*/package.json", "packages/*/package.json"
+  ],
+  "packages/test-kit/ci/affected/effect-ui.test.ts": ["bun.lock", "package.json"],
   "packages/test-kit/ci/affected/fixture.ts": ["package.json", "apps/*/package.json", "packages/*/package.json", "vendor/hyper-*/package.json", "turbo.json", ".github/scripts/affected/select.ts"],
   "packages/test-kit/ci/affected/select.test.ts": ["turbo.json"],
   "packages/test-kit/ci/audit/*.test.ts": [".github/scripts/audit/**", "docs/security/audit-exceptions.md"],

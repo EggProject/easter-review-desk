@@ -1,15 +1,14 @@
 import { expect, it } from "@effect/vitest"
-import { Effect, Schema } from "effect"
+import { Schema } from "effect"
 import { execFileSync } from "node:child_process"
 import { createHash } from "node:crypto"
-import { globSync, lstatSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from "node:fs"
+import { globSync, lstatSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 import { isDeepStrictEqual } from "node:util"
-import { tempFolder } from "../../src/effect/temp-folder.ts"
 import { workspaceRoot } from "./workspace.ts"
 
 const read = (file: string) => readFileSync(join(workspaceRoot, file), "utf8")
-const versions = { core: "1.3.1", effect: "1.1.0", openapi: "1.2.0" }
+const packages = ["core", "effect", "openapi"]
 const provenance = {
   upstream: "https://github.com/pontusab/hyper",
   revision: "dd71a388dfeefa8b31a7d1780a662e1e432b5dfc",
@@ -18,7 +17,7 @@ const provenance = {
 const licenseDigest = "ebeb93f2197a3a368bbc029512c8ca707bfabe24024b59cfa6ac21892eca923f"
 
 function matchesUpstream(record: unknown, hashes: Record<string, string>) {
-  return Object.keys(versions).every(name => hashes[`vendor/hyper-${name}/LICENSE`] === licenseDigest)
+  return packages.every(name => hashes[`vendor/hyper-${name}/LICENSE`] === licenseDigest)
     && isDeepStrictEqual(record, { ...provenance, sha256: hashes })
 }
 
@@ -31,7 +30,7 @@ it("checks each Hyper source, manifest and original MIT license against the reco
 })
 
 it("rejects incomplete origin, license, missing hashes and changed contents", () => {
-  const hashes = Object.fromEntries(Object.keys(versions).map(name => [`vendor/hyper-${name}/LICENSE`, licenseDigest]))
+  const hashes = Object.fromEntries(packages.map(name => [`vendor/hyper-${name}/LICENSE`, licenseDigest]))
   const source = "vendor/hyper-effect/src/index.ts"
   const contents = { ...hashes, [source]: "a".repeat(64) }
   const record = { ...provenance, sha256: contents }
@@ -60,13 +59,9 @@ it("requires a stable exact Bun pin at or above 1.5.0", () => {
   for (const value of ["1.5.0", "1.10.0", "2.0.0"]) expect(supported(value)).toBe(true)
 })
 
-const dependencies = Schema.Record(Schema.String, Schema.String)
 const manifest = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Struct({
   packageManager: Schema.optional(Schema.String),
-  workspaces: Schema.optional(Schema.Array(Schema.String)),
-  dependencies: Schema.optional(dependencies),
-  devDependencies: Schema.optional(dependencies),
-  peerDependencies: Schema.optional(dependencies),
+  devDependencies: Schema.optional(Schema.Record(Schema.String, Schema.String)),
 })))
 
 it("uses the same Bun for installation, types, CI, browser downloads and deployment", () => {
@@ -92,77 +87,3 @@ it("uses the same Bun for installation, types, CI, browser downloads and deploym
   expect(read("apps/deploy/config.json")).toContain(`"BUN_IMAGE": "${image}"`)
   for (const file of ["local.env", "nas.env.example"]) expect(read("apps/deploy/docker/" + file)).toContain("BUN_IMAGE=" + image)
 })
-
-it("resolves all three private workspaces and the adapter's peer and development dependencies locally", () => {
-  const root = manifest(read("package.json"))
-  const lock = read("bun.lock")
-  const server = manifest(read("apps/server/package.json"))
-  const adapter = manifest(read("vendor/hyper-effect/package.json"))
-  expect(server.dependencies).toMatchObject({ "@hyper/core": "workspace:*", "@hyper/effect": "workspace:*" })
-  expect(adapter.peerDependencies?.["@hyper/core"]).toBe("workspace:*")
-  expect(adapter.devDependencies).toMatchObject({ "@hyper/core": "workspace:*", "@hyper/openapi": "workspace:*" })
-  for (const [name, version] of Object.entries(versions)) {
-    const folder = "vendor/hyper-" + name
-    expect(root.workspaces).toContain(folder)
-    expect(JSON.parse(read(folder + "/package.json"))).toMatchObject({
-      name: "@hyper/" + name, version, private: true, license: "MIT", engines: { bun: ">=1.5.0" },
-    })
-    expect(lock).toContain(`"@hyper/${name}": ["@hyper/${name}@workspace:${folder}"]`)
-    const consumer = name === "effect" ? "apps/server" : "vendor/hyper-effect"
-    expect(realpathSync(join(workspaceRoot, consumer, "node_modules/@hyper", name))).toBe(join(workspaceRoot, folder))
-  }
-  expect(realpathSync(join(workspaceRoot, "vendor/hyper-effect/node_modules/effect")))
-    .toBe(realpathSync(join(workspaceRoot, "apps/server/node_modules/effect")))
-})
-
-it("pins the Effect and Better Auth families in the lock and serves an Effect response through Hyper", () => {
-  const root = manifest(read("package.json"))
-  const lock = read("bun.lock")
-  for (const folder of [".", ...root.workspaces ?? []]) {
-    if (folder.startsWith("vendor/")) continue
-    const workspace = manifest(read(folder + "/package.json"))
-    for (const [name, version] of Object.entries({ ...workspace.dependencies, ...workspace.devDependencies })) {
-      if (!/^(?:effect|better-auth|@(?:effect|better-auth)\/.+)$/u.test(name)) continue
-      expect(version, folder + "/" + name).toBe(name.includes("better-auth") ? "1.7.32" : "4.2.3")
-      expect(lock).toContain(`"${name}": ["${name}@${version}"`)
-    }
-  }
-  const response = execFileSync("bun", ["-e", `
-import { hyperEffect } from "@hyper/effect"
-import { Effect } from "effect"
-import { betterAuth } from "better-auth"
-
-const app = hyperEffect().get("/probe", Effect.succeed({ auth: typeof betterAuth }))
-const response = await app.fetch(new Request("http://localhost/probe"))
-console.log(JSON.stringify([response.status, await response.json()]))
-`], { cwd: join(workspaceRoot, "apps/server"), encoding: "utf8" })
-  expect(JSON.parse(response)).toEqual([200, { auth: "function" }])
-})
-
-it.effect("type-checks an Effect UI component and its browser mount with exact optional props", () =>
-  Effect.gen(function* () {
-    const folder = yield* tempFolder
-    symlinkSync(join(workspaceRoot, "node_modules"), join(folder, "node_modules"), "dir")
-    writeFileSync(join(folder, "review.ts"), `
-import { Schema } from "effect"
-import { Html, BrowserHost } from "effect/ui/html"
-import { UiSchema } from "effect/ui"
-
-const Message = UiSchema.TaggedEnum({ ClickedReview: {} })
-const Review = Html.component({
-  name: "Review",
-  props: Schema.Struct({ title: Schema.String }),
-  model: Schema.Struct({ opened: Schema.Boolean }),
-  message: Message
-}).make({
-  init: () => ({ opened: false }),
-  update: { ClickedReview: $ => $.evolve({ opened: true }) },
-  view: (h, model) => h.button.disabled(model.opened).on("click", Message.ClickedReview()).children("Review")
-})
-export const mount = (root: HTMLElement) => BrowserHost.mount(Review, { title: "Test" }, root)
-`)
-    execFileSync(join(workspaceRoot, "node_modules/.bin/tsc"), [
-      "--ignoreConfig", "--noEmit", "--strict", "--exactOptionalPropertyTypes", "--noUncheckedIndexedAccess",
-      "--module", "preserve", "--target", "es2023", "--skipLibCheck", "--types", "bun", "review.ts",
-    ], { cwd: folder })
-  }))

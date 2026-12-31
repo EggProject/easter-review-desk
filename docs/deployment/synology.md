@@ -118,6 +118,8 @@ Ha a projekt már beállította a `review-desk` szervert, az `add` lépést hagy
 
 A repó gyökeréből futtasd újra a telepítési parancsot az eredeti `NAS_DIR` értékkel. Előtte ellenőrizd a legutóbbi mentést. Az indításkor szükséges négy értéket a [külső fájlból](#3-beállítások-és-indítás) is megadhatod. A többit a telepítő a NAS-on tárolt `nas.env` fájlból olvassa. Ütközésnél ellenőrizd, hogy a megfelelő projektre mutat-e a helyi fájl. A már tárolt értékeket hagyd ki a helyi fájlból.
 
+Frissítés előtt hasonlítsd össze a NAS-on tárolt `BUN_IMAGE` értéket a [kiadás mintafájljával](../../apps/deploy/docker/nas.env.example). Eltérő lenyomatnál a telepítő még a csomagolás előtt megáll. A File Stationben nyisd meg a projekt `nas.env` fájlját, és cseréld a `BUN_IMAGE` sorát a mintában szereplő sorra. Saját képtárból is használhatod ugyanazt a képet azonos SHA-256 lenyomattal. Futtasd újra az ellenőrzést a `--check` kapcsolóval.
+
 A nyilvános elérés szándékos bekapcsolásához használd ezt a parancsot.
 
 ```sh

@@ -41,7 +41,6 @@
       "SECURITY.md",
       "LICENSE",
       ".github/PULL_REQUEST_TEMPLATE.md",
-      ".github/dependabot.yml",
       "concepts_brief.md",
       "openspec/changes/modernize-review-desk/.openspec.yaml",
       "openspec/changes/modernize-review-desk/design.md",

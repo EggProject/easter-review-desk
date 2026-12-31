@@ -1,6 +1,7 @@
 import { isIP } from "node:net"
 import { posix } from "node:path"
 import { Schema } from "effect"
+import { config } from "../settings.ts"
 import { validCron } from "./cron.ts"
 
 // Every key of the NAS settings with the check of its value, in the order the installer asks them.
@@ -53,7 +54,11 @@ export const nasFields = {
   TZ: timeZone,
   APP_IMAGE: repository,
   BACKUP_IMAGE: repository,
-  BUN_IMAGE: image,
+  BUN_IMAGE: image.check(Schema.makeFilter(value => {
+    const expected = config.defaults.BUN_IMAGE ?? ""
+    const digest = expected.split("@")[1]
+    return (digest !== undefined && value.endsWith("@" + digest)) || `ehhez a kiadáshoz ezt a Bun-képet használd: ${expected}`
+  })),
   RESTIC_BASE_IMAGE: image,
   TAILSCALE_IMAGE: image,
 }
