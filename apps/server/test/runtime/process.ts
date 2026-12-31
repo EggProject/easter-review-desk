@@ -1,6 +1,7 @@
 import { openTestPostgres, postgresFlags } from "./postgres.ts"
 import { client } from "../auth/client.ts"
 import { config as settings } from "../../src/config.ts"
+import type { DatabaseConfig } from "../../src/storage/database.ts"
 import { fileURLToPath } from "node:url"
 import { Effect, Schema } from "effect"
 
@@ -73,10 +74,9 @@ export const spawnEntry = (folder: string, args: ReadonlyArray<string>, entry = 
     cwd: folder, stdout: "pipe", stderr: "inherit", ...(ipc === undefined ? {} : { ipc }),
   })
 
-export const openProcess = Effect.fnUntraced(function* (
-  folder: string, entry: URL = main, args: string[] = [], ipc?: (message: unknown) => void,
+export const launchServer = Effect.fnUntraced(function* (
+  folder: string, database: DatabaseConfig, entry: URL, args: string[] = [], ipc?: (message: unknown) => void,
 ) {
-  const database = yield* openTestPostgres(folder)
   const { child, output } = yield* Effect.acquireRelease(
     Effect.sync(() => {
       const child = spawnEntry(folder, ["--host", settings.listener.host, "--port", "0", "--data-dir", folder, ...postgresFlags(database), ...args], entry, ipc)
@@ -89,6 +89,14 @@ export const openProcess = Effect.fnUntraced(function* (
     ).pipe(Effect.catch((failure) => output.announced() ? Effect.die(failure) : Effect.void)),
   )
   const url = yield* output.ready
+  return { child, output, url }
+})
+
+export const openProcess = Effect.fnUntraced(function* (
+  folder: string, entry: URL = main, args: string[] = [], ipc?: (message: unknown) => void,
+) {
+  const database = yield* openTestPostgres(folder)
+  const { child, output, url } = yield* launchServer(folder, database, entry, args, ipc)
   const credentials = yield* client(folder, url, args)
   const request = (path: string, init?: RequestInit) =>
     Effect.raceFirst(

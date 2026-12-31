@@ -7,9 +7,11 @@ import { migrations } from "../../src/runtime/migrations.ts"
 import { services } from "../../src/runtime/services.ts"
 import { testStore } from "../storage/test-store.ts"
 import { migrate } from "../../src/storage/migrator.ts"
+import { storeLayer } from "../../src/storage/store.ts"
 import { releaseSchema } from "../storage/release-records.ts"
 import { entry } from "./bundled-entry.ts"
-import { start } from "./process.ts"
+import { openTestPostgres } from "./postgres.ts"
+import { launchServer } from "./process.ts"
 
 const history = Effect.flatMap(SqlClient.SqlClient, (sql) => sql`
   SELECT migration_id, name, created_at::text FROM effect_sql_migrations ORDER BY migration_id`)
@@ -49,8 +51,10 @@ it.live.each([7, 8])("rejects a migration-%i seed with no retained follow task",
     expect(() => seededTask(tasks, prefix)).toThrow("Expected exactly the retained follow task")
   })))
 
-const afterStartup = Effect.fnUntraced(function* (folder: string) {
-  yield* Effect.scoped(start(folder, entry))
+// Stop the server before reading its committed state. The outer scope closes PostgreSQL before the next start.
+const afterStartup = (folder: string) => Effect.scoped(Effect.gen(function* () {
+  const database = yield* openTestPostgres(folder)
+  yield* Effect.scoped(launchServer(folder, database, entry))
   return yield* Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient
     return {
@@ -59,13 +63,16 @@ const afterStartup = Effect.fnUntraced(function* (folder: string) {
       tasks: yield* sql`SELECT task_id, review_id, n, title, created_at, status, result, last_updated_at FROM follow_task`,
       reviews: yield* sql`SELECT id FROM review_identity`,
     }
-  }).pipe(Effect.provide(services(folder, testStore(folder))))
-})
+  }).pipe(Effect.provide(services(folder, storeLayer(folder, database))))
+}))
 
-it.live("upgrades both previous production schemas and reopens without replay or data loss", () =>
+it.live.each([7, 8])("upgrades production schema %i and reopens without replay or data loss", (prefix) =>
   Effect.scoped(Effect.gen(function* () {
     const fresh = yield* tempFolder
-    const expected = yield* afterStartup(fresh)
+    const folder = yield* tempFolder
+    const [expected, before] = yield* Effect.all([afterStartup(fresh), prepare(folder, prefix)], {
+      concurrency: config.tests.fanoutConcurrency,
+    })
     const expectedHistory = [
       { migration_id: 1, name: "review" }, { migration_id: 2, name: "lifecycle" },
       { migration_id: 3, name: "intake" }, { migration_id: 4, name: "marks" },
@@ -76,16 +83,12 @@ it.live("upgrades both previous production schemas and reopens without replay or
       { migration_id: 12, name: "whole-element-marks" },
     ]
     expect(expected.history).toMatchObject(expectedHistory)
-    yield* Effect.forEach([7, 8], (prefix) => Effect.gen(function* () {
-      const folder = yield* tempFolder
-      const before = yield* prepare(folder, prefix)
-      const task = seededTask(before.tasks, prefix)
-      const upgraded = yield* afterStartup(folder)
-      expect(upgraded.schema).toStrictEqual(expected.schema)
-      expect(upgraded.history.slice(0, prefix)).toStrictEqual(before.history)
-      expect(upgraded.history).toMatchObject(expectedHistory)
-      expect(upgraded.tasks).toStrictEqual(task)
-      expect(upgraded.reviews).toStrictEqual([{ id: "retained-review" }])
-      expect(yield* afterStartup(folder)).toStrictEqual(upgraded)
-    }), { concurrency: config.tests.fanoutConcurrency, discard: true })
+    const task = seededTask(before.tasks, prefix)
+    const upgraded = yield* afterStartup(folder)
+    expect(upgraded.schema).toStrictEqual(expected.schema)
+    expect(upgraded.history.slice(0, prefix)).toStrictEqual(before.history)
+    expect(upgraded.history).toMatchObject(expectedHistory)
+    expect(upgraded.tasks).toStrictEqual(task)
+    expect(upgraded.reviews).toStrictEqual([{ id: "retained-review" }])
+    expect(yield* afterStartup(folder)).toStrictEqual(upgraded)
   })))
