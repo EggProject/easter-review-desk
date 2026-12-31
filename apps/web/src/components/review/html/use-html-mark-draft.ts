@@ -3,13 +3,15 @@ import { flushSync } from "react-dom"
 import type { MarkColor, MarkPicture } from "@easter-review-desk/domain-schemas/mark"
 import type { SaveMarkRequest } from "@easter-review-desk/http-contract/reviews/requests"
 import { toast } from "@/components/ui/toast"
-import { observeCaptureBridge, type CaptureBridgeState } from "@/lib/capture-bridge"
+import { pageCapture, type CaptureBridgeState } from "@easter-review-desk/page-capture/page-capture"
 import { captureErrorText } from "@/lib/capture-errors/feedback"
 import { toastTitle } from "@easter-review-desk/review-state/lib/feedback"
-import { requestTabCapture } from "@/lib/capture-requests"
+import { config } from "@/config"
 import { defaultMarkColor } from "@easter-review-desk/review-state/lib/mark-colors"
-import { cropMark, measureCapture } from "@/lib/mark-capture"
+import { cropMark, measureCapture } from "@easter-review-desk/page-capture/mark-capture"
 import type { HtmlDraft } from "@easter-review-desk/review-state/html-draft"
+
+const bridgeCapture = pageCapture(config.capture)
 
 export type HtmlMarkInput = Pick<SaveMarkRequest, "htmlPage" | "x" | "y" | "w" | "h" | "width" | "anchor" | "picture"> & {
   note: string
@@ -28,7 +30,7 @@ export function useHtmlMarkDraft() {
   const [color, setColor] = useState<MarkColor>(defaultMarkColor)
 
   useEffect(() => {
-    const stop = observeCaptureBridge(setBridge)
+    const stop = bridgeCapture.observe(setBridge)
     return () => {
       active.current = undefined
       stop()
@@ -53,7 +55,7 @@ export function useHtmlMarkDraft() {
       setPicture(undefined)
     })
     const measurement = measureCapture(frame)
-    void requestTabCapture()
+    void bridgeCapture.request()
       .then(async (src) => {
         if (active.current !== next) return
         const result = await cropMark(src, measurement, next.mark.view)

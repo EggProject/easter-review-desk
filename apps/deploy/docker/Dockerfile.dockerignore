@@ -36,6 +36,10 @@
 !packages/test-fixtures/package.json
 !packages/desk-navigation/**
 !packages/review-state/**
+!packages/chrome-integration/package.json
+!packages/extension-sign-in/package.json
+!packages/page-capture/**
+!packages/tab-drafts/package.json
 !packages/test-kit/package.json
 !packages/theme/**
 !vendor/hyper-core/**

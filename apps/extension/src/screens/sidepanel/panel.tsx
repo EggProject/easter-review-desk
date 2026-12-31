@@ -1,5 +1,7 @@
+import type { DeskConnection } from "@easter-review-desk/extension-sign-in/extension-sign-in"
+import { config } from "../../config/settings.ts"
 import { Trans, useTranslation } from "@easter-review-desk/i18n/react"
-import type { DeskFailure } from "../../live/submit/failure.ts"
+import type { DeskFailure } from "@easter-review-desk/extension-sign-in/desk-failure"
 import { ReviewDeskLogo } from "@easter-review-desk/web/review-desk-logo"
 import { Alert, AlertDescription } from "@easter-review-desk/web/ui/alert"
 import { Button } from "@easter-review-desk/web/ui/button"
@@ -10,26 +12,29 @@ import { ScrollArea } from "@easter-review-desk/web/ui/scroll-area"
 import { Separator } from "@easter-review-desk/web/ui/separator"
 import { Check, CircleAlert, RotateCw, SquareDashedMousePointer } from "lucide-react"
 import { Fragment, useEffect, useState } from "react"
-import { observeDeskChoices } from "../../live/submit/observe.ts"
-import type { followPreferences } from "../../preferences/follow.ts"
-import type { DeskChoices } from "../../live/submit/snapshot.ts"
+import { observeDeskChoices } from "@easter-review-desk/tab-drafts/observe"
+import type { followPreferences } from "@easter-review-desk/extension-sign-in/follow"
+import type { DeskChoices } from "@easter-review-desk/tab-drafts/snapshot"
 import { MarkCard } from "./mark-card.tsx"
-import { observePanelTabs } from "./observe-tabs.ts"
+import { observePanelTabs } from "@easter-review-desk/chrome-integration/observe-tabs"
 import { SubmitFeedback } from "./submit-feedback.tsx"
-import type { PanelSnapshot } from "./tab-draft.ts"
+import type { PanelSnapshot } from "@easter-review-desk/tab-drafts/tab-drafts"
 import { TargetSelect } from "./target-select.tsx"
 
 const noChoices: DeskChoices = { sessions: [], issues: [] }
 
-export function LivePanel({ preferences }: { preferences: ReturnType<typeof followPreferences> }) {
+export function LivePanel({ connection, preferences }: {
+  connection: DeskConnection
+  preferences: ReturnType<typeof followPreferences>
+}) {
   const { t } = useTranslation("extension")
   const [draft, setDraft] = useState<PanelSnapshot>()
   const [choices, setChoices] = useState(noChoices)
   const [choicesError, setChoicesError] = useState<DeskFailure>()
 
   useEffect(() => {
-    const tabs = observePanelTabs(setDraft)
-    const stop = observeDeskChoices({
+    const tabs = observePanelTabs(connection, config, setDraft)
+    const stop = observeDeskChoices(connection, {
       preferences,
       onChoices(next) {
         setChoices(next)
@@ -46,7 +51,7 @@ export function LivePanel({ preferences }: { preferences: ReturnType<typeof foll
       stop()
       tabs.stop()
     }
-  }, [preferences])
+  }, [connection, preferences])
 
   const tab = draft?.tab
   const sending = draft?.sending ?? false

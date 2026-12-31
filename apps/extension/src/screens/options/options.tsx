@@ -8,7 +8,8 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@easter-review-desk/web/ui/field"
 import { Input } from "@easter-review-desk/web/ui/input"
 import { Spinner } from "@easter-review-desk/web/ui/spinner"
-import { readDeskSettings, saveDeskSettings, type ServerAddressStorage } from "../../config/server-address.ts"
+import { readDeskSettings, saveDeskSettings } from "../../config/key.ts"
+import type { ServerAddressStorage } from "@easter-review-desk/extension-sign-in/address-storage"
 
 export function Options({ storage }: { storage: ServerAddressStorage }) {
   const { t } = useTranslation("extension")

@@ -7,6 +7,7 @@
     "input": [
       "../../apps/web/src/**/*.{ts,tsx}",
       "../{desk-navigation,review-state}/src/**/*.{ts,tsx}",
+      "../{chrome-integration,extension-sign-in,page-capture,tab-drafts}/src/**/*.{ts,tsx}",
       "../../apps/extension/src/**/*.{ts,tsx}",
       "src/**/*.{ts,tsx}",
       "../translations/src/**/*.{ts,tsx}"
@@ -54,7 +55,8 @@
   ],
   "literalGate": {
     "words": [
-      { "pattern": "^(?:UnreadableSettings|InvalidDeskAddress|AddressRequired|SaveFailed|ConnectionChanged)$", "reason": "Extension storage and connection error discriminants." },
+      { "pattern": "^(?:deskServerUrl|https?:)$", "reason": "The stored Desk address key and the two URL protocols for page capture." },
+      { "pattern": "^(?:MissingDeskAddress|UnreadableSettings|InvalidDeskAddress|AddressRequired|SaveFailed|ConnectionChanged)$", "reason": "Extension storage and connection error discriminants." },
       { "pattern": "^(?:Chrome store pages must remain excluded|The path restriction is shadowed by a host exclusion|Script matches must cover exactly the capture protocols|Missing extension source alias)$", "reason": "WXT configuration and TypeScript alias diagnostics for developers." },
       { "pattern": "^(?:https://|/\\?screen=submissions|text/event-stream|data:image/png;base64,|\\*)$", "reason": "Extension URL and data prefixes, navigation target, stream MIME type and postMessage target." },
       { "pattern": "^(?:review-desk-live-content|live-panel|inactive)$", "reason": "Chrome content script registration, port name and capture failure code." },

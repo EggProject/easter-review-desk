@@ -1,7 +1,8 @@
 import { expect, it, vi } from "@effect/vitest"
-import { createBackgroundHandler } from "@/capture/background.ts"
-import { allowedOrigin } from "@/capture/origin.ts"
-import { readDeskSettings, readServerAddress, saveDeskSettings, saveServerAddress } from "@/config/server-address.ts"
+import { createBackgroundHandler } from "@easter-review-desk/page-capture/background"
+import { allowedOrigin } from "@easter-review-desk/page-capture/origin"
+import { readDeskSettings, saveDeskSettings } from "@/config/key.ts"
+import { readServerAddress, saveServerAddress } from "@easter-review-desk/extension-sign-in/address-storage"
 import { config } from "@/config/settings.ts"
 import { fakeStorage } from "../support/fake-storage.ts"
 

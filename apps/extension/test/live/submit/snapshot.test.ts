@@ -1,9 +1,10 @@
+import { keyConnection } from "@/config/key.ts"
 import { eventsRoutes } from "@easter-review-desk/http-contract/events/group"
 import { config } from "@/config/settings.ts"
 import { expect, it, vi } from "@effect/vitest"
-import { saveServerAddress } from "@/config/server-address.ts"
-import type { DeskFailure } from "@/live/submit/failure.ts"
-import { watchDeskChoices } from "@/live/submit/snapshot.ts"
+import { saveServerAddress } from "@easter-review-desk/extension-sign-in/address-storage"
+import type { DeskFailure } from "@easter-review-desk/extension-sign-in/desk-failure"
+import { watchDeskChoices } from "@easter-review-desk/tab-drafts/snapshot"
 import { fakeStorage } from "../../support/fake-storage.ts"
 
 const snapshot = {
@@ -51,7 +52,7 @@ it("reads choices across chunks and refreshes the snapshot after a committed ass
     controller.abort()
   })
   const onError = vi.fn()
-  await watchDeskChoices(storage, { onChoices: choices, onError }, controller.signal, fetchImpl)
+  await watchDeskChoices(keyConnection(storage), { onChoices: choices, onError }, controller.signal, fetchImpl)
   expect(choices).toHaveBeenNthCalledWith(1, {
     sessions: ["s-coord", "s-w27"],
     issues: ["SHOP-101", "kosár árfelirat javítása"],
@@ -86,7 +87,7 @@ it("refreshes preferences for every snapshot and notification, without reconnect
   const onPreferences = vi.fn()
   const onChoices = vi.fn().mockImplementationOnce(() => undefined).mockImplementationOnce(() => { controller.abort() })
   const onError = vi.fn(() => { controller.abort() })
-  await watchDeskChoices(storage, { onPreferences, onChoices, onError }, controller.signal, fetchImpl)
+  await watchDeskChoices(keyConnection(storage), { onPreferences, onChoices, onError }, controller.signal, fetchImpl)
   expect(onPreferences).toHaveBeenCalledTimes(4)
   expect(onChoices).toHaveBeenCalledTimes(2)
   expect(fetchImpl).toHaveBeenCalledTimes(2)
@@ -104,7 +105,7 @@ it("ignores an earlier non-snapshot event and accepts CRLF frames", async () => 
     controller.abort()
   })
   const onError = vi.fn()
-  await watchDeskChoices(storage, { onChoices: choices, onError }, controller.signal, fetchImpl)
+  await watchDeskChoices(keyConnection(storage), { onChoices: choices, onError }, controller.signal, fetchImpl)
   expect(choices).toHaveBeenCalledExactlyOnceWith({
     sessions: ["s-coord", "s-w27"],
     issues: ["SHOP-101", "kosár árfelirat javítása"],
@@ -118,7 +119,7 @@ it("reports an absent or unreadable Desk address without sending a request", asy
   const onError = vi.fn()
   const noFetch = vi.fn<typeof fetch>()
   for (const storage of [fakeStorage(), { get: () => Promise.reject(new Error("Cannot read setting")) }]) {
-    await watchDeskChoices(storage, { onChoices, onError }, signal, noFetch)
+    await watchDeskChoices(keyConnection(storage), { onChoices, onError }, signal, noFetch)
   }
   expect(onError.mock.calls).toEqual([
     [{ _tag: "MissingDeskAddress" }], [{ _tag: "UnreadableSettings" }],
@@ -150,7 +151,7 @@ it("reports failed connections, unreadable bodies and ended streams before deliv
     .mockResolvedValueOnce(new Response(streamOf([frame], { open: true })))
   const events: ("snapshot" | DeskFailure)[] = []
   vi.useFakeTimers()
-  const watching = watchDeskChoices(storage, {
+  const watching = watchDeskChoices(keyConnection(storage), {
     onChoices() {
       events.push("snapshot")
       if (events.length === 8) controller.abort()
@@ -197,7 +198,7 @@ it("stops a pending reconnect when the panel closes", async () => {
   })
   const onChoices = vi.fn()
   const fetchImpl = vi.fn<typeof fetch>().mockRejectedValue(new TypeError("fetch failed"))
-  await watchDeskChoices(storage, { onChoices, onError }, controller.signal, fetchImpl)
+  await watchDeskChoices(keyConnection(storage), { onChoices, onError }, controller.signal, fetchImpl)
   expect(onError).toHaveBeenCalledExactlyOnceWith({ _tag: "StreamUnavailable" })
   expect(fetchImpl).toHaveBeenCalledTimes(1)
   expect(onChoices).not.toHaveBeenCalled()
@@ -210,7 +211,7 @@ it("reports revoked credentials without reconnecting", async () => {
   await storage.set({ [config.apiKeyPrefix + origin]: "revoked" })
   const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 401 }))
   const onError = vi.fn()
-  await watchDeskChoices(storage, { onChoices: vi.fn(), onError }, new AbortController().signal, fetchImpl)
+  await watchDeskChoices(keyConnection(storage), { onChoices: vi.fn(), onError }, new AbortController().signal, fetchImpl)
   expect(fetchImpl).toHaveBeenCalledTimes(1)
   expect(fetchImpl.mock.calls[0]?.[1]).toMatchObject({ credentials: "omit", headers: { "x-api-key": "revoked" } })
   expect(onError).toHaveBeenCalledExactlyOnceWith({ _tag: "Unauthorized" })

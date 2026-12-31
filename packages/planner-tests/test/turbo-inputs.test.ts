@@ -174,6 +174,11 @@ await Bun.write("${report}", JSON.stringify(await Promise.all(files.map(file => 
     }
   }))
 
+const connection = "extension-sign-in/src/extension-sign-in.ts"
+const capture = "page-capture/src/page-capture.ts"
+const drafts = "tab-drafts/src/tab-drafts.ts"
+const integration = "chrome-integration/src/chrome-integration.ts"
+
 const storage = "storage/src/storage.ts"
 const identity = "identity/src/identity.ts"
 const access = "submission-access/src/targets.ts"
@@ -181,6 +186,15 @@ const operations = "review-operations/src/review-operations.ts"
 const delivery = "event-delivery/src/event-delivery.ts"
 
 it.effect.each([
+  {
+    label: "extension",
+    readers: [
+      { name: "extension-sign-in", inputs: [connection] },
+      { name: "page-capture", inputs: [connection, capture] },
+      { name: "tab-drafts", inputs: [connection, capture, drafts] },
+      { name: "chrome-integration", inputs: [connection, capture, drafts, integration] },
+    ],
+  },
   {
     label: "server",
     readers: [
@@ -213,6 +227,7 @@ await Bun.write("${report}", JSON.stringify(await Promise.all(files.map(file => 
     fixture.commit(label + " reports")
     const cold = execute()
     for (const task of expected) expect(cold.get(task), task).toBe("MISS")
+    verifyReports()
     for (const { name } of readers) rmSync(join(fixture.root, "packages", name, report))
     function verifyReports() {
       for (const { name, inputs } of readers) {

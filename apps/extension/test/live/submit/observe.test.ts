@@ -1,10 +1,10 @@
 import { expect, it, vi } from "@effect/vitest"
 import { afterEach } from "vitest"
 import { config } from "@/config/settings.ts"
-import { saveDeskSettings } from "@/config/server-address.ts"
-import type { DeskFailure } from "@/live/submit/failure.ts"
-import { observeDeskChoices } from "@/live/submit/observe.ts"
-import type { DeskChoices } from "@/live/submit/snapshot.ts"
+import { keyConnection, saveDeskSettings } from "@/config/key.ts"
+import type { DeskFailure } from "@easter-review-desk/extension-sign-in/desk-failure"
+import { observeDeskChoices } from "@easter-review-desk/tab-drafts/observe"
+import type { DeskChoices } from "@easter-review-desk/tab-drafts/snapshot"
 import { fakeStorage } from "../../support/fake-storage.ts"
 
 afterEach(() => { vi.unstubAllGlobals() })
@@ -43,7 +43,7 @@ it("receives choices after an address is saved and its rejected key is replaced 
       },
     }))))
 
-  const stop = observeDeskChoices({ onError, onReset, onChoices: received.resolve })
+  const stop = observeDeskChoices(keyConnection(storage), { onError, onReset, onChoices: received.resolve })
   try {
     expect(await missing.promise).toStrictEqual({ _tag: "MissingDeskAddress" })
     expect(fetchImpl).not.toHaveBeenCalled()
@@ -85,7 +85,7 @@ it("aborts an in-flight connection and ignores the old server after an address c
     started.resolve(options.signal)
     return previous.promise
   }).mockResolvedValueOnce(new Response(null, { status: 401 }))
-  const stop = observeDeskChoices({ onError, onChoices, onReset: vi.fn() })
+  const stop = observeDeskChoices(keyConnection(storage), { onError, onChoices, onReset: vi.fn() })
   try {
     const firstRequest = await started.promise
     expect(firstRequest.aborted).toBe(false)

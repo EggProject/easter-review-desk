@@ -1,9 +1,9 @@
 import { expect, it } from "@effect/vitest"
 import { afterEach, vi } from "vitest"
 import script from "@/entrypoints/live-content.ts"
-import type { LiveMark, PageMessage } from "@/live/capture/messages.ts"
-import { createLiveOverlay } from "@/live/capture/overlay.ts"
-import { livePanelPort } from "@/live/capture/panel-message.ts"
+import type { LiveMark, PageMessage } from "@easter-review-desk/page-capture/messages"
+import { createLiveOverlay } from "@easter-review-desk/page-capture/overlay"
+import { livePanelPort } from "@easter-review-desk/page-capture/panel-message"
 
 const overlay = vi.hoisted(() => ({
   restore: vi.fn(),
@@ -14,7 +14,7 @@ const overlay = vi.hoisted(() => ({
   discard: vi.fn(() => true),
   remove: vi.fn(),
 }))
-vi.mock("@/live/capture/overlay.ts", () => ({ createLiveOverlay: vi.fn(() => overlay) }))
+vi.mock("@easter-review-desk/page-capture/overlay", () => ({ createLiveOverlay: vi.fn(() => overlay) }))
 
 afterEach(() => {
   vi.unstubAllGlobals()
