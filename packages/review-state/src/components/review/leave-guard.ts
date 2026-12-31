@@ -56,6 +56,7 @@ const Context = createContext<Guard | null>(null)
 
 function sameScreen(a: Screen, b: Screen) {
   if (a.name !== b.name) return false
+  // The comment draft belongs to the whole review and stays open across its rounds.
   if (a.name === "review" && b.name === "review")
     return a.reviewId === b.reviewId
   return true

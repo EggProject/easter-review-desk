@@ -29,7 +29,7 @@ and MCP access intact.
 - The screens of the application.
 - The shared components, hooks and lib modules.
 - The application shell and its build configuration.
-- The client side of the server API and of the live update stream.
+- The web controls, preferences and notifications.
 
 ## Does not own
 
@@ -38,6 +38,9 @@ and MCP access intact.
   `@easter-review-desk/frame-messages` and `@easter-review-desk/extension-messages`.
 - The store, the API serving and the live updates themselves. They belong to
   `@easter-review-desk/server`.
+- Desk snapshots, decisions, writes and the live stream client belong to
+  `@easter-review-desk/review-state`. Direct links and archived rounds belong to
+  `@easter-review-desk/desk-navigation`.
 - The HTML anchoring and drawing code that the framed viewer shares with the extension. It belongs
   to `@easter-review-desk/mark-target`, `@easter-review-desk/mark-anchor`
   and `@easter-review-desk/mark-drawing`.
@@ -59,7 +62,7 @@ and MCP access intact.
   `variants`, `text`, `video`, `batch`, `html`, and the shared mark parts in `marks`), and the
   registry components (`components/ui`, adapted to the shared theme and excluded from lint)
 - `src/hooks` holds the browser hooks
-- `src/lib` holds the desk state, the snapshot handling and their tests
+- `src/lib` holds web preferences, capture errors and the notification adapter
 - `src/splash.html` holds the drawing and the styles of the splash, `src/splash` its one script. `main.ts`
   starts it, `close-splash.ts` ends the splash, `crumple.ts` prepares and plays the paper, `paper` simulates
   the sheet, `flight` moves the ball and `renderer` draws both with WebGL2.
@@ -80,15 +83,15 @@ used by both the web app and the Chrome extension.
 ## Commands
 
 GitHub Actions runs [CI](../../AGENTS.md#installation-and-ci). Only run a local check when needed to diagnose a specific problem.
-The package commands below use `apps/web` as the working directory.
+Run the web commands from `apps/web`.
 
 - The whole test suite: `bun run test`.
-- Run `bun run test:text` and `bun run test:frame-messages` from the review-state package.
 - Typecheck: `bun run typecheck`.
 - Lint: `bun run lint`.
 - Build: `bun run build`.
 
-The single test scripts run from the package folder, `apps/web`. `bun run browser <feature>` runs
+Run `bun run test:text` and `bun run test:frame-messages` from `packages/review-state`.
+`bun run browser <feature>` runs
 from the repository root and starts a suite of `packages/test-kit/browser/<feature>/` in a real
 Chrome browser.
 Follow [cleanup and recovery](../../.github/merge.md#cleanup-and-recovery) for browser
@@ -237,8 +240,9 @@ Follow the root type assertion ban and unit test every exported type guard as sp
   Translate in render so that a language change also updates open dialogs, the active
   video player, the command palette and visible notifications. Preserve original
   content, including text that looks like a translation placeholder.
-- Handle HTTP errors through `src/lib/response-error.ts` and render them with
-  `src/lib/feedback.tsx`. Only the contract reason, error tag or HTTP status selects
+- Handle HTTP errors through `@easter-review-desk/review-state/lib/response-error` and render them with
+  `@easter-review-desk/review-state/lib/feedback`. Compose Desk notifications in
+  `src/lib/desk-feedback.ts`. Only the contract reason, error tag or HTTP status selects
   a message. Never render a server response body, message, detail or exception text.
 - The active language supplies the decision search labels. Translate a rejection
   only when the contract guard identifies it as having no selected option. Keep

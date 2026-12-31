@@ -13,7 +13,7 @@ const review: Review = {
 const detail: typeof DecisionDetail.Type = {
   decision: {
     id: "d1", reviewId: review.id, reviewTitle: review.title, issueKey: review.issueKey,
-    sessionId: review.sessionId, outcome: "accepted", optionLabel: "Ready", note: "Done", at,
+    sessionId: review.sessionId, outcome: "accepted", optionLabel: "Ready", note: "Done", at: "2026-12-10T12:15:00.000Z",
   },
   round: { n: 1, question: "First question", kind: "video", src: "/api/media/first", options: [], markers: [] },
 }
@@ -39,6 +39,24 @@ describe("desk navigation without a browser", () => {
     })
     expect(review.rounds.map(round => round.n)).toEqual([1, 2])
     expect(review.src).toBe("/api/media/second")
+  })
+
+  it("uses the saved labels and the original submission time after a revision", () => {
+    const later = "2026-12-11T12:00:00.000Z"
+    const revised = {
+      ...review,
+      title: "Revised cart", issueKey: "DESK-8", sessionId: "next", createdAt: later,
+      page: "checkout", tags: ["checkout"],
+      comments: [{ id: "c1", author: "user" as const, text: "For both rounds", at: later }],
+      rounds: [{ n: 1, at, summary: "First" }, { n: 2, at: later, summary: "Second" }],
+    }
+    expect(archivedReview(revised, detail)).toMatchObject({
+      title: review.title, issueKey: review.issueKey, sessionId: review.sessionId, createdAt: at,
+      page: revised.page, tags: revised.tags, comments: revised.comments,
+    })
+    expect(revised).toMatchObject({
+      title: "Revised cart", issueKey: "DESK-8", sessionId: "next", createdAt: later,
+    })
   })
 
   it("cannot attach a different review's decision to this review", () => {

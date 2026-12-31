@@ -44,4 +44,11 @@ describe("review state without a browser", () => {
       ...received, screen: { name: "decisions" }, now: at,
     })
   })
+
+  it("keeps the selected decision when a snapshot refreshes the same review", () => {
+    const screen = { name: "review", reviewId: "review", decisionId: "decision" } as const
+    const initial = deskStateFromSnapshot(snapshot, screen, at)
+    const refreshed = reduceDesk(initial, { kind: "snapshot", state: { ...snapshot, decisions: [event.decision] } })
+    expect(refreshed.screen).toEqual(screen)
+  })
 })

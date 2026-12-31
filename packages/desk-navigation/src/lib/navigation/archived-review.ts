@@ -59,25 +59,26 @@ function content(base: Base, round: Round): Review | undefined {
 }
 
 export function archivedReview(review: Review, detail: Detail): Review | undefined {
-  const { round } = detail
-  if (detail.decision.reviewId !== review.id) return undefined
+  const { decision, round } = detail
+  if (decision.reviewId !== review.id) return undefined
   const position = review.rounds.findIndex((item) => item.n === round.n)
-  if (position === -1) return undefined
+  const submitted = review.rounds[position]
+  if (submitted === undefined) return undefined
   const base = {
     id: review.id,
-    title: review.title,
+    title: decision.reviewTitle,
     question: round.question,
-    issueKey: review.issueKey,
-    sessionId: review.sessionId,
+    issueKey: decision.issueKey,
+    sessionId: decision.sessionId,
     page: review.page,
     tags: review.tags,
-    createdAt: review.createdAt,
+    createdAt: submitted.at,
     rounds: review.rounds.slice(0, position + 1),
     options: round.options,
     markers: round.markers,
     comments: review.comments,
     status: "decided" as const,
-    decisionId: detail.decision.id,
+    decisionId: decision.id,
   }
   return content(base, round)
 }

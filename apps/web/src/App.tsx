@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button"
 import { Kbd } from "@/components/ui/kbd"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar"
-import { AppProviders, useDesk, useLeaveGuard, type Screen } from "@easter-review-desk/review-state/review-state"
+import { AppProviders, useDesk, useLeaveGuard } from "@easter-review-desk/review-state/review-state"
 import { DecisionsScreen } from "@/screens/decisions"
 import { InboxScreen } from "@/screens/inbox"
 import { ReviewScreen } from "@/screens/review"
@@ -28,15 +28,12 @@ function AppShell() {
   const { openScreen } = useLeaveGuard()
   const [searchOpen, setSearchOpen] = useState(false)
   const [helpOpen, setHelpOpen] = useState(false)
-  const [archived, setArchived] = useState<{ screen: Screen; decisionId: string }>()
 
   function openArchivedReview(reviewId: string, decisionId: string) {
-    const target: Screen = { name: "review", reviewId }
-    openScreen(target, () => { setArchived({ screen: target, decisionId }) })
+    openScreen({ name: "review", reviewId, decisionId })
   }
 
-  // The archive applies to this opening, even when the same item is later opened as current.
-  const decisionId = archived?.screen === state.screen ? archived.decisionId : undefined
+  const decisionId = state.screen.name === "review" ? state.screen.decisionId : undefined
   let screen = <InboxScreen />
   if (state.screen.name === "review")
     screen = (

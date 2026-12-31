@@ -5,7 +5,7 @@ export type { Review, ReviewKind, ReviewStatus } from "@easter-review-desk/domai
 
 export type Screen =
   | { name: "inbox" }
-  | { name: "review"; reviewId: string }
+  | { name: "review"; reviewId: string; decisionId?: string }
   | { name: "decisions" }
   | { name: "submissions" }
 

@@ -107,6 +107,33 @@ archiveTest("shows the missing item message when the archived review is absent f
   await expect(page.getByTestId("image-viewer")).toHaveCount(0)
 })
 
+archiveTest("keeps an item comment draft when search opens the current round of the archived item", async ({
+  deskUrl, page, rounds: [first, second],
+}) => {
+  const { reviewId } = await uploadReview(deskUrl, first.pair.meta, first.pairFiles, "2026-12-11T19:00:00.000Z")
+  const decision = await postDecision(deskUrl, reviewId, { outcome: "accepted", optionId: acceptOption.id, note: "" },
+    "2026-12-11T19:10:00.000Z")
+  const current = { ...second.pair.meta, reviewId, title: "Átdolgozott képpár" }
+  await uploadReview(deskUrl, current, second.pairFiles, "2026-12-11T19:20:00.000Z")
+  await openDeskPage(page, `${deskUrl}/?screen=decisions`, deskConditions)
+  await waitForDecisionRows(page, [decision.id])
+  const sheet = await openDecisionSheet(page, decision.id)
+  await sheet.getByRole("button", { name: "Tétel megnyitása", exact: true }).click()
+  await expectCleanViewer(page, first.pair.meta.title)
+  await page.getByRole("tab", { name: "Megjegyzések (0)", exact: true }).click()
+  const draft = page.getByLabel("Új megjegyzés az egész tételhez")
+  const text = "Mindkét körre vonatkozó kérdés"
+  await draft.fill(text)
+  await page.keyboard.press("Control+k")
+  const palette = page.getByRole("dialog", { name: "Keresés" })
+  await palette.getByPlaceholder("Keresés...").fill(current.title)
+  await palette.getByRole("option").filter({ hasText: current.title }).click()
+  await expect(page.getByRole("alertdialog")).toHaveCount(0)
+  await expectCleanViewer(page, current.title)
+  await expectScreen(page, current.title)
+  await expect(draft).toHaveValue(text)
+})
+
 archiveTest("keeps the original decision, question and sources in the archived viewer while the current route shows the second round", async ({
   deskUrl,
   page,
@@ -166,7 +193,10 @@ archiveTest("keeps the original decision, question and sources in the archived v
     note: htmlNote,
   })
 
-  const pairSecond = await uploadReview(deskUrl, { ...pair2.meta, reviewId: pairId }, second.pairFiles, "2026-12-11T20:40:00.000Z")
+  const revision = {
+    ...pair2.meta, reviewId: pairId, title: "Átdolgozott képpár", issueKey: "ARCHIVE-2", sessionId: "s-revised",
+  }
+  const pairSecond = await uploadReview(deskUrl, revision, second.pairFiles, "2026-12-11T20:40:00.000Z")
   const htmlSecond = await uploadReview(deskUrl, { ...html2.meta, reviewId: htmlId }, second.htmlFiles, "2026-12-11T20:41:00.000Z")
   expect(pairSecond).toMatchObject({ reviewId: pairId, round: 2 })
   expect(htmlSecond).toMatchObject({ reviewId: htmlId, round: 2 })
@@ -227,6 +257,9 @@ archiveTest("keeps the original decision, question and sources in the archived v
   await pairSheet.getByRole("button", { name: "Tétel megnyitása", exact: true }).click()
   await expectScreen(page, pair1.meta.title)
   await expectCleanViewer(page, pair1.meta.title)
+  const reviewHeader = page.locator("header").filter({ has: page.getByRole("heading", { level: 1 }) })
+  await expect(reviewHeader.getByText(pair1.meta.issueKey, { exact: true })).toBeVisible()
+  await expect(reviewHeader.getByText(pair1.meta.sessionId, { exact: true })).toBeVisible()
   await expectArchivedSentence(page, pairQuestion1, pairQuestion2)
   await expect(page.getByText(pairNote, { exact: true })).toBeVisible()
   await expect(page.getByTestId("image-viewer")).toBeVisible()
@@ -237,8 +270,10 @@ archiveTest("keeps the original decision, question and sources in the archived v
   expect(await imageHash(archivedShots.nth(1))).toBe(pairHashes1[1])
 
   await page.goto(`${deskUrl}/?review=${encodeURIComponent(pairId)}`)
-  await expectScreen(page, pair1.meta.title)
-  await expectCleanViewer(page, pair1.meta.title)
+  await expectScreen(page, revision.title)
+  await expectCleanViewer(page, revision.title)
+  await expect(reviewHeader.getByText(revision.issueKey, { exact: true })).toBeVisible()
+  await expect(reviewHeader.getByText(revision.sessionId, { exact: true })).toBeVisible()
   await expectArchivedSentence(page, pairQuestion2, pairQuestion1)
   await expect(page.getByTestId("image-viewer")).toBeVisible()
   await waitForImages(page, '[data-testid="image-shot"]', 2)
@@ -250,7 +285,7 @@ archiveTest("keeps the original decision, question and sources in the archived v
   await expectScreen(page, "Döntések")
   await waitForDecisionRows(page, [htmlDecision.id, pairDecision.id])
   await page.goBack()
-  await expectScreen(page, pair1.meta.title)
+  await expectScreen(page, revision.title)
   await expectArchivedSentence(page, pairQuestion2, pairQuestion1)
   await waitForImages(page, '[data-testid="image-shot"]', 2)
   expect(await imageHash(currentShots.nth(0))).toBe(pairHashes2[0])
