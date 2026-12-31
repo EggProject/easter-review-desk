@@ -8,7 +8,7 @@ it.live("rejects a piped password without echoing it to either output", () =>
   Effect.scoped(Effect.gen(function* () {
     const folder = yield* tempFolder
     const password = randomUUID()
-    const entry = fileURLToPath(new URL("../../src/auth/seed.ts", import.meta.url))
+    const entry = fileURLToPath(new URL("../../src/runtime/seed.ts", import.meta.url))
     const result = Bun.spawnSync([process.execPath, entry, "admin@example.invalid", "--data-dir", folder], {
       stdin: Buffer.from(password + "\n"), stdout: "pipe", stderr: "pipe",
     })

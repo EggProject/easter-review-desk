@@ -4,7 +4,7 @@ import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-fold
 import { expect, it } from "@effect/vitest"
 import { Effect, FileSystem } from "effect"
 import { SqlClient } from "effect/sql"
-import { saveMedia } from "../../src/storage/media.ts"
+import { saveMedia } from "@easter-review-desk/storage/media"
 import { bytes, prepare, withStore } from "./fixtures.ts"
 
 it.effect("keeps parallel transaction IDs and equal media paths distinct after reopening", () => Effect.scoped(Effect.gen(function* () {

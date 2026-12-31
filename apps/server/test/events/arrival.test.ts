@@ -3,7 +3,7 @@ import { expect, it } from "@effect/vitest"
 import { Effect, Fiber, Schema } from "effect"
 import { TestClock } from "effect/testing"
 import goldens from "../../../../packages/contract/test/http/tasks/samples.json"
-import { Arrival, arrivalDeadlineMs, arrivalRetentionMs } from "../../src/events/arrival.ts"
+import { Arrival, arrivalDeadlineMs, arrivalRetentionMs } from "@easter-review-desk/event-delivery/arrival"
 
 const decode = Schema.decodeUnknownSync(ArrivalResult)
 

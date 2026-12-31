@@ -2,7 +2,7 @@ import { MediaGroup } from "@easter-review-desk/http-contract/media/group"
 import { RangeNotSatisfiable } from "@easter-review-desk/http-contract/media/responses"
 import { Effect } from "effect"
 import { HttpApi, HttpApiBuilder, HttpApiSchema } from "effect/http-api"
-import { openMedia, readBytes } from "../../media/files/read.ts"
+import { openMedia, readBytes } from "@easter-review-desk/storage/files"
 import { parseRange } from "./range.ts"
 
 export const MediaApi = HttpApi.make("review-desk").add(MediaGroup)

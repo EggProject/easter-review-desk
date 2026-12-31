@@ -10,6 +10,11 @@
 !packages/deployment-settings/package.json
 !packages/image-build/package.json
 !packages/upgrade-checks/package.json
+!packages/storage/**
+!packages/identity/**
+!packages/submission-access/**
+!packages/event-delivery/**
+!packages/review-operations/**
 !packages/contract/package.json
 !packages/contract/openapi.json
 !packages/domain-schemas/**

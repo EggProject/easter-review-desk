@@ -1,11 +1,11 @@
 import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
 import { BunFileSystem } from "@effect/platform-bun"
 import { Effect, Layer } from "effect"
-import { ImageService } from "../../../src/media/images/service.ts"
-import { IntakeFolder } from "../../../src/reviews/intake/save.ts"
+import { ImageService } from "@easter-review-desk/review-operations/images"
+import { IntakeFolder } from "@easter-review-desk/review-operations/review-operations"
 import { checkedPublication } from "../../storage/publication.ts"
-import { migrations } from "../../../src/runtime/migrations.ts"
-import { migrate } from "../../../src/storage/migrator.ts"
+import { migrations } from "../../../src/runtime/store.ts"
+import { migrate } from "@easter-review-desk/storage/storage"
 import { transientTestStore } from "../../storage/test-store.ts"
 
 export const inIntakeStore = <A, E, R>(use: (folder: string) => Effect.Effect<A, E, R>, list = migrations) =>

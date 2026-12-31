@@ -2,11 +2,10 @@ import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-fold
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { SqlClient } from "effect/sql"
-import { migrate } from "../../src/storage/migrator.ts"
-import { tasksMigration } from "../../src/tasks/migrations/tasks.ts"
+import { migrate, tasksMigration } from "@easter-review-desk/storage/storage"
 import { openBatchStore, openHistoricalBatchStore } from "../reviews/batch/store.ts"
 import { actedAt, later, sentAt, taskClient, working } from "./client.ts"
-import { hasColumn } from "../../src/storage/sql/columns.ts"
+import { hasColumn } from "@easter-review-desk/storage/sql-columns"
 import { startTaskProcess } from "./process.ts"
 
 it.effect("backfills existing closed and working tasks from creation when opening an old store", () =>

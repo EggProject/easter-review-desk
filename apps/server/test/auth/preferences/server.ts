@@ -1,11 +1,12 @@
+import { config } from "../../../src/config.ts"
 import { randomUUID } from "node:crypto"
 import { PgliteClient } from "@effect/sql-pglite"
 import { preferencesPath } from "@easter-review-desk/http-contract/preferences/preferences"
 import { expect } from "@effect/vitest"
 import { Clock, Effect, Schema } from "effect"
 import { PGliteDialect } from "kysely"
-import { access } from "../../../src/auth/access.ts"
-import { identity, type Identity } from "../../../src/auth/identity.ts"
+import { access } from "../../../src/runtime/identity.ts"
+import { identity, type Identity } from "@easter-review-desk/identity/identity"
 import { ConflictingAuthority, requestTrust } from "../../../src/runtime/request-trust.ts"
 import { makeEventHttp } from "../../events/http.ts"
 
@@ -32,13 +33,13 @@ export const openPreferencesServer = Effect.fnUntraced(function* (
   const { url, events, request } = yield* makeEventHttp((incoming, _, forward) => Effect.promise(async () => {
     const path = check(incoming)
     if (path instanceof Response) return path
-    return await authorize(incoming, path) ?? (afterAuthorization ?? forward)(incoming)
+    return await authorize(incoming, path, () => forward(incoming, "extension")) ?? (afterAuthorization ?? forward)(incoming)
   }))
   const { hostname, port } = new URL(url)
   const trust = requestTrust({ host: hostname, port: Number(port), dataFolder: folder }, Number(port))
   if (trust instanceof ConflictingAuthority) return yield* trust
   const { check } = trust
-  const auth = yield* Effect.promise(() => identity(database, url, secret, now))
+  const auth = yield* Effect.promise(() => identity(database, url, secret, now, config))
   const authorize = access(auth, secret, url, url,
     () => { throw new Error("Unexpected MCP dispatch") }, now, events.publishPreferences)
   const get = (headers: HeadersInit = {}) => request(preferencesPath, { headers })

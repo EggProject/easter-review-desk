@@ -3,9 +3,9 @@ import { noOptionLabel, type Decision } from "@easter-review-desk/domain-schemas
 import type { UploadMeta } from "@easter-review-desk/http-contract/reviews/requests"
 import { Effect } from "effect"
 import { SqlClient } from "effect/sql"
-import { encodeMark } from "../../../src/reviews/marks/rows.ts"
-import { migrations } from "../../../src/runtime/migrations.ts"
-import { migrate } from "../../../src/storage/migrator.ts"
+import { encodeMark } from "@easter-review-desk/review-operations/marks"
+import { migrations } from "../../../src/runtime/store.ts"
+import { migrate } from "@easter-review-desk/storage/storage"
 import { base, textItem } from "@easter-review-desk/test-fixtures/server/reviews/intake/requests"
 import { agentMark, firstNote, frames, ownMark, repeatedFrames, secondNote } from "./samples.ts"
 

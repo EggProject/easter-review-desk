@@ -1,9 +1,9 @@
 import { BunFileSystem } from "@effect/platform-bun"
 import { Effect } from "effect"
 import { SqlClient } from "effect/sql"
-import { migrate } from "../../src/storage/migrator.ts"
-import { reviewMigration } from "../../src/storage/migrations/review.ts"
-import { MediaFinalizer } from "../../src/storage/media.ts"
+import { reviewMigration } from "@easter-review-desk/storage/review"
+import { migrate } from "@easter-review-desk/storage/storage"
+import { MediaFinalizer } from "@easter-review-desk/storage/media"
 import { testStore } from "./test-store.ts"
 
 const first = Effect.gen(function* () {

@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "test:seed-browser-user": "bun test/auth/seed-browser-user.ts",
-    "seed:admin": "bun src/auth/seed.ts",
+    "seed:admin": "bun src/runtime/seed.ts",
     "build": "bun test/runtime/prebuild.ts",
     "test": "if [ \"$CI\" = true ] && [ -z \"$REVIEW_DESK_TEST_CONFIGS\" ]; then REVIEW_DESK_TEST_CONFIGS=../../.turbo/selection; fi; if [ -n \"$REVIEW_DESK_TEST_CONFIGS\" ]; then set -- --config \"$REVIEW_DESK_TEST_CONFIGS/server.mjs\"; else set --; fi; bun run --bun vitest run --pool=forks \"$@\"",
     "test:concurrent-session": "bun test/runtime/session.ts",
@@ -28,34 +28,29 @@
     "lint": "eslint \"**/*.{ts,tsx,mts,cts}\" --no-error-on-unmatched-pattern"
   },
   "dependencies": {
-    "@better-auth/api-key": "1.7.32",
-    "@better-auth/cimd": "1.7.32",
-    "@better-auth/kysely-adapter": "1.7.32",
-    "@better-auth/mcp": "1.7.32",
     "@easter-review-desk/domain-schemas": "workspace:*",
+    "@easter-review-desk/event-delivery": "workspace:*",
     "@easter-review-desk/frame-messages": "workspace:*",
     "@easter-review-desk/http-contract": "workspace:*",
-    "@easter-review-desk/mcp-contract": "workspace:*",
+    "@easter-review-desk/identity": "workspace:*",
     "@easter-review-desk/mark-anchor": "workspace:*",
     "@easter-review-desk/mark-target": "workspace:*",
-    "@easter-review-desk/theme": "workspace:*",
+    "@easter-review-desk/mcp-contract": "workspace:*",
+    "@easter-review-desk/review-operations": "workspace:*",
+    "@easter-review-desk/storage": "workspace:*",
     "@effect/platform-bun": "4.2.3",
-    "@effect/sql-pg": "4.2.3",
     "@hyper/core": "workspace:*",
     "@hyper/effect": "workspace:*",
     "@modelcontextprotocol/server": "2.6.0",
-    "better-auth": "1.7.32",
     "effect": "4.2.3",
     "jose": "6.3.1",
-    "kysely": "0.29.10",
-    "pg": "8.23.1",
-    "sharp": "0.35.6",
-    "yauzl": "3.4.0"
+    "sharp": "0.35.6"
   },
   "devDependencies": {
+    "@better-auth/api-key": "1.7.32",
     "@easter-review-desk/browser-harness": "workspace:*",
     "@easter-review-desk/test-fixtures": "workspace:*",
-    "@easter-review-desk/web": "workspace:*",
+    "@effect/sql-pg": "4.2.3",
     "@effect/sql-pglite": "4.2.3",
     "@effect/vitest": "4.2.3",
     "@electric-sql/pglite": "0.5.17",
@@ -65,7 +60,11 @@
     "@types/node": "26.6.12",
     "@types/pg": "8.23.1",
     "@types/yauzl": "3.4.0",
+    "better-auth": "1.7.32",
+    "kysely": "0.29.10",
     "memfs": "4.80.1",
-    "vitest": "5.1.2"
+    "pg": "8.23.1",
+    "vitest": "5.1.2",
+    "yauzl": "3.4.0"
   }
 }

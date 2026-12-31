@@ -4,8 +4,7 @@ import { UploadRefused } from "@easter-review-desk/http-contract/reviews/respons
 import { Effect, identity, Option, Schema } from "effect"
 import { Multipart } from "effect/http"
 import { HttpApiError, type HttpApiEndpoint } from "effect/http-api"
-import { prepareSave } from "../../reviews/intake/save.ts"
-import { MissingReview } from "../../reviews/lifecycle/errors.ts"
+import { MissingReview, prepareSave } from "@easter-review-desk/review-operations/review-operations"
 
 const decodeUpload = Schema.decodeUnknownEffect(UploadRequest)
 const decodeMetaRecord = Schema.decodeUnknownOption(Schema.fromJsonString(Schema.Record(Schema.String, Schema.Unknown)))

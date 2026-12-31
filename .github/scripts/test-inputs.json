@@ -40,13 +40,16 @@
   "apps/deploy/test/deploy/{install,folders,tailnet}.test.ts": ["apps/deploy/test/goldens/*.txt"],
   "apps/server/test/mcp/integration/bundle.ts": ["apps/server/test/runtime/clock-entry.ts", "apps/server/test/mcp/integration/observed-clock.ts", "apps/server/test/mcp/integration/prebuild.ts"],
   "apps/server/test/mcp/skill/skill.test.ts": ["apps/server/test/mcp/skill/expected.md", "apps/server/src/mcp/skill/register.ts"],
-  "apps/server/test/mcp/tools/decision-labels.test.ts": ["apps/server/src/**/*.ts"],
+  "apps/server/test/mcp/tools/decision-labels.test.ts": [
+    "apps/server/src/**/*.ts",
+    "packages/{event-delivery,identity,review-operations,storage,submission-access}/src/**/*.ts"
+  ],
   "apps/server/test/mcp/tools/follow/*.test.ts": ["apps/server/test/mcp/tools/follow/server-entry.ts"],
   "apps/server/test/mcp/tools/review-get/decision-wire.test.ts": ["apps/server/test/mcp/tools/review-get/goldens/*"],
   "apps/server/test/mcp/tools/review-get/pictures.ts": ["apps/server/test/mcp/tools/review-get/{crop,html-selection}.png"],
   "apps/server/test/mcp/tools/review-send/intake.test.ts": ["packages/test-kit/fixtures/prototype/media/recording.mp4"],
   "packages/test-fixtures/src/server/mcp/tools/review-send/samples.ts": ["packages/contract/test/mcp/tools.json"],
-  "apps/server/test/auth/seed.test.ts": ["apps/server/src/auth/seed.ts"],
+  "apps/server/test/auth/seed.test.ts": ["apps/server/src/runtime/seed.ts"],
   "apps/server/test/http/media/fixtures.ts": ["packages/test-kit/fixtures/prototype/media/recording.mp4"],
   "apps/server/test/media/images/service.test.ts": ["packages/test-fixtures/src/server/media/images/interior-crop.json"],
   "apps/server/test/queries/{decision-detail,decisions}.test.ts": ["apps/server/test/reviews/batch/store.ts", "apps/server/test/queries/http.ts"],

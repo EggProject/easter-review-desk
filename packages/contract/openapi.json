@@ -15630,6 +15630,9 @@
               }
             },
             "description": "SubmissionInputRefused"
+          },
+          "403": {
+            "description": "Forbidden"
           }
         },
         "security": [],

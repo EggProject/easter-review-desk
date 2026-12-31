@@ -1,7 +1,7 @@
 import { basename, dirname } from "node:path"
 import { strictEqual } from "node:assert"
 import { Effect, Layer } from "effect"
-import { MediaFinalizer } from "../../src/storage/media.ts"
+import { MediaFinalizer } from "@easter-review-desk/storage/media"
 
 export const expectSiblings = (staged: string, destination: string) => {
   strictEqual(dirname(staged), dirname(destination))

@@ -198,11 +198,12 @@ it("declares the review conflict response for cancellation of a closed task", ()
   expect(cancel?.[409]).toStrictEqual(decisionConflict)
 })
 
-it("declares submission validation errors and a missing submission for assignment", () => {
+it("declares submission validation, forbidden targets and a missing submission for assignment", () => {
   const { paths, components } = OpenApi.fromApi(ReviewDeskApi)
   const submit = paths["/api/submissions"]?.post?.responses
   const assign = paths["/api/submissions/{submissionId}/assignment"]?.patch?.responses
-  expect(Object.keys(submit ?? {})).toStrictEqual(["200", "400"])
+  expect(Object.keys(submit ?? {})).toStrictEqual(["200", "400", "403"])
+  expect(submit?.[403]).toStrictEqual({ description: "Forbidden" })
   expect(Object.keys(assign ?? {})).toStrictEqual(["200", "404"])
   expect(submit?.[400]?.content?.["application/json"]?.schema).toStrictEqual({
     $ref: "#/components/schemas/SubmissionInputRefusedEncoded",

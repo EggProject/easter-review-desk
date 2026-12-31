@@ -4,7 +4,7 @@ import { assertGoldenJson } from "@easter-review-desk/browser-harness/effect/gol
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { TestClock } from "effect/testing"
-import { readLifecycle, readWaiting } from "../../../src/reviews/lifecycle/read.ts"
+import { readLifecycle, readWaiting } from "@easter-review-desk/review-operations/review-operations"
 import { choiceFacts, inFixtureStore, sampleFacts, seedRound, seedWithdrawal } from "./fixtures.ts"
 import { webLifecycle } from "./http.ts"
 

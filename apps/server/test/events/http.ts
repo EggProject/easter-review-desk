@@ -1,3 +1,5 @@
+import type { StorageSettings } from "@easter-review-desk/storage/settings"
+import { SubmissionPrincipal } from "@easter-review-desk/identity/principal"
 import { config as kit } from "@easter-review-desk/browser-harness/config"
 import { config as settings, fixtureLogs } from "../../src/config.ts"
 import { EventsGroup } from "@easter-review-desk/http-contract/events/group"
@@ -7,26 +9,26 @@ import { Clock, Context, Effect, FileSystem, Layer } from "effect"
 import { HttpRouter, HttpServer } from "effect/http"
 import { HttpApi } from "effect/http-api"
 import { SqlClient } from "effect/sql"
-import { Arrival } from "../../src/events/arrival.ts"
-import { LiveEvents } from "../../src/events/live.ts"
+import { Arrival } from "@easter-review-desk/event-delivery/arrival"
+import { LiveEvents } from "@easter-review-desk/event-delivery/live"
 import { deskRoutes } from "../../src/http/desk-routes.ts"
-import { postCommitHandlers } from "../../src/http/events/post-commit.ts"
-import { eventHandlers } from "../../src/http/events/stream.ts"
+import { postCommitHandlers } from "../../src/http/reviews.ts"
+import { eventHandlers } from "@easter-review-desk/event-delivery/event-delivery"
 import { submissionHandlers } from "../../src/http/submissions/handlers.ts"
-import { ImageService } from "../../src/media/images/service.ts"
-import { IntakeFolder } from "../../src/reviews/intake/save.ts"
-import { MediaFinalizer } from "../../src/storage/media.ts"
+import { ImageService } from "@easter-review-desk/review-operations/images"
+import { IntakeFolder } from "@easter-review-desk/review-operations/review-operations"
+import { MediaFinalizer } from "@easter-review-desk/storage/media"
 
 const api = HttpApi.make("review-desk").add(EventsGroup, ReviewsGroup, SubmissionsGroup)
 
-type EventProbe = (request: Request, arrival: Arrival["Service"], forward: (request: Request) => Promise<Response>) => Effect.Effect<Response> | undefined
+type EventProbe = (request: Request, arrival: Arrival["Service"], forward: (request: Request, principal?: "desk" | "extension") => Promise<Response>) => Effect.Effect<Response> | undefined
 
 export const makeEventHttp = Effect.fnUntraced(function* (probe?: EventProbe) {
   const routes = deskRoutes(api).pipe(Layer.provide([
-    eventHandlers, postCommitHandlers, submissionHandlers(yield* IntakeFolder),
+    eventHandlers, postCommitHandlers, submissionHandlers(yield* IntakeFolder, SubmissionPrincipal),
   ]))
   const services = yield* Effect.context<
-    FileSystem.FileSystem | SqlClient.SqlClient | IntakeFolder | ImageService | MediaFinalizer
+    FileSystem.FileSystem | SqlClient.SqlClient | IntakeFolder | ImageService | MediaFinalizer | StorageSettings
   >()
   const live = yield* Layer.build(Layer.mergeAll(LiveEvents.layer, Arrival.layer))
   const arrival = Context.get(live, Arrival)
@@ -41,12 +43,14 @@ export const makeEventHttp = Effect.fnUntraced(function* (probe?: EventProbe) {
     ({ dispose }) => Effect.promise(dispose),
   )
   yield* Effect.promise(web.ready)
+  const forward = (request: Request, principal: "desk" | "extension" = "desk") =>
+    web.handler(request, Context.make(SubmissionPrincipal, principal))
   const server = yield* Effect.acquireRelease(
     Effect.sync(() => Bun.serve({
       hostname: kit.fixtures.host, port: kit.fixtures.port, idleTimeout: settings.idleSeconds,
       fetch: (request) => {
-        const response = probe?.(request, arrival, web.handler)
-        return response === undefined ? web.handler(request) : Effect.runPromise(response, { signal: request.signal })
+        const response = probe?.(request, arrival, forward)
+        return response === undefined ? forward(request) : Effect.runPromise(response, { signal: request.signal })
       },
     })),
     (running) => Effect.promise(() => running.stop(true)),
