@@ -28,7 +28,7 @@
   "fade": {
     "greenOverRed": 40,
     "greenOverBlue": 100,
-    "whiteMin": 250
+    "backgroundRgb": [245, 247, 251]
   },
   "layout": {
     "sideTop": 1,

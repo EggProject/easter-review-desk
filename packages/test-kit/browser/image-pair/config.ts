@@ -8,6 +8,7 @@ const positive = Schema.Finite.check(Schema.isGreaterThan(0))
 const nonnegative = Schema.Finite.check(Schema.isGreaterThanOrEqualTo(0))
 const ratio = positive.check(Schema.isLessThan(1))
 const contrast = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 254 }))
+const channel = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 255 }))
 const percent = Schema.Finite.check(Schema.isBetween({ minimum: 0, maximum: 100 }))
 
 const schema = Schema.Struct({
@@ -31,7 +32,7 @@ const schema = Schema.Struct({
     dividerMinPercent < 75 && dividerMaxPercent > 75 || "Bounds must bracket the three-quarter drag")),
   fade: Schema.Struct({
     greenOverRed: contrast, greenOverBlue: contrast,
-    whiteMin: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 255 })),
+    backgroundRgb: Schema.Tuple([channel, channel, channel]),
   }),
   layout: Schema.Struct({
     sideTop: positive, stackLeft: positive, sideOrder: nonnegative, stackOrder: nonnegative,
@@ -61,6 +62,7 @@ const decode = Schema.decodeUnknownSync(schema, { onExcessProperty: "error" })
 
 export function decodeImagePair(input: unknown) {
   const values = decode(input)
+  Object.freeze(values.fade.backgroundRgb)
   for (const section of Object.values(values)) {
     if (typeof section === "object") Object.freeze(section)
   }

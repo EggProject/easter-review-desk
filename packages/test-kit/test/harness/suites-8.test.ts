@@ -10,13 +10,25 @@ it.effect("resolves image-pair evidence relative to the suite and isolates alter
   expect(evidencePath(imagePair)).toBe(join(suite, imagePair.evidenceDirectory))
   expect(Object.isFrozen(imagePair)).toBe(true)
   for (const section of Object.values(imagePair)) expect(Object.isFrozen(section)).toBe(true)
+  expect(imagePair.fade.backgroundRgb).toEqual([245, 247, 251])
+  expect(Object.isFrozen(imagePair.fade.backgroundRgb)).toBe(true)
   const alternate = decodeImagePair({
     ...imagePair,
     evidenceDirectory: "../alternate/pair/",
     centered: { ...imagePair.centered, scrollError: 0 },
-    fade: { ...imagePair.fade, greenOverRed: 0, whiteMin: 255 },
+    fade: { ...imagePair.fade, greenOverRed: 0, backgroundRgb: [0, 127, 255] },
   })
+  expect(alternate.fade.backgroundRgb).toEqual([0, 127, 255])
   expect(evidencePath(alternate)).toBe(join(import.meta.dirname, "../../browser/alternate/pair/"))
+}))
+
+it.effect("requires exactly three integer color channels for the exposed background", () => Effect.sync(() => {
+  for (const backgroundRgb of [
+    [245, 247], [245, 247, 251, 255], [-1, 247, 251], [245, 256, 251],
+    [245, 247, 251.5], [null, 247, 251], [245, "247", 251], "245,247,251",
+  ]) {
+    expect(() => decodeImagePair({ ...imagePair, fade: { ...imagePair.fade, backgroundRgb } })).toThrow()
+  }
 }))
 
 it.effect("requires all image-pair settings and rejects extra fields at either depth", () => Effect.sync(() => {
@@ -48,7 +60,7 @@ it.effect("rejects unsafe image-pair paths, invalid limits and impossible gestur
     { drag: { ...drag, segmentSteps: 0.5 } }, { drag: { ...drag, centeredSteps: 0 } },
     { drag: { ...drag, dividerMinPercent: drag.dividerMaxPercent } },
     { drag: { ...drag, dividerMaxPercent: 101 } }, { drag: { ...drag, savedRatio: 1 } },
-    { fade: { ...fade, greenOverBlue: 255 } }, { fade: { ...fade, whiteMin: 256 } },
+    { fade: { ...fade, greenOverBlue: 255 } }, { fade: { ...fade, whiteMin: 250 } },
     { layout: { ...imagePair.layout, sideTop: 0 } }, { layout: { ...imagePair.layout, fitGap: Infinity } },
     { centered: { ...imagePair.centered, scrollError: -1 } }, { scroll: { ...scroll, parentMin: scroll.parentY } },
     { sticky: { ...sticky, cardOffset: NaN } }, { sticky: { ...sticky, stepShiftMin: sticky.stepY } },

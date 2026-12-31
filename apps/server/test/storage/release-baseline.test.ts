@@ -15,10 +15,15 @@ it.effect("matches the three original theme states and the submission media refe
   Effect.asVoid(releaseInputs))
 
 const compare = (folder: string) => Effect.gen(function* () {
-  yield* restoreRelease(folder)
+  const records = yield* restoreRelease(folder)
   yield* migrate(migrations)
-  const review = yield* verifyRelease(folder)
   const sql = yield* SqlClient.SqlClient
+  const preferences = sql`SELECT theme, mode, language FROM "user" ORDER BY email`
+  const original = records.rows.user.map(({ theme, mode, language }) => ({ theme, mode, language }))
+  expect(yield* preferences).toStrictEqual(original)
+  const review = yield* verifyRelease(folder)
+  expect(yield* preferences).toStrictEqual(original.map(row =>
+    row.theme === "klasszikus" ? { ...row, mode: "light" } : row))
   yield* sql`
     INSERT INTO review_comment (review_id, n, author, text, at)
     VALUES (${review}, 1, 'user', 'Check the title.', '2026-12-23T12:02:00.000Z')`

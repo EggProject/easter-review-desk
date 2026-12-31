@@ -417,7 +417,7 @@ free port, distinct from the Desk.
 ### Image-pair command settings
 
 Run `bun run browser image-pair` from the root. Edit `config/image-pair.json`
-for this suite. Its checked-in values reproduce the original run. All fields are
+for this suite. Its checked-in values use the light EggProject theme. All fields are
 required and extra keys fail. Counts are positive signed 32-bit integers.
 Distances are finite CSS pixels. Strict absolute errors must be positive.
 Inclusive tolerances and minimum movements may be zero.
@@ -443,7 +443,9 @@ Inclusive tolerances and minimum movements may be zero.
   `draftRatio`, `savedRatio` and `frameRatio` bound normalized position and
   size errors for draft, persisted mark and rendered frame, strictly between 0 and 1.
 - `fade.greenOverRed` and `greenOverBlue` are exclusive channel difference
-  minima (integers 0 to 254). `whiteMin` is inclusive (integer 0 to 255).
+  minima (integers 0 to 254). `fade.backgroundRgb` gives the exact red, green
+  and blue channels of the background below the shorter picture at full fade.
+  Supply three integers from 0 to 255. The light theme uses `[245, 247, 251]`.
 - `layout` bounds alignment (`sideTop`, `stackLeft`) and size errors
   (`imageWidth`, `fitWidth`, `fitGap`, `differenceWidth`). Nonnegative
   `sideOrder` and `stackOrder` allow rounding in ordering checks.
@@ -492,8 +494,10 @@ integers. Precision fields ending in `Digits` are integer decimal places from
   selection. `buttonTolerancePx` includes the permitted nonnegative overlap and
   horizontal centering error.
 - `video-marks.json` uses `evidence` for timeline and frame scenes.
-  `prefixBytes` is the
-  positive first delivery size, larger than the MP4 free box `paddingBytes`
+  Compare the player and timeline against the PNGs in `goldens/video-marks`.
+  Linux x64 uses the `-linux-x64.png` files because Chrome rounds the
+  controls gradient and timeline marker colors differently there.
+  `prefixBytes` is the positive first delivery size, larger than the MP4 free box `paddingBytes`
   (at least eight bytes). Both are signed 32-bit integers. Keep the first
   frame available and the seek target beyond that delivery. The unpadded
   prefix must be at least 4158 bytes and below 6091 for this recording.

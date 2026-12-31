@@ -529,7 +529,7 @@ const adminPages = [
   ["login", "Belépés", 320, 320],
 ] as const
 
-const listAtRest = { clientHeight: 632, scrollHeight: 6823, scrollTop: 0 } as const
+const listAtRest = { clientHeight: 632, scrollHeight: 6795, scrollTop: 0 } as const
 const detailViewport = {
   element: "div[scroll-area-viewport]",
   bounds: { x: 540.140625, y: 252, width: 504.296875, height: 632 },
@@ -544,7 +544,7 @@ const confirmationBaseline: EditorGeometry = {
   frame: { x: 544.140625, y: 46, width: 488.296875, height: 834.25 },
   picture: { x: 544.140625, y: 82, width: 390, height: 472 },
   wholeNote: { x: 544.140625, y: 747.25, width: 488.296875, height: 64 },
-  wholeNoteButton: { x: 544.140625, y: 848.25, width: 161, height: 32 },
+  wholeNoteButton: { x: 544.140625, y: 848.25, width: 154.953125, height: 32 },
   ancestors: [{ ...detailViewport, scrollTop: 210 }],
   list: listAtRest,
 }
@@ -555,7 +555,7 @@ const afterRevealBaseline: EditorGeometry = {
   frame: { x: 544.140625, y: 50, width: 488.296875, height: 834.25 },
   picture: { x: 544.140625, y: 86, width: 390, height: 472 },
   wholeNote: { x: 544.140625, y: 751.25, width: 488.296875, height: 64 },
-  wholeNoteButton: { x: 544.140625, y: 852.25, width: 161, height: 32 },
+  wholeNoteButton: { x: 544.140625, y: 852.25, width: 154.953125, height: 32 },
   ancestors: [{ ...detailViewport, scrollTop: 206 }],
   list: listAtRest,
 }
@@ -801,6 +801,8 @@ async function openAdminBatch(page: Page, deskUrl: string): Promise<ReturnType<t
   await expect(ui.heading).toHaveText(firstOpenHeading)
   await decodeAll(page.locator("img"))
   await settle(ui.list)
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "eggproject")
+  await expect(ui.wholeButton).toHaveCSS("font-family", /^Roboto,/u)
   await readEditor(page, "initial")
   return ui
 }

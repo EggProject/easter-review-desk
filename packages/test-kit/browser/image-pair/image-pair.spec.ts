@@ -658,9 +658,10 @@ test("shows the three paired kinds side by side, stacked, with a movable divider
         { x: 80 * scale, y: 550 * scale },
       ])
       if (belowAtHundred === undefined) throw new Error("missing full-fade pixel")
-      for (const channel of belowAtHundred) {
-        expect(channel).toBeGreaterThanOrEqual(fade.whiteMin)
-      }
+      await test.info().attach("full-fade-background", {
+        body: JSON.stringify(belowAtHundred), contentType: "application/json",
+      })
+      expect(belowAtHundred).toEqual(fade.backgroundRgb)
     }
 
     await chooseView(page, "Különbség")
