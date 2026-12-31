@@ -69,11 +69,30 @@ for (const name of toolNames) {
   }))
 }
 
+const operationReferences: Readonly<Record<string, {
+  excerpt: string
+  tool: string
+  messages: Readonly<Record<string, string>>
+}>> = operationRules.rules
+
+it("covers every cited failure once at the same revision as the wire matrix", () => {
+  expect(operationRules.revision).toBe(matrix.planRevision)
+  const citations = Object.entries(operationReferences).flatMap(([source, rule]) =>
+    Object.keys(rule.messages).map((reason) => [source, rule.tool, reason].join("/")))
+  expect(samples.errors.map(({ source, tool, reason }) => [source, tool, reason].join("/")).sort()).toStrictEqual(citations.sort())
+})
+
 for (const error of samples.errors) {
   it.effect(`${error.tool} preserves the tool error for ${error.reason}`, () => Effect.sync(() => {
     if (!isToolName(error.tool)) throw new Error(`Unknown tool ${error.tool}`)
     const schema = tools[error.tool].error
-    roundTrip(schema, error.response, error.source)
+    const rule = operationReferences[error.source]
+    if (!rule?.excerpt.trim()) throw new Error(`Missing operation rule ${error.source}`)
+    expect(rule.tool, error.source).toBe(error.tool)
+    const message = rule.messages[error.reason]
+    if (!message) throw new Error(`Unknown error for ${error.source}: ${error.reason}`)
+    const response = roundTrip(schema, error.response, error.source)
+    expect(response.content[0].text, error.source).toContain(message)
     assertRequiredAndTypes(schema, "toolError", error.response, error.source)
     rejectsAt(ProtocolError, error.response, ["error"], error.source)
   }))
@@ -86,9 +105,8 @@ it.effect.each([
   { reason: "unknown correction review", rule: 'E -->|nem| Y(["Hiba az okkal"]' },
 ])("cites the review_send diagram rule for $reason", ({ reason, rule }) => Effect.sync(() => {
   const source = samples.errors.find((sample) => sample.tool === "review_send" && sample.reason === reason)?.source
-  const references: Readonly<Record<string, string>> = operationRules.rules
   expect(source).toBeDefined()
-  expect(references[source ?? ""], source).toContain(rule)
+  expect(operationReferences[source ?? ""]?.excerpt, source).toContain(rule)
 }))
 
 it.effect("publishes the upload and text quotation rules", () => Effect.sync(() => {
