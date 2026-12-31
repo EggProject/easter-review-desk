@@ -1,12 +1,14 @@
 import { afterEach, expect, it } from "@effect/vitest"
 import { Language } from "@easter-review-desk/domain-schemas/domain-schemas"
 import { getI18n, setI18n } from "react-i18next"
-import { i18nConfig } from "../src/config.ts"
-import { applicationLabels, extensionTitles } from "../src/labels.ts"
-import { createTranslations } from "../src/runtime.ts"
+import { vi } from "vitest"
+import { createTranslations as createStandaloneTranslations, i18nConfig } from "../src/runtime.ts"
+import { applicationLabels, extensionTitles } from "@easter-review-desk/translations/labels"
+import { createTranslations } from "../src/react.ts"
 
 const previous = getI18n()
 afterEach(() => {
+  vi.unstubAllGlobals()
   setI18n(previous)
 })
 
@@ -51,4 +53,17 @@ it("returns the key for missing and empty entries even with another language bun
   expect(translations.t("web:language")).toBe("language")
   translations.addResourceBundle("en", "web", { language: "" })
   expect(translations.t("web:language")).toBe("language")
+})
+
+it("switches between both bundled languages without a network request or a React instance", async () => {
+  const request = vi.fn()
+  vi.stubGlobal("fetch", request)
+  const translations = await createStandaloneTranslations()
+  expect(translations.t("web:language")).toBe("Nyelv")
+  await translations.changeLanguage("en")
+  expect(translations.t("web:language")).toBe("Language")
+  await translations.changeLanguage("hu")
+  expect(translations.t("web:language")).toBe("Nyelv")
+  expect(getI18n()).toBe(previous)
+  expect(request).not.toHaveBeenCalled()
 })

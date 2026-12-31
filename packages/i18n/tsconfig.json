@@ -1,6 +1,8 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
+    "strict": true,
+    "exactOptionalPropertyTypes": true,
     "lib": ["ES2023", "DOM"],
     "types": ["node"],
     "resolveJsonModule": true

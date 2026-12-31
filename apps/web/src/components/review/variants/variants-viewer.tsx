@@ -1,4 +1,4 @@
-import { useTranslation } from "@easter-review-desk/i18n/runtime"
+import { useTranslation } from "@easter-review-desk/i18n/react"
 import { useRef, useState } from "react"
 import { HtmlBadge } from "@/components/review/html/html-badge"
 import { HtmlSchemeProvider, HtmlSchemeToggle } from "@/components/review/html/html-scheme"

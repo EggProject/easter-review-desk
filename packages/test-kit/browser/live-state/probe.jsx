@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { createRoot } from "react-dom/client"
-import { createTranslations } from "@easter-review-desk/i18n/runtime"
+import { createTranslations } from "@easter-review-desk/i18n/react"
 import { Button } from "@/components/ui/button"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Textarea } from "@/components/ui/textarea"

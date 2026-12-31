@@ -1,5 +1,5 @@
 import type { Decision } from "@easter-review-desk/domain-schemas/decision"
-import type { TFunction } from "@easter-review-desk/i18n/runtime"
+import type { TFunction } from "@easter-review-desk/translations/translations"
 import { decisionLabel, decisionNoteParts } from "@/lib/decision-labels"
 import { filterReviews, normalizeText } from "@/lib/review-logic"
 import type { DeskState, Review } from "@/lib/types"

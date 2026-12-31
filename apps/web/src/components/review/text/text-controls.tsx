@@ -1,4 +1,4 @@
-import { Trans, useTranslation } from "@easter-review-desk/i18n/runtime"
+import { Trans, useTranslation } from "@easter-review-desk/i18n/react"
 import { Fragment } from "react"
 import {
   ToggleGroup,

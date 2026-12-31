@@ -37,7 +37,8 @@ const styled = all.filter(suite => ![
 ].includes(suite))
 const cases = [
   { path: "apps/web/src/components/ui/button.tsx", expected: styled.filter(suite => suite !== "submission-storage") },
-  ...["packages/theme/src/base.css", "packages/theme/src/themes/eggproject/mapping.css", "packages/i18n/locales/hu/common.json"]
+  ...["packages/theme/src/base.css", "packages/theme/src/themes/eggproject/mapping.css", "packages/translation-catalogues/src/locales/hu/common.json",
+    "packages/translations/src/translations.ts", "packages/i18n/src/react.ts"]
     .map(path => ({ path, expected: styled })),
   { path: "packages/test-kit/config/extension-flows.json", expected: ["extension-flows", "i18n-screens", "theme-screens"] },
   { path: "apps/web/src/screens/review.tsx", expected: [

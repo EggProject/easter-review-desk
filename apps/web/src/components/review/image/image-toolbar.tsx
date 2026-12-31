@@ -1,5 +1,5 @@
 import { PixelWidth } from "../pixel-width"
-import { useTranslation } from "@easter-review-desk/i18n/runtime"
+import { useTranslation } from "@easter-review-desk/i18n/react"
 import { config } from "@/config"
 import { useId, type ReactNode } from "react"
 import { Alert, AlertDescription } from "@/components/ui/alert"

@@ -3,7 +3,6 @@
   "testPackages": ["packages/test-kit"],
   "wildcards": {
     "apps/web": "./ui/*",
-    "packages/i18n": "./*",
     "packages/test-kit": "./*",
     "packages/theme": "./*"
   },
@@ -547,53 +546,11 @@
     "private module: apps/server/vitest.config.ts": [
       "../../packages/test-kit/src/config.ts"
     ],
-    "private module: packages/i18n/test/catalogue.test.ts": [
-      "../../theme/config.json"
-    ],
-    "private module: packages/test-kit/browser/app-routes/decision-language.ts": [
-      "../../../i18n/locales/en/web.json",
-      "../../../i18n/locales/hu/web.json"
-    ],
     "private module: packages/test-kit/browser/assembled-mcp/assembled-mcp.spec.ts": [
       "../../../contract/test/mcp/tasks.json"
     ],
-    "private module: packages/test-kit/browser/auth-flows/language-startup.ts": [
-      "../../../i18n/locales/en/common.json",
-      "../../../i18n/locales/en/web.json",
-      "../../../i18n/locales/hu/common.json",
-      "../../../i18n/locales/hu/web.json"
-    ],
-    "private module: packages/test-kit/browser/auth-flows/language.spec.ts": [
-      "../../../i18n/config.json"
-    ],
-    "private module: packages/test-kit/browser/auth-flows/language.ts": [
-      "../../../i18n/config.json"
-    ],
     "private module: packages/test-kit/browser/html-mark-capture/bundles.ts": [
       "../../../mark-engine/test/html-anchor/serve.ts"
-    ],
-    "private module: packages/test-kit/browser/i18n-screens/auth.spec.ts": [
-      "../../../i18n/config.json"
-    ],
-    "private module: packages/test-kit/browser/i18n-screens/check.ts": [
-      "../../../i18n/config.json",
-      "../../../i18n/locales/en/common.json",
-      "../../../i18n/locales/en/extension.json",
-      "../../../i18n/locales/hu/common.json",
-      "../../../i18n/locales/hu/extension.json"
-    ],
-    "private module: packages/test-kit/browser/i18n-screens/extension-panel.ts": [
-      "../../../i18n/locales/en/common.json",
-      "../../../i18n/locales/hu/common.json"
-    ],
-    "private module: packages/test-kit/browser/i18n-screens/extension-preferences.ts": [
-      "../../../i18n/config.json",
-      "../../../i18n/locales/en/extension.json",
-      "../../../i18n/locales/hu/extension.json"
-    ],
-    "private module: packages/test-kit/browser/i18n-screens/shell.spec.ts": [
-      "../../../i18n/locales/en/common.json",
-      "../../../i18n/locales/hu/common.json"
     ]
   }
 }

@@ -1,4 +1,4 @@
-import { useTranslation } from "@easter-review-desk/i18n/runtime"
+import { useTranslation } from "@easter-review-desk/i18n/react"
 import { Inbox, CheckCircle, Send } from "lucide-react"
 import { unassignedCount } from "@/lib/submission-view"
 import { useLeaveGuard } from "@/components/review/leave-guard"

@@ -1,8 +1,10 @@
 import { Language } from "@easter-review-desk/domain-schemas/domain-schemas"
 import { defineConfig } from "i18next-cli"
-import { defaultLanguage, i18nConfig } from "./src/config.ts"
+import { decodeI18nConfig } from "@easter-review-desk/translations/config"
+import settings from "./config.json" with { type: "json" }
 
-const { extract, types, lint, status, identicalValues, defaultNamespace } = i18nConfig
+const i18nConfig = decodeI18nConfig(settings)
+const { defaultLanguage, extract, types, lint, status, identicalValues, defaultNamespace } = i18nConfig
 
 export default defineConfig({
   locales: [...Language.literals],

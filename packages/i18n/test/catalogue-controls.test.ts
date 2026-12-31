@@ -2,7 +2,7 @@ import { expect, it } from "@effect/vitest"
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { catalogue, compareCatalogues } from "./catalogue.ts"
+import { catalogue, compareCatalogues } from "@easter-review-desk/catalogue-checks/catalogue-checks"
 import { checkTranslations } from "./cli.ts"
 
 const original = { brand: "Review Desk", save: "Mentés", greeting: "Szia, {{name}}!" }

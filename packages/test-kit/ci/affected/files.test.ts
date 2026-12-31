@@ -20,7 +20,7 @@ const integration = "apps/server/test/mcp/integration/config.test.ts"
 const golden = "apps/server/test/media/images/service.test.ts"
 const skill = "apps/server/test/mcp/skill/skill.test.ts"
 const source = "apps/server/src/item.ts"
-const catalogue = "packages/i18n/locales/hu/common.json"
+const catalogue = "packages/translation-catalogues/src/locales/hu/common.json"
 const catalogueTest = "packages/i18n/test/catalogue.test.ts"
 const shared = kit + "/src/shared.ts"
 const literals = "packages/theme/test/literals.test.ts"
@@ -30,23 +30,24 @@ const tasks = (ids: string) => ids.split(" ").filter(Boolean).map(id => "@easter
 const consumers = ["check", "local-ci-status", "local-ci-workflow", "local-ci",
   "merge-confirmation", "merge-lock", "merge-pr", "merge-validation"]
   .map(name => kit + "/ci/commits/" + name + ".test.ts")
+const translationBuilds = "catalogue-checks#build translation-catalogues#build translations#build"
 const cases: [string, string[], string][] = [
   ["six", consumers, "test-kit#lint test-kit#test test-kit#typecheck"],
   [commit, [commit], "test-kit#lint test-kit#test test-kit#typecheck"],
   [helper, [commit], "test-kit#lint test-kit#test test-kit#typecheck"],
-  [catalogue, [catalogueTest], "domain-schemas#build extension-messages#build frame-messages#build http-contract#build deploy#build extension#build extension#lint extension#typecheck i18n#build i18n#lint i18n#test i18n#typecheck mark-anchor#build mark-drawing#build mark-target#build test-kit#lint test-kit#typecheck theme#build web#build web#lint web#typecheck"],
-  [source, [server], "domain-schemas#build extension-messages#build frame-messages#build http-contract#build deploy#build i18n#build mark-drawing#build server#build server#lint server#test server#typecheck test-kit#lint test-kit#typecheck theme#build web#build"],
-  ["apps/server/src/index.ts", [integration, server], "domain-schemas#build extension-messages#build frame-messages#build http-contract#build deploy#build i18n#build mark-drawing#build server#build server#lint server#test server#typecheck test-kit#lint test-kit#typecheck theme#build web#build"],
-  ["apps/server/test/media/images/interior-crop.json", [golden], "domain-schemas#build extension-messages#build frame-messages#build http-contract#build i18n#build mark-drawing#build server#build server#lint server#test server#typecheck theme#build web#build"],
-  ["apps/server/test/mcp/skill/expected.md", [skill], "domain-schemas#build extension-messages#build frame-messages#build http-contract#build i18n#build mark-drawing#build server#build server#lint server#test server#typecheck test-kit#lint test-kit#typecheck theme#build web#build"],
+  [catalogue, [catalogueTest], `${translationBuilds} domain-schemas#build extension-messages#build frame-messages#build http-contract#build deploy#build extension#build extension#lint extension#typecheck i18n#build i18n#lint i18n#test i18n#typecheck mark-anchor#build mark-drawing#build mark-target#build test-kit#lint test-kit#typecheck theme#build translation-catalogues#lint translation-catalogues#typecheck translations#lint translations#typecheck web#build web#lint web#typecheck`],
+  [source, [server], `${translationBuilds} domain-schemas#build extension-messages#build frame-messages#build http-contract#build deploy#build i18n#build mark-drawing#build server#build server#lint server#test server#typecheck test-kit#lint test-kit#typecheck theme#build web#build`],
+  ["apps/server/src/index.ts", [integration, server], `${translationBuilds} domain-schemas#build extension-messages#build frame-messages#build http-contract#build deploy#build i18n#build mark-drawing#build server#build server#lint server#test server#typecheck test-kit#lint test-kit#typecheck theme#build web#build`],
+  ["apps/server/test/media/images/interior-crop.json", [golden], `${translationBuilds} domain-schemas#build extension-messages#build frame-messages#build http-contract#build i18n#build mark-drawing#build server#build server#lint server#test server#typecheck theme#build web#build`],
+  ["apps/server/test/mcp/skill/expected.md", [skill], `${translationBuilds} domain-schemas#build extension-messages#build frame-messages#build http-contract#build i18n#build mark-drawing#build server#build server#lint server#test server#typecheck test-kit#lint test-kit#typecheck theme#build web#build`],
   [".github/workflows/ci.yml", [commit, workflow], "test-kit#test"],
-  [shared, [server, integration], "domain-schemas#build extension-messages#build frame-messages#build http-contract#build i18n#build mark-drawing#build server#build server#test test-kit#lint test-kit#typecheck theme#build web#build"],
-  ["apps/server/vitest.config.ts", [skill, integration, server, golden], "domain-schemas#build extension-messages#build frame-messages#build http-contract#build i18n#build mark-drawing#build server#build server#lint server#test server#typecheck theme#build web#build"],
+  [shared, [server, integration], `${translationBuilds} domain-schemas#build extension-messages#build frame-messages#build http-contract#build i18n#build mark-drawing#build server#build server#test test-kit#lint test-kit#typecheck theme#build web#build`],
+  ["apps/server/vitest.config.ts", [skill, integration, server, golden], `${translationBuilds} domain-schemas#build extension-messages#build frame-messages#build http-contract#build i18n#build mark-drawing#build server#build server#lint server#test server#typecheck theme#build web#build`],
   // The decision-label scan reads every .ts file under the server source tree.
   ["apps/server/src/unused.mts", [], "deploy#build server#build server#lint server#typecheck test-kit#lint test-kit#typecheck"],
-  ["add", ["apps/server/test/new.test.ts"], "domain-schemas#build extension-messages#build frame-messages#build http-contract#build deploy#build i18n#build mark-drawing#build server#build server#lint server#test server#typecheck test-kit#lint test-kit#typecheck theme#build web#build"],
-  ["remove", [server], "domain-schemas#build extension-messages#build frame-messages#build http-contract#build deploy#build i18n#build mark-drawing#build server#build server#lint server#test server#typecheck test-kit#lint test-kit#typecheck theme#build web#build"],
-  ["rename", ["apps/server/test/renamed.test.ts"], "domain-schemas#build extension-messages#build frame-messages#build http-contract#build deploy#build i18n#build mark-drawing#build server#build server#lint server#test server#typecheck test-kit#lint test-kit#typecheck theme#build web#build"],
+  ["add", ["apps/server/test/new.test.ts"], `${translationBuilds} domain-schemas#build extension-messages#build frame-messages#build http-contract#build deploy#build i18n#build mark-drawing#build server#build server#lint server#test server#typecheck test-kit#lint test-kit#typecheck theme#build web#build`],
+  ["remove", [server], `${translationBuilds} domain-schemas#build extension-messages#build frame-messages#build http-contract#build deploy#build i18n#build mark-drawing#build server#build server#lint server#test server#typecheck test-kit#lint test-kit#typecheck theme#build web#build`],
+  ["rename", ["apps/server/test/renamed.test.ts"], `${translationBuilds} domain-schemas#build extension-messages#build frame-messages#build http-contract#build deploy#build i18n#build mark-drawing#build server#build server#lint server#test server#typecheck test-kit#lint test-kit#typecheck theme#build web#build`],
   ["mixed", [commit, planner], "test-kit#lint test-kit#test test-kit#typecheck"],
 ]
 
@@ -71,7 +72,7 @@ for (const [path, expected, ids] of cases) describe(`affected files for ${path}`
     for (const file of [golden, skill, workflow, planner]) fixture.write(file, probe)
     if (path === catalogue) {
       fixture.write(catalogue, '{"title":"before"}')
-      fixture.write("packages/i18n/src/index.ts", 'export { default as messages } from "../locales/hu/common.json"')
+      fixture.write("packages/i18n/src/index.ts", 'export { default as messages } from "../../translation-catalogues/src/locales/hu/common.json"')
       fixture.write(catalogueTest, `import { messages } from "../src/index.ts"
 import { it, expect } from "vitest"
 it("reads the updated catalogue", () => expect(messages.title).toBe("after"))
@@ -937,11 +938,11 @@ it.effect("adds and removes a runtime catalogue and moves settings between two p
     const themeTest = "packages/theme/test/preferences.test.ts"
     fixture.write(original, "{}")
     fixture.write(reader, 'export const settings = () => Bun.file("../settings.json").json()')
-    fixture.write(transferred, 'export const messages = () => Bun.file("../locales/hu/common.json").json()')
+    fixture.write(transferred, 'export const messages = () => Bun.file("../translation-catalogues/src/locales/hu/common.json").json()')
     fixture.write(themeTest, 'import "../src/preferences.ts"')
     fixture.write(catalogueTest, 'import "../src/preferences.ts"')
     fixture.write(".github/scripts/test-inputs.json", JSON.stringify({
-      [reader]: [original], [transferred]: [moved, "packages/i18n/locales/**"],
+      [reader]: [original], [transferred]: [moved, "packages/translation-catalogues/src/locales/**"],
     }))
     const before = fixture.commit("only the theme has settings")
     fixture.write(catalogue, '{"name":"Kontroll"}')

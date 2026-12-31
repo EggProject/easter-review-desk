@@ -1,4 +1,4 @@
-import { useTranslation } from "@easter-review-desk/i18n/runtime"
+import { useTranslation } from "@easter-review-desk/i18n/react"
 import { config } from "@/config"
 import { createI18n } from "@videojs/react/i18n"
 import "@videojs/react/i18n/locales/hu/register"

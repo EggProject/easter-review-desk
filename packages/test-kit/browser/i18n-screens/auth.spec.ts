@@ -1,6 +1,6 @@
 import type { Language } from "@easter-review-desk/domain-schemas/domain-schemas"
 import { expect, mergeTests, type Page } from "@playwright/test"
-import settings from "../../../i18n/config.json" with { type: "json" }
+import settings from "@easter-review-desk/i18n/config.json" with { type: "json" }
 import { queue } from "../../fixtures/review-flows/shell-navigation/queue.ts"
 import { observe } from "../../src/browser/i18n/collect.ts"
 import { authenticate } from "../../src/browser/login.ts"
