@@ -2,11 +2,13 @@ import type { Language } from "@easter-review-desk/contract/domain/language"
 import { preferencesPath } from "@easter-review-desk/contract/http/preferences/preferences"
 import { expect, type BrowserContext, type Page } from "@playwright/test"
 import { markKey, markNote } from "../../fixtures/extension-flows/marks.ts"
-import { scene, viewers } from "../../goldens/extension-flows/scenes.ts"
+import { viewers } from "../../goldens/extension-flows/scenes.ts"
 import { variantsScene } from "../../goldens/extension-flows/variants.ts"
 import { observe } from "../../src/browser/i18n/collect.ts"
 import { catalogues } from "../app-routes/decision-language.ts"
 import { bridgeTest, drawButton } from "../extension-flows/chrome.ts"
+import { scaleArgument } from "../extension-flows/config.ts"
+import { readFrames, widthProblems } from "../extension-flows/frames.ts"
 import { settleEnlargement } from "../review-flows/ordinary-viewers/scenes.ts"
 import { settings } from "../theme-screens/config.ts"
 import { markImageName, showFrames, showMark, showVariants } from "../theme-screens/scenes/html.ts"
@@ -46,6 +48,8 @@ function configureBridge(language: Language) {
 }
 
 const test = bridgeTest(undefined, [settings.rasterFlag])
+// The unextended browser needs the same native scale as Chrome with the extension.
+test.use({ launchOptions: { args: [scaleArgument] } })
 for (const mode of modes) {
   for (const { name, key, show } of screens) {
     test(mode + " " + name, async ({ chrome, deskUrl, seed }) => {
@@ -85,6 +89,8 @@ async function checkCaptureHelp(page: Page, deskUrl: string, reason: "missing" |
     const alert = page.getByRole("alert").filter({ hasText: title })
     await expect(alert.getByText(hint, { exact: true })).toBeVisible()
     await expect(drawButton(page, language)).toBeDisabled()
+    expect(widthProblems(await readFrames(page), "fit", 1)).toEqual([])
+    await expect(page.frameLocator("iframe").locator("#summary")).toBeInViewport()
     await expect(page.getByRole("button", { name: /^1 Agent /u })).toBeVisible()
     await expect(page.getByRole("button", { name: /^2 Agent /u })).toBeVisible()
     await page.evaluate(() => document.fonts.ready)
@@ -95,7 +101,6 @@ async function checkCaptureHelp(page: Page, deskUrl: string, reason: "missing" |
 test("missing extension instructions follow a live language change", async ({ page, deskUrl, seed }) => {
   const id = seed.ids.get(markKey)
   if (!id) throw new Error("Missing HTML review " + markKey)
-  await page.setViewportSize(scene.viewport)
   await page.goto(deskUrl + "/?review=" + id)
   await checkCaptureHelp(page, deskUrl, "missing")
 })

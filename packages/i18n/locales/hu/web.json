@@ -82,7 +82,7 @@
     "fit": "Illesztés",
     "frame": "{{page}}, {{width, number(useGrouping: false)}} px",
     "html": {
-      "addressHint": "Ellenőrizd, hogy a bővítmény beállításaiban mentett cím egyezik-e a megnyitott Desk címével. Javítsd a címet, majd töltsd újra az oldalt.",
+      "addressHint": "Ellenőrizd, hogy a bővítmény beállításaiban mentett cím egyezik-e a megnyitott Desk címével. Mentsd a helyes címet, majd töltsd újra az oldalt.",
       "addressUnsupported": "A bővítmény ezt a címet nem szolgálja ki",
       "capturedWidth": "{{width, number(useGrouping: false)}} px szélességen készült",
       "capturing": "Kép készül",

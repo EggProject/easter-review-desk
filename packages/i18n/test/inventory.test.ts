@@ -92,7 +92,7 @@ it("checks all Hungarian web, extension and theme literals from the main invento
   expect(hints).toStrictEqual([
     "Telepítsd vagy engedélyezd a Review Desk bővítményt a Chrome-ban. Mentsd a Desk címét a bővítmény beállításaiban, majd töltsd újra az oldalt.",
     "Install or enable the Review Desk extension in Chrome. Save the Desk address in the extension settings, then reload this page.",
-    "Ellenőrizd, hogy a bővítmény beállításaiban mentett cím egyezik-e a megnyitott Desk címével. Javítsd a címet, majd töltsd újra az oldalt.",
+    "Ellenőrizd, hogy a bővítmény beállításaiban mentett cím egyezik-e a megnyitott Desk címével. Mentsd a helyes címet, majd töltsd újra az oldalt.",
     "Check that the address in the extension settings matches the Desk you have open. Save the correct address, then reload this page.",
   ])
 })

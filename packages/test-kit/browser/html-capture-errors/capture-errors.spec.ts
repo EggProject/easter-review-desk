@@ -48,7 +48,7 @@ test("keeps earlier HTML marks visible and disables drawing in Chrome without th
 test("keeps earlier HTML marks visible when the installed extension refuses the address", async ({ refusedPage: page, desk }) => {
   await showSavedMarks(page, `${desk.origin}/?review=${desk.ids.scroll}`)
   const alert = page.getByRole("alert").filter({ hasText: "A bővítmény ezt a címet nem szolgálja ki" })
-  await expect(alert.getByText("Ellenőrizd, hogy a bővítmény beállításaiban mentett cím egyezik-e a megnyitott Desk címével. Javítsd a címet, majd töltsd újra az oldalt.", { exact: true })).toBeVisible()
+  await expect(alert.getByText("Ellenőrizd, hogy a bővítmény beállításaiban mentett cím egyezik-e a megnyitott Desk címével. Mentsd a helyes címet, majd töltsd újra az oldalt.", { exact: true })).toBeVisible()
   await expect(draw(page)).toBeDisabled()
   expect(await rendered(pane(page).contentFrame().locator("html"), () => markNumbers(pane(page).contentFrame().locator("html")), matches(numbers))).toEqual(numbers)
 })
