@@ -9,7 +9,7 @@
     "lint": "eslint \"**/*.{ts,tsx,mts,cts}\" --no-error-on-unmatched-pattern"
   },
   "dependencies": {
-    "@inquirer/prompts": "10.0.2",
+    "@inquirer/prompts": "10.0.3",
     "commander": "15.1.0",
     "effect": "4.2.3"
   },
