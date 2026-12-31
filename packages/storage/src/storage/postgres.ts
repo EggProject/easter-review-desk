@@ -47,7 +47,8 @@ export const postgresMigrator = Layer.effect(StoreMigrator, Effect.gen(function*
   const sql = yield* SqlClient.SqlClient
   const onConnection = Effect.provideService(SqlClient.SqlClient, sql)
   return StoreMigrator.of({
-    transaction: program => sql.withTransaction(program).pipe(
+    // pg_get_indexdef and pg_get_triggerdef honour the caller's identifier quoting.
+    transaction: program => sql.withTransaction(Effect.andThen(sql`SET LOCAL quote_all_identifiers TO off`, program)).pipe(
       Effect.provideService(SqlClient.BeginTransaction, "BEGIN ISOLATION LEVEL READ COMMITTED"),
     ),
     lock: sql`SELECT pg_advisory_xact_lock(hashtextextended('review_desk.migrations', 0))`.pipe(Effect.asVoid),

@@ -60,6 +60,7 @@ it.effect("adopts the original first review migration and applies only steps two
       yield* sql`INSERT INTO review_identity VALUES ('retained')`
       yield* sql`INSERT INTO review_round (review_id, n, at, summary) VALUES ('retained', 1, '2020-01-01', 'Original')`
       const [legacy] = yield* sql`SELECT migration_id AS id, name, created_at::text AS created FROM effect_sql_migrations`
+      yield* sql`SET quote_all_identifiers TO on`
       const pending = migrations.slice(1)
       expect(yield* migrate(migrations)).toStrictEqual(pending.map(({ id, name }) => [id, name]))
       const committed = yield* history
@@ -70,6 +71,7 @@ it.effect("adopts the original first review migration and applies only steps two
       expect(yield* sql`SELECT review_id, summary FROM review_round`).toStrictEqual([{ review_id: "retained", summary: "Original" }])
       expect(yield* migrate(migrations)).toStrictEqual([])
       expect(yield* history).toStrictEqual(committed)
+      expect(yield* sql`SHOW quote_all_identifiers`).toStrictEqual([{ quote_all_identifiers: "on" }])
     }))
   }))
 
@@ -97,6 +99,7 @@ it.effect.each([11, 12])("rolls back the schema, adoption and checksums after st
     yield* withStore(folder, Effect.gen(function* () {
       const store = yield* StoreMigrator
       const sql = yield* SqlClient.SqlClient
+      yield* sql`SET quote_all_identifiers TO on`
       const staged: number[] = []
       const stopped = StoreMigrator.of({
         ...store,
@@ -111,6 +114,7 @@ it.effect.each([11, 12])("rolls back the schema, adoption and checksums after st
       })
       const error = yield* Effect.flip(migrate(migrations).pipe(Effect.provideService(StoreMigrator, stopped)))
       expect(error).toMatchObject({ kind: "Failed", cause: { message: "Interrupted before commit" } })
+      expect(yield* sql`SHOW quote_all_identifiers`).toStrictEqual([{ quote_all_identifiers: "on" }])
       expect(staged).toEqual(migrations.slice(0, last).map(step => step.id))
       expect(yield* releaseSchema).toEqual([])
     }))
