@@ -56,7 +56,7 @@ async function sourceBytes(page: Page, image: Locator) {
 
 // A click lands where the target was when Playwright measured it. A resized window moves the frame and
 // its document for a while, so the target is clicked once its box holds still between two reads.
-async function settledClick(target: Locator) {
+async function captureFrameMark(target: Locator) {
   let last = ""
   expect(await rendered(target, async () => {
     const box = JSON.stringify(await target.boundingBox())
@@ -66,6 +66,10 @@ async function settledClick(target: Locator) {
   }, sameValue(true))).toBe(true)
   await hoverTarget(target)
   await target.click()
+  // The Desk enables the note once it has cropped the extension's picture.
+  const page = target.page()
+  expect(await rendered(page, () => note(page).isEnabled(), sameValue(true))).toBe(true)
+  await expect(preview(page)).toBeVisible()
 }
 
 // jeloles-html.png: draw, click the apron plus, type the note, and scroll the frame's overflowing ancestors to the bottom.
@@ -77,8 +81,7 @@ async function markApron(page: Page) {
   await drawButton(page).click()
   // Both frame scripts set touch-action none on the root once the picking message arrives.
   await expect(page.frameLocator("iframe").locator("html")).toHaveCSS("touch-action", "none")
-  await settledClick(page.frameLocator("iframe").locator(apronPlus))
-  await expect(preview(page)).toBeVisible()
+  await captureFrameMark(page.frameLocator("iframe").locator(apronPlus))
   const bytes = await sourceBytes(page, preview(page))
   await note(page).fill(markNote)
   await page.locator("iframe").evaluate((frame) => {
@@ -373,8 +376,7 @@ test("frame and live marks keep the same basket, colour and coordinates on reloa
   await bridgeReady(desk)
   await drawButton(desk).click()
   await expect(frame.contentFrame().locator("html")).toHaveCSS("touch-action", "none")
-  await settledClick(frame.contentFrame().locator("#basket"))
-  await expect(preview(desk)).toBeVisible()
+  await captureFrameMark(frame.contentFrame().locator("#basket"))
   await note(desk).fill(markNote)
   const [saved] = await Promise.all([framedOutline(), saveMark(desk)])
   expect(saved).toEqual(expected)
@@ -443,8 +445,7 @@ async function savedVariant(chrome: BridgeChrome, deskUrl: string, ids: Readonly
   await drawButton(page).click()
   await expect(root).toHaveCSS("touch-action", "none")
   // The drawing hint changes the parent layout outside the frame document.
-  await settledClick(frame.locator(apronPlus))
-  await expect(preview(page)).toBeVisible()
+  await captureFrameMark(frame.locator(apronPlus))
   const bytes = await sourceBytes(page, preview(page))
   await note(page).fill(markNote)
   await saveMark(page)
