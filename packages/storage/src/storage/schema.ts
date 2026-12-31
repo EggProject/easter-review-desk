@@ -10,7 +10,7 @@ export const schemaChecksum = Effect.fnUntraced(function* (tables: readonly stri
   const sql = yield* SqlClient.SqlClient
   const rows = yield* sql`
     WITH owned AS (
-      SELECT * FROM pg_class WHERE relnamespace = current_schema()::regnamespace
+      SELECT * FROM pg_class WHERE relnamespace = (SELECT oid FROM pg_namespace WHERE nspname = current_schema())
         AND relname IN ${sql.in(tables)}
     )
     SELECT definition FROM (

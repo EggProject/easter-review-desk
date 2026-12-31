@@ -1,5 +1,7 @@
 import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
+import { reviewMigration } from "@easter-review-desk/storage/review"
 import { migrate, StoreMigrator } from "@easter-review-desk/storage/storage"
+import { PgliteMigrator } from "@effect/sql-pglite"
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { Migrator, SqlClient } from "effect/sql"
@@ -45,6 +47,47 @@ it.effect("commits all twelve numbered steps and checksums once on an empty stor
       expect(yield* sql`SELECT table_name FROM information_schema.tables WHERE table_schema = current_schema()
         AND table_name IN ('review_identity', 'review_round') ORDER BY table_name`)
         .toStrictEqual([{ table_name: "review_identity" }, { table_name: "review_round" }])
+    }))
+  }))
+
+it.effect("adopts the original first review migration and applies only steps two through twelve", () =>
+  Effect.gen(function* () {
+    const folder = yield* tempFolder
+    yield* withStore(folder, Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient
+      expect(yield* PgliteMigrator.run({ loader: Migrator.fromRecord({ "1_review": reviewMigration }) }))
+        .toStrictEqual([[1, "review"]])
+      yield* sql`INSERT INTO review_identity VALUES ('retained')`
+      yield* sql`INSERT INTO review_round (review_id, n, at, summary) VALUES ('retained', 1, '2020-01-01', 'Original')`
+      const [legacy] = yield* sql`SELECT migration_id AS id, name, created_at::text AS created FROM effect_sql_migrations`
+      const pending = migrations.slice(1)
+      expect(yield* migrate(migrations)).toStrictEqual(pending.map(({ id, name }) => [id, name]))
+      const committed = yield* history
+      expect(committed.metadata).toMatchObject([{ version: 1, adopted: 1 }])
+      expect(committed.entries).toMatchObject([
+        { ...legacy, checksum: null }, ...pending.map(({ id, name, checksum }) => ({ id, name, checksum })),
+      ])
+      expect(yield* sql`SELECT review_id, summary FROM review_round`).toStrictEqual([{ review_id: "retained", summary: "Original" }])
+      expect(yield* migrate(migrations)).toStrictEqual([])
+      expect(yield* history).toStrictEqual(committed)
+    }))
+  }))
+
+it.effect("uses the active schema name literally when upgrading separate schemas on one connection", () =>
+  Effect.gen(function* () {
+    const folder = yield* tempFolder
+    yield* withStore(folder, Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient
+      yield* sql`CREATE SCHEMA "review tests"`
+      yield* sql`CREATE SCHEMA "mixed.dot"`
+      yield* sql`CREATE SCHEMA "Desk"`
+      yield* sql`CREATE SCHEMA "12345"`
+      for (const name of ["review tests", "mixed.dot", "Desk", "12345"]) {
+        yield* sql`SELECT set_config('search_path', quote_ident(${name}), false)`
+        expect(yield* migrate(migrations)).toHaveLength(12)
+        expect((yield* history).entries).toHaveLength(12)
+        expect(yield* migrate(migrations)).toStrictEqual([])
+      }
     }))
   }))
 
