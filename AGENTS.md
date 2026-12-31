@@ -39,8 +39,6 @@ Import the public paths declared in each package's `exports` map. The five contr
 the three deployment packages list these paths explicitly.
 `packages/contract` holds the contract tests and the OpenAPI document.
 
-The npm reference package in `docs/extension` lives outside the workspaces.
-
 ## Installation and CI
 
 GitHub Actions runs CI for every ready PR in this public repository and for every
@@ -328,7 +326,6 @@ Keep the GitHub evidence and independent code review required below.
 
 - Use the approved [OpenSpec](openspec/changes/modernize-review-desk/), [product documentation](docs/product/) and recorded owner decisions to determine product requirements.
 - The developed application is the visual and functional reference. A change to its look or its behaviour is decided by the owner and recorded in its issue, and the application's approved screenshots prove it.
-- The extension in `docs/extension` is an earlier reference. It no longer decides the look or the behaviour.
 - Keep changes within those requirements and the behaviour of the developed application.
 
 ## Failed gate
@@ -365,7 +362,7 @@ and plugins from both clients, translations and release builds.
 
 ## shadcn for existing screens
 
-The user interface of this repository is built with shadcn/ui. The project skill for shadcn lives at `.agents/skills/shadcn/SKILL.md`. An agent whose work touches a user interface (writing, changing or reviewing a screen, a component, a page or its styles in `apps/web`, `apps/extension`, `docs/extension` or a browser suite page) reads it completely first, and follows its rules.
+The user interface of this repository is built with shadcn/ui. The project skill for shadcn lives at `.agents/skills/shadcn/SKILL.md`. An agent whose work touches a user interface (writing, changing or reviewing a screen, a component, a page or its styles in `apps/web`, `apps/extension` or a browser suite page) reads it completely first, and follows its rules.
 
 ## Shared UI components
 
