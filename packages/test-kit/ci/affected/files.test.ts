@@ -230,13 +230,12 @@ it.effect("does not accept an unrelated test in place of a removed consumer", ()
 }))
 
 it.effect("follows a reviewed test successor even after a complete rewrite", () => withFixtureEffect(fixture => {
-  const successor = "apps/server/test/upgrade.test.ts"
-  const previous = "apps/server/test/journal.test.ts"
-  fixture.write(".github/scripts/config.json", JSON.stringify({
-    ...ci, planner: { ...ci.planner, testSuccessors: [{ previous, current: successor }] },
-  }))
+  const successor = "apps/server/test/storage/upgrade.test.ts"
+  const previous = "apps/server/test/storage/wal.test.ts"
+  expect(ci.planner.testSuccessors).toContainEqual({ previous, current: successor })
+  fixture.write(".github/scripts/config.json", JSON.stringify(ci))
   fixture.write(source, "export const version = 1")
-  fixture.write(previous, 'import "../src/item.ts"\n' + probe)
+  fixture.write(previous, 'import "../../src/item.ts"\n' + probe)
   const base = fixture.commit("journal evidence before migration")
   fixture.git("rm", previous)
   fixture.append(source, "\n")

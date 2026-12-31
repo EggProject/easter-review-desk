@@ -1,3 +1,4 @@
+import { openTestPostgres, postgresFlags, testDatabase } from "./postgres.ts"
 import { config as settings } from "../../src/config.ts"
 import { readdir } from "node:fs/promises"
 import { join } from "node:path"
@@ -34,7 +35,7 @@ it.live.each([
 ])("rejects exact argv $flags before initializing data", ({ flags }) =>
   Effect.scoped(Effect.gen(function* () {
     const folder = yield* tempFolder
-    yield* probe(folder, flags)
+    yield* probe(folder, [...postgresFlags(testDatabase(folder)), ...flags])
     expect(yield* Effect.promise(() => readdir(folder))).toStrictEqual([])
   })))
 
@@ -50,10 +51,9 @@ it.live("fails startup on an occupied address and releases the fixture listener"
       const { url } = yield* listener(0)
       const port = Number(url.port)
       const args = ["--host", host, "--port", url.port, "--data-dir", join(folder, "child")]
-      yield* probe(folder, args)
-      const error = yield* Effect.flip(serve({ host, port, dataFolder: join(folder, "in-process"),
-      database: { driver: "sqlite" },
-    }))
+      const database = yield* openTestPostgres(folder)
+      yield* probe(folder, [...postgresFlags(database), ...args])
+      const error = yield* Effect.flip(serve({ host, port, dataFolder: join(folder, "in-process"), database }))
       expect(error).toMatchObject({ _tag: "ListenerBindingFailed", host, port })
       expect(error).toHaveProperty("cause")
       expect((yield* Effect.promise(() => fetch(url))).status).toBe(204)
@@ -76,7 +76,7 @@ it.live.each([{ synchronous: true }, { synchronous: false }])("releases the list
       (spy) => Effect.sync(() => { spy.mockRestore() }),
     )
     const error = yield* Effect.flip(serve({
-      host, port: 0, dataFolder: yield* tempFolder, database: { driver: "sqlite" },
+      host, port: 0, dataFolder: yield* tempFolder, database: yield* openTestPostgres(yield* tempFolder),
     }).pipe(Effect.provide(routes)))
     expect(error).toMatchObject({ _tag: "RouterInitializationFailed", cause })
     expect(log).not.toHaveBeenCalled()
@@ -89,7 +89,7 @@ it.live("rejects a known authority collision before creating the data directory"
     const folder = yield* tempFolder
     const error = yield* Effect.flip(serve({
       host: "localhost", port: 8123, htmlOrigin: "https://localhost:8123", dataFolder: join(folder, "data"),
-      database: { driver: "sqlite" },
+      database: testDatabase(folder),
     }))
     expect(error).toMatchObject({ _tag: "ConflictingAuthority" })
     expect(yield* Effect.promise(() => readdir(folder))).toStrictEqual([])

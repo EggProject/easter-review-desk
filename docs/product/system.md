@@ -40,9 +40,9 @@ Az ábrák melletti parancsok közül helyben csak azt futtasd, amelyik egy konk
 
 Az önálló böngészős próbák eltávolítják a saját tesztkörnyezetet, a Docker-képet és a build gyorsítótárát. Az új és módosult képek helyét a `Browser evidence` sor jelzi. A szükséges képek mentése után kövesd a [takarítási útmutatót](../../.github/merge.md#cleanup-and-recovery).
 
-- A szerver egy folyamat. Indítása: `bun apps/server/src/main.ts --data-dir <mappa>`, alapértelmezett cím `127.0.0.1:3000` (`apps/server/AGENTS.md:46-50`).
+- A [szerver](../../apps/server/AGENTS.md#postgresql-connection) egy folyamatban fut. Az alapértelmezett címe `127.0.0.1:3000`.
 - A Desk a `/mcp` útvonalon szolgálja ki a [Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports) kéréseket. A [regisztrációt és a belépést](quickstart.md#mcp) követően a kliens egyszer hívja meg a `session_open` eszközt, és megőrzi a kapott azonosítót.
-- A tároló egy adatbázis és egy médiamappa. Az adatbázis alapból a `store.sqlite` fájl az adatmappában, a `--database postgres` kapcsolóval egy PostgreSQL-adatbázis. A `media/` mindkét esetben az adatmappában van (`storage/store.ts:14-25`).
+- A PostgreSQL-adatbázisban vannak a rekordok, a szerver adatmappáján belüli `media/` könyvtárban a fájlok. Újraindításkor a szerver ugyanezt az adatbázist és könyvtárat nyitja meg.
 - Minden íráshoz tartozik fejlécszabály. A feltöltés `multipart/form-data` és `x-review-desk: 1`, a többi írás `application/json`. Különben a válasz 415, illetve 403 (`http/desk-routes.ts:12-19`).
 - Az élő események típusai: `snapshot`, `review`, `decision`, `comment`, `mark`, `submission` (`contract/http/events/events.ts:9-16`). A mentéshez kötött eseményt a szerver csak a mentés véglegesítése után küldi (`events/live.ts:30-34`, `http/events/post-commit.ts:19-22`).
 - Az ábrák Mermaid blokkok. A szintaxis forrása: [Mermaid sequence diagrams](https://mermaid.js.org/syntax/sequenceDiagram.html) és [Mermaid flowcharts](https://mermaid.js.org/syntax/flowchart.html).
@@ -55,7 +55,7 @@ flowchart LR
     CC2["Claude Code session B"] -->|"HTTP /mcp"| SV
 
 
-    SV --> DB[("store.sqlite vagy PostgreSQL")]
+    SV --> DB[("PostgreSQL")]
     SV --> MEDIA[("media/")]
     SV -->|"SSE: GET /api/events"| W["Desk a Chrome-ban"]
     SV -->|"review_send: url"| CC1
@@ -86,7 +86,7 @@ Parancs és megfigyelhető eredmény:
 mise exec -- bun run browser server-restart
 ```
 
-Eredmény: a teszt (`packages/test-kit/browser/server-restart/restart.spec.ts:37`, "keeps the only waiting review and its preview after restarting the production server") újraindítja a szervert, és az egyetlen várakozó tétel az előnézetével együtt marad meg. A `store.sqlite` és a `media/` túléli az újraindítást.
+Eredmény: a teszt (`packages/test-kit/browser/server-restart/restart.spec.ts:37`, "keeps the only waiting review and its preview after restarting the production server") újraindítja a szervert, és az egyetlen várakozó tétel az előnézetével együtt marad meg. A PostgreSQL-rekordok és a `media/` fájljai megmaradnak.
 
 Bizonyíték: [issue-35/server-restart.png](https://github.com/EggProject/easter-review-desk/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-35/server-restart.png), [issue-34/sse-reconnect.png](https://github.com/EggProject/easter-review-desk/blob/fc247b07b36ea6af15bae23e7021b5f52a10a87d/docs/evidence/issue-34/sse-reconnect.png) (az eseményfolyam újrakapcsolása).
 

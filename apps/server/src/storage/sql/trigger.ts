@@ -6,7 +6,7 @@ export interface Trigger {
   // For example: AFTER INSERT ON review_decision
   readonly event: Statement.Fragment
   readonly when?: Statement.Fragment
-  // Statements, each ending with a semicolon. NEW names the changed row in both databases.
+  // Statements, each ending with a semicolon. NEW names the changed row in the trigger.
   readonly body: Statement.Fragment
 }
 
@@ -15,34 +15,21 @@ const name = (sql: SqlClient.SqlClient, value: string) => {
   return sql.literal(value)
 }
 
-// SQLite keeps the body in the trigger; PostgreSQL runs a row trigger through a PL/pgSQL function of the same name.
 export const createTrigger = Effect.fnUntraced(function* ({ name: trigger, event, when, body }: Trigger) {
   const sql = yield* SqlClient.SqlClient
   const id = name(sql, trigger)
-  yield* sql.onDialectOrElse({
-    pg: () => Effect.gen(function* () {
-      yield* sql`CREATE OR REPLACE FUNCTION ${id}() RETURNS trigger LANGUAGE plpgsql AS $$
+  yield* sql`CREATE OR REPLACE FUNCTION ${id}() RETURNS trigger LANGUAGE plpgsql AS $$
       BEGIN
         ${body}
         RETURN NULL;
       END
       $$`
-      yield* sql`CREATE TRIGGER ${id} ${event} FOR EACH ROW ${when === undefined ? sql`` : sql`WHEN (${when})`}
+  yield* sql`CREATE TRIGGER ${id} ${event} FOR EACH ROW ${when === undefined ? sql`` : sql`WHEN (${when})`}
       EXECUTE FUNCTION ${id}()`
-    }),
-    orElse: () => sql`CREATE TRIGGER ${id} ${event}
-    ${when === undefined ? sql`` : sql`WHEN ${when}`}
-    BEGIN
-      ${body}
-    END`,
-  })
 })
 
 export const dropTrigger = Effect.fnUntraced(function* (trigger: string, table: string) {
   const sql = yield* SqlClient.SqlClient
   const id = name(sql, trigger)
-  yield* sql.onDialectOrElse({
-    pg: () => sql`DROP TRIGGER ${id} ON ${sql(table)}`,
-    orElse: () => sql`DROP TRIGGER ${id}`,
-  })
+  yield* sql`DROP TRIGGER ${id} ON ${sql(table)}`
 })

@@ -18,15 +18,31 @@ const schema = Schema.Struct({
 
 // The local Compose health check uses seconds. The Engine API expects nanoseconds.
 const seconds = Schema.String.check(Schema.isPattern(/^[1-9]\d*s$/))
+const healthcheck = {
+  interval: seconds, timeout: seconds, start_period: seconds, retries: Schema.Int.check(Schema.isGreaterThan(0)),
+}
 export const appFields = {
   command: Schema.Array(Schema.String),
   healthcheck: Schema.Struct({
     test: Schema.Tuple([Schema.Literal("CMD"), Schema.String, Schema.String, Schema.String]),
-    interval: seconds, timeout: seconds, start_period: seconds, retries: Schema.Int.check(Schema.isGreaterThan(0)),
+    ...healthcheck,
+  }),
+}
+const image = Schema.String.check(Schema.isPattern(/^sha256:[a-f0-9]{64}$/))
+export const postgresFields = {
+  environment: Schema.Struct({
+    POSTGRES_DB: Schema.NonEmptyString, POSTGRES_USER: Schema.NonEmptyString,
+    POSTGRES_PASSWORD_FILE: Schema.Literal("/run/secrets/postgres_password"),
+    POSTGRES_INITDB_ARGS: Schema.NonEmptyString,
+  }),
+  healthcheck: Schema.Struct({
+    test: Schema.Tuple([Schema.Literal("CMD"), Schema.Literal("pg_isready"), Schema.String, Schema.String, Schema.String]),
+    ...healthcheck,
   }),
 }
 const Target = Schema.Struct({
-  image: Schema.String.check(Schema.isPattern(/^sha256:[a-f0-9]{64}$/)),
+  image,
+  postgres: Schema.Struct({ image, ...postgresFields }),
   network: name,
   data: Schema.String.check(Schema.isPattern(/^\/[^:]+$/)),
   user: Schema.String.check(Schema.isPattern(/^\d+:\d+$/)),

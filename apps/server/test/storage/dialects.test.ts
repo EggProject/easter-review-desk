@@ -18,9 +18,9 @@ import { member, zipFile } from "../reviews/intake/assets.ts"
 import { base, decide, form, textItem, upload } from "../reviews/intake/requests.ts"
 import { changeMark } from "../reviews/marks/requests.ts"
 import { asAgent, image, imageBytes, imageSide, region } from "../reviews/marks/samples.ts"
-import { pgliteTestStore, sqliteTestStore } from "./test-store.ts"
+import { testStore, transientTestStore } from "./test-store.ts"
 
-// The same requests on SQLite and on PostgreSQL (PGlite) must give byte-identical API responses.
+// The same requests on persisted and transient PostgreSQL clusters must give byte-identical API responses.
 const uuid = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g
 
 // Random review IDs differ between the two runs, so each one is numbered in the order it first appears.
@@ -103,12 +103,12 @@ const run = <E>(store: (folder: string) => Layer.Layer<SqlClient.SqlClient | Sto
   ).pipe(Layer.provideMerge(BunFileSystem.layer))))
 }))
 
-it.effect("returns byte-identical decision details, mark rounds and batch results on SQLite and PostgreSQL", () =>
+it.effect("returns byte-identical decision details, mark rounds and batch results on persisted and transient PostgreSQL clusters", () =>
   Effect.gen(function* () {
-    const sqlite = yield* run(sqliteTestStore)
-    const postgres = yield* run(pgliteTestStore)
-    expect(postgres).toBe(sqlite)
+    const persisted = yield* run(testStore)
+    const transient = yield* run(transientTestStore)
+    expect(transient).toBe(persisted)
     const golden = yield* Effect.promise(() => readFile(new URL("./goldens/dialects.json", import.meta.url), "utf8"))
     const expected: unknown = JSON.parse(golden)
-    assertGoldenJson(decodeBodies(sqlite), expected)
+    assertGoldenJson(decodeBodies(persisted), expected)
   }))

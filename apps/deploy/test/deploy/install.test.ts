@@ -230,9 +230,9 @@ describe("update against the fake DSM", () => {
     expect(dsm.calls.some(({ method }) => ["upload", "stop", "create", "update"].includes(method))).toBe(false)
   }))
 
-  it.effect.each(["local", "stored"])("rejects a %s SQLite setting before modifying the NAS", (source) => Effect.gen(function* () {
-    const { dsm, run } = scenario(source === "local" ? { settings: { DB: "sqlite" } }
-      : { script: { files: installed({}, { "nas.env": storedSettings().replace("DB=postgres", "DB=sqlite") }) } })
+  it.effect.each(["local", "stored"])("rejects an unsupported %s database setting before modifying the NAS", (source) => Effect.gen(function* () {
+    const { dsm, run } = scenario(source === "local" ? { settings: { DB: "mysql" } }
+      : { script: { files: installed({}, { "nas.env": storedSettings().replace("DB=postgres", "DB=mysql") }) } })
     const error = failure(yield* Effect.exit(run))
     expect(exitCode(error)).toBe(65)
     expect(errorText(error)).toContain("DB: ")

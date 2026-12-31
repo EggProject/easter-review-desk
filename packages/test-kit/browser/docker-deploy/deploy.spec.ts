@@ -10,9 +10,10 @@ import { readDecisionDetail, readDeskReviews, uploadReview } from "../app-routes
 import { expectScreen, saveDecisionThroughPanel } from "../app-routes/reads.ts"
 import { configureDesk } from "../live-page-submit/harness.ts"
 import { decodeTarget, deploy, evidence } from "./config.ts"
-import { createApp, runUntilHealthy } from "./engine.ts"
+import { createApp, databaseConnection, runUntilHealthy } from "./engine.ts"
 import { decisionNote, htmlReview, markNote, option } from "./item.ts"
 import { forward } from "./proxy.ts"
+import { checkConcurrentSession } from "./session.ts"
 
 const product = fileURLToPath(new URL("../../../../apps/extension/", import.meta.url))
 const frame = (page: Page) => page.frameLocator("iframe")
@@ -86,9 +87,11 @@ async function deployDesk(separate: boolean, use: (deployment: Deployment) => Pr
       try {
         if (app.status === "rejected") throw new Error("Container startup failed", { cause: app.reason })
         const folder = join(target().data, host)
-        const user = createReader(folder, origin)
+        const database = databaseConnection(target(), host)
+        const user = createReader(folder, origin, database)
         const release = await login(folder, origin, user)
         try {
+          await checkConcurrentSession(folder, database, origin, html.origin)
           const { reviewId } = await uploadReview(origin, htmlReview.meta, htmlReview.files)
           await use({ desk: origin, html: html.origin, container: app.value, chrome, user, reviewId })
         } finally {

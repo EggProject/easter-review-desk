@@ -1,3 +1,4 @@
+import { openTestPostgres } from "../../../runtime/postgres.ts"
 import { spawn } from "node:child_process"
 import { once } from "node:events"
 import { createInterface } from "node:readline"
@@ -7,6 +8,7 @@ import { Effect } from "effect"
 const entry = fileURLToPath(new URL("../../../../dist/integration/worker/server-entry.js", import.meta.url))
 
 export const startServer = Effect.fnUntraced(function* (folder: string, ...ids: readonly string[]) {
+  yield* openTestPostgres(folder)
   const { child } = yield* Effect.acquireRelease(
     Effect.sync(() => {
       const child = spawn(process.execPath, [entry, folder, ...ids], { stdio: ["ignore", "pipe", "inherit"] })

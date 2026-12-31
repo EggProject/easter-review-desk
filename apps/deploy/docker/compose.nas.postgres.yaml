@@ -65,7 +65,7 @@ services:
       POSTGRES_DB: review_desk
       POSTGRES_USER: review_desk
       POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
-      # Text sorts byte by byte as in SQLite; the server refuses a database with another collation.
+      # The server requires byte-order sorting.
       POSTGRES_INITDB_ARGS: --encoding=UTF8 --lc-collate=C --lc-ctype=C.UTF-8
       TZ: ${TZ}
     secrets:
@@ -108,8 +108,6 @@ services:
       - 'https://${TS_DESK_HOSTNAME}.${TAILNET}'
       - --html-origin
       - 'https://${TS_HTML_HOSTNAME}.${TAILNET}'
-      - --database
-      - postgres
       - --postgres-host
       - postgres
       - --postgres-database

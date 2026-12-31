@@ -1,15 +1,16 @@
 import { buildImage, createNetwork, removeContainers, removeImage, Resources, temporaryImage } from "./docker-resources.ts"
 import { randomBytes } from "node:crypto"
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync } from "node:fs"
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import { parseEnv } from "node:util"
 import { Schema } from "effect"
-import { appFields, deploy } from "../../packages/test-kit/browser/docker-deploy/config.ts"
+import { appFields, deploy, postgresFields } from "../../packages/test-kit/browser/docker-deploy/config.ts"
 
 const root = resolve(import.meta.dirname, "../..")
 const local = Schema.decodeUnknownSync(Schema.Struct({
   BUN_IMAGE: Schema.NonEmptyString, TZ: Schema.NonEmptyString,
+  POSTGRES_IMAGE: Schema.String.check(Schema.isPattern(/^postgres:\d+\.\d+-[a-z]+@sha256:[a-f0-9]{64}$/)),
 }))
 const service = Schema.decodeUnknownSync(Schema.Struct({
   services: Schema.Record(Schema.String, Schema.Unknown),
@@ -27,9 +28,11 @@ export interface DeployStack {
 // The browser step has Buildx and the engine. Read the local app settings without a Compose plugin.
 export function startDeployStack(platform: string): DeployStack {
   const values = parseEnv(readFileSync(join(root, deploy.envFile), "utf8"))
-  const { BUN_IMAGE, TZ } = local(values)
+  const { BUN_IMAGE, POSTGRES_IMAGE, TZ } = local(values)
   const template = readFileSync(join(root, deploy.composeFile), "utf8")
-  const { build, command, healthcheck } = app(service(Bun.YAML.parse(template)).services[deploy.service])
+  const { services } = service(Bun.YAML.parse(template))
+  const { build, command, healthcheck } = app(services[deploy.service])
+  const postgres = Schema.decodeUnknownSync(Schema.Struct(postgresFields))(services.postgres)
   const work = realpathSync(mkdtempSync(join(tmpdir(), "review-deploy-")))
   const network = `${deploy.projectPrefix}-${randomBytes(6).toString("hex")}`
   const resources = new Resources()
@@ -45,16 +48,24 @@ export function startDeployStack(platform: string): DeployStack {
     const id = buildImage(reference, platform, [
       "--build-context", `build=${assets}`, "--build-arg", `BUN_IMAGE=${BUN_IMAGE}`, "--file", build.dockerfile, root,
     ])
+    const postgresReference = temporaryImage()
+    resources.defer(() => { removeImage(postgresReference) })
+    const databaseImage = buildImage(postgresReference, platform, ["--file", "-", work], "FROM " + POSTGRES_IMAGE + "\n")
+    const password = join(work, "postgres_password")
+    writeFileSync(password, randomBytes(32).toString("hex"), { mode: 0o444, flag: "wx" })
     const data = join(work, "data")
     mkdirSync(data)
     createNetwork(resources, network)
     resources.defer(() => { removeContainers(network) })
     const target = JSON.stringify({
       network, image: id, data, user: `${String(process.getuid?.())}:${String(process.getgid?.())}`,
-      timezone: TZ, command, healthcheck,
+      timezone: TZ, command, healthcheck, postgres: { ...postgres, image: databaseImage },
     })
     return {
-      dockerArgs: ["--network", network, "-v", `${data}:${data}`, "-v", `${deploy.socket}:${deploy.socket}`, "-e", `${deploy.targetVariable}=${target}`],
+      dockerArgs: [
+        "--network", network, "-v", `${data}:${data}`, "-v", `${deploy.socket}:${deploy.socket}`,
+        "-v", `${password}:${postgres.environment.POSTGRES_PASSWORD_FILE}:ro`, "-e", `${deploy.targetVariable}=${target}`,
+      ],
       stop: () => { resources.close() },
     }
   } catch (error) {

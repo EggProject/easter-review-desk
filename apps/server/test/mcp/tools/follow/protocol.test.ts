@@ -19,7 +19,7 @@ it.effect("discovers Tasks, switches capability per request and polls a durable 
         expect(discover).toHaveProperty("capabilities.extensions", extensions)
         const ordinary = await call(rpc, "review_get", id)
         expect(await call(rpc, "review_follow", id, false)).toStrictEqual({ ...ordinary, id: 3 })
-        expect(rows(folder, "SELECT task_id FROM follow_task")).toStrictEqual([])
+        expect(await rows(folder, "SELECT task_id FROM follow_task")).toStrictEqual([])
         const task = working(await call(rpc, "review_follow", id), 0)
         expectResult(await poll(rpc, task.taskId), workingPoll(task))
         expect(await call(rpc, "review_follow", id, false)).toStrictEqual({ ...ordinary, id: 6 })
@@ -49,7 +49,7 @@ it.effect("returns one durable live task for concurrent follows", () =>
       })))
       expect(handles).toHaveLength(2)
       expect(handles[1]).toBe(handles[0])
-      expect(rows(folder, "SELECT task_id FROM follow_task WHERE status = 'working'")).toStrictEqual([{ task_id: handles[0] }])
+      expect(await rows(folder, "SELECT task_id FROM follow_task WHERE status = 'working'")).toStrictEqual([{ task_id: handles[0] }])
     })
   })))
 

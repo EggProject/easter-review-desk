@@ -1,4 +1,4 @@
-import { Database } from "bun:sqlite"
+import { identityDatabase } from "./database.ts"
 import { createHash, randomBytes, randomUUID } from "node:crypto"
 import { expect, it } from "@effect/vitest"
 import { Clock, Effect, Schema } from "effect"
@@ -63,8 +63,8 @@ for (const scenario of ["reuse", "expiry"]) {
       vi.setSystemTime(clock.currentTimeMillisUnsafe())
     })
     yield* advance(Date.UTC(2026, 0, 1) / 1000)
-    const db = yield* Effect.acquireRelease(Effect.sync(() => new Database(":memory:")), (db) => Effect.sync(() => { db.close() }))
-    const auth = yield* Effect.promise(() => identity(db, origin, randomUUID(), () => clock.currentTimeMillisUnsafe()))
+    const { database } = yield* identityDatabase
+    const auth = yield* Effect.promise(() => identity(database, origin, randomUUID(), () => clock.currentTimeMillisUnsafe()))
     const { issued, refresh } = yield* Effect.promise(() => grant(auth))
     const { accessTokenExpiresIn, refreshTokenExpiresIn } = config.mcp
     expect(issued.expires_in).toBe(accessTokenExpiresIn)

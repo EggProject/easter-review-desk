@@ -3,7 +3,7 @@ import { SqlClient } from "effect/sql"
 
 const decode = Schema.decodeUnknownSync(Schema.Array(Schema.Struct({ id: Schema.String })))
 
-// The number after "D-", read like SQLite's CAST: its leading digits, or zero when there are none.
+// Read the leading digits after "D-" or use zero when there are none.
 export const decisionNumber = (id: string) => Number(/^\s*[+-]?\d+/.exec(id.slice(2))?.[0] ?? 0)
 
 // Call within the transaction that saves the decision so writers reserve distinct IDs.

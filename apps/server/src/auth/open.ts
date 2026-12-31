@@ -1,11 +1,10 @@
 import { BunFileSystem } from "@effect/platform-bun"
-import { Database } from "bun:sqlite"
 import { randomBytes } from "node:crypto"
 import { lstat, readFile, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { Clock, Effect, Predicate, Redacted } from "effect"
 import { Pool } from "pg"
-import { config, storage } from "../config.ts"
+import { config } from "../config.ts"
 import type { ServerConfig } from "../runtime/config.ts"
 import { readPassword } from "../storage/postgres.ts"
 import { identity } from "./identity.ts"
@@ -33,14 +32,21 @@ async function secretFor(folder: string) {
 export const openIdentity = Effect.fnUntraced(function* ({ database, dataFolder }: ServerConfig, desk: URL) {
   const clock = yield* Clock.Clock
   const secret = yield* Effect.promise(() => secretFor(dataFolder))
-  const password = database.driver === "postgres" ? yield* readPassword(database.passwordFile).pipe(Effect.provide(BunFileSystem.layer)) : undefined
+  const password = yield* readPassword(database.passwordFile).pipe(Effect.provide(BunFileSystem.layer))
   const connection = yield* Effect.acquireRelease(
-    Effect.sync(() => database.driver === "postgres" && password
-      ? new Pool({ host: database.host, port: database.port, database: database.database, user: database.user,
-        password: Redacted.value(password), max: config.database.postgres.maxConnections })
-      : new Database(join(dataFolder, storage.database))),
-    (db) => db instanceof Database ? Effect.sync(() => { db.close() }) : Effect.promise(() => db.end()),
+    Effect.sync(() => new Pool({
+      host: database.host, port: database.port, database: database.database, user: database.user,
+      password: Redacted.value(password), max: config.database.postgres.maxConnections,
+    })),
+    (pool) => Effect.promise(() => pool.end()),
   )
+  // pg removes an idle client before raising its pool error. Never log the client or its credentials.
+  const report = Effect.runSyncWith(yield* Effect.context())
+  connection.on("error", () => { report(Effect.logWarning("PostgreSQL closed an idle authentication connection")) })
+  // pg removes its idle error listener while Kysely holds the client. The query still rejects.
+  const interrupted = () => { report(Effect.logWarning("PostgreSQL closed an active authentication connection")) }
+  connection.on("acquire", (client) => { client.on("error", interrupted) })
+  connection.on("release", (_error, client) => { client.removeListener("error", interrupted) })
   const auth = yield* Effect.promise(() => identity(connection, desk.origin, secret, () => clock.currentTimeMillisUnsafe()))
   return { auth, secret }
 })

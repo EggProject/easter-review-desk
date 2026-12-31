@@ -1,27 +1,17 @@
-import { Database } from "bun:sqlite"
 import { randomUUID } from "node:crypto"
-import { join } from "node:path"
 import { PgliteClient } from "@effect/sql-pglite"
 import { preferencesPath } from "@easter-review-desk/http-contract/preferences/preferences"
 import { expect } from "@effect/vitest"
-import { Clock, Effect, Option, Schema } from "effect"
+import { Clock, Effect, Schema } from "effect"
 import { PGliteDialect } from "kysely"
 import { access } from "../../../src/auth/access.ts"
 import { identity, type Identity } from "../../../src/auth/identity.ts"
-import { storage } from "../../../src/config.ts"
 import { ConflictingAuthority, requestTrust } from "../../../src/runtime/request-trust.ts"
 import { makeEventHttp } from "../../events/http.ts"
-import { testDialect } from "../../storage/test-store.ts"
 
-export const authDatabase = Effect.fnUntraced(function* (folder: string) {
-  if (testDialect === "pg") {
-    const { pglite } = Option.getOrThrow(yield* Effect.serviceOption(PgliteClient.PgliteClient))
-    return { type: "postgres" as const, dialect: new PGliteDialect({ pglite }) }
-  }
-  return yield* Effect.acquireRelease(
-    Effect.sync(() => new Database(join(folder, storage.database))),
-    (database) => Effect.sync(() => { database.close() }),
-  )
+export const authDatabase = Effect.gen(function* () {
+  const { pglite } = yield* PgliteClient.PgliteClient
+  return { type: "postgres" as const, dialect: new PGliteDialect({ pglite }) }
 })
 
 export const createAccount = Effect.fnUntraced(function* (auth: Identity) {
@@ -38,7 +28,7 @@ export const openPreferencesServer = Effect.fnUntraced(function* (
 ) {
   const clock = yield* Clock.Clock
   const now = () => clock.currentTimeMillisUnsafe()
-  const database = yield* authDatabase(folder)
+  const database = yield* authDatabase
   const { url, events, request } = yield* makeEventHttp((incoming, _, forward) => Effect.promise(async () => {
     const path = check(incoming)
     if (path instanceof Response) return path

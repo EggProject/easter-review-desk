@@ -28,9 +28,9 @@ it.effect.each(["success", "failure"] as const)("releases the local builder on %
   expectCompose("-f stack.yaml", outcome)
 }))
 
-it.effect.each(["success", "failure"] as const)("forwards the environment and both Compose files through the CLI on %s", outcome => Effect.sync(() => {
+it.effect.each(["success", "failure"] as const)("forwards the environment and Compose file through the CLI on %s", outcome => Effect.sync(() => {
   stubTools({ platform: "", archive: "", build: outcome === "failure" ? "compose" : undefined })
-  const files = ["--env-file", "apps/deploy/docker/local.env", "-f", "apps/deploy/docker/compose.yaml", "-f", "apps/deploy/docker/compose.postgres.yaml"]
+  const files = ["--env-file", "apps/deploy/docker/local.env", "-f", "apps/deploy/docker/compose.yaml"]
   const { status, stderr } = spawnSync(process.execPath, ["apps/deploy/src/local-compose.ts", ...files], {
     cwd: resolve(import.meta.dirname, "../../../.."), encoding: "utf8", env: process.env,
   })

@@ -162,10 +162,7 @@ it.effect("removes the crop and mark when the database refuses the comment after
     const { reviewId, round } = yield* imageReview(request)
     const before = yield* stored(folder, reviewId)
     const sql = yield* SqlClient.SqlClient
-    // A refusing trigger is written in each database's own trigger language.
-    yield* sql.onDialectOrElse({
-      pg: () => Effect.gen(function* () {
-        yield* sql`
+    yield* sql`
           CREATE FUNCTION reject_annotation_comment() RETURNS trigger LANGUAGE plpgsql AS $$
           BEGIN
             IF EXISTS (SELECT 1 FROM review_mark WHERE review_id = NEW.review_id AND n = 4) THEN
@@ -175,17 +172,10 @@ it.effect("removes the crop and mark when the database refuses the comment after
           END
           $$
         `
-        yield* sql`
+    yield* sql`
           CREATE TRIGGER reject_annotation_comment BEFORE INSERT ON review_comment
           FOR EACH ROW EXECUTE FUNCTION reject_annotation_comment()
         `
-      }),
-      orElse: () => sql`
-        CREATE TRIGGER reject_annotation_comment BEFORE INSERT ON review_comment
-        WHEN EXISTS (SELECT 1 FROM review_mark WHERE review_id = NEW.review_id AND n = 4)
-        BEGIN SELECT RAISE(ABORT, 'Comment refused after mark insert'); END
-      `,
-    })
     const error = yield* saveAnnotation(reviewId, {
       round, marks: [imageMark], comment: "Refused comment.",
     }).pipe(Effect.flip)
@@ -212,8 +202,7 @@ it.effect("keeps the crop when the database reports an error at commit", () =>
     })
     const error = yield* saveAnnotation(reviewId, { round, marks: [imageMark] }).pipe(Effect.flip)
     expect(error._tag).toBe("SqlError")
-    const violation = sql.onDialectOrElse({ pg: () => "violates foreign key constraint", orElse: () => "FOREIGN KEY constraint failed" })
-    if (error._tag === "SqlError") expect(String(error.reason.cause)).toContain(violation)
+    if (error._tag === "SqlError") expect(String(error.reason.cause)).toContain("violates foreign key constraint")
     const after = yield* stored(folder, reviewId)
     expect(after.state).toStrictEqual(before.state)
     expect(after.files.filter((file) => !before.files.includes(file))).toHaveLength(1)

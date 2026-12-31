@@ -3,6 +3,7 @@
     "apps/extension/src/entrypoints/options/index.html",
     "apps/extension/src/entrypoints/sidepanel/index.html"
   ],
+  "packages/test-kit/test/docs/walkthrough.test.ts": ["apps/server/test/runtime/test-entry.ts", "apps/server/test/runtime/read-intake.ts", "apps/server/src/main.ts"],
   "packages/test-kit/test/docs/workspaces.test.ts": ["package.json", "AGENTS.md", "apps/*/AGENTS.md", "packages/*/AGENTS.md", "apps/*/package.json", "packages/*/package.json", "vendor/hyper-*/package.json", "apps/*/{tsconfig.json,src/**/*.d.ts}"],
   "packages/test-kit/browser/{image-marks,image-pair,image-variants,text-diff,video-marks}/fixture-source.ts": ["packages/test-kit/src/guards.ts"],
   ".github/scripts/config.ts": [".github/scripts/config.json"],
@@ -12,12 +13,13 @@
   "packages/test-kit/test/harness/service.test.ts": ["packages/test-kit/test/harness/service-fixtures/{exits-without-line,prints-and-waits,prints-non-json-and-waits}.ts"],
   ".github/scripts/commits/local-ci-workflow.ts": [".github/workflows/ci.yml"],
   "apps/deploy/test/cli/help.test.ts": ["packages/deployment-settings/src/cli/help.ts", "package.json"],
-  "apps/deploy/test/**/*.test.ts": ["apps/deploy/test/support/temporary.ts", "apps/deploy/docker/{Dockerfile,Dockerfile.dockerignore,compose.yaml,compose.postgres.yaml,compose.nas.postgres.yaml,local.env,local.restic.env,nas.env.example}", "apps/deploy/docker/backup/Dockerfile", "apps/deploy/docker/tailscale/{serve-desk,serve-html}.json"],
+  "apps/deploy/test/**/*.test.ts": ["apps/deploy/test/support/temporary.ts", "apps/deploy/docker/{Dockerfile,Dockerfile.dockerignore,compose.yaml,compose.nas.postgres.yaml,local.env,local.restic.env,nas.env.example}", "apps/deploy/docker/backup/Dockerfile", "apps/deploy/docker/tailscale/{serve-desk,serve-html}.json"],
   "apps/deploy/test/{cli/command,deploy/password}.test.ts": ["apps/deploy/src/main.ts"],
   "apps/deploy/test/cli/command.test.ts": [
     "packages/{deployment-settings,image-build,upgrade-checks}/package.json",
     "packages/deployment-settings/src/deployment-settings.ts", "packages/image-build/src/image-build.ts", "packages/upgrade-checks/src/upgrade-checks.ts"
   ],
+  "apps/deploy/test/support/stubs.ts": ["apps/deploy/test/support/commands/docker", "apps/deploy/test/support/commands/git"],
   "apps/deploy/test/package/build.test.ts": ["apps/deploy/src/build-images.ts"],
   "apps/deploy/test/process/local-compose.test.ts": ["apps/deploy/src/local-compose.ts"],
   "apps/deploy/test/package/work.test.ts": [
@@ -54,7 +56,7 @@
   "apps/server/test/runtime/{bundle-assets.ts,static.test.ts}": ["apps/web/src/main.tsx", "apps/web/index.html", "apps/web/public/**", "apps/web/vite.config.ts", "packages/contract/openapi.json", "apps/server/build-frame.ts"],
   "apps/server/test/runtime/{restart,process}.test.ts": ["apps/server/test/runtime/clock-entry.ts"],
   "apps/server/test/storage/dialects.test.ts": ["apps/server/test/storage/goldens/dialects.json"],
-  "apps/server/test/storage/release-baseline.test.ts": ["packages/test-kit/fixtures/upgrade-v0-61-0/*.json"],
+  "apps/server/test/storage/upgrade-fixture.ts": ["packages/test-kit/fixtures/upgrade-v0-61-0/*.json"],
   "apps/server/test/submissions/cart.ts": ["packages/test-kit/fixtures/prototype/media/picture-55.png"],
   "apps/server/test/tasks/process.ts": ["apps/server/test/tasks/restart-entry.ts"],
   "apps/web/test/{compiler-runtime,build-warnings}.test.ts": ["apps/web/test/**", "apps/web/build-options.ts"],

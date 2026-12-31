@@ -4,6 +4,13 @@ import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { runServerCommand, type ServerConfig } from "../../src/runtime/config.ts"
 
+const postgres = ["--postgres-host=db.internal", "--postgres-database=desk", "--postgres-user=desk",
+  "--postgres-password-file=/run/secrets/postgres-password"]
+const database = {
+  host: "db.internal", port: settings.database.postgres.port, database: "desk", user: "desk",
+  passwordFile: "/run/secrets/postgres-password",
+}
+
 it.live.each([
   { flags: [], host: settings.listener.host, port: settings.listener.port },
   { flags: ["--host=desk.example", "--port=0"], host: "desk.example", port: 0 },
@@ -13,8 +20,8 @@ it.live.each([
 ])("loads $host on port $port and resolves the folder", ({ flags, host, port }) =>
   Effect.gen(function* () {
     const calls: ServerConfig[] = []
-    yield* runServerCommand(["--data-dir", "relative", ...flags], (config) => Effect.sync(() => { calls.push(config) }))
-    expect(calls).toStrictEqual([{ host, port, dataFolder: resolve("relative"), database: { driver: "sqlite" } }])
+    yield* runServerCommand([...postgres, "--data-dir", "relative", ...flags], (config) => Effect.sync(() => { calls.push(config) }))
+    expect(calls).toStrictEqual([{ host, port, dataFolder: resolve("relative"), database }])
   }))
 
 it.live.each([
@@ -23,33 +30,33 @@ it.live.each([
   { flag: "--host=" }, { flag: "--host=bad/host" },
 ])("reports a schema failure for $flag", ({ flag }) =>
   Effect.gen(function* () {
-    const error = yield* Effect.flip(runServerCommand(["--data-dir", "relative", flag], () => Effect.void))
+    const error = yield* Effect.flip(runServerCommand([...postgres, "--data-dir", "relative", flag], () => Effect.void))
     expect(error).toMatchObject({ _tag: "SchemaError" })
   }))
 
 it.live.each([{ folder: "" }, { folder: " " }, { folder: "a\0b" }])("rejects an invalid folder at the schema boundary", ({ folder }) =>
   Effect.gen(function* () {
-    const error = yield* Effect.flip(runServerCommand([`--data-dir=${folder}`], () => Effect.void))
+    const error = yield* Effect.flip(runServerCommand([...postgres, `--data-dir=${folder}`], () => Effect.void))
     expect(error).toMatchObject({ _tag: "SchemaError" })
   }))
 
 it.live.each([
   { flags: [] }, { flags: ["--data-dir"] }, { flags: ["--data-dir", "relative", "--port"] },
   { flags: ["--data-dir", "relative", "--host"] }, { flags: ["--data-dir", "relative", "--unknown"] },
-  { flags: ["--data-dir", "relative", "unexpected"] },
+  { flags: ["--data-dir", "relative", "unexpected"] }, { flags: ["--data-dir=.", "--database=postgres"] },
   { flags: ["--data-dir", "relative", "--port", "1", "--port=1"] },
 ])("reports a CLI parsing failure for $flags", ({ flags }) =>
   Effect.gen(function* () {
-    const error = yield* Effect.flip(runServerCommand(flags, () => Effect.void))
+    const error = yield* Effect.flip(runServerCommand([...postgres, ...flags], () => Effect.void))
     expect(error).toMatchObject({ _tag: "ShowHelp" })
   }))
 
 const published = ["--desk-origin=https://desk.tail.ts.net", "--html-origin=http://html.example:8080"]
 
 it.live("keeps the published origins independent of the listener port", () => Effect.gen(function* () {
-  yield* runServerCommand(["--data-dir=.", "--port=0", ...published], (config) => Effect.sync(() => {
+  yield* runServerCommand([...postgres, "--data-dir=.", "--port=0", ...published], (config) => Effect.sync(() => {
     expect(config).toStrictEqual({
-      host: settings.listener.host, port: 0, dataFolder: resolve("."), database: { driver: "sqlite" },
+      host: settings.listener.host, port: 0, dataFolder: resolve("."), database,
       deskOrigin: "https://desk.tail.ts.net", htmlOrigin: "http://html.example:8080",
     })
   }))
@@ -63,7 +70,7 @@ it.live.each([
     "file:///desk", "https://user@desk", "https://desk/", "https://desk?x", "https://desk#x",
   ].map((value) => [`--desk-origin=${value}`]),
 ].map((flags) => ({ flags })))("rejects $flags before serving", ({ flags }) => Effect.gen(function* () {
-  yield* Effect.flip(runServerCommand(["--data-dir=.", ...flags], () => Effect.void))
+  yield* Effect.flip(runServerCommand([...postgres, "--data-dir=.", ...flags], () => Effect.void))
 }))
 
 const split = ["--desk-origin=https://review.example:8443", "--html-origin=https://review.example:10000"]
@@ -74,9 +81,9 @@ it.live.each([
 ])("loads the isolated HTML listener port $htmlPort beside port $port", ({ flags, port, htmlPort }) =>
   Effect.gen(function* () {
     const calls: ServerConfig[] = []
-    yield* runServerCommand(["--data-dir=.", ...flags], (config) => Effect.sync(() => { calls.push(config) }))
+    yield* runServerCommand([...postgres, "--data-dir=.", ...flags], (config) => Effect.sync(() => { calls.push(config) }))
     expect(calls).toStrictEqual([{
-      host: settings.listener.host, port, htmlPort, dataFolder: resolve("."), database: { driver: "sqlite" },
+      host: settings.listener.host, port, htmlPort, dataFolder: resolve("."), database,
       deskOrigin: "https://review.example:8443", htmlOrigin: "https://review.example:10000",
     }])
   }))
@@ -91,39 +98,36 @@ it.live.each([
 ])("rejects the HTML listener flags $flags before serving", ({ flags }) =>
   Effect.gen(function* () {
     const calls: ServerConfig[] = []
-    const error = yield* Effect.flip(runServerCommand(["--data-dir=.", ...flags], (config) => Effect.sync(() => { calls.push(config) })))
+    const error = yield* Effect.flip(runServerCommand([...postgres, "--data-dir=.", ...flags], (config) => Effect.sync(() => { calls.push(config) })))
     expect(error).toMatchObject({ _tag: "SchemaError" })
     expect(calls).toStrictEqual([])
   }))
 
 it.live("reports a CLI parsing failure for a repeated HTML listener port", () =>
   Effect.gen(function* () {
-    const error = yield* Effect.flip(runServerCommand(["--data-dir=.", "--html-port=7980", "--html-port=7981", ...split], () => Effect.void))
+    const error = yield* Effect.flip(runServerCommand([...postgres, "--data-dir=.", "--html-port=7980", "--html-port=7981", ...split], () => Effect.void))
     expect(error).toMatchObject({ _tag: "ShowHelp" })
   }))
-
-const postgres = ["--database=postgres", "--postgres-host=db.internal", "--postgres-database=desk", "--postgres-user=desk",
-  "--postgres-password-file=/run/secrets/postgres-password"]
 
 it.live("selects PostgreSQL with its connection flags and the configured default port", () =>
   Effect.gen(function* () {
     const calls: ServerConfig[] = []
     yield* runServerCommand(["--data-dir=.", ...postgres], (config) => Effect.sync(() => { calls.push(config) }))
     expect(calls.map(({ database }) => database)).toStrictEqual([{
-      driver: "postgres", host: "db.internal", port: settings.database.postgres.port, database: "desk", user: "desk",
+      host: "db.internal", port: settings.database.postgres.port, database: "desk", user: "desk",
       passwordFile: "/run/secrets/postgres-password",
     }])
   }))
 
 it.live.each([
-  { flags: ["--database=mysql"], key: "database" },
-  ...postgres.slice(1).map((flag) => {
+  { flags: [], key: "postgres-host" },
+  ...postgres.map((flag) => {
     const key = flag.slice(2, flag.indexOf("="))
     return { flags: postgres.filter((other) => other !== flag), key }
   }),
   { flags: [...postgres, "--postgres-port=0"], key: "postgres-port" },
   { flags: [...postgres, "--postgres-port=65536"], key: "postgres-port" },
-  { flags: [...postgres.slice(0, 1), "--postgres-host=bad/host", ...postgres.slice(2)], key: "postgres-host" },
+  { flags: ["--postgres-host=bad/host", ...postgres.slice(1)], key: "postgres-host" },
 ])("names $key when the database flags are missing or invalid", ({ flags, key }) =>
   Effect.gen(function* () {
     const calls: ServerConfig[] = []

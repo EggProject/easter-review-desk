@@ -6,9 +6,16 @@ import type { BrowserContext, Page } from "@playwright/test"
 const seed = fileURLToPath(new URL("../../../../apps/server/test/auth/browser-user.ts", import.meta.url))
 const sessions = new Map<string, string>()
 
-export function createReader(dataFolder: string, origin: string) {
+interface PostgresConnection {
+  readonly host: string
+  readonly user: string
+  readonly database: string
+  readonly passwordFile: string
+}
+
+export function createReader(dataFolder: string, origin: string, postgres?: PostgresConnection) {
   const user = { email: randomUUID() + "@example.invalid", password: randomUUID() }
-  execFileSync("bun", [seed], { input: JSON.stringify({ dataFolder, origin, ...user }) })
+  execFileSync("bun", [seed], { input: JSON.stringify({ dataFolder, origin, postgres, ...user }) })
   return user
 }
 

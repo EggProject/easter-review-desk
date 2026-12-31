@@ -24,7 +24,7 @@ it("requires a boolean API key rate limit setting independently of sign-in polic
 
 it.live("adds nullable columns to a populated store and keeps old and new keys usable across reads, submissions and events", () =>
   inBatchStore((folder) => Effect.gen(function* () {
-    const database = yield* authDatabase(folder)
+    const database = yield* authDatabase
     const secret = randomUUID()
     const clock = yield* Clock.Clock
     const current = yield* Effect.promise(() => identityOptions(database, "http://localhost", secret, () => clock.currentTimeMillisUnsafe()))
@@ -63,7 +63,7 @@ it.live("adds nullable columns to a populated store and keeps old and new keys u
 
 it.live("adds language to an existing account without replacing its theme or mode", () =>
   inBatchStore((folder) => Effect.gen(function* () {
-    const database = yield* authDatabase(folder)
+    const database = yield* authDatabase
     const secret = randomUUID()
     const clock = yield* Clock.Clock
     const current = yield* Effect.promise(() => identityOptions(database, "http://localhost", secret, () => clock.currentTimeMillisUnsafe()))

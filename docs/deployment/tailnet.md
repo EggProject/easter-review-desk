@@ -4,6 +4,8 @@ Az útmutató bemutatja, hogyan fut tartósan a Review Desk a tulajdonos Mac gé
 
 A Dockerből futó változat leírása a [Docker-útmutatóban](docker.md) van, a Synology NAS-ra telepítésé, két Tailscale-konténerrel, a [Synology-útmutatóban](synology.md).
 
+Ha [korábbi fájlos telepítést](docker.md#korábbi-fájlos-telepítés) használsz, frissítés előtt őrizd meg a korábbi példányt és az adatait. A szerver kizárólag a megadott PostgreSQL-adatbázist olvassa. Üres adatbázissal üres Desk indul.
+
 Az ábra és a hozzárendelések a **tervezett** állapotot mutatják, nem mért értékeket. A mért értékek a [Telepítési eredmény](#telepítési-eredmény) szakaszban vannak.
 
 ## Tervezett felépítés
@@ -26,8 +28,8 @@ flowchart LR
             L48051["Figyelő 127.0.0.1:48051, webapp és API"]
             L45873["Figyelő 127.0.0.1:45873, elkülönített HTML"]
         end
-        subgraph DATA["Egy adatmappa"]
-            DB[("store.sqlite")]
+        DB[("PostgreSQL")]
+        subgraph DATA["Adatmappa"]
             MEDIA[("media mappa")]
         end
     end
@@ -52,11 +54,11 @@ Mindhárom hozzárendelés tailnet-only. A név mindenhol `<a gép tailnet neve>
 | `https://<a gép tailnet neve>:54297` | `http://127.0.0.1:48051` | Webapp és API |
 | `https://<a gép tailnet neve>:43344` | `http://127.0.0.1:45873` | Elkülönített HTML |
 
-A szolgáltatás egyetlen Bun folyamat két helyi figyelővel, egy közös adatmappával. A Serve csak a helyi figyelőkre továbbít. A folyamat élete független a Claude Code-tól és az MCP-folyamattól.
+A szolgáltatás egyetlen Bun folyamat két helyi figyelővel, egy közös PostgreSQL-adatbázissal és médiamappával. A Serve csak a helyi figyelőkre továbbít. A folyamat élete független a Claude Code-tól és az MCP-folyamattól.
 
 ## Előfeltételek
 
-- A tulajdonos Mac gépén: Tailscale bejelentkezve a tailnetre, mise a gyökér `mise.toml` szerinti Bun 1.5.0-val, `sqlite3`, `plutil`, `lsof`, és a `--html-port` kapcsolót tartalmazó, [a README szerint](../../README.md#indítás) felépített checkout. A checkout stabil helyen legyen, a szerver ebből fut.
+- A tulajdonos Mac gépén: Tailscale bejelentkezve a tailnetre, mise a gyökér `mise.toml` szerinti Bun 1.5.0-val, PostgreSQL 16 vagy újabb, `plutil`, `lsof`, és a `--html-port` kapcsolót tartalmazó, [a README szerint](../../README.md#indítás) felépített checkout. A checkout stabil helyen legyen, a szerver ebből fut.
 - Szabad helyi portok: 48051 és 45873. Szabad Serve portok: 54297 és 43344.
 - A szolgáltatást felügyelő eszközt a tulajdonos választja. Ez az útmutató nem ír elő felügyelőt, és nem tartalmaz indítófájlt. Közvetlen indításkor a parancs a saját munkamenetében marad nyitva, és ez a munkamenet nem garantál automatikus indulást bejelentkezéskor vagy összeomlás után.
 - A valódi tailnet nevet ne oszd meg. Megosztott kimenetben és képernyőképen mindenhol `<a gép tailnet neve>` álljon, a portszámok maradjanak meg. A nyers `status --json` kimenetet, a személyes profiladatokat és a gép egyéb adatait hagyd ki.
@@ -87,12 +89,14 @@ A nyers azonosító-kimenetet tartsd magadnál.
 
 ### 2. A szolgáltatás indítása
 
-A tulajdonos Mac gépén az 1. lépés munkamenetében indítsd a szolgáltatást, hogy az `RD_HOST` értéke elérhető maradjon. A további operátori parancsokhoz nyiss külön terminált.
+A tulajdonos Mac gépén az 1. lépés munkamenetében indítsd a szolgáltatást, hogy az `RD_HOST` értéke elérhető maradjon. A további operátori parancsokhoz nyiss külön terminált. A példában a helyi PostgreSQL-kiszolgálón már létezik a `review_desk` adatbázis `C` rendezéssel, a tulajdonosa a `review_desk` szerepkör. A `PG_PASSWORD_FILE` változóban a jelszófájl elérési útját add meg.
 
 ```sh
 export RD_DATA="$HOME/Library/Application Support/ReviewDesk"
 bun apps/server/src/main.ts \
   --data-dir "$RD_DATA" \
+  --postgres-host 127.0.0.1 --postgres-user review_desk --postgres-database review_desk \
+  --postgres-password-file "$PG_PASSWORD_FILE" \
   --host 127.0.0.1 \
   --port 48051 \
   --html-port 45873 \

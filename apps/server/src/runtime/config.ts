@@ -38,7 +38,6 @@ const command = Command.make("review-desk", {
   port: Flag.String("port").pipe(Flag.withDefault(String(listener.port))),
   htmlPort: Flag.String("html-port").pipe(Flag.withDefault(listener.htmlPort?.toString())),
   "data-dir": Flag.String("data-dir"),
-  driver: Flag.String(databaseFlags.driver).pipe(Flag.withDefault(database.driver)),
   postgresHost: Flag.String(databaseFlags.host).pipe(Flag.withDefault(undefined)),
   postgresPort: Flag.String(databaseFlags.port).pipe(Flag.withDefault(String(database.postgres.port))),
   postgresDatabase: Flag.String(databaseFlags.database).pipe(Flag.withDefault(undefined)),
@@ -53,7 +52,7 @@ export const runServerCommand = <A, E, R>(
   Effect.all([
     Schema.decodeUnknownEffect(configSchema)(input),
     decodeDatabase({
-      driver: input.driver, host: input.postgresHost, port: input.postgresPort, database: input.postgresDatabase,
+      host: input.postgresHost, port: input.postgresPort, database: input.postgresDatabase,
       user: input.postgresUser, passwordFile: input.postgresPasswordFile,
     }),
   ]).pipe(

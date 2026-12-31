@@ -9,8 +9,7 @@ Review Desk runs from one Docker image. Locally one `docker compose` command sta
 backup. On a Synology NAS one command packages the images and installs or updates the Container
 Manager project through the DSM Web API, without SSH. The NAS settings come from an optional file
 outside the repository, from questions with the `config.json` defaults, and on an update from the
-`nas.env` the last install stored in the project folder. NAS installs use PostgreSQL. Local Docker still supports both
-SQLite and PostgreSQL. The installer generates application, backup and database credentials in
+`nas.env` the last install stored in the project folder. Local and NAS installations use PostgreSQL. The installer generates application, backup and database credentials in
 a private temporary folder on first install. The operator adds two separate one-off Tailscale keys
 to `tailscale.env` directly on the NAS.
 
@@ -18,13 +17,12 @@ to `tailscale.env` directly on the NAS.
 
 - `docker/Dockerfile` (with `docker/Dockerfile.dockerignore`): the app image, built from the
   repository root for the configured platform. It runs as a non-root user.
-- `docker/backup/Dockerfile`: resticker with `sqlite3` for the online SQLite backup and the
-  PostgreSQL 17 client for `pg_dump`. The Alpine release of the base has no newer client, so the
+- `docker/backup/Dockerfile`: resticker with the PostgreSQL 17 client for `pg_dump`. The Alpine release of the base has no newer client, so the
   PostgreSQL image stays at major 17; `test/compose/postgres-version.test.ts` checks it.
 - `docker/compose.yaml`, `docker/local.env` and `docker/local.restic.env`: the local run on
   `127.0.0.1`. The local restic and PostgreSQL passwords are fixed development values, not secrets.
-- `docker/compose.postgres.yaml`: the local overlay that adds PostgreSQL on a named volume, with no
-  published port, the app after `pg_isready` and a `pg_dump` backup.
+  PostgreSQL uses a named volume and a private network. The app waits for `pg_isready`.
+  Each backup includes the `pg_dump` archive and the media folder.
 - `docker/compose.nas.postgres.yaml` and `docker/tailscale/serve-*.json` define the NAS project
   with PostgreSQL, separate Desk and HTML hosts and persistent Tailscale state.
 - `docker/nas.env.example` documents the supported NAS settings. Keep the example free of secrets.
@@ -83,7 +81,7 @@ The guides are [docs/deployment/docker.md](../../docs/deployment/docker.md) and
 
 ## Mandatory cleanup
 
-Use the local launcher in [the Docker guide](../../docs/deployment/docker.md) for both databases.
+Use the local launcher in [the Docker guide](../../docs/deployment/docker.md) to start all three services.
 A build owns a private Buildx builder and releases it with its state after the build, including on failure
 or handled interruption. Keep the local service images. NAS packaging removes only its own labelled
 temporary tags after saving the archive. An existing tag stops packaging before a build.
@@ -107,7 +105,7 @@ Every field is required and unknown keys fail.
 - `version` is the CLI version. `configVariable` names the environment variable that gives the
   optional settings file when `--config` is missing.
 - `sources` are the Dockerfiles, the templates and the example settings, relative to this package.
-  `nasPostgresCompose` is the only NAS template. Reject SQLite on the NAS before writing.
+  `nasPostgresCompose` is the only NAS template. Reject any database setting other than `DB=postgres` before writing.
 - `output` names the work folder under the system temp folder (`workFolder`) and the files in it
   and in the project folder; `settings` is the stored `nas.env`. `directoryMode` (448, that is
   0700) and `secretMode` (384, that is 0600) are the permission bits; `passwordBytes` is the length

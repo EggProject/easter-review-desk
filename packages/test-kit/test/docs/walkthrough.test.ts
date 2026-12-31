@@ -1,12 +1,11 @@
+import { execFileSync } from "node:child_process"
 import { client } from "../../browser/assembled-mcp/client.ts"
 import { login, authenticate, deskFetch } from "../../src/browser/login.ts"
-import { storage } from "../../../../apps/server/src/config.ts"
 import { reviewsRoutes } from "@easter-review-desk/http-contract/reviews/group"
 import { options } from "../../browser/product-docs/config.ts"
 import { createHash } from "node:crypto"
 import { readFile } from "node:fs/promises"
 import { join } from "node:path"
-import { DatabaseSync } from "node:sqlite"
 import { UploadResponse } from "@easter-review-desk/http-contract/reviews/responses"
 import { ReviewGetResult } from "@easter-review-desk/mcp-contract/review-get"
 import { WorkingTask, TasksGetResponse } from "@easter-review-desk/mcp-contract/tasks"
@@ -50,21 +49,24 @@ it.live.skipIf(!options.enabled)("walkthrough", ({ signal }) =>
     const page = context.pages()[0]
     if (!page) throw new Error("Missing browser page")
     const id = yield* Effect.promise(() => browser.install(page, profile, signal))
-    const args = ["--data-dir", folder]
-    const server = yield* Effect.acquireRelease(Effect.promise(() => startService("apps/server/dist/runtime/main.js", args)),
+    const args = ["apps/server/dist/runtime/main.js", folder]
+    const server = yield* Effect.acquireRelease(Effect.promise(() => startService("apps/server/test/runtime/test-entry.ts", args)),
       service => Effect.promise(() => service.stop()))
     const { url } = Schema.decodeUnknownSync(Schema.Struct({ url: Schema.Literal("http://127.0.0.1:3000") }))(server.line)
-    console.log("bun apps/server/dist/runtime/main.js", ...args, url)
+    console.log("bun apps/server/test/runtime/test-entry.ts", ...args, url)
     yield* Effect.acquireRelease(Effect.promise(() => login(folder, url)), release => Effect.sync(release))
     yield* Effect.promise(() => authenticate(context, url))
     const log = yield* Effect.acquireRelease(Effect.promise(() => openEvents(url)), stream => Effect.promise(() => stream.close()))
     const reviewId = yield* Effect.promise(() => upload(folder, url))
-    const db = yield* Effect.acquireRelease(Effect.sync(() => new DatabaseSync(join(folder, storage.database), { readOnly: true })),
-      connection => Effect.sync(() => { connection.close() }))
-    const intake = () => db.prepare("SELECT media, decision_id FROM review_intake WHERE review_id = ? AND n = 1").get(reviewId)
-    const { files: [file] } = Schema.decodeUnknownSync(media)(intake()?.media)
+    const read = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Struct({
+      directory: Schema.NonEmptyString, intake: Schema.Struct({ media, decision_id: Schema.NullOr(Schema.String) }),
+    })))
+    const intake = () => read(execFileSync("bun", ["apps/server/test/runtime/read-intake.ts", folder, reviewId], {
+      cwd: new URL("../../../../", import.meta.url), encoding: "utf8",
+    }))
+    const { directory, intake: { media: { files: [file] } } } = intake()
     expect(file.path).toBe(member)
-    const persisted = yield* Effect.promise(() => readFile(join(folder, storage.media, file.name)))
+    const persisted = yield* Effect.promise(() => readFile(join(folder, directory, file.name)))
     expect(file.hash).toBe(sha(html))
     expect(sha(persisted)).toBe(file.hash)
     console.log("storage SHA-256", { member: sha(html), stored: file.hash, persisted: sha(persisted) })
@@ -95,7 +97,7 @@ it.live.skipIf(!options.enabled)("walkthrough", ({ signal }) =>
       if (result.status !== "completed") throw new Error("Unfinished follow task")
       const saved = result.result.structuredContent
       if (!("decisionId" in saved)) throw new Error("Missing saved decision")
-      expect(saved.decisionId).toBe(intake()?.decision_id)
+      expect(saved.decisionId).toBe(intake().intake.decision_id)
       const [mark] = saved.markers
       if (!mark || !("picture" in mark)) throw new Error("Missing HTML mark picture")
       const event = log.events.find(entry => entry.kind === "mark")

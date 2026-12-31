@@ -79,8 +79,8 @@ export async function startProductionDesk() {
     }
   }
   try {
-    service = await startService("apps/server/test/runtime/live-submit.ts", [
-      "--port", String(suite.servicePort), "--data-dir", store,
+    service = await startService("apps/server/test/runtime/test-entry.ts", [
+      "apps/server/test/runtime/live-submit.ts", store, "--port", String(suite.servicePort),
     ])
     const { url } = decodeLine(service.line)
     release = await login(store, url)

@@ -55,7 +55,7 @@ const build = (changes: Readonly<Record<string, string>>) => Effect.gen(function
   }
 })
 
-const databaseFlags = ["--database", "postgres", "--postgres-host", "postgres", "--postgres-database", "review_desk",
+const databaseFlags = ["--postgres-host", "postgres", "--postgres-database", "review_desk",
     "--postgres-user", "review_desk", "--postgres-password-file", "/run/secrets/postgres_password"]
 
 const first = {
@@ -204,8 +204,8 @@ describe("the uploaded NAS compose model with DB=postgres", () => {
     expect(model.secrets).toEqual({ postgres_password: { file: `./${config.output.postgresPassword}` } })
   }))
 
-  it.effect("rejects SQLite before packaging a NAS deployment", () => Effect.sync(() => {
-    const result = validateNasConfig(config, parseEnvFile(nasSettings({ DB: "sqlite" })).values)
+  it.effect("rejects a different database before packaging a NAS deployment", () => Effect.sync(() => {
+    const result = validateNasConfig(config, parseEnvFile(nasSettings({ DB: "mysql" })).values)
     expect(result._tag === "Invalid" && result.problems.map(({ key }) => key)).toEqual(["DB"])
   }))
 })

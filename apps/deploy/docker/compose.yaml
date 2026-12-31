@@ -1,9 +1,32 @@
-# Review Desk on the local machine: the app and its backup, both ports on 127.0.0.1 only.
+# Review Desk on the local machine: the app, PostgreSQL and scheduled backups. Both ports on 127.0.0.1 only.
 #   mise exec -- bun apps/deploy/src/local-compose.ts --env-file apps/deploy/docker/local.env -f apps/deploy/docker/compose.yaml
 # Every value comes from the env file; a missing one stops Compose with the variable's name.
 name: ${PROJECT_NAME:?PROJECT_NAME is required}
 
 services:
+  postgres:
+    image: ${POSTGRES_IMAGE:?POSTGRES_IMAGE is required}
+    environment:
+      POSTGRES_DB: review_desk
+      POSTGRES_USER: review_desk
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+      # The server requires byte-order sorting.
+      POSTGRES_INITDB_ARGS: --encoding=UTF8 --lc-collate=C --lc-ctype=C.UTF-8
+      TZ: ${TZ}
+    secrets:
+      - postgres_password
+    volumes:
+      - type: volume
+        source: postgres
+        target: /var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD', 'pg_isready', '--host=127.0.0.1', '--username=review_desk', '--dbname=review_desk']
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+    restart: unless-stopped
+
   app:
     image: ${APP_IMAGE:?APP_IMAGE is required}
     build:
@@ -27,6 +50,19 @@ services:
       - 'http://127.0.0.1:${DESK_PORT}'
       - --html-origin
       - 'http://127.0.0.1:${HTML_PORT}'
+      - --postgres-host
+      - postgres
+      - --postgres-database
+      - review_desk
+      - --postgres-user
+      - review_desk
+      - --postgres-password-file
+      - /run/secrets/postgres_password
+    secrets:
+      - postgres_password
+    depends_on:
+      postgres:
+        condition: service_healthy
     ports:
       - '127.0.0.1:${DESK_PORT}:${DESK_PORT}'
       - '127.0.0.1:${HTML_PORT}:${HTML_PORT}'
@@ -57,13 +93,18 @@ services:
     depends_on:
       app:
         condition: service_healthy
+    secrets:
+      - postgres_password
     env_file:
       - local.restic.env
     environment:
       RESTIC_REPOSITORY: /repository
-      RESTIC_BACKUP_SOURCES: /snapshot/store.sqlite /data/media
-      # The online backup API copies the live WAL database consistently; cp is not transaction safe.
-      PRE_COMMANDS: sqlite3 /data/store.sqlite ".backup /snapshot/store.sqlite"
+      PGHOST: postgres
+      PGDATABASE: review_desk
+      PGUSER: review_desk
+      RESTIC_BACKUP_SOURCES: /snapshot/review_desk.dump /data/media
+      # pg_dump reads one consistent snapshot while the app keeps writing; the custom format restores with pg_restore.
+      PRE_COMMANDS: PGPASSWORD="$$(cat /run/secrets/postgres_password)" pg_dump --format=custom --file=/snapshot/review_desk.dump
       BACKUP_CRON: ${BACKUP_CRON:?BACKUP_CRON is required}
       RUN_ON_STARTUP: 'true'
       RESTIC_FORGET_ARGS: ${RESTIC_FORGET_ARGS:?RESTIC_FORGET_ARGS is required}
@@ -84,3 +125,10 @@ services:
       - /snapshot
       - /run/lock
     restart: unless-stopped
+
+volumes:
+  postgres:
+
+secrets:
+  postgres_password:
+    environment: POSTGRES_PASSWORD
