@@ -254,11 +254,11 @@ async function graph(root: string, revision: string, directory: string, current?
       }
       for (const { pattern, patterns, files } of declarations) {
         if (matchesGlob(file, pattern)) for (const input of files) {
-          // Literal scans and suite discovery read text or names. A test that
+          // Literal scans, entry resolution and suite discovery read text or names. A test that
           // executes the same module still follows its imports independently.
           const scans = pattern === "packages/theme/test/literals.test.ts" || pattern === "packages/i18n/test/cli.test.ts"
             || pattern === "packages/browser-inputs/src/suites.ts"
-          if (scans && !patterns.includes(input)) {
+          if ((scans && !patterns.includes(input)) || pattern === "packages/test-kit/ci/browser/fixture-assets.test.ts") {
             edge(file, input, textReaders)
             continue
           }
@@ -348,18 +348,22 @@ function retiredCheck(configuration: string | undefined, prior: ReturnType<typeo
 
 function otherInputs(root: string, ancestor: string, current: ReadonlySet<string>, base: Awaited<ReturnType<typeof graph>>) {
   const prior = priorConfig(root, ancestor)
-  const inputs = (graph: ReturnType<typeof turboConfig>) => Object.keys(graph.tasks)
+  const inputs = (graph: ReturnType<typeof turboConfig>) => [...new Set(Object.keys(graph.tasks)
     .filter(id => id.includes("#browser:"))
-    .flatMap(id => browserInputs(graph, id))
+    .flatMap(id => browserInputs(graph, id)))]
   const browser = inputs(turboConfig(root))
   const removed = inputs(prior)
+  // The registration check parses the source of each suite dependency.
+  // Suite directories have their own ledger entry. Shared sources use exact paths or brace groups.
+  const browserSource = (path: string, historical: boolean) => /^(?:apps|packages|scripts)\/.*\.(?:[cm]?[jt]sx?|css)$/u.test(path) &&
+    (historical ? removed : browser).some(pattern => !pattern.includes("*") && matchesGlob(path, pattern))
   const directory = retiredCheck(base.configuration, prior)
   const deleted = (path: string) => !current.has(path) && base.paths.has(path)
   const retired = (path: string) => directory !== undefined && path.startsWith(directory) && deleted(path)
   const covered = (path: string) => rootChecks([path], []).some(id => id !== checks.affected) ||
     browser.some(pattern => matchesGlob(path, pattern)) ||
     (deleted(path) && removed.some(pattern => matchesGlob(path, pattern)))
-  return { covered, retired }
+  return { covered, retired, browserSource }
 }
 
 async function readGraph(root: string, revision: string, current?: Dependencies) {
@@ -375,7 +379,7 @@ export async function selectedFiles(root: string, range: CommitRange, changed: s
   const head = await readGraph(root, range.head)
   const ancestor = execFileSync("git", ["merge-base", range.base, range.head], { cwd: root, encoding: "utf8" }).trim()
   const base = await readGraph(root, ancestor, head.dependencies)
-  const { covered, retired } = otherInputs(root, ancestor, head.paths, base)
+  const { covered, retired, browserSource } = otherInputs(root, ancestor, head.paths, base)
   const successors = [...base.tests.keys()].some(file => !head.tests.has(file))
     ? renamedFiles(root, { base: ancestor, head: range.head }) : new Map<string, string>()
   // A complete rewrite or a consolidation into an existing file can have
@@ -401,8 +405,9 @@ export async function selectedFiles(root: string, range: CommitRange, changed: s
     if (!classified && !head.rules.noTestInputs.includes(path)) {
       throw new Error("Unclassified test input " + path + ". Declare its consumer in " + ledger)
     }
-    for (const { reverse, textReaders, tests } of [head, base]) {
+    for (const { reverse, textReaders, tests, paths } of [head, base]) {
       const reached = new Set([path, ...(textReaders.get(path) ?? [])])
+      if (paths.has(path) && browserSource(path, tests === base.tests)) reached.add("packages/browser-inputs/src/inputs.ts")
       for (const file of reached) {
         for (const consumer of reverse.get(file) ?? []) reached.add(consumer)
         if (!tests.has(file)) continue

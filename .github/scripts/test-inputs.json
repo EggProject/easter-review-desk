@@ -143,7 +143,12 @@
   "packages/planner-tests/src/fixture.ts": ["turbo.json", ".github/scripts/affected/select.ts"],
   "packages/planner-tests/test/select.test.ts": ["turbo.json"],
   "packages/test-kit/ci/audit/*.test.ts": [".github/scripts/audit/**", "docs/security/audit-exceptions.md"],
-  "packages/test-kit/ci/browser/fixture-assets.test.ts": ["packages/test-kit/fixtures/prototype/snapshot.json"],
+  "packages/test-kit/ci/browser/fixture-assets.test.ts": [
+    "packages/test-kit/fixtures/prototype/snapshot.json",
+    "packages/browser-harness/src/browser-harness.ts",
+    "packages/planner-tests/src/planner-tests.ts",
+    "packages/test-fixtures/src/test-fixtures.ts"
+  ],
   "packages/browser-inputs/src/fixture-assets.ts": ["packages/test-kit/fixtures/prototype/snapshot.json", "packages/test-kit/browser/inbox/fixtures/snapshot.json"],
   "scripts/quality/package-inputs.ts": [
     "package.json", "tsconfig.base.json", "{apps,packages}/*/{package,tsconfig}.json"

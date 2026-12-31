@@ -397,6 +397,53 @@ it.effect("follows imports of scanned text only for the test executing it", () =
   expect(invalid.stderr).toContain("Unresolved dependency @/missing in " + view)
 }))
 
+it.effect("selects the public entry checks without executing the modules they locate", () =>
+  withFixtureEffect(fixture => {
+    const consumer = kit + "/ci/browser/fixture-assets.test.ts"
+    const entries = ["browser-harness", "browser-inputs", "planner-tests", "test-fixtures"]
+      .map(name => "packages/" + name + "/src/" + name + ".ts")
+    const dependency = "packages/test-fixtures/src/sample.ts"
+    const test = "packages/test-fixtures/test/sample.test.ts"
+    fixture.write(consumer, 'import "../../../browser-inputs/src/browser-inputs.ts"')
+    for (const entry of entries) fixture.write(entry, "export {}")
+    fixture.write("packages/test-fixtures/src/test-fixtures.ts", 'import "./sample.ts"')
+    fixture.write(dependency, "export {}")
+    fixture.write(test, 'import "../src/test-fixtures.ts"')
+    const base = fixture.commit("resolve the test workspace entries")
+    for (const entry of [...entries, dependency]) fixture.append(entry, "\n")
+    const head = fixture.commit("change the entries and a private dependency")
+    const result = select(fixture.root, [ci.planner.selectionFlag, base, head])
+    expect(result.status, result.stderr).toBe(0)
+    const files = readSelection(result.stdout, [ci.checks.quality], base, head).files
+    expect(files.find(item => item.file === consumer)?.reasons).toEqual(entries)
+    expect(files.find(item => item.file === test)?.reasons).toContain(dependency)
+  }))
+
+it.effect("selects the registration check when a shared browser source changes", () =>
+  withFixtureEffect(fixture => {
+    const registration = kit + "/ci/browser/registration.test.ts"
+    const install = kit + "/test/extension-install/install-check.test.ts"
+    const cli = "packages/browser-harness/src/browser/extension-install/cli/index.ts"
+    const sources = [
+      "packages/browser-harness/src/browser/extension-loader.ts",
+      "packages/test-fixtures/src/browser/review-flows/shared/seed.ts",
+    ]
+    fixture.write(registration, 'import "../../../browser-inputs/src/inputs.ts"')
+    fixture.write("packages/browser-inputs/src/inputs.ts", "export {}")
+    fixture.write(install, probe)
+    fixture.write(cli, "export {}")
+    for (const path of sources) fixture.write(path, "export {}")
+    const base = fixture.commit("register the shared browser sources")
+    for (const path of [...sources, cli]) fixture.append(path, "\n")
+    const head = fixture.commit("change suite and manual installation sources")
+    const result = select(fixture.root, [ci.planner.selectionFlag, base, head])
+    expect(result.status, result.stderr).toBe(0)
+    expect(readSelection(result.stdout, [ci.checks.quality], base, head).files).toEqual([
+      { file: registration, owner: "@easter-review-desk/test-kit#test", reasons: sources },
+      { file: install, owner: "@easter-review-desk/test-kit#test", reasons: [cli] },
+    ])
+  }))
+
 it.effect("keeps the suite inventory independent of imports run by another test", () => withFixtureEffect(fixture => {
   const inventory = "packages/browser-inputs/test/browser-inputs.test.ts"
   const scenario = kit + "/browser/sample/scenario.spec.ts"
