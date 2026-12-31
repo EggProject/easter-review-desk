@@ -5,6 +5,7 @@ import { tempFolder } from "@easter-review-desk/test-kit/effect/temp-folder"
 import { BunFileSystem } from "@effect/platform-bun"
 import { expect, it } from "@effect/vitest"
 import { Clock, Effect, FileSystem, Layer, Schema } from "effect"
+import { SqlClient } from "effect/sql"
 import { TestClock } from "effect/testing"
 import { storage } from "../../src/config.ts"
 import { ImageService } from "../../src/media/images/service.ts"
@@ -62,6 +63,14 @@ const compare = (folder: string) => Effect.gen(function* () {
   }
   assertGoldenJson(results, expected)
   expect(results.responses.screenshot?.body).toBe(media.base64)
+  const sql = yield* SqlClient.SqlClient
+  yield* sql`
+    INSERT INTO review_comment (review_id, n, author, text, at)
+    VALUES (${review}, 1, 'user', 'Check the title.', '2026-12-23T12:02:00.000Z')`
+  expect(yield* sql`
+    SELECT decision::json ->> 'id' AS decision, comments::json -> 0 ->> 'text' AS comment
+    FROM follow_decision JOIN follow_comments ON review_id = decision::json ->> 'reviewId'`
+  ).toEqual([{ decision: "D-0001", comment: "Check the title." }])
 })
 
 if (testDialect === "pg") {

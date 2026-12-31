@@ -28,7 +28,7 @@ export const Records = Schema.Struct({
 export const restoreRecords = Effect.fnUntraced(function* (records: typeof Records.Type) {
   const sql = yield* SqlClient.SqlClient
   const digest = createHash("sha256").update(JSON.stringify(records.schema)).digest("hex")
-  if (digest !== "a40f50ab417180ff5dc36466f39c71e00e16bee5ddcdf6d9d365531263a1a20b") {
+  if (digest !== "f890293d07cb30603b850c2904c5af60ace40a1b7c968e2615d269b1d0c8a66f") {
     return yield* Effect.die(new Error("Unexpected v0.61.0 PostgreSQL schema"))
   }
   for (const statement of records.schema) yield* sql.unsafe(statement)
@@ -52,7 +52,8 @@ const releaseSchema = Effect.gen(function* () {
         string_agg(format('%I %s%s%s', column_name, data_type,
           CASE WHEN is_nullable = 'NO' THEN ' NOT NULL' ELSE '' END,
           COALESCE(' DEFAULT ' || column_default, '')), ', ' ORDER BY ordinal_position)) AS statement
-      FROM information_schema.columns WHERE table_schema = current_schema() GROUP BY table_name
+      FROM information_schema.columns JOIN information_schema.tables USING (table_catalog, table_schema, table_name)
+      WHERE table_schema = current_schema() AND table_type = 'BASE TABLE' GROUP BY table_name
       UNION ALL
       SELECT CASE WHEN contype = 'f' THEN 3 ELSE 2 END,
         format('ALTER TABLE %s ADD CONSTRAINT %I %s', conrelid::regclass, conname, pg_get_constraintdef(oid))
@@ -62,9 +63,11 @@ const releaseSchema = Effect.gen(function* () {
         AND NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = indexname
           AND connamespace = current_schema()::regnamespace AND contype IN ('p', 'u'))
       UNION ALL
-      SELECT 5, pg_get_functiondef(tgfoid) FROM pg_trigger WHERE NOT tgisinternal
+      SELECT 5, format('CREATE VIEW %I AS %s', viewname, definition) FROM pg_views WHERE schemaname = current_schema()
       UNION ALL
-      SELECT 6, pg_get_triggerdef(oid) FROM pg_trigger WHERE NOT tgisinternal
+      SELECT 6, pg_get_functiondef(tgfoid) FROM pg_trigger WHERE NOT tgisinternal
+      UNION ALL
+      SELECT 7, pg_get_triggerdef(oid) FROM pg_trigger WHERE NOT tgisinternal
     ) AS definitions ORDER BY step, statement`
   return statements.map(({ statement }) => statement)
 })
