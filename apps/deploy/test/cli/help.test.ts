@@ -12,6 +12,9 @@ describe("repository command directory", () => {
     const { status, stdout } = run()
     expect(status).toBe(0)
     for (const name of Object.keys(manifest.scripts)) expect(stdout).toContain(" " + name + " ")
+    expect(stdout.match(/\bcheck:[a-z-]+/g)?.sort()).toEqual(
+      Object.keys(manifest.scripts).filter((name) => name.startsWith("check:")).sort()
+    )
     expect(stdout).toContain("Unavailable · verify:release-candidate")
     expect(stdout).toContain("Install or update")
     expect(stdout).not.toContain("--config")

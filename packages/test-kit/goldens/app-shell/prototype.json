@@ -1,5 +1,5 @@
 {
-  "recordedWith": "node packages/test-kit/browser/app-shell/record-prototype.ts inside the pinned browser image, after npm ci and npm run build in docs/prototype",
+  "recordedWith": "The original shell measurements in the pinned browser image at d03df97addc3089d7c764dc2cbf559a0abee87ad",
   "viewport": {
     "width": 1440,
     "height": 900,

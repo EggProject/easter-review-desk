@@ -42,10 +42,7 @@ updates:
     labels: []
 
   - package-ecosystem: npm
-    # They are not workspaces and have a package-lock.json of their own.
-    directories:
-      - /docs/prototype
-      - /docs/extension
+    directory: /docs/extension
     schedule:
       interval: daily
     # No waiting time: the project always uses the newest release. Without this setting GitHub waits 3 days.

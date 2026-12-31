@@ -5,9 +5,8 @@ The Chrome application of Review Desk. It lives in `apps/web`, and its manifest 
 
 ## Purpose
 
-The package holds the views and the interactions that a person uses to review items. The views
-were first ported from the prototype in `docs/prototype`. The developed application is now their
-reference, and it is bound to the server.
+The package holds the views and the interactions that a person uses to review items. The web
+application connects to the server.
 
 ## Client migration
 
@@ -249,8 +248,7 @@ Follow the root type assertion ban and unit test every exported type guard as sp
 - Register each new preference handler alongside the theme in `src/lib/preferences/handlers.ts`.
   It receives the whole response or `undefined` when unavailable. Its `clear` operation removes
   its own cache on sign-out and successful sign-in, including OAuth.
-- The developed application is the reference of its screens. `docs/prototype` is an earlier
-  reference that no longer decides their look or their behaviour.
+- The developed application defines the look and behaviour of its screens.
 - Import server shapes through the public entries of the HTTP and domain packages. Keep
   a single definition of every field.
 - The capture of a picture and the marking of a live page are not written here. They belong to the

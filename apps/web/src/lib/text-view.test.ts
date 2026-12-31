@@ -36,11 +36,6 @@ const snapshotFile = new URL(
 )
 const parsed: unknown = JSON.parse(readFileSync(snapshotFile, "utf8"))
 const shipping = textReviewTexts(parsed)
-const sampleDataFile = new URL(
-  "../../../../docs/prototype/src/lib/sample-data.ts",
-  import.meta.url
-)
-const sampleData = readFileSync(sampleDataFile, "utf8")
 
 function restored(before: string, after: string) {
   const parts = wordDiff(before, after)
@@ -52,9 +47,11 @@ function restored(before: string, after: string) {
 }
 
 describe("word diff", () => {
-  it("takes the r-shipping-text texts from the prototype sample data", () => {
-    expect(sampleData).toContain(shipping.before)
-    expect(sampleData).toContain(shipping.after)
+  it("counts the changed words in the shipping review", () => {
+    expect(diffStats(wordDiff(shipping.before, shipping.after))).toEqual({
+      removed: 9,
+      added: 10,
+    })
   })
 
   it("restores the r-shipping-text before side byte for byte", () => {

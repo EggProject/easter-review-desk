@@ -3,7 +3,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { expect, test, type Page } from "@playwright/test"
-import { sampleBundle } from "../../../../docs/prototype/src/lib/sample-html.ts"
+import { cartBundle } from "../../fixtures/cart-bundle.ts"
 import { startStaticServer } from "../../src/browser/static-server.ts"
 import { activateMugPlus, expectCartState, expectPinnedViewport, openCart } from "./cart.ts"
 
@@ -42,8 +42,8 @@ async function checkCart(page: Page, folder: string, interactive: boolean) {
 }
 
 for (const layout of ["old", "summary-right", "summary-below", "summary-sticky"] as const) {
-  test(`the prototype ${layout} cart keeps its state when the colour scheme changes`, async ({ page }) => {
-    const bundle = sampleBundle({ id: "chrome-driver", flavor: "prototype", layout })
+  test(`the ${layout} cart keeps its state when the colour scheme changes`, async ({ page }) => {
+    const bundle = cartBundle(layout)
     const folder = await mkdtemp(join(tmpdir(), "review-desk-cart-"))
     try {
       for (const [name, text] of Object.entries(bundle.files)) {

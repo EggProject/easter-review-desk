@@ -586,11 +586,21 @@ frame (`selectedMinDb`, 40 dB) and maximum for both neighbors
 (`neighborMaxDb`, 25 dB). Both must be finite and nonnegative. The minimum
 must exceed the maximum. `seekDigits` sets decimal precision for the seek
 time in seconds (integer from 0 to 100, default 3). The query suite inherits
-the shared viewport and scale. The prototype server uses the shared fixture
+the shared viewport and scale. The app-shell server uses the shared fixture
 host and port. Its required `config/prototype.json` field `webBuild` defaults
 to `../../../../apps/web/dist/` relative to the fixture module. Use a directory
 under `../../../../apps/web/` with a trailing slash and the same segment
 characters as the evidence paths.
+
+The cart keyboard, smoke and HTML variant tests use `fixtures/cart-bundle.ts`.
+It reads the four recorded layouts from `fixtures/prototype/snapshot.json`.
+Keep the saved Chrome driver cart identical to the right-hand summary there.
+
+The shell suite compares the running web build with the recorded measurements.
+The SHA-256 values in `goldens/app-shell/sources.json` cover the approved web
+controls byte for byte. For the shell and sidebar they cover the JSX, the UI
+imports and the screen selection printed by TypeScript. Before updating a
+value, review the corresponding source change and verify the rendered screen.
 
 ### Documentation walkthrough
 

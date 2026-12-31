@@ -1,7 +1,6 @@
 import { markConfig } from "@easter-review-desk/mark-target/config"
 import input from "@easter-review-desk/mark-drawing/config.json"
 import { afterEach, expect, it, vi } from "vitest"
-import { parseFrameMessage } from "../../../docs/prototype/src/lib/html-marks.ts"
 import { anchorCore } from "@easter-review-desk/mark-anchor/anchor"
 import { frameMarks } from "@easter-review-desk/mark-target/frame-marks"
 import { pageWithoutFrames, StubNode } from "./frame-test-page.ts"
@@ -69,20 +68,19 @@ it("sends frame messages only to the trusted desk origin", () => {
   expect(post).toHaveBeenCalledWith({ desk: "ready", token }, "https://desk.example")
 })
 
-it("posts a ready message the desk accepts", () => {
+it("posts its token in the initial ready message", () => {
   const page = pageWithoutFrames()
   frameMarks(anchorCore(), token, "https://desk.example")
-  expect(parseFrameMessage(page.posted[0], token)).toEqual({ desk: "ready" })
+  expect(page.posted).toEqual([{ desk: "ready", token }])
 })
 
-it("posts a zero width status that the desk rejects", () => {
+it("reports zero width without any matches", () => {
   const page = pageWithoutFrames()
   Object.assign(window, { innerWidth: 0 })
   frameMarks(anchorCore(), token, "https://desk.example")
   page.draw()
   const status = page.posted.at(-1)
   expect(status).toEqual({ desk: "status", token, width: 0, found: [] })
-  expect(parseFrameMessage(status, token)).toBeUndefined()
 })
 
 it("reports which marks it found even when no animation frame comes", () => {
