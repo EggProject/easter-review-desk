@@ -38,7 +38,7 @@ it.live("exercises every operation and checks ordered post-commit events on the 
     const target = yield* submit("Assignment target")
     const submitted = yield* submit(sample.pageTitle)
     expect(submitted.id).not.toBe(target.id)
-    expect(rows(folder, "SELECT id FROM submission ORDER BY id = ? DESC", target.id)).toStrictEqual([{ id: target.id }, { id: submitted.id }])
+    expect(yield* Effect.promise(() => rows(folder, "SELECT id FROM submission ORDER BY id = $1 DESC", target.id))).toStrictEqual([{ id: target.id }, { id: submitted.id }])
     const assignment = "/api/submissions/{submissionId}/assignment"
     yield* check("POST", "/api/submissions", 400, "/api/submissions", { ...sample, issueKey: "" })
     yield* check("PATCH", assignment, 404, "/api/submissions/missing/assignment", cartTargets)
@@ -47,7 +47,7 @@ it.live("exercises every operation and checks ordered post-commit events on the 
     )))
     expect(assigned).toStrictEqual({ ...target, ...cartTargets })
     expect(yield* next).toStrictEqual({ kind: "submission", submission: assigned })
-    expect(rows(folder, "SELECT id, issue_key, session_id FROM submission ORDER BY id = ? DESC", target.id)).toStrictEqual([
+    expect(yield* Effect.promise(() => rows(folder, "SELECT id, issue_key, session_id FROM submission ORDER BY id = $1 DESC", target.id))).toStrictEqual([
       { id: assigned.id, issue_key: cartTargets.issueKey, session_id: cartTargets.sessionId },
       { id: submitted.id, issue_key: null, session_id: null },
     ])

@@ -61,13 +61,13 @@ it.live("enforces Host, write Origin and frame isolation on one production liste
     yield* refused(yield* post(url.origin, new URL(desk).host), "UntrustedOrigin")
     yield* refused(yield* post(desk, html), "UntrustedHost")
     yield* refused(yield* post(extension, "foreign.example"), "UntrustedHost")
-    expect(rows(folder, "SELECT id FROM submission")).toStrictEqual([])
+    expect(yield* Effect.promise(() => rows(folder, "SELECT id FROM submission"))).toStrictEqual([])
     for (const [origin, host] of [[extension, url.host], [desk, new URL(desk).host], [url.origin, url.host]] as const) {
       const accepted = yield* post(origin, host)
       expect(accepted.status).toBe(200)
       expect(yield* next).toStrictEqual({ kind: "submission", submission: yield* json(accepted) })
     }
-    expect(rows(folder, "SELECT id FROM submission")).toHaveLength(3)
+    expect(yield* Effect.promise(() => rows(folder, "SELECT id FROM submission"))).toHaveLength(3)
     const announced = yield* request("/api/sessions", {
       method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: "mcp" }),
     })

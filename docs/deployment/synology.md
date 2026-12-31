@@ -1,6 +1,6 @@
 # Review Desk Synology NAS-on
 
-A telepítő a saját gépeden építi meg a Review Desket, majd a DSM webes felületén keresztül létrehoz vagy frissít egy Container Manager projektet. SSH nem kell hozzá. A NAS-on PostgreSQL fut. A [helyi Docker-telepítés](docker.md) SQLite-tal és PostgreSQL-lel is használható.
+A telepítő a saját gépeden építi meg a Review Desket, majd a DSM webes felületén keresztül létrehoz vagy frissít egy Container Manager projektet. SSH nem kell hozzá. A NAS és a [helyi Docker-telepítés](docker.md) is PostgreSQL-t használ.
 
 Ha a Desk már fut, ugorj a [frissítéshez](#frissítés). Új telepítéshez készíts elő egy DSM 7.2 vagy újabb rendszert Container Managerrel, egy DSM-rendszergazdai fiókot, egy Tailscale-hálózatot és a saját gépeden a [fejlesztői környezetet](../../README.md) Docker Buildx-szel.
 
@@ -53,7 +53,7 @@ DSM_CERT_NAME=pelda.synology.me
 NAS_DIR=/volume1/docker/review-desk
 ```
 
-A [teljes minta](../../apps/deploy/docker/nas.env.example) további beállításokat is tartalmaz. Ne tegyél jelszót vagy kulcsot a beállítófájlba vagy a parancssorba. A telepítő a NAS processzorához illő Docker-képet épít. Intel és AMD esetén a `PLATFORM` értéke `linux/amd64`, ARM64 esetén `linux/arm64`. Az adatbázist nem kérdezi. A `DB=sqlite` beállítást elutasítja, a korábbi SQLite-adatokat nem alakítja át.
+A [teljes minta](../../apps/deploy/docker/nas.env.example) további beállításokat is tartalmaz. Ne tegyél jelszót vagy kulcsot a beállítófájlba vagy a parancssorba. A telepítő a NAS processzorához illő Docker-képet épít. Intel és AMD esetén a `PLATFORM` értéke `linux/amd64`, ARM64 esetén `linux/arm64`. A telepítő csak a `DB=postgres` beállítást fogadja el.
 
 A `CONFIG` változóba a saját beállítófájlod teljes útvonalát írd. A telepítéshez vagy frissítéshez futtasd a repó gyökeréből a következő parancsokat.
 
@@ -115,6 +115,8 @@ Ha a projekt már beállította a `review-desk` szervert, az `add` lépést hagy
 Új Codex-munkamenetben kérj egy próbabeküldést. A `session_open` munkamenetéhez tartozó `review_send` után töltsétek fel a próbafájlt, majd fejezzétek be a beküldést. A kapott címen hozz döntést. A `review_get` válaszában ugyanahhoz a tételhez kell visszaérkeznie a döntésednek. A feltöltéshez kapott aláírt címet és a belépési adatokat ne oszd meg.
 
 ## Frissítés
+
+Ha [korábbi fájlos telepítésből](docker.md#korábbi-fájlos-telepítés) költözöl a NAS-ra, őrizd meg az eredeti példányt és a mentéseket. A telepítő nem viszi át automatikusan a fájlos adatbázist a NAS PostgreSQL-kötetébe.
 
 A repó gyökeréből futtasd újra a telepítési parancsot az eredeti `NAS_DIR` értékkel. Előtte ellenőrizd a legutóbbi mentést. Az indításkor szükséges négy értéket a [külső fájlból](#3-beállítások-és-indítás) is megadhatod. A többit a telepítő a NAS-on tárolt `nas.env` fájlból olvassa. Ütközésnél ellenőrizd, hogy a megfelelő projektre mutat-e a helyi fájl. A már tárolt értékeket hagyd ki a helyi fájlból.
 

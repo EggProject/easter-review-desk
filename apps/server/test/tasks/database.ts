@@ -1,12 +1,15 @@
-import { storage } from "../../src/config.ts"
-import { Database, type SQLQueryBindings } from "bun:sqlite"
-import { join } from "node:path"
+import { readFile } from "node:fs/promises"
+import { Client } from "pg"
+import { testDatabase } from "../runtime/postgres.ts"
 
-export const rows = (folder: string, query: string, ...bindings: SQLQueryBindings[]): readonly unknown[] => {
-  const db = new Database(join(folder, storage.database), { readonly: true })
+// Open an independent reader on the same live database as the process under test.
+export async function rows(folder: string, query: string, ...bindings: string[]): Promise<readonly unknown[]> {
+  const { passwordFile, ...database } = testDatabase(folder)
+  const connection = new Client({ ...database, password: await readFile(passwordFile, "utf8") })
   try {
-    return db.query(query).all(...bindings)
+    await connection.connect()
+    return (await connection.query<Record<string, unknown>>(query, bindings)).rows
   } finally {
-    db.close()
+    await connection.end()
   }
 }

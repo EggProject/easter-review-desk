@@ -27,7 +27,7 @@ it.live.each(["r-comment", "r-stop", "r-round"])("%s preserves both follows acro
         expect(await fixture.snapshot(0)).toMatchObject({ id, rounds: [{ n: 1 }] })
         check(await call(rpc, "review_get", ref), answer(waiting()))
         check(await call(rpc, "review_follow", ref, false), answer(waiting()))
-        expect(rows(folder, "SELECT review_id, n FROM review_intake")).toStrictEqual([{ review_id: id, n: 1 }])
+        expect(await rows(folder, "SELECT review_id, n FROM review_intake")).toStrictEqual([{ review_id: id, n: 1 }])
         const first = await follow(rpc, id, afterSend(0))
         sent = { id, first }
         const { taskId } = first
@@ -84,9 +84,9 @@ it.live.each(["r-comment", "r-stop", "r-round"])("%s preserves both follows acro
       await advance(3)
       const decision = { outcome: "accepted", optionId: "b", note }
       expect(await stimuli(address, id).decide(3)).toMatchObject({ id: "D-0001", ...decision })
-      expect(rows(folder, "SELECT n, decision_id FROM review_intake WHERE decision_id IS NOT NULL"))
+      expect(await rows(folder, "SELECT n, decision_id FROM review_intake WHERE decision_id IS NOT NULL"))
         .toStrictEqual([{ n: alias === "r-round" ? 2 : 1, decision_id: "D-0001" }])
-      expect(rows(folder, "SELECT n, outcome, note FROM review_round WHERE review_id = ? AND outcome IS NOT NULL", id))
+      expect(await rows(folder, "SELECT n, outcome, note FROM review_round WHERE review_id = $1 AND outcome IS NOT NULL", id))
         .toStrictEqual([{ n: alias === "r-round" ? 2 : 1, outcome: "accepted", note }])
       const result = answer({ decisionId: "D-0001", ...decision, markers: [] })
       await poll(rpc, { ...next, lastUpdatedAt: instant(3), status: "completed", result })
@@ -105,7 +105,7 @@ it.live("r-live shares one durable working task between simultaneous callers", (
         await other("server/discover")
         const [first, second] = await Promise.all([follow(rpc, id, afterSend(0)), follow(other, id, afterSend(0))])
         expect(second).toStrictEqual(first)
-        expect(rows(folder, "SELECT task_id FROM follow_task WHERE status = 'working'")).toStrictEqual([{ task_id: first.taskId }])
+        expect(await rows(folder, "SELECT task_id FROM follow_task WHERE status = 'working'")).toStrictEqual([{ task_id: first.taskId }])
       })
     }))
   })))

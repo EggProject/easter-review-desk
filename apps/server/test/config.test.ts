@@ -52,7 +52,7 @@ it("requires every field, rejects unknown keys at each level and freezes decoded
     if (typeof section !== "object") continue
     expect(Object.isFrozen(section)).toBe(true)
   }
-  for (const name of ["listener", "extension", "frame", "static", "delivery", "tests", "storage"] as const) {
+  for (const name of ["listener", "extension", "frame", "static", "delivery", "tests", "storage", "database"] as const) {
     const section = config[name]
     expect(() => decodeConfig({ ...config, [name]: { ...section, extra: true } })).toThrow()
     for (const key of Object.keys(section)) {
@@ -63,15 +63,26 @@ it("requires every field, rejects unknown keys at each level and freezes decoded
   expect(() => decodeConfig(null)).toThrow()
 })
 
+it("takes the socket connection limit from the PostgreSQL test settings", () => {
+  const tests = { ...config.tests, pgliteMaxConnections: 5 }
+  expect(decodeConfig({ ...config, tests }).tests).toMatchObject({ pgliteMaxConnections: 5 })
+  for (const pgliteMaxConnections of [0, -1, 1.5, "4"]) {
+    expect(() => decodeConfig({ ...config, tests: { ...tests, pgliteMaxConnections } })).toThrow()
+  }
+})
+
 it("refuses invalid settings before serving", () => {
   expect(() => validateFrameSettings({ ...config, static: { ...config.static, rootPath: frameBindingPath } })).toThrow()
   expect(() => validateFrameSettings({ ...config, frame: { ...config.frame, tokenBytes: config.frame.tokenBytes + 1 } })).toThrow()
   for (const patch of [
-    ...[{ database: "../store.sqlite" }, { database: "store.sqlite-wal" }, { media: "." }, { media: "a/b" },
+    ...[{ database: "store" }, { media: "." }, { media: "a/b" },
       { intakePrefix: "../" }, { archivePrefix: "unsafe" }, { submissionPrefix: ".x/other-" },
       { payload: "a".repeat(248) }, { pictures: "b".repeat(248) },
       { singleFile: ".." }, { payload: "/root" }, { pictures: "" }, { noFollow: false }, { pictureExtension: ".jpg" },
     ].map((value) => ({ storage: { ...config.storage, ...value } })),
+    { database: { ...config.database, driver: "mysql" } },
+    ...[{ port: 0 }, { port: 65536 }, { maxConnections: 2 }, { collation: "en_US" }]
+      .map((value) => ({ database: { postgres: { ...config.database.postgres, ...value } } })),
     { archiveWriteConcurrency: 0 }, { archiveWriteConcurrency: -1 }, { archiveWriteConcurrency: 1.5 },
     { archiveBatchChunks: 0 }, { archiveBatchChunks: 65 }, { archiveBatchChunks: 1.5 },
     ...[{ pairConcurrency: 1 }, { fanoutConcurrency: 1 }, { blockBytes: 0 }, { blockBytes: config.tests.recordingBytes + 1 },
@@ -104,7 +115,8 @@ it("refuses invalid settings before serving", () => {
 
 it.live("applies listener defaults, CLI overrides, published protocols and extension restrictions", () =>
   Effect.gen(function* () {
-    yield* runServerCommand(["--data-dir=."], (input) => Effect.sync(() => {
+    const postgres = ["--postgres-host=localhost", "--postgres-database=desk", "--postgres-user=desk", "--postgres-password-file=password"]
+    yield* runServerCommand(["--data-dir=.", ...postgres], (input) => Effect.sync(() => {
       expect(input).toMatchObject(config.listener)
       const trust = requestTrust({ ...input, host: "::" }, 8123)
       if (trust instanceof ConflictingAuthority) throw trust
@@ -119,14 +131,14 @@ it.live("applies listener defaults, CLI overrides, published protocols and exten
       expect(check(`chrome-extension://${"a".repeat(32)}`)).toMatchObject({ status: 403 })
     }))
     yield* runServerCommand([
-      "--data-dir=.", "--host=desk", "--port=4444", "--html-port=0",
+      ...postgres, "--data-dir=.", "--host=desk", "--port=4444", "--html-port=0",
       "--desk-origin=https://override.test", "--html-origin=https://frame.test",
     ], (input) => Effect.sync(() => {
       expect(input).toMatchObject({
         host: "desk", port: 4444, htmlPort: 0, deskOrigin: "https://override.test", htmlOrigin: "https://frame.test",
       })
     }))
-    yield* Effect.flip(runServerCommand(["--data-dir=.", "--desk-origin=http://desk"], () => Effect.void))
+    yield* Effect.flip(runServerCommand(["--data-dir=.", "--desk-origin=http://desk", ...postgres], () => Effect.void))
   }))
 
 it.live("serves only the configured aliases of the generated index and description", () =>

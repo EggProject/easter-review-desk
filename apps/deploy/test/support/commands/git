@@ -1,0 +1,7 @@
+#!/bin/sh
+folder=${STUB_DIRECTORY:?Missing deployment fixture directory}
+printf 'git %s\n' "$*" >> "$folder/calls.log" || exit 1
+case "$1" in
+  rev-parse) echo abc1234 ;;
+  status) echo "$STUB_STATUS" ;;
+esac

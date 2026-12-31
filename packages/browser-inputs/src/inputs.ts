@@ -214,6 +214,10 @@ export function importedInputs(suite: string, files: SuiteFiles, snapshotText?: 
     .filter((file) => /\.(spec|test)\.[cm]?[jt]sx?$/i.test(file))
   // The prebuild launches these projects outside the spec import graph.
   const entries = [...tests]
+  if (["server-restart", "assembled-mcp", "live-page-submit"].includes(suite)) {
+    entries.push("apps/server/test/runtime/test-entry.ts")
+  }
+  if (suite === "live-page-submit") entries.push("apps/server/test/runtime/browser-submit.ts")
   if (suite === "server-restart") entries.push("apps/server/src/main.ts")
   if (suite === "assembled-mcp") entries.push("apps/server/test/runtime/clock-entry.ts")
   if (["batch-editor", "command-palette", "decision-panel", "html-variants"].includes(suite)) {
@@ -241,7 +245,7 @@ export function importedInputs(suite: string, files: SuiteFiles, snapshotText?: 
   if (suite === "video-marks") entries.push(web, `${own}fixture-source.ts`)
   // The browser step packages the prebuilt web and frame with the server sources.
   if (suite === "docker-deploy") {
-    entries.push("apps/server/src/main.ts", "apps/server/build-frame.ts", `${web}/dist`,
+    entries.push("apps/server/src/main.ts", "apps/server/test/runtime/session.ts", "apps/server/build-frame.ts", `${web}/dist`,
       ...["deployment-settings", "image-build", "upgrade-checks", "test-kit",
         "browser-harness", "browser-inputs", "test-fixtures", "planner-tests"].map(name => `packages/${name}/package.json`),
       ...["Dockerfile", "Dockerfile.dockerignore", "compose.yaml", "local.env"].map((name) => `apps/deploy/docker/${name}`))

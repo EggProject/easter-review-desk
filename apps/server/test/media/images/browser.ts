@@ -12,7 +12,7 @@ import { renderGridPng } from "./grid.ts"
 
 const folder = await mkdtemp(join(tmpdir(), "review-desk-images-"))
 const source = await renderGridPng()
-// A shared SQLite client queues crop transactions without blocking the active writer.
+// A shared PostgreSQL client queues crop transactions without blocking the active writer.
 const runtime = ManagedRuntime.make(Layer.mergeAll(
   ImageService.layer,
   testStore(folder),

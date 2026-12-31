@@ -1,4 +1,4 @@
-import { Database } from "bun:sqlite"
+import { identityDatabase } from "./database.ts"
 import { randomUUID } from "node:crypto"
 import { expect, it } from "@effect/vitest"
 import { CLIENT_CAPABILITIES_META_KEY, PROTOCOL_VERSION_META_KEY } from "@modelcontextprotocol/server"
@@ -13,9 +13,9 @@ const resource = origin + "/mcp"
 const issuer = origin + "/api/auth"
 
 const createProtectedRoute = Effect.gen(function* () {
-  const db = yield* Effect.acquireRelease(Effect.sync(() => new Database(":memory:")), (db) => Effect.sync(() => { db.close() }))
+  const { database } = yield* identityDatabase
   const secret = randomUUID()
-  const auth = yield* Effect.promise(() => identity(db, origin, secret, Date.now))
+  const auth = yield* Effect.promise(() => identity(database, origin, secret, Date.now))
   const route = access(auth, secret, origin, origin, async (request) => {
     expect(new URL(request.url).pathname).toBe("/api/sessions")
     return new Response(await request.text())

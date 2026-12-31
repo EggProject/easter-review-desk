@@ -33,12 +33,10 @@ function crossProblems(settings: Settings, config: NasConfig): EnvProblem[] {
   if (config.DESK_PORT === config.HTML_PORT) {
     problems.push({ key: "HTML_PORT", message: "a HTML-port nem lehet azonos a Desk-porttal (DESK_PORT)" })
   }
-  if (config.DB === "postgres") {
-    // PostgreSQL 16 introduced IS JSON. The backup client cannot dump a newer server.
-    const major = Number(/^postgres:(\d+)(?:[.-]|@|$)/.exec(config.POSTGRES_IMAGE)?.[1])
-    if (!Number.isInteger(major) || major < 16 || major > settings.nas.pgDumpMajor) {
-      problems.push({ key: "POSTGRES_IMAGE", message: `16 és ${String(settings.nas.pgDumpMajor)} közötti főverziójú hivatalos postgres image kell` })
-    }
+  // PostgreSQL 16 introduced IS JSON. The backup client cannot dump a newer server.
+  const major = Number(/^postgres:(\d+)(?:[.-]|@|$)/.exec(config.POSTGRES_IMAGE)?.[1])
+  if (!Number.isInteger(major) || major < 16 || major > settings.nas.pgDumpMajor) {
+    problems.push({ key: "POSTGRES_IMAGE", message: `16 és ${String(settings.nas.pgDumpMajor)} közötti főverziójú hivatalos postgres image kell` })
   }
   if (config.APP_IMAGE === config.BACKUP_IMAGE) {
     problems.push({ key: "BACKUP_IMAGE", message: "az APP_IMAGE és a BACKUP_IMAGE neve legyen különböző" })

@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from "node:child_process"
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs"
+import { mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from "node:fs"
 import { createServer } from "node:net"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
@@ -26,6 +26,7 @@ export const freePort = () => new Promise<number>((resolve, reject) => {
 
 export interface Stack {
   readonly env: string
+  readonly dataFolder: string
   readonly environment: NodeJS.ProcessEnv
   readonly values: ReadonlyMap<string, string>
   readonly desk: string
@@ -36,12 +37,19 @@ export interface Stack {
 
 export async function makeStack(name: string, changes: Readonly<Record<string, string>> = {}): Promise<Stack> {
   const folder = mkdtempSync(join(tmpdir(), `rd-${name}-`))
+  // Docker would create a missing bind source as root, outside the app user's control.
+  const dataFolder = join(folder, "data")
+  mkdirSync(dataFolder, { mode: 0o700 })
+  const { uid, gid } = statSync(dataFolder)
+  if (uid === 0) throw new Error("Run local Compose checks as a non-root user")
   const values = new Map(localEnv)
   const project = newBuilder()
   values.set("PROJECT_NAME", project)
   values.set("APP_IMAGE", project + "-app:local")
   values.set("BACKUP_IMAGE", project + "-backup:local")
-  values.set("DATA_DIR", join(folder, "data"))
+  values.set("DATA_DIR", dataFolder)
+  values.set("PUID", String(uid))
+  values.set("PGID", String(gid))
   values.set("BACKUP_DIR", join(folder, "backup"))
   values.set("DESK_PORT", changes.DESK_PORT ?? String(await freePort()))
   values.set("HTML_PORT", changes.HTML_PORT ?? String(await freePort()))
@@ -66,6 +74,7 @@ export async function makeStack(name: string, changes: Readonly<Record<string, s
   const compose = (...args: string[]) => execFileSync("docker", [...base, ...args], { env: environment, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] })
   return {
     env,
+    dataFolder,
     environment,
     values,
     desk: `http://127.0.0.1:${values.get("DESK_PORT") ?? ""}`,

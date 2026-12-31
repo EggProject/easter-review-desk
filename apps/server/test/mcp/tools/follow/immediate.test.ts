@@ -19,7 +19,7 @@ it.effect("repeats an undelivered owner comment from a fresh HTTP connection wit
       const before = await fixture.snapshot(2)
       await wire(address, folder, "first", async (rpc) => {
         expectResult(await call(rpc, "review_follow", id), { resultType: "complete", ...answer(waiting([question])) })
-        expect(rows(folder, "SELECT task_id FROM follow_task")).toStrictEqual([])
+        expect(await rows(folder, "SELECT task_id FROM follow_task")).toStrictEqual([])
       })
       await fixture.snapshot(3)
       await wire(address, folder, "retry", async (rpc) => {
@@ -30,7 +30,7 @@ it.effect("repeats an undelivered owner comment from a fresh HTTP connection wit
         ])
       })
       expect(await fixture.snapshot(3)).toStrictEqual(before)
-      expect(rows(folder, "SELECT task_id FROM follow_task")).toStrictEqual([])
+      expect(await rows(folder, "SELECT task_id FROM follow_task")).toStrictEqual([])
     })
   })))
 
@@ -83,6 +83,6 @@ it.effect("returns the same saved option decision immediately on both follows", 
             ...answer({ decisionId: "D-0001", outcome: "accepted", optionId: "b", note, markers: [] }) })
         }
       })
-      expect(rows(folder, "SELECT task_id FROM follow_task")).toStrictEqual([])
+      expect(await rows(folder, "SELECT task_id FROM follow_task")).toStrictEqual([])
     })
   })))

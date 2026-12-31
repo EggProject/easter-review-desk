@@ -1,3 +1,4 @@
+import { openTestPostgres } from "./postgres.ts"
 import { bundlePath, frameBindingPath } from "@easter-review-desk/frame-messages/frame-messages"
 import { eventsRoutes } from "@easter-review-desk/http-contract/events/group"
 import { bundle } from "../../src/runtime/static.ts"
@@ -121,7 +122,7 @@ it.live("fails startup on an occupied HTML port and releases the Desk listener",
       const htmlPort = Number(occupied.url.port)
       const error = yield* Effect.flip(serve({
         host, port: deskPort, htmlPort, deskOrigin: desk, htmlOrigin: html, dataFolder: join(folder, "data"),
-        database: { driver: "sqlite" },
+        database: yield* openTestPostgres(folder),
       }))
       expect(error).toMatchObject({ _tag: "ListenerBindingFailed", host, port: htmlPort })
       expect(error).toHaveProperty("cause")

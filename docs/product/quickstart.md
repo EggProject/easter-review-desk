@@ -4,7 +4,7 @@ A példában egy HTML-fájlt küldesz a szervernek, majd ugyanazt a tételt megn
 
 ## Összeállítás
 
-Tiszta checkoutból, a tároló gyökerében dolgozz. Az elkülönített Docker-környezetben legyen Bun 1.5.0, Node 26.13.1, Chrome grafikus felülettel, curl, zip és sha256sum. A böngésző és a parancsok ugyanazt a helyi címet érjék el.
+Tiszta checkoutból, a tároló gyökerében dolgozz. Legyen a gépen mise, Bun 1.5.0, Node 26.13.1, futó Docker a Compose és Buildx eszközökkel, grafikus Chrome, Bash, curl 7.76 vagy újabb, zip és sha256sum. A böngésző és a parancsok ugyanazt a helyi címet érjék el.
 
 ```sh
 bun install --frozen-lockfile
@@ -31,17 +31,22 @@ A [Chrome útmutatójában](https://developer.chrome.com/docs/extensions/get-sta
 
 ## A szerver indítása
 
-Üres adatkönyvtárral indulj. Ha a [README](../../README.md) alapján már elindítottad a szervert, használd tovább ugyanazt a folyamatot.
+Ha a [README](../../README.md) alapján már elindítottad a szervert, használd tovább ugyanazt a példányt. Új telepítéshez a tároló gyökerében, normál felhasználóként futtasd a parancsot. Meglévő adatmappánál a parancs megáll. Ilyenkor kövesd a [telepítési útmutatót](../deployment/docker.md#korábbi-fájlos-telepítés).
 
 ```sh
-bun apps/server/src/main.ts --data-dir ./data --host 127.0.0.1 --port 3000
+test "$(id -u)" -ne 0 &&
+  mkdir -p apps/deploy/docker/.local &&
+  mkdir -m 700 apps/deploy/docker/.local/data &&
+  PUID="$(id -u)" PGID="$(id -g)" DESK_PORT=3000 HTML_PORT=3001 \
+  mise exec -- bun apps/deploy/src/local-compose.ts \
+    --env-file apps/deploy/docker/local.env -f apps/deploy/docker/compose.yaml
 ```
+
+A [helyi telepítő](../deployment/docker.md#indítás) először a PostgreSQL-t indítja el. Az alkalmazás a `review_desk` adatbázist használja. Az első indítás után [hozz létre egy fiókot](../deployment/docker.md#az-első-belépés), majd lépj be a Deskbe. A példában a Desk a `http://127.0.0.1:3000` címen, a mentett HTML-oldalak a `http://127.0.0.1:3001` címen érhetők el. Ha más portot adsz meg, a bővítményben és az összes további példában is azt használd.
 
 Élő oldali beküldéshez nem kell külön kapcsoló. A szerver egy Chrome-bővítmény eredetéről érkező írások közül csak a `POST /api/submissions/` kérést engedi át.
 
-A `--data-dir` kötelező. A fenti cím és port az alapérték. A `--port 0` szabad portot választ. Induláskor a szerver kiírja a címét, a fenti példában `{"url":"http://127.0.0.1:3000"}`. Ha más portot kapsz, a bővítményben és az összes további példában is azt használd. A `--desk-origin` és a `--html-origin` külön közzétett HTTP(S)-címeket fogad, záró perjel nélkül. Ha mindkettőt megadod, a gépnév és a port együtt különbözzön.
-
-[Kapcsolók](../../apps/server/src/runtime/config.ts#L12-L47) · [Cím kiírása](../../apps/server/src/runtime/serve.ts#L75) · [Engedélyezett kérések](../../apps/server/src/runtime/request-trust.ts#L12-L47)
+[Az adatbázis kapcsolói](../../apps/server/src/runtime/database-config.ts) · [A szerver kapcsolói](../../apps/server/src/runtime/config.ts) · [Engedélyezett kérések](../../apps/server/src/runtime/request-trust.ts#L12-L47)
 
 ## HTML-csomag feltöltése
 
@@ -72,9 +77,26 @@ KERTMARKET
 </html>
 HTML
 zip -q page.zip old/main.html
-curl --fail-with-body -H 'x-review-desk: 1' \
-  --form-string 'meta={"sessionId":"webshop","title":"Kosár összesítése","question":"Egyértelmű a fizetendő összeg?","issueKey":"SHOP-101","page":"Kosár","tags":["mobil"],"kind":"html","html":{"flavor":"mockup","widths":[390,1280],"states":[{"label":"Kosár","folder":"old","entry":"main.html"}]}}' \
-  -F 'file=@page.zip' http://127.0.0.1:3000/api/reviews/
+```
+
+Ugyanebben a könyvtárban futtasd a következő parancsot Bashben. Amikor kéri, add meg a helyi fiókod e-mail-címét és jelszavát. A jelszó gépelés közben rejtve marad. A [curl](https://curl.se/docs/http-cookies.html) a böngészőtől függetlenül jelentkezik be, a sütit csak a memóriában tartja, majd a sikeres feltöltés után kijelentkezik.
+
+```bash
+(
+  set +x
+  IFS= read -r -p 'E-mail-cím: ' email || exit 1
+  IFS= read -rs -p 'Jelszó: ' password || exit 1
+  printf '\n'
+  desk=http://127.0.0.1:3000
+  request=(--noproxy '*' --fail-with-body --no-progress-meter --cookie '' -H "Origin: $desk")
+  printf '%s' "$password" | curl -q --fail-early "${request[@]}" \
+    --data-urlencode "email=$email" --data-urlencode 'password@-' \
+    --output /dev/null "$desk/api/auth/sign-in/email" \
+    --next "${request[@]}" -H 'x-review-desk: 1' \
+    --form-string 'meta={"sessionId":"webshop","title":"Kosár összesítése","question":"Egyértelmű a fizetendő összeg?","issueKey":"SHOP-101","page":"Kosár","tags":["mobil"],"kind":"html","html":{"flavor":"mockup","widths":[390,1280],"states":[{"label":"Kosár","folder":"old","entry":"main.html"}]}}' \
+    -F 'file=@page.zip' "$desk/api/reviews/" \
+    --next "${request[@]}" --request POST --output /dev/null "$desk/api/auth/sign-out"
+)
 ```
 
 A példafutásban a szerver HTTP 200 választ adott. Új feltöltéskor a saját válaszodban kapott UUID-t használd a további lépésekben.
@@ -88,7 +110,7 @@ A példafutásban a szerver HTTP 200 választ adott. Új feltöltéskor a saját
 }
 ```
 
-A `sha256sum old/main.html` első mezője `4a3e6ba2081d0266c590f63794065e2f1e7e9a823eadb469c45f06e48c4af6fe`. Ugyanez volt a kicsomagolt fájl SHA-256 értéke a `review_intake.media` mezőben és a lemezről visszaolvasva is. A feltöltési válasz nem tartalmazza a hash-t. [Tárolási ellenőrzés](../../packages/test-kit/test/docs/walkthrough.test.ts#L55-L63)
+A `sha256sum old/main.html` első mezője `4a3e6ba2081d0266c590f63794065e2f1e7e9a823eadb469c45f06e48c4af6fe`. Ugyanez volt a kicsomagolt fájl SHA-256 értéke a `review_intake.media` mezőben és a lemezről visszaolvasva is. A feltöltési válasz nem tartalmazza a hash-t. [Tárolási ellenőrzés](../../packages/test-kit/test/docs/walkthrough.test.ts#L60-L72)
 
 [Multipart kérés](../../apps/server/test/reviews/intake/requests.ts#L8-L36) · [HTML-minta és válasz](../../apps/server/test/reviews/intake/kinds.test.ts#L23-L62) · [Azonosító](../../apps/server/src/reviews/intake/save.ts#L32) · [Hash](../../apps/server/src/reviews/intake/media.ts#L43-L47)
 

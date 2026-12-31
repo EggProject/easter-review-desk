@@ -169,7 +169,7 @@
   "A Desk és a beküldött HTML két külön gépnevet kap, hogy a bejelentkezési süti a Desknél maradjon.": "Give Desk and submitted HTML different machine names to keep the sign-in cookie on Desk.",
   "A két gép közös Tailscale-címkéje. A tagOwners szabály engedélyezze a használatát. Mindkét egyszer használatos kulcs ezt a címkét kapja.": "Use one Tailscale tag for both machines. Check tagOwners for permission to use this tag and apply it to both one-off keys.",
   "Tailscale admin › DNS › Tailnet name. A teljes, .ts.net végű nevet írd be.": "Copy the full name ending in .ts.net from Tailscale admin › DNS › Tailnet name.",
-  "A NAS-on csak PostgreSQL használható. A telepítő nem migrál meglévő SQLite-adatokat.": "NAS installations require PostgreSQL. The installer does not migrate SQLite data.",
+  "A NAS-on csak PostgreSQL használható.": "NAS installations require PostgreSQL.",
   "A PostgreSQL rögzített verziója. A mentéshez használt pg_dump legalább ilyen új legyen.": "Pin the PostgreSQL image. The pg_dump backup tool must support this server version.",
   "A mentés időpontja hat mezővel, az első a másodperc. A minta minden nap 03:30-kor indít mentést.": "Enter a six-field backup schedule starting with seconds. The example runs daily at 03:30.",
   "A restic forget kapcsolói szabják meg, mely mentéseket tartjuk meg.": "Use restic forget options to choose which snapshots to retain.",

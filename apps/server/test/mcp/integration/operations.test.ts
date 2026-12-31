@@ -2,6 +2,9 @@ import { connect } from "@easter-review-desk/test-fixtures/server/mcp/integratio
 import samples from "../../../../../packages/contract/test/mcp/tools.json" with { type: "json" }
 import { openSession } from "../session.ts"
 import { SqlClient } from "effect/sql"
+import { services } from "../../../src/runtime/services.ts"
+import { storeLayer } from "../../../src/storage/store.ts"
+import { testDatabase } from "../../runtime/postgres.ts"
 import { snapshot } from "../../reviews/batch/snapshot.ts"
 import { tools } from "@easter-review-desk/mcp-contract/mcp-contract"
 import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
@@ -23,10 +26,14 @@ beforeAll(() => Effect.gen(function* () {
 }))
 
 const invalid = (rpc: Rpc, folder: string, review_id: string) =>
-  openSubmissionStore(folder, Effect.gen(function* () {
+  Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient
     const version = Effect.gen(function* () {
-      return { database: yield* sql`PRAGMA data_version`, media: (yield* snapshot(folder)).files }
+      return {
+        reviews: yield* snapshot(folder),
+        submissions: yield* sql`SELECT xmin::text, * FROM submission ORDER BY id`,
+        tasks: yield* sql`SELECT xmin::text, * FROM follow_task ORDER BY task_id`,
+      }
     })
     const before = yield* version
     const error = Effect.fnUntraced(function* (name: string, args: object, reason: RegExp | string) {
@@ -55,7 +62,7 @@ const invalid = (rpc: Rpc, folder: string, review_id: string) =>
     }
     yield* error("submission_assign", { submission_id: "sub-a", session_id: "", issue: "" }, "tools-149")
     yield* error("submission_assign", { submission_id: "sub-missing", ...targets }, /^sub-missing: a beküldés nem található\.$/)
-  }))
+  }).pipe(Effect.provide(services(folder, storeLayer(folder, testDatabase(folder)))))
 
 it.live.each([true, false])("saves the round-one passage and withdrawal reason (include comment: %s)", (includeComment) =>
   Effect.scoped(Effect.gen(function* () {
@@ -75,7 +82,7 @@ it.live.each([true, false])("saves the round-one passage and withdrawal reason (
       })
       const reason = "A terv megváltozott."
       check(await call(rpc, "review_withdraw", { review_id, reason }), message("Tétel visszavonva."))
-      expect(rows(folder, "SELECT status, withdrawal_reason FROM review_lifecycle WHERE review_id = ?", review_id))
+      expect(await rows(folder, "SELECT status, withdrawal_reason FROM review_lifecycle WHERE review_id = $1", review_id))
         .toStrictEqual([{ status: "superseded", withdrawal_reason: reason }])
     }))
   })))

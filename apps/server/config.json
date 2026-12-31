@@ -21,7 +21,6 @@
   "protocols": ["http:", "https:"],
   "idleSeconds": 0,
   "database": {
-    "driver": "sqlite",
     "postgres": {
       "port": 5432,
       "maxConnections": 1,
@@ -29,7 +28,6 @@
     }
   },
   "storage": {
-    "database": "store.sqlite",
     "media": "media",
     "intakePrefix": ".intake-",
     "payload": "payload",
@@ -85,20 +83,7 @@
     "disableLogger": true,
     "disableListenLog": true,
     "signInBytes": 300000,
-    "database": {
-      "variable": "REVIEW_DESK_TEST_DATABASE",
-      "pglite": "pglite",
-      "pgliteDirectory": "pglite",
-      "sqliteOnly": [
-        "test/storage/wal.test.ts",
-        "test/auth/store-lock.test.ts",
-        "test/runtime/**",
-        "test/mcp/integration/**",
-        "test/mcp/skill/**",
-        "test/mcp/tools/follow/immediate.test.ts",
-        "test/mcp/tools/follow/protocol.test.ts",
-        "test/mcp/tools/follow/restart.test.ts"
-      ]
-    }
+    "pgliteDirectory": "pglite",
+    "pgliteMaxConnections": 4
   }
 }

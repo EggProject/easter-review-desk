@@ -1,0 +1,42 @@
+#!/bin/sh
+folder=${STUB_DIRECTORY:?Missing deployment fixture directory}
+printf 'docker %s\n' "$*" >> "$folder/calls.log" || exit 1
+
+case "$1" in
+  info)
+    if [ "$STUB_NO_ENGINE" = yes ]; then exit 1; fi ;;
+  volume)
+    case "$2" in
+      create|inspect) volume=$5 ;;
+      rm) volume=$3 ;;
+      *) exit 1 ;;
+    esac
+    case "$volume" in
+      ""|.|..|*/*) exit 1 ;;
+    esac
+    case "$2" in
+      create)
+        # Reusing a volume preserves its first owner.
+        ( set -C; echo "${4#*=}" > "$folder/$volume" ) 2>/dev/null || :
+        if [ "$STUB_BUILD" = volume ]; then exit 6; fi ;;
+      inspect) cat "$folder/$volume" ;;
+      rm) rm "$folder/$volume" ;;
+    esac ;;
+  buildx)
+    case "$2" in
+      create) if [ "$STUB_BUILD" = create ]; then exit 5; fi ;;
+      inspect) echo "Name: ${3}0" ;;
+      build) if [ "$STUB_BUILD" = partial ] || [ "$STUB_BUILD" = both ]; then exit 7; fi ;;
+    esac ;;
+  image)
+    case "$2" in
+      inspect) echo "$STUB_PLATFORM" ;;
+      ls)
+        if [ "$STUB_BUILD" = existing ] || [ "$6" = --filter ] && [ "$STUB_BUILD" != replaced ]; then
+          echo abc1234
+        fi ;;
+      rm) if [ "$STUB_BUILD" = cleanup ] || [ "$STUB_BUILD" = both ]; then exit 8; fi ;;
+    esac ;;
+  compose) if [ "$STUB_BUILD" = compose ]; then exit 9; fi ;;
+  save) cp "$STUB_ARCHIVE" "$5" ;;
+esac

@@ -3,7 +3,7 @@ import { Result } from "effect"
 
 const size = 8
 
-// bun:sqlite returns 64-bit integers as numbers; the PostgreSQL client reads and writes bigint the same way.
+// Decode bigint as a number only within the safe integer range.
 export const int8: PgTypes.Codec<number> = {
   decode: (bytes) => {
     if (bytes.length !== size) return Result.fail(new PgTypes.CodecError({ message: `int8 needs ${String(size)} bytes` }))

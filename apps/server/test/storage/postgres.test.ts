@@ -9,7 +9,7 @@ import { storeLayer } from "../../src/storage/store.ts"
 
 // The production PostgreSQL store, opened without a server: each start-up failure is named at once.
 const open = (folder: string, passwordFile: string) => Layer.build(storeLayer(folder, {
-  driver: "postgres", host: folder, port: config.database.postgres.port,
+  host: folder, port: config.database.postgres.port,
   database: "review_desk", user: "review_desk", passwordFile,
 })).pipe(Effect.scoped, Effect.flip, Effect.provide(BunFileSystem.layer))
 

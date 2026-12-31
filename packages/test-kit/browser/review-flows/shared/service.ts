@@ -44,7 +44,7 @@ export async function useDeskCopy(bundle: string, template: string, clock: strin
 }
 
 // Replay the sample through the real API once per worker. Only copy a
-// closed store, including media and SQLite sidecars, into a private desk.
+// closed store, including media and the PostgreSQL archive, into a private desk.
 export function seededTest<A>(populate: (url: string) => Promise<A>, clock: string, browser = base) {
   return deskTest(browser).extend<{ seed: A }, { template: { folder: string; data: A } }>({
     template: [async ({ bundle }, use) => {

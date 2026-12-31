@@ -90,8 +90,8 @@ async function review(address: string, folder: string, page: Page) {
 test("review-assembled preserves the Chrome decision and crop across product HTTP clients", async ({ page }) => {
   const folder = await mkdtemp(join(tmpdir(), "assembled-"))
   try {
-    const server = await startService("apps/server/dist/runtime/clock-entry.js", [
-      "--host", config.fixtures.host, "--port", String(config.fixtures.port), "--data-dir", folder, String(Date.parse(at)),
+    const server = await startService("apps/server/test/runtime/test-entry.ts", [
+      "apps/server/dist/runtime/clock-entry.js", folder, "--host", config.fixtures.host, "--port", String(config.fixtures.port), String(Date.parse(at)),
     ])
     try {
       const { url } = Schema.decodeUnknownSync(Schema.Struct({ url: Schema.URLFromString }))(server.line)

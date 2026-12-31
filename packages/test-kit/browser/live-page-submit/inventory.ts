@@ -1,4 +1,4 @@
-import { config, storage } from "../../../../apps/server/src/config.ts"
+import { config } from "../../../../apps/server/src/config.ts"
 import { createHash } from "node:crypto"
 import { readFile, readdir } from "node:fs/promises"
 import { join, relative } from "node:path"
@@ -29,7 +29,7 @@ export async function readServiceInventory(service: DeskService): Promise<Servic
     const absolute = join(file.parentPath, file.name)
     const path = relative(service.store, absolute)
     if (path === config.auth.secretFile) return undefined
-    if (["", "-wal", "-shm", "-journal"].some(suffix => path === storage.database + suffix)) return undefined
+    if (path.startsWith(config.tests.pgliteDirectory + "/")) return undefined
     return { path, hash: createHash("sha256").update(await readFile(absolute)).digest("hex") }
   }))
   return {

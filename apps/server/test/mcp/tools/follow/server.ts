@@ -25,7 +25,11 @@ import { tasksRoutes } from "../../../../src/http/tasks/handlers.ts"
 import type { ImageService } from "../../../../src/media/images/service.ts"
 import type { IntakeFolder } from "../../../../src/reviews/intake/save.ts"
 import type { MediaFinalizer } from "../../../../src/storage/media.ts"
-import { openBatchStore } from "../../../reviews/batch/store.ts"
+import { migrations } from "../../../../src/runtime/migrations.ts"
+import { services } from "../../../../src/runtime/services.ts"
+import { migrate } from "../../../../src/storage/migrator.ts"
+import { storeLayer } from "../../../../src/storage/store.ts"
+import { testDatabase } from "../../../runtime/postgres.ts"
 
 const api = HttpApi.make("review-desk").add(QueriesGroup, ReviewsGroup, MediaGroup)
 const reviews = HttpApiBuilder.group(api, "reviews", (group) => group
@@ -71,4 +75,9 @@ const serve = Effect.fnUntraced(function* (folder: string, ids: readonly string[
   return yield* Effect.never
 })
 
-export const runServer = (folder: string, ids: readonly string[]) => openBatchStore(folder, serve(folder, ids))
+export const runServer = (folder: string, ids: readonly string[]) =>
+  migrate(migrations).pipe(
+    Effect.andThen(serve(folder, ids)),
+    Effect.provide(services(folder, storeLayer(folder, testDatabase(folder)))),
+    Effect.scoped,
+  )

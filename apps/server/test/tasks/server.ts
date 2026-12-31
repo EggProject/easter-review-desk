@@ -22,9 +22,8 @@ import { tasksRoutes } from "../../src/http/tasks/handlers.ts"
 import type { ImageService } from "../../src/media/images/service.ts"
 import type { IntakeFolder } from "../../src/reviews/intake/save.ts"
 import type { MediaFinalizer } from "../../src/storage/media.ts"
+import { observeCommits } from "../storage/commits.ts"
 import { openBatchStore } from "../reviews/batch/store.ts"
-import { testDialect } from "../storage/test-store.ts"
-import { rows } from "./database.ts"
 
 const reviewsApi = HttpApi.make("review-desk").add(ReviewsGroup)
 const routes = Layer.mergeAll(
@@ -45,10 +44,13 @@ const routes = Layer.mergeAll(
 
 const decodeFollow = Schema.decodeUnknownSync(FollowResponse)
 
-const serve = Effect.fnUntraced(function* (folder: string, fixtureId?: string) {
+const serve = Effect.fnUntraced(function* (fixtureId?: string) {
   const sql = yield* SqlClient.SqlClient
   if (fixtureId !== undefined) yield* sql`INSERT INTO review_identity (id) VALUES (${fixtureId}) ON CONFLICT (id) DO NOTHING`
 
+  const committed = yield* observeCommits("follow_task")
+  // LISTEN covers subsequent writes. The first request can resume a task saved before this server opened.
+  const previous = yield* sql<{ task_id: string }>`SELECT task_id FROM follow_task WHERE status = 'working'`
   const services = yield* Effect.context<
     FileSystem.FileSystem | SqlClient.SqlClient | IntakeFolder | ImageService | MediaFinalizer
   >()
@@ -74,11 +76,11 @@ const serve = Effect.fnUntraced(function* (folder: string, fixtureId?: string) {
         if (response.ok && request.method === "POST" && new URL(request.url).pathname === "/api/tasks") {
           const result = decodeFollow(yield* Effect.promise((): Promise<unknown> => response.clone().json()))
           if (result.status === "working") {
-            // SQLite supports an independent reader. PGlite has one connection per store.
-            const saved = testDialect === "sqlite"
-              ? rows(folder, "SELECT task_id FROM follow_task WHERE task_id = ?", result.taskId)
-              : yield* sql`SELECT task_id FROM follow_task WHERE task_id = ${result.taskId}`
-            if (saved.length !== 1) return yield* Effect.die(new Error(`Follow returned an uncommitted task: ${result.taskId}`))
+            if (committed(result.taskId) === 0 && !previous.some((row) => row.task_id === result.taskId)) {
+              return yield* Effect.die(new Error(`Follow returned an uncommitted task: ${result.taskId}`))
+            }
+            const saved = yield* sql`SELECT task_id FROM follow_task WHERE task_id = ${result.taskId}`
+            if (saved.length !== 1) return yield* Effect.die(new Error(`Follow returned a missing task: ${result.taskId}`))
           }
         }
         return response
@@ -91,4 +93,4 @@ const serve = Effect.fnUntraced(function* (folder: string, fixtureId?: string) {
 
 export const withTaskServer = <A, E, R>(
   folder: string, fixtureId: string | undefined, use: (origin: string) => Effect.Effect<A, E, R>,
-) => openBatchStore(folder, Effect.flatMap(serve(folder, fixtureId), use))
+) => openBatchStore(folder, Effect.scoped(Effect.flatMap(serve(fixtureId), use)))

@@ -27,3 +27,14 @@ it.effect("requires a real URL and the server protocol version at the browser bo
   expect(() => decodeBrowserAccess(JSON.stringify({ token: access.token }))).toThrow()
   expect(() => decodeBrowserAccess(JSON.stringify({ ...access, token: "" }))).toThrow()
 }))
+
+it.effect("keeps all PostgreSQL connection fields when seeding a Docker user", () => Effect.sync(() => {
+  const user = { dataFolder: "desk", email: "reader@example.invalid", password: "example", origin: "http://localhost" }
+  const postgres = { host: "postgres", user: "reader", database: "desk", passwordFile: "postgres.secret" }
+  expect(decodeBrowserUser(JSON.stringify(user))).not.toHaveProperty("postgres")
+  expect(decodeBrowserUser(JSON.stringify({ ...user, postgres }))).toMatchObject({ postgres })
+  for (const field of Object.keys(postgres)) {
+    expect(() => decodeBrowserUser(JSON.stringify({ ...user, postgres: { ...postgres, [field]: "" } }))).toThrow()
+    expect(() => decodeBrowserUser(JSON.stringify({ ...user, postgres: { ...postgres, [field]: undefined } }))).toThrow()
+  }
+}))

@@ -5,7 +5,7 @@ import { Effect, FileSystem, Layer, Path, Redacted, Schema } from "effect"
 import type { ChildProcessSpawner } from "effect/process"
 import type { SqlError } from "effect/sql"
 import { requireCollation } from "./collation.ts"
-import { databaseFlags, type PostgresConfig } from "./database.ts"
+import { databaseFlags, type DatabaseConfig } from "./database.ts"
 import { StoreMigrator } from "./migrator.ts"
 import { postgresTypes } from "./postgres-types.ts"
 
@@ -47,7 +47,7 @@ const migrator = Layer.effect(StoreMigrator, Effect.gen(function* () {
   return StoreMigrator.of({ run: (options) => PgMigrator.run(options).pipe(Effect.provide(context)) })
 }))
 
-export const postgresStore = (database: PostgresConfig) => Layer.unwrap(Effect.gen(function* () {
+export const postgresStore = (database: DatabaseConfig) => Layer.unwrap(Effect.gen(function* () {
   const password = yield* readPassword(database.passwordFile)
   const client = PgClient.layer({
     host: database.host,

@@ -347,9 +347,6 @@
       "@/lib/desk-feedback",
       "@/screens/review-video"
     ],
-    "package to application: packages/test-kit/test/docs/walkthrough.test.ts": [
-      "../../../../apps/server/src/config.ts"
-    ],
     "private module: apps/server/test/events/arrival.test.ts": [
       "../../../../packages/contract/test/http/tasks/samples.json"
     ],

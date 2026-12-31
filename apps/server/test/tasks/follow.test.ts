@@ -107,6 +107,7 @@ it.effect("reads the random review-derived ID and exact working metadata after r
     yield* withTaskServer(folder, undefined, (origin) => Effect.gen(function* () {
       const client = taskClient(origin)
       expect(yield* client.read(saved.task.taskId, later), "random review task after reopen").toStrictEqual(saved.task)
+      expect(yield* client.follow(saved.reviewId, later), "resume a previously committed task").toStrictEqual(saved.task)
       yield* client.cancel(saved.task.taskId, later)
       expect(yield* client.review(saved.reviewId, later), "original random review after stop")
         .toMatchObject({ id: saved.reviewId, status: "waiting-user" })

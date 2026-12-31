@@ -43,7 +43,7 @@ export const releasePermissions = Effect.gen(function* () {
   return yield* sql`SELECT "referenceId", name, enabled, "rateLimitEnabled", permissions FROM apikey ORDER BY name`
 })
 
-const releaseSchema = Effect.gen(function* () {
+export const releaseSchema = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient
   // Primary and unique constraints create their own indexes. Foreign keys depend on those constraints.
   const statements = yield* sql<{ statement: string }>`
