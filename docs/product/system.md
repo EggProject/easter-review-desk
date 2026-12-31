@@ -2,7 +2,7 @@
 
 A hat ábra a megvalósított útvonalakat, eseményeket és mentési lépéseket mutatja be. Az átállást az [elfogadott OpenSpec](../../openspec/changes/modernize-review-desk/) és a jóváhagyott döntések határozzák meg. A [képernyőjegyzék](screens.md) megőrzi a kiadási mintákat és jelöli az elfogadott eltéréseket.
 
-A termékkód hivatkozásai a `27456ab2d45d53ce9465bff3c0a8c78418d6acc7` revízióra, a #87 próbája és képei a `fc247b07b36ea6af15bae23e7021b5f52a10a87d` revízió fájljaira vonatkoznak. A `contract/` előtag a `packages/contract/src/` mappát jelöli. Az `apps/`, `packages/` és `docs/` kezdetű útvonalak a tároló gyökeréhez, a többi az `apps/server/src/` mappához képest értendő.
+A rövid, sorszámmal megadott forráshivatkozások a `27456ab2d45d53ce9465bff3c0a8c78418d6acc7` revízióra vonatkoznak. A #87 próbája és képei a `fc247b07b36ea6af15bae23e7021b5f52a10a87d` revízió állapotát mutatják. A relatív hivatkozások az itt olvasott változat forrásfájljait nyitják meg. A `contract/` előtag a `packages/contract/src/` mappát jelöli. Az `apps/`, `packages/` és `docs/` kezdetű útvonalak a tároló gyökeréhez, a többi az `apps/server/src/` mappához képest értendő.
 
 A „Végigfuttatás” bekezdések az [egyetlen Docker-próba](quickstart.md#automatikus-próba-dockerben) eredményeit közlik. Az egyes ábrák mellett a kapcsolódó tesztek parancsa és a tesztkódban ellenőrzött viselkedés szerepel.
 
@@ -75,8 +75,8 @@ Kötés:
 | Az eseményfolyam | `GET /api/events` (`contract/http/events/group.ts:9,20`), kezelő: `apps/server/src/http/events/stream.ts:15-18`, a böngésző `EventSource("/api/events")` (`apps/web/src/lib/snapshot-stream.ts:8`) |
 | Az első esemény mindig `snapshot` | `events/live.ts:22-29`, a pillanatkép és a feliratkozás egy zár alatt készül |
 | A tétel címe | A `review_send` a Desk címéből és a tétel azonosítójából állítja össze az `url` mezőt (`apps/server/src/mcp/tools/review-send/register.ts`). |
-| Bővítmény küldése | A `submitToDesk` küldi a `POST /api/submissions/` kérést (`packages/tab-drafts/src/live/submit/send.ts`). |
-| Képkérés a bővítménytől | A `requestTabCapture` a böngészőn belül, `postMessage` útján kér képet (`packages/page-capture/src/lib/capture-requests.ts`). |
+| Bővítmény küldése | A [`submitToDesk`](../../packages/tab-drafts/src/live/submit/send.ts) küldi a `POST /api/submissions/` kérést. |
+| Képkérés a bővítménytől | A [`requestTabCapture`](../../packages/page-capture/src/lib/capture-requests.ts) a böngészőn belül, [`postMessage`](../../packages/page-capture/src/lib/capture-bridge.ts) útján kér képet. |
 | Tároló | `storage/store.ts:10-11` |
 | Migrációk sorrendje | `runtime/migrations.ts:12-22` |
 
@@ -278,9 +278,9 @@ Kötés:
 |---|---|
 | Az iframe sandbox | `apps/web/src/components/review/html/html-frame.tsx:87`, `sandbox="allow-scripts"` |
 | A keret ellenőrzése | `apps/web/src/components/review/html/use-html-frame.ts:163-192`, `apps/web/src/lib/html-marks-messages.ts:38-49` |
-| Képkérés és 3 másodperces időkorlát | `requestTabCapture` a `packages/page-capture/src/lib/capture-requests.ts` fájlban. Az `apps/web/config.json` fájlban a `capture.requestMs` értéke `3000`. |
-| A bővítmény ellenőrzése | A `createBackgroundHandler` ellenőrzi az `allowedOrigin` eredményét és a `frameId === 0` feltételt (`packages/page-capture/src/capture/background.ts`). |
-| A képernyőkép | A `capture` a `tabs.captureVisibleTab` hívás előtt és után is ellenőrzi, hogy a fül aktív-e ugyanabban az ablakban (`packages/page-capture/src/capture/background.ts`). |
+| Képkérés és 3 másodperces időkorlát | A [`requestTabCapture`](../../packages/page-capture/src/lib/capture-requests.ts) az [alkalmazás beállításaiból](../../apps/web/config.json) kapja a várakozási időt. A `capture.requestMs` értéke `3000`. |
+| A bővítmény ellenőrzése | A [`createBackgroundHandler`](../../packages/page-capture/src/capture/background.ts) ellenőrzi az [`allowedOrigin`](../../packages/page-capture/src/capture/origin.ts) eredményét és a `frameId === 0` feltételt. |
+| A képernyőkép | A [`capture`](../../packages/page-capture/src/capture/background.ts) a `tabs.captureVisibleTab` hívás előtt és után is ellenőrzi, hogy a fül aktív-e ugyanabban az ablakban. |
 | A kivágás a böngészőben | `apps/web/src/components/review/html/use-html-mark-draft.ts:45-74`, `cropMark` (sor 58) |
 | Vázlat és mentés | `apps/web/src/components/review/html/use-html-marks.ts:85-95`, `apps/web/src/components/review/html/use-html-mark-draft.ts:76-88`, `apps/web/src/screens/review-html.tsx:105-117`, `apps/web/src/components/review/image/review-mark-api.ts:29-39`, `POST /api/reviews/:reviewId/markers` (`contract/http/reviews/group.ts:59`) |
 | A szerver ellenőrzi a PNG-t és a méretet | `reviews/marks/capture.ts:13-23`, mentés: `reviews/marks/write.ts:44-47` |
@@ -302,8 +302,8 @@ Végigfuttatás: a [Fizetés gomb jelölésének](https://github.com/EggProject/
 
 Eltérések a tervtől:
 
-- A böngészőben a `measureCapture` megméri, a `cropMark` pedig kivágja a keret látható részét (`packages/page-capture/src/lib/mark-capture.ts`). A szerver a kész képet kapja, ellenőrzi és tárolja.
-- A `createBackgroundHandler` csak a beállított Desk címéről, a legfelső keretből fogad képkérést (`frameId === 0`, `packages/page-capture/src/capture/background.ts`).
+- A böngészőben a [`measureCapture`](../../packages/page-capture/src/lib/mark-capture.ts) megméri, a `cropMark` pedig kivágja a keret látható részét. A szerver a kész képet kapja, ellenőrzi és tárolja.
+- A [`createBackgroundHandler`](../../packages/page-capture/src/capture/background.ts) csak a beállított Desk címéről, a legfelső keretből fogad képkérést (`frameId === 0`).
 - Az ábra a szerver oldali ellenőrzést és a tárolást is mutatja, mert a terv ábrája ezt kihagyta.
 
 ## D5. submission-assign: beküldés hozzárendelése
@@ -325,7 +325,7 @@ Kötés:
 
 | Lépés | Hely |
 |---|---|
-| Beküldés | `POST /api/submissions/` (`contract/http/submissions/group.ts:7`), a kliensben a `submitToDesk` függvény (`packages/tab-drafts/src/live/submit/send.ts`) |
+| Beküldés | `POST /api/submissions/` (`contract/http/submissions/group.ts:7`), a kliensben a [`submitToDesk`](../../packages/tab-drafts/src/live/submit/send.ts) függvény |
 | Mentés és esemény | `http/submissions/handlers.ts:15-20`, esemény `submission` (sor 12) |
 | Hozzárendelés | `PATCH /api/submissions/:submissionId/assignment` (`contract/http/submissions/group.ts:12,18`), kezelő: `http/submissions/handlers.ts:21-25` |
 | A kérés szabálya: legalább session vagy issue | `contract/http/submissions/requests.ts:7-9` |
@@ -370,10 +370,10 @@ Kötés:
 |---|---|
 | A kiadás ZIP-je | `review-desk-chrome-extension.zip` minden GitHub-kiadásnál, `.github/scripts/release/extension-archive.mts` |
 | Kicsomagolt bővítmény | `apps/extension/.output/chrome-mv3` |
-| Az eszköztár művelete megnyitja az oldalpanelt | A `startBackground` (`packages/chrome-integration/src/chrome-integration.ts`) az `apps/extension/config.json` fájlból kapja az `openPanelOnActionClick` beállítást. Értéke `true`. |
-| A művelet neve | Az `apps/extension/wxt.config.ts` fájlban az `action.default_title` értéke `Review Desk`. |
-| A bővítmény build parancsa | `apps/extension/package.json:6`, `wxt build` |
-| Az oldalpanel szerverforgalma | Az oldalpanel az `observeDeskChoices` hívásával indítja a figyelést (`apps/extension/src/screens/sidepanel/panel.tsx`). A `watchDeskChoices` a `GET /api/events` pillanatképéből olvassa ki a munkameneteket és az ügyeket (`packages/tab-drafts/src/live/submit/snapshot.ts`). A `submitToDesk` küldi a `POST /api/submissions/` kérést (`packages/tab-drafts/src/live/submit/send.ts`, `runtime/request-trust.ts:42-47`). |
+| Az eszköztár művelete megnyitja az oldalpanelt | A [`startBackground`](../../packages/chrome-integration/src/chrome-integration.ts) a [bővítmény beállításaiból](../../apps/extension/config.json) kapja az `openPanelOnActionClick` értékét, amely `true`. |
+| A művelet neve | A [WXT beállításaiban](../../apps/extension/wxt.config.ts) az `action.default_title` értéke `Review Desk`. |
+| A bővítmény build parancsa | A [csomag](../../apps/extension/package.json) a `wxt build` parancsot futtatja. |
+| Az oldalpanel szerverforgalma | Az [oldalpanel](../../apps/extension/src/screens/sidepanel/panel.tsx) az [`observeDeskChoices`](../../packages/tab-drafts/src/live/submit/observe.ts) hívásával indítja a figyelést. A [`watchDeskChoices`](../../packages/tab-drafts/src/live/submit/snapshot.ts) a `GET /api/events` pillanatképéből olvassa ki a munkameneteket és az ügyeket. A [`submitToDesk`](../../packages/tab-drafts/src/live/submit/send.ts) küldi a `POST /api/submissions/` kérést (`runtime/request-trust.ts:42-47`). |
 
 A [kézi betöltés](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world) és a kitűzés helyi művelet. A beállított oldalpanel megnyitásakor indul az eseményfolyam olvasása.
 
