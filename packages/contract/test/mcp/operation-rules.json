@@ -1,0 +1,15 @@
+{
+  "revision": "4d973c95eb59949870d22f9edba0cdc01bad78b1",
+  "rules": {
+    "flow-131": "N -->|nem| W([\"Hiba: melyik név hiányzik a zipből. Semmi nem jön létre\"])",
+    "flow-129": "Z -->|nem| V([\"Hiba az okkal. Semmi nem jön létre\"])",
+    "tools-39": "Egy fájl sem kerülhet a célmappán kívülre. Abszolút útvonal és felfelé mutató útvonal (../) hibát ad.",
+    "tools-40": "Hivatkozás (symlink) nem lehet benne.",
+    "flow-127": "B -->|\"nem: HTML, több fájl vagy 5 MB fölötti fájl zip nélkül\"| X([\"Hiba: zipben kell átadni. Semmi nem jön létre\"])",
+    "flow-135": "E -->|nem| Y([\"Hiba az okkal\"])",
+    "flow-152": "B -->|nem| X([\"Hiba az okkal\"])",
+    "flow-192": "C -->|nem| X([\"Hiba az okkal\"])",
+    "tools-129": "A review_send a fájl nevére, típusára és méretére egyszer használható, aláírt címet és kész curl parancsot ad. A feltöltés után az agent a kapott hivatkozással újra meghívja az eszközt. A review_get aláírt letöltési címet és curl parancsot ad a jelölések képeihez. Mindkét cím rövid ideig él.",
+    "tools-149": "Az eszköz az üres session_id és issue mezőt elhagyott célként kezeli. A hozzárendeléshez legalább egy nem üres cél kell. Az issue mezőben tetszőleges feladatszöveg megadható. döntötted"
+  }
+}

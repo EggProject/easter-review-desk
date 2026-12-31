@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs"
 import { expect, it } from "@effect/vitest"
 import { Effect, Predicate, Schema, SchemaAST } from "effect"
 import { ProtocolError, ToolError } from "../../src/mcp/errors.ts"
@@ -6,6 +5,7 @@ import { TasksCancelResponse, TasksGetResponse } from "../../src/mcp/tasks.ts"
 import { tools } from "../../src/mcp/tools.ts"
 import matrix from "./matrix.json" with { type: "json" }
 import { assertDeclaration, isUnion, shapeOf } from "./matrix.ts"
+import operationRules from "./operation-rules.json" with { type: "json" }
 import { alter, mutationsOf, rejectsAt, roundTrip } from "./payload.ts"
 import samples from "./tools.json" with { type: "json" }
 
@@ -85,12 +85,10 @@ it.effect.each([
   { reason: "large file requires ZIP", rule: "Hiba: zipben kell átadni." },
   { reason: "unknown correction review", rule: 'E -->|nem| Y(["Hiba az okkal"]' },
 ])("cites the review_send diagram rule for $reason", ({ reason, rule }) => Effect.sync(() => {
-  const file = "docs/artifact/site-src/diagrams.md"
-  const lines = readFileSync(new URL(`../../../../${file}`, import.meta.url), "utf8").split("\n")
   const source = samples.errors.find((sample) => sample.tool === "review_send" && sample.reason === reason)?.source
-  const line = Number(source?.slice(file.length + 1))
-  expect(source).toBe(`${file}:${String(line)}`)
-  expect(lines[line - 1], source).toContain(rule)
+  const references: Readonly<Record<string, string>> = operationRules.rules
+  expect(source).toBeDefined()
+  expect(references[source ?? ""], source).toContain(rule)
 }))
 
 it.effect("publishes the upload and text quotation rules", () => Effect.sync(() => {

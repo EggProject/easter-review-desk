@@ -15,14 +15,8 @@ const decodeRead = Schema.decodeUnknownSync(Schema.Struct({
   }),
 }))
 
-async function readPlanText() {
-  const page = await readFile(new URL("../../../../../docs/artifact/site-src/pages/skill.html", import.meta.url), "utf8")
-  const english = /<pre><code>(---\nname: review-desk\n[\s\S]*?)<\/code><\/pre>/.exec(page)?.[1]
-  if (english === undefined) throw new Error("Missing English skill block in skill.html")
-  return english.replace(/&(?:\w+|#\w+);/g, (entity) => {
-    if (entity === "&gt;") return ">"
-    throw new Error(`Unexpected HTML entity in the English skill block: ${entity}`)
-  })
+function readExpectedSkill() {
+  return readFile(new URL("./expected.md", import.meta.url), "utf8")
 }
 
 const withSkill = (test: (request: Rpc) => Promise<void>) => Effect.scoped(Effect.gen(function* () {
@@ -39,9 +33,9 @@ it.live("discovers the exact direct-read skill address before tool calls and omi
     expect(body(await request("resources/templates/list"))).toMatchObject({ resourceTemplates: [] })
   }))
 
-it.live("reads Markdown with the exact UTF-8 bytes of the decoded English plan block", () =>
+it.live("reads Markdown with the exact UTF-8 bytes of the approved English skill", () =>
   withSkill(async (request) => {
-    const expected = Buffer.from(await readPlanText(), "utf8")
+    const expected = Buffer.from(await readExpectedSkill(), "utf8")
     const { result: { contents: [resource] } } = decodeRead((await request("resources/read", readParams)).raw)
     expect(resource.uri).toBe(uri)
     expect(resource.mimeType).toBe("text/markdown")
@@ -54,7 +48,7 @@ it.live("reads Markdown with the exact UTF-8 bytes of the decoded English plan b
 it.live("keeps all of step 8 on picture freshness and disclosure in the question", () =>
   withSkill(async (request) => {
     const step = /^8\. .+(?:\n {3}.+)*/m
-    const expected = (await readPlanText()).match(step)?.[0]
+    const expected = (await readExpectedSkill()).match(step)?.[0]
     expect(expected).toBeDefined()
     const { result: { contents: [resource] } } = decodeRead((await request("resources/read", readParams)).raw)
     expect(resource.text.match(step)?.[0]).toBe(expected)

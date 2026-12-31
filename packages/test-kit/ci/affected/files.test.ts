@@ -37,7 +37,7 @@ const cases: [string, string[], string][] = [
   [source, [server], "contract#build deploy#build i18n#build mark-engine#build server#build server#lint server#test server#typecheck test-kit#lint test-kit#typecheck theme#build web#build"],
   ["apps/server/src/index.ts", [integration, server], "contract#build deploy#build i18n#build mark-engine#build server#build server#lint server#test server#typecheck test-kit#lint test-kit#typecheck theme#build web#build"],
   ["apps/server/test/media/images/interior-crop.json", [golden], "contract#build i18n#build mark-engine#build server#build server#lint server#test server#typecheck theme#build web#build"],
-  ["docs/artifact/site-src/pages/skill.html", [skill], "contract#build i18n#build mark-engine#build server#build server#test theme#build web#build"],
+  ["apps/server/test/mcp/skill/expected.md", [skill], "contract#build i18n#build mark-engine#build server#build server#lint server#test server#typecheck test-kit#lint test-kit#typecheck theme#build web#build"],
   [".github/workflows/ci.yml", [commit, workflow], "test-kit#test"],
   [shared, [server, integration], "contract#build i18n#build mark-engine#build server#build server#test test-kit#lint test-kit#typecheck theme#build web#build"],
   ["apps/server/vitest.config.ts", [skill, integration, server, golden], "contract#build i18n#build mark-engine#build server#build server#lint server#test server#typecheck theme#build web#build"],
@@ -197,7 +197,7 @@ it.effect("rejects omitted, unplanned and duplicate executions", () => Effect.sy
 
 it.effect("selects the extension panel digest test when only its reference image changes", () => withFixtureEffect(fixture => {
   const file = kit + "/test/harness/extension-flows-config.test.ts"
-  const image = "docs/artifact/site/img/bovitmeny-elo-oldal.png"
+  const image = "packages/test-kit/goldens/extension-flows/bovitmeny-elo-oldal.png"
   fixture.write(file, probe)
   fixture.write(image, "original")
   const base = fixture.commit("reference panel")
@@ -558,7 +558,7 @@ it.effect("rejects unclassified paths before skipping installation", () => withF
 }))
 
 it.effect("rejects an exemption even when a document is only read at runtime", () => withFixtureEffect(fixture => {
-  const page = "docs/artifact/site-src/pages/skill.html"
+  const page = "apps/server/test/mcp/skill/expected.md"
   fixture.write(skill, probe)
   fixture.write(".github/scripts/config.json", JSON.stringify({
     ...ci, planner: { ...ci.planner, noTestInputs: [...ci.planner.noTestInputs, page] },
@@ -572,7 +572,7 @@ it.effect("rejects an exemption even when a document is only read at runtime", (
 
 it.effect("matches the recorded runtime dependencies of document and sample readers", () => Effect.sync(() => {
   const ledger = {
-    [skill]: ["apps/server/src/mcp/skill/register.ts", "docs/artifact/site-src/pages/skill.html"],
+    [skill]: ["apps/server/src/mcp/skill/register.ts", "apps/server/test/mcp/skill/expected.md"],
     "packages/contract/test/http/reviews/media.test.ts": ["packages/contract/test/http/reviews/samples.json"],
     "packages/contract/test/http/reviews/reviews.test.ts": ["packages/contract/test/http/reviews/samples.json"],
     [helper]: [".github/workflows/ci.yml", kit + "/package.json", "commitlint.config.mjs", ".github/scripts/commits/home-folder.mts",

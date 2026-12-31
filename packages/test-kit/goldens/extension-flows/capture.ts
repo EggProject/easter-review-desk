@@ -14,11 +14,11 @@ const thumb: Rgba = [193, 193, 193, 255]
 const track: Rgba = [250, 250, 250, 255]
 
 // bovitmeny-jeloles-kep.png (issue lines 519 and 557). The reference is the prototype's own 390 x 699 picture
-// (docs/artifact/site/img). Its yellow row band spans x 18 to 341 and y 92 to 130, the list thumb crosses y 108 and
+// from the approved capture. Its yellow row band spans x 18 to 341 and y 92 to 130, the list thumb crosses y 108 and
 // the page thumb crosses y 300. The corner samples sit on the band edge, where a drawn selection frame would show.
 export const rawCapture = {
   filename: "bovitmeny-jeloles-kep.png",
-  published: "docs/artifact/site/img/bovitmeny-jeloles-kep.png",
+  published: "packages/test-kit/goldens/extension-flows/bovitmeny-jeloles-kep.png",
   reference: { width: rowTwenty.referenceWidth, height: rowTwenty.referenceHeight },
   samples: [
     { name: "row 20 highlight", x: 100, y: 111, rgba: highlight },

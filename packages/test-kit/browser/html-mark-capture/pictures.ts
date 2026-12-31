@@ -4,7 +4,7 @@ import { mkdir, readFile } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
 import { expect, type Locator, type Page } from "@playwright/test"
 
-const published = new URL("../../../../docs/artifact/site/img/bovitmeny-jeloles-kep.png", import.meta.url)
+const published = new URL("../../goldens/extension-flows/bovitmeny-jeloles-kep.png", import.meta.url)
 
 export async function captureReference(page: Page, rect: { x: number; y: number; width: number; height: number }) {
   const session = await page.context().newCDPSession(page)

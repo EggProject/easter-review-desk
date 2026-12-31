@@ -50,7 +50,7 @@ export const panelScene = {
 
 // The mockup is the PNG the plan shows at f60e93e. It is read from the pinned path, and its hash proves the bytes.
 export const referenceFile = {
-  path: "docs/artifact/site/img/bovitmeny-elo-oldal.png",
+  path: "packages/test-kit/goldens/extension-flows/bovitmeny-elo-oldal.png",
   sha256: flows.panelDigest,
   // The mockup draws the panel from this column to the right edge. The two columns before it are the panel border.
   panelLeft: 2114,
@@ -151,8 +151,7 @@ export interface TextStyle {
 
 // The text styles the prototype declares for the shadcn parts the panel shows, in Tailwind 4 units
 // (text-sm 14px over 20px, text-base 16px over 24px, leading-snug 1.375, leading-normal 1.5).
-// The title and the URL have no prototype declaration: the plan marks the panel layout as invented
-// (docs/artifact/site-src/pages/bovitmeny.html:83), so the independent font fit of run133 is their source.
+// The prototype has no declaration for the title and URL. Their reference is the independent font fit of run133.
 export const declaredText: Readonly<Record<"title" | "url" | "toggle" | "label" | "heading" | "description" | "select" | "submit" | "note", TextStyle>> = {
   // The approved panel uses text-lg for its heading. The original ink remains in referenceBands.
   title: { size: "18px", weight: "600", lineHeight: "28px" },
