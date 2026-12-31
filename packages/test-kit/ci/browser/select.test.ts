@@ -3,7 +3,8 @@ import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { vi } from "vitest"
 import { planner as policy } from "../../../../.github/scripts/config.ts"
-import { browserPlan } from "../../../../.github/scripts/affected/browser-plan.ts"
+import { turboConfig } from "../../../../.github/scripts/affected/turbo-inputs.ts"
+import { browserPlan, browserReasons, taskPrefix } from "../../../../.github/scripts/affected/browser-plan.ts"
 import { changedFiles } from "../../../../.github/scripts/affected/git-range.mts"
 import { affectedTasks, taskGraph } from "../../../../.github/scripts/affected/turbo-tasks.ts"
 import { affected, graph } from "./mock-tasks.ts"
@@ -30,7 +31,20 @@ function plan(paths: readonly string[]) {
   return browserPlan(workspaceRoot, "base", "head")
 }
 
+const styled = all.filter(suite => ![
+  "arrival-report", "batch-storage", "chrome-driver", "ci-browser-smoke", "html-anchor", "html-serving",
+  "image-crops", "intake-observation", "lifecycle-observation", "mark-storage", "media-http", "query-observation", "sse-reconnect",
+].includes(suite))
 const cases = [
+  { path: "apps/web/src/components/ui/button.tsx", expected: styled.filter(suite => suite !== "submission-storage") },
+  ...["packages/theme/src/base.css", "packages/theme/src/themes/eggproject/mapping.css", "packages/i18n/locales/hu/common.json"]
+    .map(path => ({ path, expected: styled })),
+  { path: "packages/test-kit/config/extension-flows.json", expected: ["extension-flows", "i18n-screens", "theme-screens"] },
+  { path: "apps/web/src/screens/review.tsx", expected: [
+    "app-routes", "app-shell", "assembled-mcp", "auth-flows", "docker-deploy", "extension-flows", "i18n-screens",
+    "inbox", "live-page-marks", "live-page-submit", "review-flows", "review-send", "server-mark-reload",
+    "server-restart", "session-announcement", "text-diff", "theme-screens",
+  ] },
   { path: "docs/prototype/src/components/review/batch/batch-detail.tsx", expected: ["app-shell"] },
   { path: `${suiteRoot}/app-routes/bundle.ts`, expected: ["app-routes", "extension-flows", "i18n-screens", "review-flows", "review-send", "server-mark-reload", "text-diff", "theme-screens"] },
   { path: `${suiteRoot}/inbox/bundle.ts`, expected: [
@@ -210,6 +224,35 @@ it.effect.each(cases)("selects the browser consumers of $path", ({ path, expecte
     expect(JSON.stringify(plan([path]))).toBe(JSON.stringify(result))
   }))
 
+it.effect("accounts for every migration and save reader, including persistence after restart", () =>
+  Effect.sync(() => {
+    const paths = ["apps/server/src/storage/migrations/review.ts", "apps/server/src/reviews/intake/save.ts"]
+    const unrelated = ["app-shell", "batch-editor", "chrome-driver", "ci-browser-smoke", "command-palette",
+      "extension-capture", "html-anchor", "inbox", "live-page-marks", "review-frame"]
+    const readers = all.filter(suite => !unrelated.includes(suite))
+    expect(suites(plan(paths))).toEqual(readers.filter(suite => suite !== "image-crops"))
+    const combined = [...paths, "apps/server/config.json"]
+    const selected = suites(plan(combined))
+    expect(selected).toEqual(readers)
+    const current = turboConfig(workspaceRoot)
+    for (const suite of selected) {
+      expect(browserReasons(taskPrefix + suite, [...combined, "README.md"], current)).toEqual(
+        combined.filter(path => affected([taskPrefix + suite], [path], true).length).sort())
+    }
+  }))
+
+it.effect("keeps historical paths and graph-only reasons for the owning browser task", () =>
+  Effect.sync(() => {
+    const owner = taskPrefix + "inbox"
+    const current = { tasks: { [owner]: { inputs: ["src/new.ts"] } } }
+    const prior = { tasks: { [owner]: { inputs: ["$TURBO_ROOT$/old.ts"] } } }
+    const path = "packages/test-kit/src/new.ts"
+    expect(browserReasons(owner, [path, "old.ts", "README.md"], current, prior)).toEqual(["old.ts", path])
+    expect(browserReasons(owner, ["turbo.json"], current)).toEqual(["turbo.json"])
+    expect(browserReasons(owner, ["bun.lock"], current)).toEqual(["bun.lock"])
+    expect(() => browserReasons(owner, ["README.md"], current)).toThrow("Missing browser input for " + owner)
+  }))
+
 it.effect("selects the browser suites affected by the review query changes", () =>
   Effect.sync(() => {
     const result = plan([
@@ -243,7 +286,7 @@ it.effect("installs dependencies and plans browsers for an isolated non-ASCII pa
     const head = fixture.commit("change a non-ASCII path")
     const preplan = select(fixture.root, ["--plan", fixture.head, head])
     expect(preplan.status, preplan.stderr).toBe(0)
-    expect(preplan.stdout).toBe("install true\n")
+    expect(preplan.stdout).toBe("install true\ncheck quality\n")
     const paths = changedFiles(fixture.root, { base: fixture.head, head })
     expect(paths).toEqual([path])
     expect(suites(plan(paths))).toEqual(["image-pair"])

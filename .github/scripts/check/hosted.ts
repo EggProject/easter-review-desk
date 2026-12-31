@@ -2,12 +2,13 @@ import { execFileSync } from "node:child_process"
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { hostedBrowserMatrix } from "../affected/hosted-browser.ts"
-import { browserPlan, taskPrefix } from "../affected/browser-plan.ts"
+import { changedFiles } from "../affected/git-range.mts"
+import { browserFiles, hostedBrowserMatrix } from "../affected/hosted-browser.ts"
+import { browserPlan, browserReasons, taskPrefix } from "../affected/browser-plan.ts"
 import { rootTask } from "../affected/root-checks.ts"
 import { verifyBrowser } from "../affected/verify-browser.ts"
 import { browserReport, reuseVariable } from "../../../scripts/browser/shared-results.ts"
-import { turboConfig } from "../affected/turbo-inputs.ts"
+import { priorConfig, turboConfig } from "../affected/turbo-inputs.ts"
 import { prepareTests, testEnvironment, type PreparedTests } from "../affected/vitest-plan.ts"
 import { readBrowserMatrix, readPlan, readSelection, readSummary, record, taskKind, verifyTests, type ExecutedTask } from "../commits/local-ci-plan.ts"
 import { checks, ci, planner } from "../config.ts"
@@ -189,7 +190,16 @@ if (import.meta.main) {
     const { build, groups } = partition(selection)
     console.log("Affected selection", JSON.stringify({ base, head, tasks: selection.tasks, checks: selection.checks, files: selection.files.map(item => item.file) }))
     const suites = readBrowserMatrix(matrix).flatMap(group => group.suites)
-    const cached = cachedTasks(turboConfig(root), suites.map(suite => taskPrefix + suite)).map(id => id.slice(taskPrefix.length))
+    for (const file of selection.files) console.log("Selected test inputs", JSON.stringify(file))
+    const graph = turboConfig(root)
+    const changed = changedFiles(root, { base, head })
+    const prior = changed.includes(planner.graph) && suites.length ? priorConfig(root, base) : graph
+    for (const suite of suites) {
+      const owner = taskPrefix + suite
+      const reasons = browserReasons(owner, changed, graph, prior)
+      console.log("Selected browser inputs", JSON.stringify({ owner, files: browserFiles([suite]), reasons }))
+    }
+    const cached = cachedTasks(graph, suites.map(suite => taskPrefix + suite)).map(id => id.slice(taskPrefix.length))
     const reused = runGates(root, build, run, cached)
     console.log("Browser suites from the shared cache", JSON.stringify(reused))
     const browser = hostedBrowserMatrix(remainingSuites(suites, reused))

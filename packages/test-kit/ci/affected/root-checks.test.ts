@@ -2,6 +2,7 @@ import { checks, ci, planner } from "../../../../.github/scripts/config.ts"
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { needsDependencies } from "../../../../.github/scripts/affected/select.ts"
+import { select, withFixtureEffect } from "./fixture.ts"
 import { rootChecks } from "../../../../.github/scripts/affected/root-checks.ts"
 
 const workspaces = [
@@ -19,10 +20,28 @@ const rootInputs = [
   "tsconfig.base.json",
 ]
 
+it.effect("reports an unclassified input even beside a known workspace consumer", () =>
+  withFixtureEffect(fixture => {
+    const unknown = "apps/web/src/unclassified.probe"
+    fixture.write("apps/web/test/unit.test.ts", "export {}")
+    fixture.write(unknown, "new")
+    const head = fixture.commit("mixed classification")
+    const plan = select(fixture.root, [planner.planFlag, fixture.head, head])
+    expect(plan.checks).toEqual([checks.quality])
+    const selected = select(fixture.root, [planner.selectionFlag, fixture.head, head])
+    expect(selected.status).toBe(2)
+    expect(selected.stderr).toContain("Unclassified test input " + unknown)
+  }))
+
 it.effect("maps changed root files to the checks that read them", () =>
   Effect.sync(() => {
     expect(rootChecks([])).toEqual([])
-    expect(rootChecks(["apps/server/src/mcp/index.ts"])).toEqual([])
+    for (const workspace of workspaces) {
+      expect(rootChecks([workspace + "/src/index.ts"])).toEqual([checks.quality])
+      expect(rootChecks([workspace + "/new.css"])).toEqual([checks.quality])
+    }
+    expect(rootChecks(["packages/dialog/src/dialog.ts"], ["packages/dialog"])).toEqual([checks.quality])
+    expect(rootChecks(["packages/dialog-extra/src/item.ts"], ["packages/dialog"])).toEqual([])
     expect(rootChecks(["docs/evidence/issue-1/shot.png"])).toEqual([])
     expect(rootChecks([`${ci.root.scripts}/browser/index.ts`])).toEqual([checks.typecheck, checks.lint])
     expect(rootChecks([`${ci.root.scripts}/${ci.root.warningPolicy}`])).toEqual([checks.typecheck, checks.lint, checks.affected])

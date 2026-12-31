@@ -4,9 +4,10 @@ import { tmpdir } from "node:os"
 import { dirname, join, matchesGlob, relative } from "node:path"
 import { checks, ci, decodeConfig, decodeDiscovery, planner, plannerTest, testDirectories } from "../config.ts"
 import inputs from "../test-inputs.json" with { type: "json" }
+import { styleImports, themeList, themeRegistry } from "./style-inputs.ts"
 import { rootChecks } from "./root-checks.ts"
-import { isTurboConfig, turboConfig } from "./turbo-inputs.ts"
-import type { CommitRange } from "./git-range.mts"
+import { browserInputs, priorConfig, turboConfig } from "./turbo-inputs.ts"
+import { renamedFiles, type CommitRange } from "./git-range.mts"
 
 export interface Selection {
   owner: string
@@ -56,7 +57,8 @@ function snapshot(root: string, revision: string, historical: boolean) {
   const tracked = (path: string) => historical && !paths.has(path) ? legacyRoot + path.slice(ciRoot.length) : path
   const settings = tracked(ci.controller.scripts + "/config.json")
   const inputPath = tracked(ledger)
-  const sources = [...paths].filter(path => path === settings || path === inputPath
+  const sources = [...paths].filter(path => path === settings || path === inputPath || historical && path === planner.lockfile
+    || path === themeRegistry || /^(apps|packages)\/.*\.css$/u.test(path)
     || /^(apps|packages|vendor|scripts|[._]github|docs\/prototype)\/.*\.[cm]?[jt]sx?$/.test(path)
     || /^(apps|packages|vendor)\/[^/]+\/package\.json$/.test(path))
   const bytes = git(["cat-file", "--batch"], sources.map(path => revision + ":" + path + "\n").join(""))
@@ -69,7 +71,9 @@ function snapshot(root: string, revision: string, historical: boolean) {
     offset = end + size + 2
     code.set(path, bytes.toString("utf8", end + 1, offset - 1))
   }
-  return { paths, code, configuration: code.get(settings), inputPath }
+  const lock = code.get(planner.lockfile)
+  code.delete(planner.lockfile)
+  return { paths, code, configuration: code.get(settings), inputPath, lock }
 }
 
 // Vite resolves against a private tree containing only tracked module names.
@@ -118,6 +122,21 @@ function dependenciesOf(manifest: object) {
 
 const packageName = (path: string) => path.split("/").slice(0, path.startsWith("@") ? 2 : 1).join("/")
 
+function field(value: unknown, key: string): unknown {
+  return typeof value === "object" && value !== null && Object.hasOwn(value, key) ? Reflect.get(value, key) : undefined
+}
+
+function historicalDependency(lock: unknown, folder: string, name: string, version: string | undefined) {
+  const workspace = field(field(lock, "workspaces"), folder)
+  const pin = field(field(workspace, "dependencies"), name) ?? field(field(workspace, "devDependencies"), name)
+  const packages = field(lock, "packages")
+  const resolutions = packages && typeof packages === "object" ? Object.values(packages) : []
+  if (!version || version !== pin || !resolutions.some((item: unknown) =>
+    Array.isArray(item) && item[0] === name + "@" + version)) {
+    throw new Error("Missing historical lock entry for " + name + " in " + folder)
+  }
+}
+
 // No workspace of HEAD declares the package any more, so nothing installs it.
 function removedDependency(path: string, folder: string, prior: Dependencies, current: Dependencies) {
   const name = packageName(path)
@@ -136,7 +155,7 @@ function movedDependency(path: string, folder: string, prior: Dependencies, curr
 async function graph(root: string, revision: string, directory: string, current?: Dependencies) {
   const hyperWorkspaces = await readHyperWorkspaces()
   const historical = current !== undefined
-  const { paths, code, configuration, inputPath } = snapshot(root, revision, historical)
+  const { paths, code, configuration, inputPath, lock } = snapshot(root, revision, historical)
   const rules = configuration === undefined ? planner : historical
     ? { ...planner, discovery: decodeDiscovery(configuration) }
     : decodeConfig(configuration).planner
@@ -210,6 +229,7 @@ async function graph(root: string, revision: string, directory: string, current?
   const declarations = Object.entries(declared).map(([pattern, patterns]) => ({
     pattern, patterns, files: [...paths].filter(path => patterns.some(input => matchesGlob(path, input))),
   }))
+  let priorLock: unknown
   let vite: Awaited<ReturnType<typeof resolver>> | undefined
   try {
     for (const file of pending) {
@@ -234,7 +254,23 @@ async function graph(root: string, revision: string, directory: string, current?
           else add(input)
         }
       }
-      for (const { path } of (file.endsWith("x") ? jsx : scanner).scan(source).imports) {
+      const imports = file.endsWith(".css") ? styleImports(source).map(path => ({ path }))
+        : (file.endsWith("x") ? jsx : scanner).scan(source).imports
+      for (const { path } of imports) {
+        if (path === themeList) {
+          const registry: unknown = JSON.parse(code.get(themeRegistry) ?? "{}")
+          const themes = field(registry, "themes")
+          if (!Array.isArray(themes) || !themes.length) throw new Error("Missing theme registry at " + revision)
+          add(themeRegistry)
+          for (const theme of themes) {
+            const sheet = field(theme, "file")
+            if (typeof sheet !== "string" || !paths.has(join(dirname(themeRegistry), sheet))) {
+              throw new Error("Invalid theme stylesheet in " + themeRegistry + " at " + revision)
+            }
+            add(join(dirname(themeRegistry), sheet))
+          }
+          continue
+        }
         let target = path
         if (path.startsWith("@/")) target = join(directory, file.split("/").slice(0, 2).join("/"), "src", path.slice(2))
         else if (scopes.has(path.split("/")[0])) {
@@ -246,8 +282,12 @@ async function graph(root: string, revision: string, directory: string, current?
           // A deleted workspace or dependency has no install in HEAD. Keep traversing the
           // local imports, but external packages cannot contribute tracked edges.
           const folder = file.split("/").slice(0, 2).join("/")
-          if (current && (dependencies.has(folder) && !current.has(folder) ||
-            removedDependency(path, folder, dependencies, current))) continue
+          if (current && removedDependency(path, folder, dependencies, current)) {
+            priorLock ??= Bun.JSONC.parse(lock ?? "{}")
+            const name = packageName(path)
+            historicalDependency(priorLock, folder, name, dependencies.get(folder)?.get(name))
+            continue
+          }
           const moved = current && movedDependency(path, folder, dependencies, current)
           try {
             Bun.resolveSync(path, join(import.meta.dirname, "../../..", moved ?? dirname(file)))
@@ -274,17 +314,13 @@ async function graph(root: string, revision: string, directory: string, current?
 }
 
 function otherInputs(root: string, ancestor: string, current: ReadonlySet<string>) {
-  const prior: unknown = JSON.parse(execFileSync("git", ["show", ancestor + ":" + planner.graph], {
-    cwd: root, encoding: "utf8", maxBuffer: planner.maxBufferBytes,
-  }))
-  if (!isTurboConfig(prior)) throw new Error(`${planner.graph} has no task list at ${ancestor}`)
-  const inputs = (graph: ReturnType<typeof turboConfig>) => Object.entries(graph.tasks)
-    .filter(([id]) => id.includes("#browser:"))
-    .flatMap(([, task]) => task.inputs ?? [])
-    .map(input => input.startsWith("$TURBO_ROOT$/") ? input.slice("$TURBO_ROOT$/".length) : ci.root.testKit + "/" + input)
+  const prior = priorConfig(root, ancestor)
+  const inputs = (graph: ReturnType<typeof turboConfig>) => Object.keys(graph.tasks)
+    .filter(id => id.includes("#browser:"))
+    .flatMap(id => browserInputs(graph, id))
   const browser = inputs(turboConfig(root))
   const removed = inputs(prior)
-  return (path: string) => rootChecks([path]).some(id => id !== checks.affected) ||
+  return (path: string) => rootChecks([path], []).some(id => id !== checks.affected) ||
     browser.some(pattern => matchesGlob(path, pattern)) ||
     (!current.has(path) && removed.some(pattern => matchesGlob(path, pattern)))
 }
@@ -303,6 +339,8 @@ export async function selectedFiles(root: string, range: CommitRange, changed: s
   const ancestor = execFileSync("git", ["merge-base", range.base, range.head], { cwd: root, encoding: "utf8" }).trim()
   const base = await readGraph(root, ancestor, head.dependencies)
   const covered = otherInputs(root, ancestor, head.paths)
+  const successors = [...base.tests.keys()].some(file => !head.tests.has(file))
+    ? renamedFiles(root, { base: ancestor, head: range.head }) : new Map<string, string>()
   const reasons = new Map<string, string[]>()
   for (const path of changed) {
     const known = [head, base].some(tree => tree.tests.has(path) || tree.rules.discovery.optIn.includes(path) || tree.reverse.has(path) ||
@@ -317,14 +355,16 @@ export async function selectedFiles(root: string, range: CommitRange, changed: s
     if (!classified && !head.rules.noTestInputs.includes(path)) {
       throw new Error("Unclassified test input " + path + ". Declare its consumer in " + ledger)
     }
-    for (const { reverse, textReaders } of [head, base]) {
+    for (const { reverse, textReaders, tests } of [head, base]) {
       const reached = new Set([path, ...(textReaders.get(path) ?? [])])
       for (const file of reached) {
         for (const consumer of reverse.get(file) ?? []) reached.add(consumer)
-        if (!head.tests.has(file)) continue
-        const list = reasons.get(file) ?? []
+        if (!tests.has(file)) continue
+        const successor = head.tests.has(file) ? file : successors.get(file)
+        if (!successor || !head.tests.has(successor)) throw new Error("Missing test successor for " + file)
+        const list = reasons.get(successor) ?? []
         if (!list.includes(path)) list.push(path)
-        reasons.set(file, list)
+        reasons.set(successor, list)
       }
     }
   }

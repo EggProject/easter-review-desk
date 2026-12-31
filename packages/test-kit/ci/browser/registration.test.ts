@@ -1,10 +1,12 @@
 import { globSync, readFileSync, statSync } from "node:fs"
-import { join, matchesGlob, resolve } from "node:path"
+import { basename, join, matchesGlob, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import ts from "typescript"
 import { vi } from "vitest"
+import { undeclaredFiles } from "../../../../.github/scripts/check/task-inputs.ts"
+import taskGraphSettings from "../../../../turbo.json" with { type: "json" }
 import { browserPlan } from "../../../../.github/scripts/affected/browser-plan.ts"
 import { affectedTasks, taskGraph } from "../../../../.github/scripts/affected/turbo-tasks.ts"
 import { affected, graph } from "./mock-tasks.ts"
@@ -474,3 +476,70 @@ it.effect.each([
     expect(consumers.sort()).toEqual(expected)
   }),
 )
+
+interface TaskSettings {
+  readonly inputs?: readonly string[]
+  readonly outputs?: readonly string[]
+  readonly dependsOn?: readonly string[]
+}
+
+const sampleTasks = [
+  { directory: "packages/theme", kind: "test", paths: ["test/themes-file.test.ts", "src/base.css"],
+    outputs: [".turbo/vitest-report*.json"] },
+  { directory: "packages/i18n", kind: "test", paths: ["test/catalogue.test.ts", "locales/hu/common.json"],
+    outputs: [".turbo/vitest-report*.json"] },
+  { directory: "apps/web", kind: "build", paths: ["src/main.tsx", "index.html", "vite.config.ts"],
+    outputs: ["dist/**", "test/dist/**"] },
+  { directory: "apps/extension", kind: "build", paths: ["src/entrypoints/background.ts"],
+    outputs: [".output/chrome-mv3/**"] },
+]
+
+it.effect.each(sampleTasks)("checks source, reports and prerequisites for $directory", ({ directory, kind, paths, outputs }) =>
+  Effect.sync(() => {
+    const taskId = "@easter-review-desk/" + basename(directory) + "#" + kind
+    const tasks: Record<string, TaskSettings> = taskGraphSettings.tasks
+    const definition = tasks[taskId]
+    if (!definition) throw new Error("Missing task " + taskId)
+    const files = paths.map(path => join(directory, path))
+    for (const file of files) expect(statSync(join(root, file)).isFile(), file).toBe(true)
+    const task = { taskId, directory, dependencies: [], inputs: {}, cache: {} }
+    function verifyTask(settings: TaskSettings) {
+      const current = { tasks: { [taskId]: settings } }
+      const missing = undeclaredFiles(current, [task], task, files)
+      if (missing.length) throw new Error(taskId + " missing input " + missing.join(" "))
+      for (const output of outputs) {
+        if (!settings.outputs?.includes(output)) throw new Error(taskId + " missing output " + output)
+      }
+      if (!settings.dependsOn?.includes("^build")) throw new Error(taskId + " missing dependency ^build")
+    }
+    verifyTask(definition)
+    for (const path of paths) {
+      const inputs = [...definition.inputs ?? [], "!" + path]
+      expect(() => { verifyTask({ ...definition, inputs }) }).toThrow(taskId + " missing input " + join(directory, path))
+    }
+    for (const output of outputs) {
+      const remaining = definition.outputs?.filter(value => value !== output) ?? []
+      expect(() => { verifyTask({ ...definition, outputs: remaining }) }).toThrow(taskId + " missing output " + output)
+    }
+    expect(() => { verifyTask({ ...definition, dependsOn: [] }) }).toThrow(taskId + " missing dependency ^build")
+  }))
+
+it.effect("ships registered build sources and the production server's workspace files", () => Effect.sync(() => {
+  const file = join(root, "apps/deploy/docker/Dockerfile")
+  const included = readFileSync(file + ".dockerignore", "utf8").split("\n")
+  const instructions = readFileSync(file, "utf8").split("\n")
+  for (const path of ["bun.lock", "package.json", "tsconfig.base.json", "apps/web/**", "apps/server/**",
+    "packages/i18n/**", "packages/theme/**", "packages/contract/**", "packages/mark-engine/**"]) {
+    expect(included).toContain("!" + path)
+  }
+  expect(instructions).toContain("COPY --from=build /src/apps/web/dist ./apps/web/dist")
+  expect(instructions).toContain("COPY --from=build /src/apps/server/dist/html ./apps/server/dist/html")
+  for (const directory of ["apps/server", "packages/contract", "packages/theme", "packages/mark-engine"]) {
+    for (const folder of ["src", "node_modules"]) {
+      expect(instructions).toContain(`COPY --from=deps /src/${directory}/${folder} ./${directory}/${folder}`)
+    }
+    const manifestCopy = instructions.find(line => line.startsWith("COPY --from=deps /src/" + directory + "/package.json "))
+    expect(manifestCopy).toContain("/src/" + directory + "/config.json ")
+    expect(manifestCopy?.endsWith(" ./" + directory + "/")).toBe(true)
+  }
+}))

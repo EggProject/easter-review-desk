@@ -1,4 +1,5 @@
-import { planner } from "../config.ts"
+import { execFileSync } from "node:child_process"
+import { ci, planner } from "../config.ts"
 import { readFileSync } from "node:fs"
 import { join, matchesGlob } from "node:path"
 
@@ -39,6 +40,19 @@ export function turboConfig(root: string): TurboConfig {
     throw new Error(`${planner.graph} has no task list`)
   }
   return parsed
+}
+
+export function priorConfig(root: string, ancestor: string) {
+  const prior: unknown = JSON.parse(execFileSync("git", ["show", ancestor + ":" + planner.graph], {
+    cwd: root, encoding: "utf8", maxBuffer: planner.maxBufferBytes,
+  }))
+  if (!isTurboConfig(prior)) throw new Error(`${planner.graph} has no task list at ${ancestor}`)
+  return prior
+}
+
+export function browserInputs(graph: TurboConfig, owner: string) {
+  return (graph.tasks[owner]?.inputs ?? []).map(input =>
+    input.startsWith(rootPrefix) ? input.slice(rootPrefix.length) : ci.root.testKit + "/" + input)
 }
 
 export function turboRootInputs(root: string): string[] {

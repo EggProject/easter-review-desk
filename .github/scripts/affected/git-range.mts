@@ -51,6 +51,24 @@ export function validateRange(root: string, range: CommitRange): void {
   }
 }
 
+// Keep both paths in changedFiles. The second diff only maps a historical
+// test to the file which can still be executed in the candidate.
+export function renamedFiles(root: string, range: CommitRange): Map<string, string> {
+  const diff = git(root, ["diff", "--name-status", "-z", "--find-renames", "--diff-filter=R",
+    range.base, range.head, "--"])
+  if (diff.status !== 0) throw new AffectedRangeError("could not resolve renames: " + diff.stderr.trim())
+  const entries = diff.stdout.split("\0")
+  const names = new Map<string, string>()
+  for (let index = 0; index < entries.length - 1; index += 3) {
+    const status = entries[index]
+    const before = entries[index + 1]
+    const after = entries[index + 2]
+    if (!status?.startsWith("R") || !before || !after) throw new AffectedRangeError("Invalid Git rename record")
+    names.set(before, after)
+  }
+  return names
+}
+
 export function changedFiles(root: string, range: CommitRange): string[] {
   const diff = git(root, ["diff", "--name-only", "--no-renames", "-z", `${range.base}...${range.head}`, "--"])
   if (diff.status !== 0) {

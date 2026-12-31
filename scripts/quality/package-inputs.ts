@@ -1,0 +1,67 @@
+import { existsSync, readFileSync } from "node:fs"
+import { dirname, join, relative, resolve } from "node:path"
+import ts from "typescript"
+import policy from "./package-boundaries.json" with { type: "json" }
+
+function entries(value: unknown): [string, unknown][] {
+  return typeof value === "object" && value !== null && !Array.isArray(value) ? Object.entries(value) : []
+}
+
+function readPackage(root: string, folder: string) {
+  const file = join(root, folder, "package.json")
+  const manifest: unknown = JSON.parse(readFileSync(file, "utf8"))
+  const fields = new Map(entries(manifest))
+  const name = fields.get("name")
+  if (typeof name !== "string") throw new Error("Missing package name in " + folder)
+  const exported = fields.get("exports")
+  const targets = new Map(typeof exported === "string" ? [[".", exported]] : entries(exported))
+  const dependencies = ["dependencies", "devDependencies"].flatMap(section =>
+    entries(fields.get(section)).map(([dependency]) => ({ dependency, section })))
+  const configuration = join(root, folder, "tsconfig.json")
+  const options = existsSync(configuration)
+    ? ts.getParsedCommandLineOfConfigFile(configuration, {}, {
+      ...ts.sys, onUnRecoverableConfigFileDiagnostic: issue => { throw new Error(ts.flattenDiagnosticMessageText(issue.messageText, "\n")) },
+    })?.options : undefined
+  return { name, folder, targets, dependencies, options }
+}
+
+export function packageInputs(root: string, folders: readonly string[]) {
+  const packages = folders.filter(folder => !folder.startsWith("vendor/")).map(folder => readPackage(root, folder))
+  const byName = new Map(packages.map(item => [item.name, item]))
+  if (byName.size !== packages.length) throw new Error("Duplicate workspace name")
+  const byFolder = new Map(packages.map(item => [item.folder, item]))
+  const owner = (file: string) => byFolder.get(file.split("/").slice(0, 2).join("/"))
+
+  // Desk exports have one source target. Existing packages also use a single wildcard.
+  function publicEntry(name: string) {
+    const target = byName.get(name.split("/").slice(0, name.startsWith("@") ? 2 : 1).join("/"))
+    if (!target) return
+    const key = "." + name.slice(target.name.length)
+    let path = target.targets.get(key)
+    if (!target.targets.has(key)) {
+      for (const [pattern, value] of target.targets) {
+        if (!pattern.endsWith("/*") || !key.startsWith(pattern.slice(0, -1)) || typeof value !== "string") continue
+        path = value.replace("*", key.slice(pattern.length - 1))
+        break
+      }
+    }
+    const file = typeof path === "string" && path.startsWith("./") && !key.split("/").includes("..")
+      ? join(target.folder, path) : undefined
+    return { target, file: file?.startsWith(target.folder + "/") ? file : undefined }
+  }
+
+  function localEntry(file: string, name: string) {
+    // The browser fixtures compile their generated entries with the client's Vite aliases.
+    const host = Object.entries(policy.fixtureAliases).find(([path]) => file.startsWith(path + "/"))?.[1]
+    const options = (host ? byFolder.get(host) : owner(file))?.options
+    if (options?.paths && Object.keys(options.paths).some(key =>
+      key === name || key.endsWith("*") && name.startsWith(key.slice(0, -1)))) {
+      const match = ts.resolveModuleName(name, resolve(root, file), options, ts.sys).resolvedModule
+      if (match) return relative(root, match.resolvedFileName)
+    }
+    if (name.startsWith(".")) return join(dirname(file), name)
+    return undefined
+  }
+
+  return { packages, byName, owner, publicEntry, localEntry }
+}

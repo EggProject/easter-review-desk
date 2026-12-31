@@ -33,6 +33,8 @@ function check(name: string, args: string[], expected?: RegExp, cwd = root): voi
   throw new Error(`${name}: unexpected result ${String(result.status ?? result.signal)}\n${output}`)
 }
 
+check("workspace boundary samples", ["scripts/quality/package-boundaries.test.ts"])
+check("workspace boundaries", ["scripts/quality/package-boundaries.ts"])
 check("parameter.ts", ["x", "tsc", "-p", `${fixtures}/tsconfig.parameter.json`], implicitParameter)
 check("indexed.ts", ["x", "tsc", "-p", `${fixtures}/tsconfig.indexed.json`], uncheckedIndex)
 check("promise.ts", ["x", "eslint", `${fixtures}/promise.ts`], floatingPromise)

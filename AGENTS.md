@@ -169,8 +169,9 @@ check names using its own checkout's settings. Keep secrets out of this file.
   always detaches HEAD.
 - `checks` gives distinct CLI names for `typecheck`, `lint`, `quality`, `affected`,
   `prototype` and `skillTests`, in execution order. In `root`, `scripts` selects typecheck and
-  lint. Its `qualityDir` subtree, the manifest and the distinct `qualityFiles`
-  select quality. The distinct `ciDirs`, graph and `warningPolicy` under `scripts`
+  lint. Its `qualityDir` subtree, the manifest, the distinct `qualityFiles`
+  and every workspace change select quality. Each changed file still needs
+  a known consumer or an explicit exemption. The distinct `ciDirs`, graph and `warningPolicy` under `scripts`
   select affected tests. The `prototype` subtree selects its own checks.
 - `bunx` runs `root.compiler` with `project` under the quality directory and
   `root.linter` on the scripts tree with ESLint's `excludeFlag` for the quality
@@ -269,6 +270,7 @@ Keep the GitHub evidence and independent code review required below.
 - One TypeScript file has exactly one well defined responsibility.
 - The inner structure of each package is logical and maintainable. Code is grouped by responsibility, and not everything goes into one folder.
 - YAGNI, and the shortest solution that works. Every new piece of code is justified by the behaviour it delivers, and needless code is cut back to what the behaviour needs.
+- Register each completed package by its exact path. List its public entry points in `exports`. The quality check rejects new private imports, forbidden dependency directions and cycles. Remove each resolved dependency from `scripts/quality/package-boundaries.json` in the same change.
 - Every package has its own `AGENTS.md` that describes its purpose, responsibility, content, structure and development rules.
 - Agents follow this file, `REVIEW.md` and the `AGENTS.md` and `REVIEW.md` of every package they touch. A package's own documents are binding where they exist.
 

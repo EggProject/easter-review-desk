@@ -40,13 +40,13 @@ for (const [folder, name] of Object.entries(testOwners)) describe(`test edits in
     const result = select(root, [base, head])
     expect(result.status, result.stderr).toBe(0)
     expect(result.tasks.filter(task => task.endsWith("#test"))).toEqual([owner])
-    expect(result.checks).toEqual([])
+    expect(result.checks).toEqual([checks.quality])
   }))
 
   it.effect("attributes the file to its own edit", () => Effect.promise(async () => {
     const result = await selectAsync(root, base, head)
     expect(result.status, result.stderr).toBe(0)
-    expect(readSelection(result.stdout, [], base, head).files).toEqual([{ file, owner, reasons: [file] }])
+    expect(readSelection(result.stdout, [checks.quality], base, head).files).toEqual([{ file, owner, reasons: [file] }])
   }))
 })
 
@@ -63,7 +63,7 @@ it.effect("limits the reviewed workflow and commit fixture change to test-kit an
     const result = select(fixture.root, [planner.selectionFlag, fixture.head, head])
     expect(result.status, result.stderr).toBe(0)
     expect(result.tasks).toEqual(["lint", "test", "typecheck"].map((task) => `@easter-review-desk/test-kit#${task}`))
-    expect(result.checks).toEqual([checks.lint])
+    expect(result.checks).toEqual([checks.lint, checks.quality])
   }))
 
 it.effect.each([

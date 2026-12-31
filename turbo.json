@@ -402,6 +402,8 @@
         "$TURBO_ROOT$/packages/test-kit/goldens/extension-flows/bovitmeny-elo-oldal.png",
         "$TURBO_ROOT$/docs/design/logo/opus/2/*.{svg,png}",
         "$TURBO_ROOT$/docs/security/audit-exceptions.md",
+        "$TURBO_ROOT$/apps/deploy/docker/Dockerfile",
+        "$TURBO_ROOT$/apps/deploy/docker/Dockerfile.dockerignore",
         "!$TURBO_ROOT$/apps/web/test/dist/**"
       ],
       "outputs": [
@@ -518,6 +520,8 @@
         "$TURBO_ROOT$/turbo.json",
         "$TURBO_ROOT$/bun.lock",
         "$TURBO_ROOT$/scripts/browser/**",
+        "$TURBO_ROOT$/scripts/quality/package-inputs.ts",
+        "$TURBO_ROOT$/scripts/quality/package-boundaries.json",
         "$TURBO_ROOT$/packages/contract/src/**",
         "$TURBO_ROOT$/packages/contract/config.json",
         "$TURBO_ROOT$/packages/contract/package.json",
@@ -665,6 +669,8 @@
         "$TURBO_ROOT$/turbo.json",
         "$TURBO_ROOT$/bun.lock",
         "$TURBO_ROOT$/scripts/browser/**",
+        "$TURBO_ROOT$/scripts/quality/package-inputs.ts",
+        "$TURBO_ROOT$/scripts/quality/package-boundaries.json",
         "$TURBO_ROOT$/packages/contract/src/**",
         "$TURBO_ROOT$/packages/contract/config.json",
         "$TURBO_ROOT$/packages/contract/package.json",

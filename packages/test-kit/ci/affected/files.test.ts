@@ -1,3 +1,4 @@
+import { compareCoverage } from "./coverage.ts"
 import { turboConfig } from "../../../../.github/scripts/affected/turbo-inputs.ts"
 import inputs from "../../../../.github/scripts/test-inputs.json" with { type: "json" }
 import { ci, decodeDiscovery } from "../../../../.github/scripts/config.ts"
@@ -44,13 +45,13 @@ const cases: [string, string[], string][] = [
   // The decision-label scan reads every .ts file under the server source tree.
   ["apps/server/src/unused.mts", [], "deploy#build server#build server#lint server#typecheck test-kit#lint test-kit#typecheck"],
   ["add", ["apps/server/test/new.test.ts"], "contract#build deploy#build i18n#build mark-engine#build server#build server#lint server#test server#typecheck test-kit#lint test-kit#typecheck theme#build web#build"],
-  ["remove", [], "deploy#build server#build server#lint server#typecheck test-kit#lint test-kit#typecheck"],
+  ["remove", [server], "contract#build deploy#build i18n#build mark-engine#build server#build server#lint server#test server#typecheck test-kit#lint test-kit#typecheck theme#build web#build"],
   ["rename", ["apps/server/test/renamed.test.ts"], "contract#build deploy#build i18n#build mark-engine#build server#build server#lint server#test server#typecheck test-kit#lint test-kit#typecheck theme#build web#build"],
   ["mixed", [commit, planner], "test-kit#lint test-kit#test test-kit#typecheck"],
 ]
 
 for (const [path, expected, ids] of cases) describe(`affected files for ${path}`, () => {
-  const initial = path === "six" ? [ci.checks.lint] : []
+  const initial = path === "six" ? [ci.checks.lint, ci.checks.quality] : path === ".github/workflows/ci.yml" ? [] : [ci.checks.quality]
   let root: string
   let base: string
   let head: string
@@ -103,12 +104,14 @@ it("reads the updated catalogue", () => expect(messages.title).toBe("after"))
         fixture.write("apps/server/test/new.test.ts", 'import "../src/new.ts"\n' + probe)
         break
       case "remove":
-        fixture.git("rm", source, server)
+        fixture.git("rm", source)
+        fixture.write(server, probe)
         break
       case "rename":
         fixture.git("mv", source, "apps/server/src/renamed.ts")
         fixture.git("mv", server, "apps/server/test/renamed.test.ts")
-        fixture.write("apps/server/test/renamed.test.ts", 'import "../src/renamed.ts"\n' + probe)
+        fixture.write("apps/server/test/renamed.test.ts",
+          'import "../src/renamed.ts"\nimport "../src/index.ts"\nimport "../../../packages/test-kit/src/shared.ts"\n' + probe)
         break
       default:
         if ([source, shared, commit, helper, "apps/server/src/index.ts", ".github/workflows/ci.yml"].includes(path)) fixture.append(path, "\n")
@@ -124,10 +127,14 @@ it("reads the updated catalogue", () => expect(messages.title).toBe("after"))
     expect(second.stdout).toBe(first.stdout)
     const plan = readSelection(first.stdout, initial, base, head)
     expect(plan.files.map(item => item.file).sort()).toEqual(expected.toSorted())
+    if (path === "remove") expect(plan.files[0]?.reasons).toContain(source)
+    if (path === "rename") expect(plan.files[0]?.reasons).toEqual([
+      source, "apps/server/src/renamed.ts", server, "apps/server/test/renamed.test.ts",
+    ].sort())
     if (path === catalogue) {
       expect(plan.files).toEqual([{ file: catalogueTest, owner: "@easter-review-desk/i18n#test", reasons: [catalogue] }])
     }
-    expect(plan.checks).toEqual(path === "mixed" ? [ci.checks.affected] : initial)
+    expect(plan.checks).toEqual(path === "mixed" ? [ci.checks.quality, ci.checks.affected] : initial)
     expect(plan.tasks.toSorted()).toEqual(tasks(ids))
   }))
 
@@ -148,7 +155,14 @@ it("reads the updated catalogue", () => expect(messages.title).toBe("after"))
     const executed = run("node", ["node_modules/vitest/vitest.mjs", "run"], root)
     expect(executed.status, executed.stderr).toBe(0)
     const report: unknown = JSON.parse(readFileSync(join(root, "results.json"), "utf8"))
-    expect(verifyTests(report, realpathSync(root), expected).sort()).toEqual(expected.toSorted())
+    const files = verifyTests(report, realpathSync(root), expected)
+    const consumer = (file: string) => {
+      const name = file.split("/")[1]
+      if (!name) throw new Error("Missing test package for " + file)
+      return { file, owner: file === planner ? ci.checks.affected : "@easter-review-desk/" + name + "#test" }
+    }
+    compareCoverage(expected.map(consumer), plan.files, files.map(consumer))
+    expect(files.sort()).toEqual(expected.toSorted())
   }))
 })
 
@@ -178,6 +192,69 @@ describe("remote-only Turbo comparison", () => {
     }))
 })
 
+it.effect("carries a historical input through a moved test and rejects loss of its successor", () =>
+  withFixtureEffect(fixture => {
+    const next = "apps/server/test/successor.test.ts"
+    const moved = "apps/server/src/renamed.ts"
+    fixture.write(source, "export const value = 1")
+    fixture.write(helper, `export { value } from "../../../../${source}"`)
+    fixture.write(server, `import "../../../${helper}"\n` + probe)
+    const base = fixture.commit("original indirect consumer")
+    fixture.git("mv", source, moved)
+    fixture.git("mv", server, next)
+    fixture.write(helper, `export { value } from "../../../../${moved}"`)
+    const head = fixture.commit("move input and consumer")
+    const result = select(fixture.root, [ci.planner.selectionFlag, base, head])
+    expect(result.status, result.stderr).toBe(0)
+    const plan = readSelection(result.stdout, [ci.checks.quality], base, head)
+    expect(plan.files).toEqual([{
+      owner: "@easter-review-desk/server#test", file: next, reasons: [server, next, source, moved, helper].sort(),
+    }])
+    fixture.git("rm", next)
+    const missing = select(fixture.root, [ci.planner.selectionFlag, base, fixture.commit("lose the test")])
+    expect(missing.status).toBe(2)
+    expect(missing.stderr).toContain("Missing test successor for " + server)
+  }))
+
+it.effect("does not accept an unrelated test in place of a removed consumer", () => withFixtureEffect(fixture => {
+  fixture.write(source, "export const item = 1")
+  fixture.write(server, 'import "../src/item.ts"\n' + probe)
+  const base = fixture.commit("needed behaviour")
+  fixture.git("rm", server)
+  fixture.append(source, "\n")
+  fixture.write(integration, "export {}")
+  const result = select(fixture.root, [ci.planner.selectionFlag, base, fixture.commit("unrelated test")])
+  expect(result.status).toBe(2)
+  expect(result.stderr).toContain("Missing test successor for " + server)
+}))
+
+it.effect("requires the earlier manifest and lock for the last React import", () => withFixtureEffect(fixture => {
+  const name = "apps/server/package.json"
+  const original = readFileSync(join(fixture.root, name), "utf8")
+  const lock = readFileSync(join(fixture.root, "bun.lock"), "utf8")
+  fixture.write(".github/scripts/test-inputs.json", JSON.stringify({ [server]: ["bun.lock"] }))
+  const react = "19.3.1"
+  fixture.write(name, JSON.stringify({ name: "@easter-review-desk/server", dependencies: { react } }))
+  fixture.write(server, 'import "../src/item.ts"')
+  fixture.write(source, 'import "react/jsx-runtime"')
+  const absent = fixture.commit("missing lock entry")
+  fixture.write("bun.lock", JSON.stringify({
+    workspaces: { "apps/server": { dependencies: { react } } }, packages: { react: ["react@" + react] },
+  }))
+  const base = fixture.commit("track React in the historical lock")
+  fixture.write(name, original)
+  fixture.write("bun.lock", lock)
+  fixture.write(source, "export {}")
+  const head = fixture.commit("remove the last React use")
+  const result = select(fixture.root, [ci.planner.selectionFlag, base, head])
+  expect(result.status, result.stderr).toBe(0)
+  expect(readSelection(result.stdout, [ci.checks.quality], base, head).files.find(item => item.file === server)?.reasons)
+    .toContain(source)
+  const rejected = select(fixture.root, [ci.planner.selectionFlag, absent, head])
+  expect(rejected.status).toBe(2)
+  expect(rejected.stderr).toContain("Missing historical lock entry for react in apps/server")
+}))
+
 it.effect("rejects omitted, unplanned and duplicate executions", () => Effect.sync(() => {
   const report = (...paths: string[]) => ({ success: true, testResults: paths.map(name => ({
     name: "/repo/" + name, status: "passed", assertionResults: [{ status: "passed" }],
@@ -206,7 +283,7 @@ it.effect("selects the extension panel digest test when only its reference image
   const result = select(fixture.root, [ci.planner.selectionFlag, base, head])
   expect(result.status, result.stderr).toBe(0)
   const owner = "@easter-review-desk/test-kit#test"
-  expect(readSelection(result.stdout, [], base, head).files).toEqual([{ file, owner, reasons: [image] }])
+  expect(readSelection(result.stdout, [ci.checks.quality], base, head).files).toEqual([{ file, owner, reasons: [image] }])
   expect(turboConfig(fixture.root).tasks[owner]?.inputs).toContain("$TURBO_ROOT$/" + image)
 }))
 
@@ -227,7 +304,7 @@ it.effect("selects the literal scan for changed, added and removed application t
   const head = fixture.commit("change application text")
   const result = select(fixture.root, [ci.planner.selectionFlag, base, head])
   expect(result.status, result.stderr).toBe(0)
-  const plan = readSelection(result.stdout, [], base, head)
+  const plan = readSelection(result.stdout, [ci.checks.quality], base, head)
   const owner = "@easter-review-desk/theme#test"
   expect(plan.tasks).toContain(owner)
   const reasons = [page, view, options, style].sort()
@@ -256,7 +333,7 @@ it.effect("selects the translation CLI for source text in both clients without r
   const head = fixture.commit("change both clients and translation settings")
   const result = select(fixture.root, [ci.planner.selectionFlag, base, head])
   expect(result.status, result.stderr).toBe(0)
-  const plan = readSelection(result.stdout, [], base, head)
+  const plan = readSelection(result.stdout, [ci.checks.quality], base, head)
   const owner = "@easter-review-desk/i18n#test"
   expect(plan.tasks).toContain(owner)
   expect(plan.files).toEqual([{ file, owner, reasons: [view, panel, settings].sort() }])
@@ -277,7 +354,7 @@ it.effect("follows imports of scanned text only for the test executing it", () =
   const head = fixture.commit("change an import outside the scan")
   const result = select(fixture.root, [ci.planner.selectionFlag, base, head])
   expect(result.status, result.stderr).toBe(0)
-  expect(readSelection(result.stdout, [], base, head).files).toEqual([
+  expect(readSelection(result.stdout, [ci.checks.quality], base, head).files).toEqual([
     { file: server, owner: "@easter-review-desk/server#test", reasons: [shared] },
   ])
   fixture.write(view, 'import "@/missing"')
@@ -299,7 +376,7 @@ it.effect("links runtime inputs matched by single-character and class globs", ()
   const head = fixture.commit("change runtime input")
   const result = select(fixture.root, [ci.planner.selectionFlag, base, head])
   expect(result.status, result.stderr).toBe(0)
-  const files = readSelection(result.stdout, [], base, head).files
+  const files = readSelection(result.stdout, [ci.checks.quality], base, head).files
   expect(files.map(item => item.file).sort()).toEqual([integration, server])
   for (const item of files) expect(item.reasons).toEqual([source])
 }))
@@ -309,6 +386,10 @@ it.effect("keeps local edges when a deleted workspace loses its installed depend
   fixture.write("package.json", manifest.replace('"workspaces": [', '"workspaces": ["apps/removed",'))
   fixture.write("apps/removed/package.json", JSON.stringify({
     name: "@easter-review-desk/removed", dependencies: { "removed-only": "1.0.0" },
+  }))
+  fixture.write("bun.lock", JSON.stringify({
+    workspaces: { "apps/removed": { dependencies: { "removed-only": "1.0.0" } } },
+    packages: { "removed-only": ["removed-only@1.0.0"] },
   }))
   const input = "apps/removed/src/input.ts"
   fixture.write(input, 'import "removed-only"')
@@ -328,6 +409,10 @@ it.effect("keeps local edges when every workspace drops a dependency", () => wit
   const file = "apps/server/package.json"
   const original = readFileSync(join(fixture.root, file), "utf8")
   fixture.write(file, JSON.stringify({ name: "@easter-review-desk/server", devDependencies: { "removed-tool": "1.0.0" } }))
+  fixture.write("bun.lock", JSON.stringify({
+    workspaces: { "apps/server": { devDependencies: { "removed-tool": "1.0.0" } } },
+    packages: { "removed-tool": ["removed-tool@1.0.0"] },
+  }))
   fixture.write(source, 'import "removed-tool/feature"')
   fixture.write(server, 'import "../src/item.ts"\n' + probe)
   const base = fixture.commit("use the dependency")
@@ -336,7 +421,7 @@ it.effect("keeps local edges when every workspace drops a dependency", () => wit
   const head = fixture.commit("drop the dependency")
   const result = select(fixture.root, [ci.planner.selectionFlag, base, head])
   expect(result.status, result.stderr).toBe(0)
-  expect(readSelection(result.stdout, [], base, head).files.find(item => item.file === server)?.reasons).toContain(source)
+  expect(readSelection(result.stdout, [ci.checks.quality], base, head).files.find(item => item.file === server)?.reasons).toContain(source)
   fixture.write(server, 'import "removed-tool"')
   const invalid = select(fixture.root, [ci.planner.selectionFlag, head, fixture.commit("undeclared head import")])
   expect(invalid.status).toBe(2)
@@ -364,7 +449,7 @@ it.effect("resolves removed dependencies only at a retained identical pin in the
   const head = fixture.commit("remove old consumer")
   const result = select(fixture.root, [ci.planner.selectionFlag, base, head])
   expect(result.status, result.stderr).toBe(0)
-  expect(readSelection(result.stdout, [], base, head).files.find(item => item.file === server)?.reasons).toContain(source)
+  expect(readSelection(result.stdout, [ci.checks.quality], base, head).files.find(item => item.file === server)?.reasons).toContain(source)
   fixture.write(server, 'import "@base-ui/react/button"')
   const invalid = select(fixture.root, [ci.planner.selectionFlag, head, fixture.commit("undeclared head import")])
   expect(invalid.status).toBe(2)
@@ -420,7 +505,7 @@ it.effect("uses the same workspace graph through a symlinked temporary root", ()
   symlinkSync(physical, link)
   const direct = select(fixture.root, [ci.planner.selectionFlag, base, head], physical)
   expect(direct.status, direct.stderr).toBe(0)
-  expect(readSelection(direct.stdout, [], base, head).files).toEqual([
+  expect(readSelection(direct.stdout, [ci.checks.quality], base, head).files).toEqual([
     { file: server, owner: "@easter-review-desk/server#test", reasons: [input] },
   ])
   const linked = select(fixture.root, [ci.planner.selectionFlag, base, head], link)
@@ -444,26 +529,28 @@ it.effect("tracks both CI trees and keeps planner tests separate when workflows 
   for (const folder of ci.planner.discovery.extension) fixture.write("apps/extension/" + folder + "/probe.test.ts", probe)
   const base = fixture.commit("legacy CI paths and discovery")
   fixture.git("mv", "_github", ".github")
-  fixture.git("rm", retired)
+  const replacement = "apps/extension/test/capture/example.test.ts"
+  fixture.git("mv", retired, replacement)
   fixture.write(".github/scripts/config.json", JSON.stringify(ci))
   fixture.write(".github/scripts/test-inputs.json", JSON.stringify({
     [planner]: [".github/workflows/ci.yml"], [commit]: [".github/workflows/release.yml"],
   }))
-  const head = fixture.commit("move workflows and retire an extension test")
+  const head = fixture.commit("move workflows and the extension test out of its retired folder")
   const initial = select(fixture.root, [ci.planner.planFlag, base, head])
   expect(initial.status, initial.stderr).toBe(0)
   expect(initial.install).toBe("true")
-  expect(initial.checks).toEqual([ci.checks.lint, ci.checks.affected])
+  expect(initial.checks).toEqual([ci.checks.lint, ci.checks.quality, ci.checks.affected])
   const result = select(fixture.root, [ci.planner.selectionFlag, base, head])
   expect(result.status, result.stderr).toBe(0)
-  const plan = readSelection(result.stdout, [ci.checks.lint, ci.checks.affected], base, head)
+  const plan = readSelection(result.stdout, [ci.checks.lint, ci.checks.quality, ci.checks.affected], base, head)
   expect(plan.files).toEqual([
+    { file: replacement, owner: "@easter-review-desk/extension#test", reasons: [replacement, retired] },
     { file: planner, owner: ci.checks.affected, reasons: [".github/workflows/ci.yml", "_github/workflows/ci.yml"] },
     { file: workflow, owner: "@easter-review-desk/test-kit#test", reasons: ["_github/scripts/dependency.ts", "_github/scripts/reader.ts"] },
     { file: commit, owner: "@easter-review-desk/test-kit#test", reasons: [".github/workflows/release.yml"] },
   ])
-  expect(plan.tasks.filter(id => id.endsWith("#test"))).toEqual(tasks("test-kit#test"))
-  expect(plan.checks).toEqual([ci.checks.lint, ci.checks.affected])
+  expect(plan.tasks.filter(id => id.endsWith("#test"))).toEqual(tasks("extension#test test-kit#test"))
+  expect(plan.checks).toEqual([ci.checks.lint, ci.checks.quality, ci.checks.affected])
 }))
 
 it.effect.each(["_github/workflows/unknown.yml", ".github/workflows/unknown.yml"])(
@@ -496,8 +583,9 @@ it.effect("uses only the merge base discovery while rejecting retired options at
   fixture.write(file, probe)
   const base = fixture.commit("old discovery and controller settings")
   fixture.git("rm", file)
+  fixture.write("apps/extension/test/capture/old.test.ts", probe)
   fixture.write(settings, JSON.stringify(ci))
-  const head = fixture.commit("remove old test and settings")
+  const head = fixture.commit("move the old test and remove retired settings")
   const result = select(fixture.root, [ci.planner.selectionFlag, base, head])
   expect(result.status, result.stderr).toBe(0)
   fixture.write(settings, old)
@@ -594,7 +682,7 @@ it.effect("changes discovery through tracked settings and rejects stale director
   const head = fixture.commit("new test")
   const result = select(fixture.root, [ci.planner.selectionFlag, base, head])
   expect(result.status, result.stderr).toBe(0)
-  expect(readSelection(result.stdout, [], base, head).files).toEqual([
+  expect(readSelection(result.stdout, [ci.checks.quality], base, head).files).toEqual([
     { file, owner: "@easter-review-desk/extension#test", reasons: [file] },
   ])
   fixture.write(".github/scripts/test-inputs.json", "{}")
@@ -626,7 +714,7 @@ it.effect.each(["origin-server.ts", "report.ts", "probe.html", "probe.js"])(
     const head = fixture.commit("change installation input")
     const result = select(fixture.root, [ci.planner.selectionFlag, base, head])
     expect(result.status, result.stderr).toBe(0)
-    const files = readSelection(result.stdout, [], base, head).files
+    const files = readSelection(result.stdout, [ci.checks.quality], base, head).files
     expect(files.map(item => item.file)).toEqual([harness])
     expect(files[0]?.reasons).toEqual([directory + name])
   }))
@@ -640,9 +728,9 @@ it.effect("routes a planner-only edit through the package task on the trusted co
     expect(legacy.tasks.filter(id => id.endsWith("#test"))).toEqual(tasks("test-kit#test"))
     const current = select(fixture.root, [ci.planner.selectionFlag, fixture.head, head])
     expect(current.status, current.stderr).toBe(0)
-    const plan = readSelection(current.stdout, [], fixture.head, head)
+    const plan = readSelection(current.stdout, [ci.checks.quality], fixture.head, head)
     expect(plan.files.map(item => item.file)).toEqual([planner])
-    expect(plan.checks).toEqual([ci.checks.affected])
+    expect(plan.checks).toEqual([ci.checks.quality, ci.checks.affected])
     expect(plan.tasks.filter(id => id.endsWith("#test"))).toEqual([])
   }))
 
@@ -675,3 +763,39 @@ it.effect("reads an older revision whose workspaces used another scope", () => w
   expect(invalid.status).not.toBe(0)
   expect(invalid.stderr).toContain("Invalid workspace @former-scope/server")
 }))
+
+it.effect("adds and removes a runtime catalogue and moves settings between two packages", () =>
+  withFixtureEffect(async fixture => {
+    const original = "packages/theme/settings.json"
+    const moved = "packages/i18n/settings.json"
+    const reader = "packages/theme/src/preferences.ts"
+    const transferred = "packages/i18n/src/preferences.ts"
+    const themeTest = "packages/theme/test/preferences.test.ts"
+    fixture.write(original, "{}")
+    fixture.write(reader, 'export const settings = () => Bun.file("../settings.json").json()')
+    fixture.write(transferred, 'export const messages = () => Bun.file("../locales/hu/common.json").json()')
+    fixture.write(themeTest, 'import "../src/preferences.ts"')
+    fixture.write(catalogueTest, 'import "../src/preferences.ts"')
+    fixture.write(".github/scripts/test-inputs.json", JSON.stringify({
+      [reader]: [original], [transferred]: [moved, "packages/i18n/locales/**"],
+    }))
+    const before = fixture.commit("only the theme has settings")
+    fixture.write(catalogue, '{"name":"Kontroll"}')
+    const added = fixture.commit("add a runtime catalogue")
+    fixture.git("mv", original, moved)
+    const after = fixture.commit("transfer settings to translations")
+    fixture.git("rm", catalogue)
+    const removed = fixture.commit("drop the catalogue")
+    const observed = async (base: string, head: string) => {
+      const result = await selectAsync(fixture.root, base, head)
+      expect(result.status, result.stderr).toBe(0)
+      return readSelection(result.stdout, [ci.checks.quality], base, head).files
+    }
+    const translation = { owner: "@easter-review-desk/i18n#test", file: catalogueTest }
+    expect(await observed(before, added)).toEqual([{ ...translation, reasons: [catalogue] }])
+    expect(await observed(added, after)).toEqual([
+      { ...translation, reasons: [moved] },
+      { owner: "@easter-review-desk/theme#test", file: themeTest, reasons: [original] },
+    ])
+    expect(await observed(after, removed)).toEqual([{ ...translation, reasons: [catalogue] }])
+  }))

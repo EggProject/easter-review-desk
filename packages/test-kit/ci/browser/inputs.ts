@@ -5,6 +5,9 @@ import ts from "typescript"
 import { fontLicenses, themeSheets } from "@easter-review-desk/theme/vite/themes-file"
 import { themeConfig } from "@easter-review-desk/theme/config"
 import { config as server } from "../../../../apps/server/src/config.ts"
+import { styleImports, themeList, themeRegistry } from "../../../../.github/scripts/affected/style-inputs.ts"
+import manifest from "../../../../package.json" with { type: "json" }
+import { packageInputs } from "../../../../scripts/quality/package-inputs.ts"
 import hyper from "../../../../vendor/hyper.json" with { type: "json" }
 import { config as driver } from "../../browser/chrome-driver/config.ts"
 import { config as smoke } from "../../browser/ci-browser-smoke/config.ts"
@@ -13,28 +16,29 @@ import { fixtureAssets } from "./fixture-assets.ts"
 
 const workspaceRoot = resolve(import.meta.dirname, "../../../..")
 
+const workspaces = packageInputs(workspaceRoot, manifest.workspaces)
 const kit = "packages/test-kit/"
 const web = "apps/web"
 const batchReference = "docs/prototype/src/components/review/batch/batch-detail.tsx"
 const extension = "apps/extension"
 const source = /\.[cm]?[jt]sx?$/
 const theme = "packages/theme"
-// The theme plugin generates this sheet from the registry, so it stands for the registry and every theme file.
-const themeList = "@easter-review-desk/theme/themes.css"
 const compilerOptions = { moduleResolution: ts.ModuleResolutionKind.Bundler, allowJs: true, resolveJsonModule: true }
 
 function modulePath(file: string, name: string): string | undefined {
-  const local = name.match(/^@easter-review-desk\/(contract|i18n|mark-engine|test-kit|theme)\/(.+)$/)
-  const library = local?.[1]
-  const entry = local?.[2]
-  const target = library !== undefined && entry !== undefined
-    ? join(workspaceRoot, "packages", library, "src", entry)
-    : name.startsWith("@easter-review-desk/web/")
-      ? join(workspaceRoot, web, "src/components", name.slice("@easter-review-desk/web/".length))
-      : name.startsWith("@/")
-        ? join(workspaceRoot, file.startsWith(extension) ? `${extension}/src` : `${web}/src`, name.slice(2))
-        : name
-  if (target === name && (!name.startsWith(".") || name === "./fixture.css")) return undefined
+  const entry = workspaces.publicEntry(name)
+  if (entry) {
+    if (!entry.file || !statSync(join(workspaceRoot, entry.file), { throwIfNoEntry: false })?.isFile()) {
+      throw new Error(`${file}: ${entry.target.name} does not expose ${name}`)
+    }
+    return entry.file
+  }
+  if (name.startsWith("@easter-review-desk/")) throw new Error(`${file}: missing workspace for ${name}`)
+  if (name === "./fixture.css") return undefined
+  const local = workspaces.localEntry(file, name)
+  if (!local && name.startsWith("@/")) throw new Error(`${file}: cannot resolve ${name}`)
+  if (!local) return undefined
+  const target = join(workspaceRoot, local)
   const resolved = ts.resolveModuleName(target, join(workspaceRoot, file), compilerOptions, ts.sys).resolvedModule
   const asset = resolve(workspaceRoot, dirname(file), target)
   if (resolved === undefined && statSync(asset, { throwIfNoEntry: false })?.isFile()) return relative(workspaceRoot, asset)
@@ -180,20 +184,13 @@ function referencesOf(file: string): ReadonlySet<string> {
   return paths
 }
 
-// CSS reaches other files through @import, @plugin and url(). A bare @import or @plugin name is an
-// installed package and stays outside the inputs, except the theme package's own files.
 export function styleReferences(file: string, text: string): string[] {
-  const local = (path: string) => relative(workspaceRoot, resolve(workspaceRoot, dirname(file), path))
-  const references = [...text.matchAll(/@(?:import|plugin)\s+(["'])([^"']+)\1|url\(\s*(["']?)([^)"']+)\3\s*\)/g)]
-    .flatMap(([, , name, , address]) => {
-      if (name !== undefined) {
-        if (name === themeList) return [`${theme}/config.json`, ...themeConfig.themes.map(({ file: sheet }) => `${theme}/${sheet}`)]
-        if (name.startsWith("@easter-review-desk/")) return [modulePath(file, name)].filter((path) => path !== undefined)
-        return /^\.{1,2}\//.test(name) ? [local(name)] : []
-      }
-      const path = address?.trim().replace(/[?#].*$/, "") ?? ""
-      return path === "" || path.startsWith("/") || /^[a-z][a-z0-9+.-]*:/i.test(path) ? [] : [local(path)]
-    })
+  const references = styleImports(text).flatMap(name => {
+    if (name === themeList) return [themeRegistry, ...themeConfig.themes.map(({ file: sheet }) => `${theme}/${sheet}`)]
+    if (name.startsWith(".")) return [join(dirname(file), name)]
+    const entry = modulePath(file, name)
+    return entry ? [entry] : []
+  })
   return [...new Set(references)]
 }
 

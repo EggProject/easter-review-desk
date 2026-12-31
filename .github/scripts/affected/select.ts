@@ -79,14 +79,14 @@ export async function main(argv: readonly string[]): Promise<number> {
   try {
     validateRange(root, range)
     const changed = changedFiles(root, range)
-    const checks = rootChecks(changed)
+    const workspaces = readWorkspaces(root)
+    const checks = rootChecks(changed, workspaces)
     const exempt = changed.filter(path => planner.noTestInputs.includes(path))
     for (const path of exempt) {
-      if (declaredInput(path) || isTurboRootInput(path, turboRootInputs(root)) || rootChecks([path]).length) throw new Error("Declared test input cannot be exempt: " + path)
+      if (declaredInput(path) || isTurboRootInput(path, turboRootInputs(root)) || rootChecks([path], []).length) throw new Error("Declared test input cannot be exempt: " + path)
     }
 
     if (options.planOnly) {
-      const workspaces = readWorkspaces(root)
       const rootInputs = turboRootInputs(root)
       const install = needsDependencies(changed, checks, workspaces, rootInputs)
       if (!install && exempt.length !== changed.length) {
