@@ -1,8 +1,8 @@
 import { useTranslation } from "@easter-review-desk/i18n/runtime"
-import { decisionLabel } from "@/lib/decision-labels"
-import { config } from "@/config"
+import { decisionLabel } from "@easter-review-desk/review-state/lib/decision-labels"
+import { config } from "@easter-review-desk/review-state/config"
 import { useCallback, useEffect, useState } from "react"
-import { useLeaveGuard } from "@/components/review/leave-guard"
+import { useLeaveGuard } from "@easter-review-desk/review-state/components/review/leave-guard"
 import {
   Command,
   CommandDialog,
@@ -12,10 +12,10 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command"
-import { useDesk } from "@/lib/desk-context"
-import { sortReviews } from "@/lib/review-logic"
-import { searchAll } from "@/lib/search/search-all"
-import type { Screen } from "@/lib/types"
+import { useDesk } from "@easter-review-desk/review-state/lib/desk-context"
+import { sortReviews } from "@easter-review-desk/review-state/lib/review-logic"
+import { searchAll } from "@easter-review-desk/desk-navigation/lib/search/search-all"
+import type { Screen } from "@easter-review-desk/review-state/lib/types"
 
 export function CommandPalette({
   open,

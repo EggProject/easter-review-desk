@@ -1,6 +1,6 @@
 import { useTranslation } from "@easter-review-desk/i18n/runtime"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
-import { markColorClasses, markColors } from "@/lib/mark-colors"
+import { markColorClasses, markColors } from "@easter-review-desk/review-state/lib/mark-colors"
 import { cn } from "cn"
 import type { MarkColor } from "@easter-review-desk/domain-schemas/mark"
 

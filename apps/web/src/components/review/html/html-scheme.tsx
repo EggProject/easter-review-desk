@@ -2,7 +2,7 @@ import { useTranslation } from "@easter-review-desk/i18n/runtime"
 import { createContext, use, useState, type ReactNode } from "react"
 import { Moon, Sun } from "lucide-react"
 import type { Mode } from "@easter-review-desk/theme/config"
-import { config } from "@/config"
+import { config } from "@easter-review-desk/review-state/config"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 
 const HtmlScheme = createContext<{

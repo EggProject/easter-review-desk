@@ -11,8 +11,8 @@ import {
   MarkEditor,
   useMarkEditing,
 } from "@/components/review/marks/mark-editor"
-import { markColorClasses, markerColor } from "@/lib/mark-colors"
-import { formatTime, hasFrame, type TimedMarker } from "@/lib/video-view"
+import { markColorClasses, markerColor } from "@easter-review-desk/review-state/lib/mark-colors"
+import { formatTime, hasFrame, type TimedMarker } from "@easter-review-desk/review-state/lib/video-view"
 
 type MarkerProps = {
   markers: readonly TimedMarker[]

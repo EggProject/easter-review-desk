@@ -22,7 +22,7 @@ import {
   ItemTitle,
 } from "@/components/ui/item"
 import { ScrollArea } from "@/components/ui/scroll-area"
-import { decidedFrames, type BatchReview } from "@/lib/batch-view"
+import { decidedFrames, type BatchReview } from "@easter-review-desk/review-state/lib/batch-view"
 import { Verdict } from "./batch-parts"
 
 function FrameThumbnail({ frame }: { frame: Frame }) {

@@ -1,4 +1,4 @@
-import { config } from "../config"
+import { config } from "@easter-review-desk/review-state/config"
 import { captureReplyFrom, postCaptureRequest } from "./capture-bridge"
 import { CaptureError, captureReplyError } from "./capture-errors/reason"
 

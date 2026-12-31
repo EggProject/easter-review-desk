@@ -1,4 +1,4 @@
-import { clampFraction } from "./mark-view-drag"
+import { clampFraction } from "@easter-review-desk/review-state/lib/mark-view-drag"
 import type { MarkPicture } from "@easter-review-desk/domain-schemas/mark"
 import type { Rect } from "@easter-review-desk/frame-messages/frame-messages"
 import { CaptureError } from "./capture-errors/reason"

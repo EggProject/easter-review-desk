@@ -8,8 +8,8 @@ import {
   type MarkerRect,
   type MarkPen,
 } from "@/components/review/marks/picture-mark-overlay"
-import { markersOfFrame, type BatchReview } from "@/lib/batch-view"
-import { pictureMarks } from "@/lib/mark-view"
+import { markersOfFrame, type BatchReview } from "@easter-review-desk/review-state/lib/batch-view"
+import { pictureMarks } from "@easter-review-desk/review-state/lib/mark-view"
 
 export function FramePicture({
   review,

@@ -1,6 +1,6 @@
 import { useTranslation } from "@easter-review-desk/i18n/runtime"
 import { reportMarkError } from "@/components/review/marks/mark-error"
-import { config } from "@/config"
+import { config } from "@easter-review-desk/review-state/config"
 import { useCallback, useLayoutEffect, useRef, useState, type RefObject } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
@@ -10,11 +10,8 @@ import {
 } from "@/components/review/marks/mark-actions"
 import { PictureMarkForm } from "@/components/review/marks/picture-mark-form"
 import { PictureMarkList } from "@/components/review/marks/picture-mark-list"
-import {
-  ImageToolbar,
-  type ImageSize,
-  type ImageView,
-} from "@/components/review/image/image-toolbar"
+import { ImageToolbar } from "@/components/review/image/image-toolbar"
+import type { ImageSize, ImageView } from "@easter-review-desk/review-state/image-toolbar-model"
 import { ImageViews } from "@/components/review/image/image-views"
 import { ImageWarnings } from "@/components/review/image/image-warnings"
 import { deleteReviewMark } from "@/components/review/image/review-mark-api"
@@ -24,7 +21,7 @@ import {
 } from "@/components/review/image/use-image-marks"
 import { ReviewFrame } from "@/components/review/review-frame"
 import { ReviewSidePanel } from "@/components/review/review-side-panel"
-import { useScreenKeys } from "@/hooks/use-screen-keys"
+import { useScreenKeys } from "@easter-review-desk/desk-navigation/hooks/use-screen-keys"
 import {
   availableWidths,
   formScrollShift,
@@ -33,7 +30,7 @@ import {
   startWidth,
   viewShowsMarks,
   type ImageReview,
-} from "@/lib/image-view"
+} from "@easter-review-desk/review-state/lib/image-view"
 import type { Side } from "@easter-review-desk/domain-schemas/media"
 
 const viewport = "[data-slot=scroll-area-viewport]"

@@ -73,7 +73,8 @@ used by both the web app and the Chrome extension.
 
 - `index.html` starts the application in the browser.
 - `src/main.tsx` mounts the application.
-- `src/App.tsx` is the root component.
+- `src/App.tsx` composes [navigation](../../packages/desk-navigation/AGENTS.md) with
+  [review state](../../packages/review-state/AGENTS.md) and supplies the feedback and leave dialog.
 - The `@/*` alias points to `src/*`, as `tsconfig.json` sets it.
 
 ## Commands
@@ -82,7 +83,7 @@ GitHub Actions runs [CI](../../AGENTS.md#installation-and-ci). Only run a local 
 The package commands below use `apps/web` as the working directory.
 
 - The whole test suite: `bun run test`.
-- Single test scripts: `bun run test:text` and `bun run test:frame-messages`.
+- Run `bun run test:text` and `bun run test:frame-messages` from the review-state package.
 - Typecheck: `bun run typecheck`.
 - Lint: `bun run lint`.
 - Build: `bun run build`.
@@ -99,7 +100,7 @@ All open Desk tabs of one browser share one `EventSource`, so tabs do not use up
 Chrome opens to one host over HTTP/1.1. Measured in Chrome with seven tabs of one browser: every tab shows
 the Desk and one stream request stays open (`packages/test-kit/browser/app-routes/shared-stream.spec.ts`).
 
-- `src/lib/remote/desk-events.ts` is what a screen subscribes to, `desk-stream.ts` owns the `EventSource`
+- [`desk-events.ts`](../../packages/review-state/src/lib/remote/desk-events.ts) is what a screen subscribes to, `desk-stream.ts` owns the `EventSource`
   objects of one tab, and `desk-share.ts` holds the Web Lock and the `BroadcastChannel`, both named after the
   built module, so tabs of two builds never exchange messages.
 - The tab that holds the lock leads. A joining tab listens, asks, and follows only from the snapshot that
@@ -116,9 +117,9 @@ the Desk and one stream request stays open (`packages/test-kit/browser/app-route
 
 ## Public application settings
 
-Edit [config.json](config.json) and rebuild with `bun run build`. Vite bundles these
+Edit [the shared web settings](../../packages/review-state/config.json) and rebuild with `bun run build`. Vite bundles these
 values into public JavaScript. Keep credentials and private data out. The synchronous
-Effect decoder in `src/config.ts` runs when Vite loads its build configuration and again before rendering. The package tests
+Effect decoder in [review-state](../../packages/review-state/src/config.ts) runs when Vite loads its build configuration and again before rendering. The package tests
 check settings and interactions. Every key is required and extra keys fail.
 Numbers are safe integers unless a fraction is specified.
 
@@ -203,7 +204,7 @@ Follow the root type assertion ban and unit test every exported type guard as sp
   inside `#splash`, for a page with the splash marker, in production and on the development server. It writes the
   settings and the shaders in as constants. The minifier shortens the property names in `splashNames`: a name of the
   splash alone may stand there, never one that the splash reads from the browser or gives to a shader. A module
-  of the splash never imports `src/config.ts` except through `src/splash/settings.ts`, which the build replaces, and
+  of the splash never imports the review-state config module except through `src/splash/settings.ts`, which the build replaces, and
   `src/index.css` keeps the folder out of Tailwind.
 - A worker runs the text of the same script and simulates the paper while the opening plays. The crumple starts
   after `app-ready`, the end of the opening and the preparation of the paper, also in the middle of the gold

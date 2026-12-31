@@ -1,6 +1,6 @@
 import { useTranslation } from "@easter-review-desk/i18n/runtime"
-import { errorText, toastTitle } from "@/lib/feedback"
-import { config } from "@/config"
+import { errorText, toastTitle } from "@easter-review-desk/review-state/lib/feedback"
+import { config } from "@easter-review-desk/review-state/config"
 import { reviewsRoutes } from "@easter-review-desk/http-contract/reviews/group"
 import {
   useEffect,
@@ -16,7 +16,7 @@ import { Schema } from "effect"
 import { Comment } from "@easter-review-desk/domain-schemas/review"
 import type { CommentRequest } from "@easter-review-desk/http-contract/reviews/requests"
 import { DecisionNotes } from "@/components/decisions/decision-text"
-import { useReportDraft } from "@/components/review/leave-guard"
+import { useReportDraft } from "@easter-review-desk/review-state/components/review/leave-guard"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -35,10 +35,10 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
-import { useDesk } from "@/lib/desk-context"
-import { waitingLabel } from "@/lib/review-logic"
-import type { Review } from "@/lib/types"
-import { responseError } from "@/lib/response-error"
+import { useDesk } from "@easter-review-desk/review-state/lib/desk-context"
+import { waitingLabel } from "@easter-review-desk/review-state/lib/review-logic"
+import type { Review } from "@easter-review-desk/review-state/lib/types"
+import { responseError } from "@easter-review-desk/review-state/lib/response-error"
 import { outcomeLabel } from "./review-decision"
 
 const decodeComment = Schema.decodeUnknownSync(Comment)

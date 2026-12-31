@@ -3,8 +3,9 @@ import { createRoot } from "react-dom/client"
 import { createTranslations } from "@easter-review-desk/i18n/runtime"
 import { AppHeader } from "@/components/app-header"
 import { AppSidebar } from "@/components/app-sidebar"
-import { InboxFilterProvider } from "@/components/inbox-filter-context"
-import { LeaveGuardProvider, useReportDraft } from "@/components/review/leave-guard"
+import { InboxFilterProvider } from "@easter-review-desk/review-state/components/inbox-filter-context"
+import { LeaveDialog } from "@/components/review/leave-guard"
+import { LeaveGuardProvider, useReportDraft } from "@easter-review-desk/review-state/components/review/leave-guard"
 import { ArrivalNotifier } from "@/components/notifications/arrival-notifier"
 import { ReviewFrame } from "@/components/review/review-frame"
 import { ThemeProvider } from "@/components/theme-provider"
@@ -14,9 +15,11 @@ import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
 import { Textarea } from "@/components/ui/textarea"
 import { Toaster } from "@/components/ui/toast"
 import { TooltipProvider } from "@/components/ui/tooltip"
-import { DeskProvider, useDesk } from "@/lib/desk-context"
-import { deskStateFromSnapshot } from "@/lib/desk-snapshot"
-import { readInitialSnapshot } from "@/lib/snapshot-stream"
+import { feedback } from "@/lib/desk-context"
+import { initialScreenFromSearch } from "@easter-review-desk/desk-navigation/desk-navigation"
+import { DeskProvider, useDesk } from "@easter-review-desk/review-state/lib/desk-context"
+import { deskStateFromSnapshot } from "@easter-review-desk/review-state/lib/desk-snapshot"
+import { readInitialSnapshot } from "@easter-review-desk/review-state/lib/snapshot-stream"
 import { InboxScreen } from "@/screens/inbox"
 import "./fixture.css"
 
@@ -88,9 +91,9 @@ function App() {
   if (!initialState) return null
   return (
     <ThemeProvider>
-      <DeskProvider initialState={initialState}>
+      <DeskProvider feedback={feedback} initialScreen={initialScreenFromSearch} initialState={initialState}>
         <TooltipProvider>
-          <LeaveGuardProvider>
+          <LeaveGuardProvider dialog={LeaveDialog}>
             <InboxFilterProvider>
               <Toaster><ProbeShell /><ArrivalNotifier /><DeskCommitMarker /></Toaster>
             </InboxFilterProvider>

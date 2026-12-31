@@ -1,6 +1,6 @@
-import { errorText } from "@/lib/feedback"
+import { errorText } from "@easter-review-desk/review-state/lib/feedback"
 import { useTranslation } from "@easter-review-desk/i18n/runtime"
-import { decisionLabels } from "@/lib/decision-labels"
+import { decisionLabels } from "@easter-review-desk/review-state/lib/decision-labels"
 import { useEffect, useRef, useState } from "react"
 import { DecisionSheet } from "@/components/decisions/decision-sheet"
 import { DecisionsTable } from "@/components/decisions/decisions-table"
@@ -9,10 +9,10 @@ import {
   DecisionsToolbar,
   type DecisionsFilter,
 } from "@/components/decisions/decisions-toolbar"
-import { readDecisionDetail, searchDecisions } from "@/components/decisions/decision-reads"
+import { readDecisionDetail, searchDecisions } from "@easter-review-desk/review-state/components/decisions/decision-reads"
 import { toast } from "@/components/ui/toast"
-import { useDesk } from "@/lib/desk-context"
-import { normalizeText } from "@/lib/review-logic"
+import { useDesk } from "@easter-review-desk/review-state/lib/desk-context"
+import { normalizeText } from "@easter-review-desk/review-state/lib/review-logic"
 
 type Detail = Awaited<ReturnType<typeof readDecisionDetail>>
 

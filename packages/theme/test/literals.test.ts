@@ -140,7 +140,7 @@ it("scans both source trees and the web entry point, including repeated uses in 
   const root = mkdtempSync(join(tmpdir(), "theme-literals-"))
   try {
     const paths = [
-      "apps/web/index.html", strip, "apps/web/src/index.css", "apps/web/src/config.test.ts",
+      "apps/web/index.html", strip, "apps/web/src/index.css", "packages/review-state/test/config.test.ts",
       "apps/extension/src/entrypoints/options/index.html", "apps/extension/src/panel.tsx",
     ]
     for (const path of [...paths, "apps/web/public/index.html", "apps/extension/src/data.json"]) {

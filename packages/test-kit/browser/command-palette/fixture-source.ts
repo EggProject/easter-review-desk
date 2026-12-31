@@ -23,11 +23,12 @@ const indexHtml = `<!doctype html>
 const mainTsx = `import { useEffect, useState } from "react"
 import { createRoot } from "react-dom/client"
 import { createTranslations } from "@easter-review-desk/i18n/runtime"
-import { AppProviders } from "@/components/app-providers"
+import { AppShellProviders } from "@/components/app-providers"
 import { AppHeader } from "@/components/app-header"
 import { AppSidebar } from "@/components/app-sidebar"
 import { CommandPalette } from "@/components/command-palette"
-import { LeaveGuardProvider, useLeaveGuard, useReportDraft } from "@/components/review/leave-guard"
+import { LeaveDialog } from "@/components/review/leave-guard"
+import { LeaveGuardProvider, useLeaveGuard, useReportDraft } from "@easter-review-desk/review-state/components/review/leave-guard"
 import { ReviewFrame } from "@/components/review/review-frame"
 import { ThemeProvider } from "@/components/theme-provider"
 import { Button } from "@/components/ui/button"
@@ -35,9 +36,11 @@ import { Field, FieldLabel } from "@/components/ui/field"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
 import { Textarea } from "@/components/ui/textarea"
-import { DeskProvider, useDesk } from "@/lib/desk-context"
-import { deskStateFromSnapshot } from "@/lib/desk-snapshot"
-import { readInitialSnapshot } from "@/lib/snapshot-stream"
+import { feedback } from "@/lib/desk-context"
+import { initialScreenFromSearch } from "@easter-review-desk/desk-navigation/desk-navigation"
+import { DeskProvider, useDesk } from "@easter-review-desk/review-state/lib/desk-context"
+import { deskStateFromSnapshot } from "@easter-review-desk/review-state/lib/desk-snapshot"
+import { readInitialSnapshot } from "@easter-review-desk/review-state/lib/snapshot-stream"
 import { DecisionsScreen } from "@/screens/decisions"
 import { InboxScreen } from "@/screens/inbox"
 import { SubmissionsScreen } from "@/screens/submissions"
@@ -99,10 +102,10 @@ function Fixture() {
   if (!state) return null
   return (
     <ThemeProvider>
-      <DeskProvider initialState={state}>
-        <AppProviders>
-          <LeaveGuardProvider><Shell /></LeaveGuardProvider>
-        </AppProviders>
+      <DeskProvider feedback={feedback} initialScreen={initialScreenFromSearch} initialState={state}>
+        <AppShellProviders>
+          <LeaveGuardProvider dialog={LeaveDialog}><Shell /></LeaveGuardProvider>
+        </AppShellProviders>
       </DeskProvider>
     </ThemeProvider>
   )

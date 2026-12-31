@@ -5,7 +5,7 @@ import type {
   EditMarkRequest,
   SaveMarkRequest,
 } from "@easter-review-desk/http-contract/reviews/requests"
-import { responseError } from "@/lib/response-error"
+import { responseError } from "@easter-review-desk/review-state/lib/response-error"
 
 const decodeMarker = Schema.decodeUnknownSync(Marker)
 

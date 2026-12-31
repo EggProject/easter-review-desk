@@ -23,7 +23,7 @@ import {
   batchProgress,
   batchWidths,
   type BatchReview,
-} from "@/lib/batch-view"
+} from "@easter-review-desk/review-state/lib/batch-view"
 
 export function BatchProgress({ review }: { review: BatchReview }) {
   const { total, open, change } = batchProgress(review)

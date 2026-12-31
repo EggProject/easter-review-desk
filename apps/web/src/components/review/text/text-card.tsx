@@ -9,8 +9,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import type { DiffPart, TextSide, WordDiff } from "@/lib/text-view"
-import { passageSegments, type TextSegment } from "@/lib/text-view-passage"
+import type { DiffPart, TextSide, WordDiff } from "@easter-review-desk/review-state/lib/text-view"
+import { passageSegments, type TextSegment } from "@easter-review-desk/review-state/lib/text-view-passage"
 import { cn } from "cn"
 
 function DiffText({ part }: { part: DiffPart }) {

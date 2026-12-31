@@ -1,8 +1,8 @@
 import { useTranslation } from "@easter-review-desk/i18n/runtime"
-import { config } from "@/config"
+import { config } from "@easter-review-desk/review-state/config"
 import { type RefObject } from "react"
 import { Search, X } from "lucide-react"
-import { useInboxFilter } from "@/components/inbox-filter-context"
+import { useInboxFilter } from "@easter-review-desk/review-state/components/inbox-filter-context"
 import { Badge } from "@/components/ui/badge"
 import {
   DropdownMenu,
@@ -19,8 +19,8 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
-import { kindLabel } from "@/lib/review-logic"
-import type { ReviewKind } from "@/lib/types"
+import { kindLabel } from "@easter-review-desk/review-state/lib/review-logic"
+import type { ReviewKind } from "@easter-review-desk/review-state/lib/types"
 
 const kinds: ReviewKind[] = [
   "before-after",

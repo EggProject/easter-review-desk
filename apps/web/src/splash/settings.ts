@@ -1,4 +1,4 @@
-import { config } from "../config.ts"
+import { config } from "@easter-review-desk/review-state/config"
 
 // The build replaces this module with one constant per value, so the shipped script holds plain numbers and no decoder.
 export const {

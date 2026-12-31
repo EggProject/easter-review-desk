@@ -2,12 +2,15 @@ export const main = `import { createRoot } from "react-dom/client"
 import { createTranslations } from "@easter-review-desk/i18n/runtime"
 import { Schema } from "effect"
 import { Batch } from "@easter-review-desk/domain-schemas/review"
-import { AppProviders } from "@/components/app-providers"
+import { AppShellProviders } from "@/components/app-providers"
 import { AppHeader } from "@/components/app-header"
 import { ThemeProvider } from "@/components/theme-provider"
-import { LeaveGuardProvider } from "@/components/review/leave-guard"
+import { LeaveDialog } from "@/components/review/leave-guard"
+import { LeaveGuardProvider } from "@easter-review-desk/review-state/components/review/leave-guard"
 import { SidebarProvider } from "@/components/ui/sidebar"
-import { DeskProvider } from "@/lib/desk-context"
+import { feedback } from "@/lib/desk-context"
+import { initialScreenFromSearch } from "@easter-review-desk/desk-navigation/desk-navigation"
+import { DeskProvider } from "@easter-review-desk/review-state/lib/desk-context"
 import { BatchScreen } from "@/screens/batch"
 import "./fixture.css"
 
@@ -35,12 +38,12 @@ async function mount() {
   await createTranslations()
   createRoot(root).render(
     <ThemeProvider>
-      <DeskProvider initialState={{
+      <DeskProvider feedback={feedback} initialScreen={initialScreenFromSearch} initialState={{
         reviews: [review], decisions: [], sessions: [], submissions: [], issues: [],
         now: review.createdAt, screen: { name: "review", reviewId: id },
       }}>
-        <AppProviders>
-          <LeaveGuardProvider>
+        <AppShellProviders>
+          <LeaveGuardProvider dialog={LeaveDialog}>
             <SidebarProvider>
               <main className="min-w-0 flex-1">
                 <AppHeader />
@@ -48,7 +51,7 @@ async function mount() {
               </main>
             </SidebarProvider>
           </LeaveGuardProvider>
-        </AppProviders>
+        </AppShellProviders>
       </DeskProvider>
     </ThemeProvider>
   )

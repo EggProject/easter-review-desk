@@ -53,7 +53,7 @@ import {
   isFraction,
   isPositiveNumber,
   isRecord,
-} from "@/lib/media-player-guards";
+} from "@easter-review-desk/review-state/lib/media-player-guards";
 import { useDirection } from "@/components/ui/direction";
 import {
   DropdownMenu,

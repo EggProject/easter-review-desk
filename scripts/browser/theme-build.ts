@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process"
 import { access, cp, mkdir, mkdtemp, readdir, rm, symlink, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
-import webSettings from "../../apps/web/config.json" with { type: "json" }
+import webSettings from "../../packages/review-state/config.json" with { type: "json" }
 import { bundleArgs } from "../../packages/test-kit/browser/inbox/bundle.ts"
 import { suite as bundleSettings } from "../../packages/test-kit/browser/inbox/config.ts"
 import { settings } from "../../packages/test-kit/browser/theme-screens/settings.ts"

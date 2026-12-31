@@ -1,5 +1,5 @@
 import { isServeLine } from "../../src/guards.ts"
-import { config as web } from "../../../../apps/web/src/config.ts"
+import { config as web } from "@easter-review-desk/review-state/config"
 import { rendered, withRelease } from "../../src/browser/rendered.ts"
 import { config as shared } from "../../src/config.ts"
 import { mediaPrefix, mediaRoutes } from "@easter-review-desk/http-contract/media/group"

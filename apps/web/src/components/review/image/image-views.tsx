@@ -1,5 +1,5 @@
 import { useTranslation } from "@easter-review-desk/i18n/runtime"
-import { config } from "@/config"
+import { config } from "@easter-review-desk/review-state/config"
 import { useState } from "react"
 import { cn } from "cn"
 import {
@@ -12,10 +12,10 @@ import {
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area"
 import { Slider } from "@/components/ui/slider"
-import { shotAt, viewShowsMarks, type ImageView } from "@/lib/image-view"
+import { shotAt, viewShowsMarks, type ImageView } from "@easter-review-desk/review-state/lib/image-view"
 import type { Shot, Side } from "@easter-review-desk/domain-schemas/media"
 import { PictureMarkOverlay } from "@/components/review/marks/picture-mark-overlay"
-import type { ImageSize } from "./image-toolbar"
+import type { ImageSize } from "@easter-review-desk/review-state/image-toolbar-model"
 import type { ImageMarks } from "./use-image-marks"
 
 function MissingImage() {

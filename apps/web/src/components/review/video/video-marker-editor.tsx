@@ -1,15 +1,15 @@
 import { useTranslation } from "@easter-review-desk/i18n/runtime"
 import { useCallback, useState, type RefObject } from "react"
 import type { Marker } from "@easter-review-desk/domain-schemas/mark"
-import { useReportDraft } from "@/components/review/leave-guard"
+import { useReportDraft } from "@easter-review-desk/review-state/components/review/leave-guard"
 import { PictureMarkForm } from "@/components/review/marks/picture-mark-form"
 import type {
   MarkerRect,
   MarkPen,
 } from "@/components/review/marks/picture-mark-overlay"
 import { toast } from "@/components/ui/toast"
-import { errorText, toastTitle } from "@/lib/feedback"
-import { formatTime } from "@/lib/video-view"
+import { errorText, toastTitle } from "@easter-review-desk/review-state/lib/feedback"
+import { formatTime } from "@easter-review-desk/review-state/lib/video-view"
 
 export type VideoDraft = { time: number; rect: MarkerRect | null; pen: MarkPen }
 

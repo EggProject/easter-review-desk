@@ -4,15 +4,18 @@ import { createTranslations } from "@easter-review-desk/i18n/runtime"
 import { Schema } from "effect"
 import { Decision } from "@easter-review-desk/domain-schemas/decision"
 import { Batch, Review } from "@easter-review-desk/domain-schemas/review"
-import { AppProviders } from "@/components/app-providers"
+import { AppShellProviders } from "@/components/app-providers"
 import { AppHeader } from "@/components/app-header"
 import { AppSidebar } from "@/components/app-sidebar"
-import { LeaveGuardProvider } from "@/components/review/leave-guard"
+import { LeaveDialog } from "@/components/review/leave-guard"
+import { LeaveGuardProvider } from "@easter-review-desk/review-state/components/review/leave-guard"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
 import { ThemeProvider } from "@/components/theme-provider"
-import { DeskProvider, useDesk } from "@/lib/desk-context"
-import type { BatchReview } from "@/lib/batch-view"
+import { feedback } from "@/lib/desk-context"
+import { initialScreenFromSearch } from "@easter-review-desk/desk-navigation/desk-navigation"
+import { DeskProvider, useDesk } from "@easter-review-desk/review-state/lib/desk-context"
+import type { BatchReview } from "@easter-review-desk/review-state/lib/batch-view"
 import { BatchScreen } from "@/screens/batch"
 import { InboxScreen } from "@/screens/inbox"
 import "./fixture.css"
@@ -253,7 +256,7 @@ async function mount() {
   await createTranslations()
   createRoot(root).render(
     <ThemeProvider>
-      <DeskProvider
+      <DeskProvider feedback={feedback} initialScreen={initialScreenFromSearch}
         initialState={{
           reviews,
           decisions,
@@ -264,14 +267,14 @@ async function mount() {
           screen: { name: "review", reviewId: id },
         }}
       >
-        <AppProviders>
-          <LeaveGuardProvider>
+        <AppShellProviders>
+          <LeaveGuardProvider dialog={LeaveDialog}>
             <FixtureShell
               initialReview={review}
               peerIds={peers.map((peer) => peer.id)}
             />
           </LeaveGuardProvider>
-        </AppProviders>
+        </AppShellProviders>
       </DeskProvider>
     </ThemeProvider>
   )

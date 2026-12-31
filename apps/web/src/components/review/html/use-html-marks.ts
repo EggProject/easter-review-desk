@@ -1,15 +1,15 @@
-import { config } from "@/config"
+import { config } from "@easter-review-desk/review-state/config"
 import { useCallback, useLayoutEffect, useRef, useState } from "react"
 import type { Marker } from "@easter-review-desk/domain-schemas/mark"
 import type { HtmlPane } from "@easter-review-desk/domain-schemas/media"
-import { sameWidth } from "@/lib/html-marks"
+import { sameWidth } from "@easter-review-desk/review-state/lib/html-marks"
 import type { HtmlFrameHandle, HtmlFrameProps } from "./html-frame"
-import type { FrameDraft, HtmlFrameStatus } from "./use-html-frame"
+import type { FrameDraft, HtmlDraft } from "@easter-review-desk/review-state/html-draft"
+import type { HtmlFrameStatus } from "./use-html-frame"
 import { useHtmlMarkDraft } from "./use-html-mark-draft"
 
 type Side = HtmlPane["id"]
 type Width = HtmlFrameProps["width"]
-export type HtmlDraft = { sideId: Side; htmlPage: string; mark: FrameDraft }
 
 export function mergedWidths(widths: readonly number[]): number[] {
   return [...new Set(widths)]

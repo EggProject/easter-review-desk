@@ -16,6 +16,8 @@
 !packages/mcp-contract/**
 !packages/i18n/**
 !packages/mark-engine/**
+!packages/desk-navigation/**
+!packages/review-state/**
 !packages/test-kit/package.json
 !packages/theme/**
 !vendor/hyper-core/**

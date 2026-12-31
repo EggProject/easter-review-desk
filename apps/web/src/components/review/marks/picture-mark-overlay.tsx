@@ -1,5 +1,5 @@
 import { useTranslation } from "@easter-review-desk/i18n/runtime"
-import { config } from "@/config"
+import { config } from "@easter-review-desk/review-state/config"
 import { useRef, useState, type PointerEvent } from "react"
 import { cn } from "cn"
 import { Badge } from "@/components/ui/badge"
@@ -12,9 +12,9 @@ import {
   defaultMarkColor,
   markColorClasses,
   markerColor,
-} from "@/lib/mark-colors"
-import { clampFraction, rectFromDrag } from "@/lib/mark-view-drag"
-import { markerShape } from "@/lib/mark-view"
+} from "@easter-review-desk/review-state/lib/mark-colors"
+import { clampFraction, rectFromDrag } from "@easter-review-desk/review-state/lib/mark-view-drag"
+import { markerShape } from "@easter-review-desk/review-state/lib/mark-view"
 import type {
   Marker,
   MarkColor,

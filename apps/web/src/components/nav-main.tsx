@@ -1,10 +1,10 @@
 import { useTranslation } from "@easter-review-desk/i18n/runtime"
 import { Inbox, CheckCircle, Send } from "lucide-react"
-import { unassignedCount } from "@/lib/submission-view"
-import { useLeaveGuard } from "@/components/review/leave-guard"
-import { useDesk } from "@/lib/desk-context"
-import { issueAfterClick, menuTooltip, waitingCount } from "@/lib/review-logic"
-import { useInboxFilter } from "@/components/inbox-filter-context"
+import { unassignedCount } from "@easter-review-desk/review-state/lib/submission-view"
+import { useLeaveGuard } from "@easter-review-desk/review-state/components/review/leave-guard"
+import { useDesk } from "@easter-review-desk/review-state/lib/desk-context"
+import { issueAfterClick, menuTooltip, waitingCount } from "@easter-review-desk/review-state/lib/review-logic"
+import { useInboxFilter } from "@easter-review-desk/review-state/components/inbox-filter-context"
 import {
   SidebarGroup,
   SidebarGroupLabel,

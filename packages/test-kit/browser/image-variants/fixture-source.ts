@@ -70,11 +70,14 @@ createRoot(rootElement).render(
 function fixtureAppTsx(): string {
   return `import { useEffect, useState } from "react"
 import { isRecord } from ${JSON.stringify(fileURLToPath(new URL("../../src/guards.ts", import.meta.url)))}
-import { LeaveGuardProvider } from "@/components/review/leave-guard"
+import { LeaveDialog } from "@/components/review/leave-guard"
+import { LeaveGuardProvider } from "@easter-review-desk/review-state/components/review/leave-guard"
 import { Toaster } from "@/components/ui/toast"
 import { TooltipProvider } from "@/components/ui/tooltip"
-import { DeskProvider, useDesk } from "@/lib/desk-context"
-import { decodeLiveEvent } from "@/lib/snapshot-stream"
+import { feedback } from "@/lib/desk-context"
+import { initialScreenFromSearch } from "@easter-review-desk/desk-navigation/desk-navigation"
+import { DeskProvider, useDesk } from "@easter-review-desk/review-state/lib/desk-context"
+import { decodeLiveEvent } from "@easter-review-desk/review-state/lib/snapshot-stream"
 import type { VariantsReview } from "@/components/review/variants/variants-review"
 import type { Marker } from "@easter-review-desk/domain-schemas/mark"
 import { ReviewVariantsScreen } from "@/screens/review-variants"
@@ -295,10 +298,10 @@ export function FixtureRoot() {
   if (failure !== undefined) return <p role="alert" data-testid="fixture-error">{failure}</p>
   if (serverMode && reviewId === undefined) return null
   return (
-    <DeskProvider>
+    <DeskProvider feedback={feedback} initialScreen={initialScreenFromSearch}>
       <TooltipProvider>
         <Toaster>
-          <LeaveGuardProvider>
+          <LeaveGuardProvider dialog={LeaveDialog}>
             <FixtureReview reviewId={reviewId} />
           </LeaveGuardProvider>
         </Toaster>

@@ -4,8 +4,8 @@ import { readFile } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
 import { build, createLogger, type ConfigEnv, type Plugin, type PluginOption, type UserConfig } from "vite"
 import { viteWarningPolicy } from "../../scripts/warnings/vite.mts"
-import { config } from "./src/config.ts"
-import { webBuild } from "./src/build-options.ts"
+import { config } from "@easter-review-desk/review-state/config"
+import { webBuild } from "@easter-review-desk/review-state/build-options"
 
 const splashEntry = fileURLToPath(new URL("./src/splash/main.ts", import.meta.url))
 const splashSettings = fileURLToPath(new URL("./src/splash/settings.ts", import.meta.url))

@@ -68,8 +68,11 @@ createRoot(rootElement).render(
 function fixtureAppTsx(): string {
   return `import { useCallback, useEffect, useId, useRef, useState } from "react"
 import { isRecord } from ${JSON.stringify(fileURLToPath(new URL("../../src/guards.ts", import.meta.url)))}
-import { DeskProvider } from "@/lib/desk-context"
-import { LeaveGuardProvider, useReportDraft } from "@/components/review/leave-guard"
+import { feedback } from "@/lib/desk-context"
+import { initialScreenFromSearch } from "@easter-review-desk/desk-navigation/desk-navigation"
+import { DeskProvider } from "@easter-review-desk/review-state/lib/desk-context"
+import { LeaveDialog } from "@/components/review/leave-guard"
+import { LeaveGuardProvider, useReportDraft } from "@easter-review-desk/review-state/components/review/leave-guard"
 import { PictureMarkForm } from "@/components/review/marks/picture-mark-form"
 import { PictureMarkList } from "@/components/review/marks/picture-mark-list"
 import { PictureMarkOverlay, type MarkerRect } from "@/components/review/marks/picture-mark-overlay"
@@ -79,10 +82,10 @@ import { Field, FieldLabel } from "@/components/ui/field"
 import { Switch } from "@/components/ui/switch"
 import { Toggle } from "@/components/ui/toggle"
 import { TooltipProvider } from "@/components/ui/tooltip"
-import { useScreenKeys } from "@/hooks/use-screen-keys"
-import { defaultMarkColor } from "@/lib/mark-colors"
-import { draftAfterDrag } from "@/lib/mark-view-drag"
-import { markControls, pictureMarks } from "@/lib/mark-view"
+import { useScreenKeys } from "@easter-review-desk/desk-navigation/hooks/use-screen-keys"
+import { defaultMarkColor } from "@easter-review-desk/review-state/lib/mark-colors"
+import { draftAfterDrag } from "@easter-review-desk/review-state/lib/mark-view-drag"
+import { markControls, pictureMarks } from "@easter-review-desk/review-state/lib/mark-view"
 import type { Marker, MarkColor, MarkShape } from "@easter-review-desk/domain-schemas/mark"
 
 const markerPath = ${JSON.stringify(reviewsRoutes.marker)}
@@ -557,8 +560,8 @@ function MarksFixture() {
 
 export function FixtureRoot() {
   return (
-    <DeskProvider initialState={EMPTY_DESK}>
-      <LeaveGuardProvider>
+    <DeskProvider feedback={feedback} initialScreen={initialScreenFromSearch} initialState={EMPTY_DESK}>
+      <LeaveGuardProvider dialog={LeaveDialog}>
         <MarksFixture />
       </LeaveGuardProvider>
     </DeskProvider>

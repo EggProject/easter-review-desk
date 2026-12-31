@@ -52,6 +52,7 @@ export default defineConfig(
       "apps/extension/**/*.{ts,tsx,mts,cts}",
       "packages/{contract,i18n,mark-engine,test-kit,theme}/**/*.{ts,tsx,mts,cts}",
       "packages/{domain-schemas,extension-messages,frame-messages,http-contract,mcp-contract}/**/*.{ts,tsx,mts,cts}",
+      "packages/{desk-navigation,review-state}/**/*.{ts,tsx,mts,cts}",
       "scripts/**/*.{ts,tsx,mts,cts}",
     ],
     // Registry files still receive the same translation checks as other UI.

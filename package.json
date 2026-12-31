@@ -15,6 +15,8 @@
     "packages/extension-messages",
     "packages/mcp-contract",
     "packages/mark-engine",
+    "packages/desk-navigation",
+    "packages/review-state",
     "packages/test-kit",
     "packages/theme",
     "packages/i18n",

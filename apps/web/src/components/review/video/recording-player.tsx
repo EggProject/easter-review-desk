@@ -1,5 +1,5 @@
 import { useTranslation } from "@easter-review-desk/i18n/runtime"
-import { config } from "@/config"
+import { config } from "@easter-review-desk/review-state/config"
 import { createI18n } from "@videojs/react/i18n"
 import "@videojs/react/i18n/locales/hu/register"
 import { useEffect, useRef, type ComponentProps, type KeyboardEvent } from "react"
@@ -15,7 +15,7 @@ import {
   MediaPlayerTime,
   MediaPlayerVideo,
 } from "@/components/ui/media-player"
-import { FALLBACK_FRAME_DURATION } from "@/lib/video-view"
+import { FALLBACK_FRAME_DURATION } from "@easter-review-desk/review-state/lib/video-view"
 
 const { I18nProvider } = createI18n()
 

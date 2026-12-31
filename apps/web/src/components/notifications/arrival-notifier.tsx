@@ -1,13 +1,13 @@
-import { errorText } from "@/lib/feedback"
+import { errorText } from "@easter-review-desk/review-state/lib/feedback"
 import { useTranslation } from "@easter-review-desk/i18n/runtime"
 import { useCallback, useEffect, useRef } from "react"
-import { useOptionalLeaveGuard } from "@/components/review/leave-guard"
+import { useOptionalLeaveGuard } from "@easter-review-desk/review-state/components/review/leave-guard"
 import { toast } from "@/components/ui/toast"
-import { useDesk } from "@/lib/desk-context"
-import { observeWaitingArrivals } from "@/lib/notifications/new-arrivals"
-import { reportArrival } from "@/lib/notifications/report-arrival"
-import { notifyArrival } from "@/lib/notifications/system-notification"
-import type { Screen } from "@/lib/types"
+import { useDesk } from "@easter-review-desk/review-state/lib/desk-context"
+import { observeWaitingArrivals } from "@easter-review-desk/review-state/lib/notifications/new-arrivals"
+import { reportArrival } from "@easter-review-desk/review-state/lib/notifications/report-arrival"
+import { notifyArrival } from "@easter-review-desk/review-state/lib/notifications/system-notification"
+import type { Screen } from "@easter-review-desk/review-state/lib/types"
 
 function ArrivalTitle() {
   const { t } = useTranslation("web")

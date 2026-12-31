@@ -1,5 +1,5 @@
 import { useTranslation } from "@easter-review-desk/i18n/runtime"
-import { config } from "@/config"
+import { config } from "@easter-review-desk/review-state/config"
 import { Search } from "lucide-react"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import {

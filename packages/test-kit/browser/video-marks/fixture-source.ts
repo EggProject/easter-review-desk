@@ -71,14 +71,17 @@ createRoot(rootElement).render(
 function fixtureAppTsx(): string {
   return `import { useCallback, useEffect, useState } from "react"
 import { isRecord } from ${JSON.stringify(fileURLToPath(new URL("../../src/guards.ts", import.meta.url)))}
-import { LeaveGuardProvider } from "@/components/review/leave-guard"
+import { LeaveDialog } from "@/components/review/leave-guard"
+import { LeaveGuardProvider } from "@easter-review-desk/review-state/components/review/leave-guard"
 import { Toaster } from "@/components/ui/toast"
 import { TooltipProvider } from "@/components/ui/tooltip"
-import { DeskProvider } from "@/lib/desk-context"
-import { deskStateFromSnapshot } from "@/lib/desk-snapshot"
-import { readInitialSnapshot } from "@/lib/snapshot-stream"
-import type { DeskState } from "@/lib/types"
-import type { VideoReview } from "@/lib/video-view"
+import { feedback } from "@/lib/desk-context"
+import { initialScreenFromSearch } from "@easter-review-desk/desk-navigation/desk-navigation"
+import { DeskProvider } from "@easter-review-desk/review-state/lib/desk-context"
+import { deskStateFromSnapshot } from "@easter-review-desk/review-state/lib/desk-snapshot"
+import { readInitialSnapshot } from "@easter-review-desk/review-state/lib/snapshot-stream"
+import type { DeskState } from "@easter-review-desk/review-state/lib/types"
+import type { VideoReview } from "@easter-review-desk/review-state/lib/video-view"
 import { ReviewVideoScreen } from "@/screens/review-video"
 import type { ReviewStatus } from "@easter-review-desk/domain-schemas/review"
 import type {
@@ -395,10 +398,10 @@ export function FixtureRoot() {
   const baseReview = initialState.reviews.find((candidate) => candidate.id === "r-skeleton-video")
   if (baseReview?.kind !== "video") throw new Error("Missing prototype video")
   return (
-    <DeskProvider initialState={initialState}>
+    <DeskProvider feedback={feedback} initialScreen={initialScreenFromSearch} initialState={initialState}>
       <TooltipProvider>
         <Toaster>
-          <LeaveGuardProvider>
+          <LeaveGuardProvider dialog={LeaveDialog}>
             <div data-testid="video-fixture">
               <FixtureReview baseReview={baseReview} />
             </div>

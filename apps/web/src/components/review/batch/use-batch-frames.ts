@@ -1,7 +1,7 @@
-import { config } from "@/config"
+import { config } from "@easter-review-desk/review-state/config"
 import { useState } from "react"
-import { openFrames, selectedFrame, visibleFrames } from "@/lib/batch-view"
-import type { BatchReview } from "@/lib/batch-view"
+import { openFrames, selectedFrame, visibleFrames } from "@easter-review-desk/review-state/lib/batch-view"
+import type { BatchReview } from "@easter-review-desk/review-state/lib/batch-view"
 
 /**
  * The draft state of the batch editor place. The production batch detail owns it: a half-written

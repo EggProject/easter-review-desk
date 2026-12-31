@@ -1,0 +1,27 @@
+# @easter-review-desk/review-state
+
+Build the current review state from a server snapshot and apply live events and local decisions.
+The web application and its browser fixtures supply the initial screen, feedback and leave dialog.
+The navigation package reads this state to open the current review or an archived decision.
+
+## Public entry
+
+Use `@easter-review-desk/review-state/review-state` for `deskStateFromSnapshot`, `reduceDesk`,
+the state types, `AppProviders`, `useDesk` and `useLeaveGuard`. The package manifest lists the
+other supported imports.
+
+## Responsibilities
+
+- Keep the reducer and snapshot conversion in `src/lib` independent of rendering. Replayed decisions
+  must leave the state unchanged. A new snapshot keeps the current screen.
+- Keep the stream, cross-tab coordination and server writes in `src/lib/remote`.
+- React providers and hooks coordinate state. The web application owns the controls and messages.
+- Decode public browser settings from `config.json` in `src/config.ts`. Check both the decoder
+  and the web build when the settings change.
+
+## Checks
+
+Follow the [project rules](../../AGENTS.md) and [review rules](../../REVIEW.md).
+Run `mise exec -- bun run test` from this package. The public entry tests are in
+`test/review-state.test.ts`. Exercise reconnection, leaving a draft and applying decisions in
+the built web application in Chrome. The app-routes browser suite covers these interactions.

@@ -1,21 +1,22 @@
 import { useTranslation } from "@easter-review-desk/i18n/runtime"
-import { config } from "@/config"
+import { config } from "@easter-review-desk/review-state/config"
 import { useState } from "react"
 import { ScrollArea as ScrollAreaPrimitive } from "@base-ui/react/scroll-area"
 import { AppHeader } from "@/components/app-header"
-import { AppProviders } from "@/components/app-providers"
+import { AppShellProviders } from "@/components/app-providers"
+import { feedback } from "@/lib/desk-context"
+import { LeaveDialog } from "@/components/review/leave-guard"
 import { AppReady } from "@/components/app-ready"
 import { AppSidebar } from "@/components/app-sidebar"
 import { CommandPalette } from "@/components/command-palette"
 import { KeyboardHelp } from "@/components/keyboard-help"
 import { ArrivalNotifier } from "@/components/notifications/arrival-notifier"
-import { LeaveGuardProvider, useLeaveGuard } from "@/components/review/leave-guard"
+import { initialScreenFromSearch } from "@easter-review-desk/desk-navigation/desk-navigation"
 import { Button } from "@/components/ui/button"
 import { Kbd } from "@/components/ui/kbd"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar"
-import { DeskProvider, useDesk } from "@/lib/desk-context"
-import type { Screen } from "@/lib/types"
+import { AppProviders, useDesk, useLeaveGuard, type Screen } from "@easter-review-desk/review-state/review-state"
 import { DecisionsScreen } from "@/screens/decisions"
 import { InboxScreen } from "@/screens/inbox"
 import { ReviewScreen } from "@/screens/review"
@@ -74,15 +75,13 @@ function AppShell() {
 
 export function App() {
   return (
-    <DeskProvider>
-      <LeaveGuardProvider>
-        <AppProviders>
-          <AppShell />
-          <AppReady />
-          <ArrivalNotifier />
-        </AppProviders>
-      </LeaveGuardProvider>
-    </DeskProvider>
+    <AppProviders feedback={feedback} dialog={LeaveDialog} initialScreen={initialScreenFromSearch}>
+      <AppShellProviders>
+        <AppShell />
+        <AppReady />
+        <ArrivalNotifier />
+      </AppShellProviders>
+    </AppProviders>
   )
 }
 

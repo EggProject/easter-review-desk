@@ -1,14 +1,17 @@
 export const fixtureApp = (htmlOrigin: string) => `import { useEffect, useState } from "react"
-import { AppProviders } from "@/components/app-providers"
+import { AppShellProviders } from "@/components/app-providers"
 import { ReviewHtmlScreen } from "@/screens/review-html"
 import { ReviewFrame } from "@/components/review/review-frame"
 import { VariantsViewer } from "@/components/review/variants/variants-viewer"
-import { LeaveGuardProvider } from "@/components/review/leave-guard"
+import { LeaveDialog } from "@/components/review/leave-guard"
+import { LeaveGuardProvider } from "@easter-review-desk/review-state/components/review/leave-guard"
 import { ReviewSidePanel } from "@/components/review/review-side-panel"
-import { DeskProvider } from "@/lib/desk-context"
-import { deskStateFromSnapshot } from "@/lib/desk-snapshot"
-import { decodeLiveEvent } from "@/lib/snapshot-stream"
-import type { Snapshot } from "@/lib/types"
+import { feedback } from "@/lib/desk-context"
+import { initialScreenFromSearch } from "@easter-review-desk/desk-navigation/desk-navigation"
+import { DeskProvider } from "@easter-review-desk/review-state/lib/desk-context"
+import { deskStateFromSnapshot } from "@easter-review-desk/review-state/lib/desk-snapshot"
+import { decodeLiveEvent } from "@easter-review-desk/review-state/lib/snapshot-stream"
+import type { Snapshot } from "@easter-review-desk/review-state/lib/types"
 
 const htmlOrigin = ${JSON.stringify(htmlOrigin)}
 export function FixtureRoot() {
@@ -40,6 +43,6 @@ export function FixtureRoot() {
     </ReviewFrame>
   ) : null
   const state = deskStateFromSnapshot(snapshot, location.search)
-  return <DeskProvider initialState={state}><AppProviders><LeaveGuardProvider>{body}</LeaveGuardProvider></AppProviders></DeskProvider>
+  return <DeskProvider feedback={feedback} initialScreen={initialScreenFromSearch} initialState={state}><AppShellProviders><LeaveGuardProvider dialog={LeaveDialog}>{body}</LeaveGuardProvider></AppShellProviders></DeskProvider>
 }
 `

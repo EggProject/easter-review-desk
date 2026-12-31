@@ -1,4 +1,4 @@
-import { config } from "@/config"
+import { config } from "@easter-review-desk/review-state/config"
 import { ScrollArea as ScrollAreaPrimitive } from "@base-ui/react/scroll-area"
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react"
 import { cn } from "cn"
@@ -11,19 +11,19 @@ import {
   BatchDecision,
   useCloseTarget,
 } from "@/components/review/batch/batch-result"
-import { useLeaveGuard } from "@/components/review/leave-guard"
+import { useLeaveGuard } from "@easter-review-desk/review-state/components/review/leave-guard"
 import {
   useBatchFrames,
   type BatchEditorDraft,
 } from "@/components/review/batch/use-batch-frames"
 import { ReviewFrame } from "@/components/review/review-frame"
-import { useMaximized } from "@/components/review/review-maximized"
+import { useMaximized } from "@easter-review-desk/review-state/components/review/review-maximized"
 import { ReviewSidePanel } from "@/components/review/review-side-panel"
 import { ScrollArea } from "@/components/ui/scroll-area"
-import { useWideLayout } from "@/hooks/use-min-width"
-import { useScreenKeys } from "@/hooks/use-screen-keys"
-import { batchChrome, nextOpenFrameId, type BatchReview } from "@/lib/batch-view"
-import { classifyKeyFocus } from "@/lib/screen-keys"
+import { useWideLayout } from "@easter-review-desk/review-state/hooks/use-min-width"
+import { useScreenKeys } from "@easter-review-desk/desk-navigation/hooks/use-screen-keys"
+import { batchChrome, nextOpenFrameId, type BatchReview } from "@easter-review-desk/review-state/lib/batch-view"
+import { classifyKeyFocus } from "@easter-review-desk/desk-navigation/lib/screen-keys"
 
 /**
  * The editor place of the batch screen: the draft state of its middle editor and the content it
