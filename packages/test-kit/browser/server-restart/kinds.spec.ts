@@ -1,6 +1,6 @@
 import { authenticate, deskFetch } from "../../src/browser/login.ts"
 import { config as common } from "../../src/config.ts"
-import { SnapshotResponse } from "@easter-review-desk/contract/http/reviews/responses"
+import { SnapshotResponse } from "@easter-review-desk/http-contract/reviews/responses"
 import { expect, type Page } from "@playwright/test"
 import { test as base } from "../../src/browser/pinned-theme.ts"
 import { Schema } from "effect"

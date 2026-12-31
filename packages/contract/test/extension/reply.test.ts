@@ -1,7 +1,7 @@
-import { contractConfig } from "../../src/config.ts"
+import { contractConfig } from "@easter-review-desk/domain-schemas/config"
 import { describe, expect, it } from "@effect/vitest"
 import { Effect } from "effect"
-import { decodeAppReply, decodeRuntimeReply } from "../../src/extension/decode.ts"
+import { decodeAppReply, decodeRuntimeReply } from "@easter-review-desk/extension-messages/extension-messages"
 import { expectDecodeFailure } from "./assertions.ts"
 
 const sides = [

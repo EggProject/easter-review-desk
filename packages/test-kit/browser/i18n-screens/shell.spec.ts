@@ -1,4 +1,4 @@
-import type { Language } from "@easter-review-desk/contract/domain/language"
+import type { Language } from "@easter-review-desk/domain-schemas/domain-schemas"
 import { expect, type Page } from "@playwright/test"
 import en from "../../../i18n/locales/en/common.json" with { type: "json" }
 import hu from "../../../i18n/locales/hu/common.json" with { type: "json" }

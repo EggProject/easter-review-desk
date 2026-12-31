@@ -1,6 +1,6 @@
-import { bundlePath } from "@easter-review-desk/contract/frame/messages"
-import { mediaPrefix } from "@easter-review-desk/contract/http/media/group"
-import type { HtmlBundle } from "@easter-review-desk/contract/domain/media"
+import { bundlePath } from "@easter-review-desk/frame-messages/frame-messages"
+import { mediaPrefix } from "@easter-review-desk/http-contract/media/group"
+import type { HtmlBundle } from "@easter-review-desk/domain-schemas/media"
 import type { VariantHtmlEntries, VariantHtmlEntry } from "@/components/review/html/variant-html"
 import type { HtmlPaneEntries } from "@/screens/review-html"
 

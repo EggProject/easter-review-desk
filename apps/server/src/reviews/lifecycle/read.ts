@@ -1,4 +1,4 @@
-import { Comment, Outcome, Round } from "@easter-review-desk/contract/domain/review"
+import { Comment, Outcome, Round } from "@easter-review-desk/domain-schemas/review"
 import { Effect, Schema, Struct } from "effect"
 import { SqlClient } from "effect/sql"
 import { commentId } from "./comment.ts"

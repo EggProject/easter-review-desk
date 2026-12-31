@@ -1,5 +1,5 @@
-import { eventsRoutes } from "@easter-review-desk/contract/http/events/group"
-import { LiveEvent } from "@easter-review-desk/contract/http/events/events"
+import { eventsRoutes } from "@easter-review-desk/http-contract/events/group"
+import { LiveEvent } from "@easter-review-desk/http-contract/events/events"
 import { Schema } from "effect"
 import type { Snapshot } from "./types"
 

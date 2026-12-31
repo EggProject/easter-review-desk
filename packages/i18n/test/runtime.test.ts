@@ -1,5 +1,5 @@
 import { afterEach, expect, it } from "@effect/vitest"
-import { Language } from "@easter-review-desk/contract/domain/language"
+import { Language } from "@easter-review-desk/domain-schemas/domain-schemas"
 import { getI18n, setI18n } from "react-i18next"
 import { i18nConfig } from "../src/config.ts"
 import { applicationLabels, extensionTitles } from "../src/labels.ts"

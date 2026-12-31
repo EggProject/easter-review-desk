@@ -4,7 +4,7 @@ import { mediaFixture, type Wire } from "../handler.ts"
 import { registerReviewSend } from "../../../../src/mcp/tools/review-send/register.ts"
 export type { Wire } from "../handler.ts"
 import { config } from "../../../../src/config.ts"
-import { ReviewSendResult } from "@easter-review-desk/contract/mcp/review-send"
+import { ReviewSendResult } from "@easter-review-desk/mcp-contract/review-send"
 import { CLIENT_CAPABILITIES_META_KEY, PROTOCOL_VERSION_META_KEY } from "@modelcontextprotocol/server"
 import { Schema, Struct } from "effect"
 

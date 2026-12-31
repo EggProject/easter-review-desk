@@ -3,8 +3,8 @@ import { expect, it } from "@effect/vitest"
 import { Effect, Layer, Schema } from "effect"
 import { HttpServer } from "effect/http"
 import { HttpApi, HttpApiBuilder, HttpApiError, HttpApiSchema, HttpApiTest } from "effect/http-api"
-import { MediaGroup } from "../../../src/http/media/group.ts"
-import { RangeFileResponse, RangeNotSatisfiable, WholeFileResponse } from "../../../src/http/media/responses.ts"
+import { MediaGroup } from "@easter-review-desk/http-contract/media/group"
+import { RangeFileResponse, RangeNotSatisfiable, WholeFileResponse } from "@easter-review-desk/http-contract/media/responses"
 
 const recorded: unknown = JSON.parse(readFileSync(new URL("./samples.json", import.meta.url), "utf8"))
 const Media = Schema.Struct({

@@ -1,5 +1,5 @@
 import { login, deskFetch } from "../../src/browser/login.ts"
-import { reviewsRoutes } from "@easter-review-desk/contract/http/reviews/group"
+import { reviewsRoutes } from "@easter-review-desk/http-contract/reviews/group"
 import { suite } from "./config.ts"
 import { mkdtemp, readFile, readdir, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"

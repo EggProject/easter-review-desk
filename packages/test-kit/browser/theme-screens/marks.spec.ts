@@ -1,4 +1,4 @@
-import { MarkColor } from "@easter-review-desk/contract/domain/mark"
+import { MarkColor } from "@easter-review-desk/domain-schemas/mark"
 import { expect, test as raw } from "@playwright/test"
 import { queue } from "../../fixtures/review-flows/shell-navigation/queue.ts"
 import { withRelease } from "../../src/browser/rendered.ts"

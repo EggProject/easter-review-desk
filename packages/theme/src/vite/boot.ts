@@ -1,4 +1,4 @@
-import { resolvePreference } from "@easter-review-desk/contract/http/preferences/resolve"
+import { resolvePreference } from "@easter-review-desk/http-contract/preferences/resolve"
 import { themeConfig } from "../config.ts"
 import { darkQuery } from "../mode.ts"
 import { readThemeCache, themeSelection, type InitialMode } from "../runtime/selection.ts"

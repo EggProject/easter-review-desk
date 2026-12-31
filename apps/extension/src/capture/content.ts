@@ -1,5 +1,5 @@
-import { isCaptureReply, isCaptureRequest } from "@easter-review-desk/contract/extension/guard"
-import type { CaptureRequest } from "@easter-review-desk/contract/extension/request"
+import { isCaptureReply, isCaptureRequest } from "@easter-review-desk/extension-messages/guard"
+import type { CaptureRequest } from "@easter-review-desk/extension-messages/request"
 import type { ServerAddressStorage } from "../config/server-address.ts"
 import { captureFailure } from "./capture-failure.ts"
 import { allowedOrigin } from "./origin.ts"

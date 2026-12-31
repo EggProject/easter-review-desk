@@ -1,4 +1,4 @@
-import type { Decision } from "@easter-review-desk/contract/domain/decision"
+import type { Decision } from "@easter-review-desk/domain-schemas/decision"
 import type { TFunction } from "@easter-review-desk/i18n/runtime"
 import { decisionLabel, decisionNoteParts } from "@/lib/decision-labels"
 import { filterReviews, normalizeText } from "@/lib/review-logic"

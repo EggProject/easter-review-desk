@@ -1,5 +1,5 @@
-import type { Decision } from "@easter-review-desk/contract/domain/decision"
-import { fillDecisionLabels, type DecisionLabels } from "@easter-review-desk/contract/domain/decision-labels"
+import type { Decision } from "@easter-review-desk/domain-schemas/decision"
+import { fillDecisionLabels, type DecisionLabels } from "@easter-review-desk/domain-schemas/decision-labels"
 
 const summary = "{{ok}} rendben, {{count}} változtatás kell"
 

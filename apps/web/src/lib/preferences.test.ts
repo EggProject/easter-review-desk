@@ -1,4 +1,4 @@
-import { preferencesPath } from "@easter-review-desk/contract/http/preferences/preferences"
+import { preferencesPath } from "@easter-review-desk/http-contract/preferences/preferences"
 import { storageKey } from "@easter-review-desk/i18n/config"
 import { themeConfig } from "@easter-review-desk/theme/config"
 import { createThemePreference } from "@easter-review-desk/theme/runtime/theme-preference"
@@ -15,7 +15,7 @@ import {
 afterEach(() => {
   themePreference.dispose()
   vi.unstubAllGlobals()
-  vi.doUnmock("@easter-review-desk/contract/http/preferences/fields")
+  vi.doUnmock("@easter-review-desk/http-contract/preferences/fields")
   vi.resetModules()
 })
 
@@ -370,13 +370,13 @@ it("treats malformed data, request errors and refused reads and writes as failur
 it("passes a schema-only key through GET and PATCH, and clears all registered caches together", async () => {
   openPage()
   vi.resetModules()
-  vi.doMock("@easter-review-desk/contract/http/preferences/fields", async original => {
-    const fields = await original<typeof import("@easter-review-desk/contract/http/preferences/fields")>()
+  vi.doMock("@easter-review-desk/http-contract/preferences/fields", async original => {
+    const fields = await original<typeof import("@easter-review-desk/http-contract/preferences/fields")>()
     const { Schema } = await import("effect")
     return { ...fields, preferenceFields: { ...fields.preferenceFields, density: Schema.Literals(["compact", "comfortable"]) } }
   })
   const client = await import("./preferences")
-  const { isPreferencesPatch } = await import("@easter-review-desk/contract/http/preferences/preferences")
+  const { isPreferencesPatch } = await import("@easter-review-desk/http-contract/preferences/preferences")
   const received = { theme: null, mode: "system", language: "hu", density: "compact" }
   const updated = { ...received, density: "comfortable" }
   const fetch = vi.fn().mockResolvedValueOnce(Response.json(received)).mockResolvedValueOnce(Response.json(updated))

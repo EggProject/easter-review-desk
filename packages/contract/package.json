@@ -10,18 +10,21 @@
     "test:live-contract": "vitest run --isolate test/http/events test/http/submissions test/http/tasks test/http/sessions",
     "test:tool-contract": "vitest run --isolate test/mcp",
     "test:capture-contract": "vitest run --isolate test/extension",
-    "openapi:generate": "bun run src/openapi/generate.ts",
+    "openapi:generate": "bun run scripts/openapi/write.ts",
     "test:openapi": "vitest run --isolate test/openapi",
     "typecheck": "tsc --project tsconfig.json",
     "lint": "eslint \"**/*.{ts,tsx,mts,cts}\" --no-error-on-unmatched-pattern"
   },
   "devDependencies": {
+    "@easter-review-desk/domain-schemas": "workspace:*",
+    "@easter-review-desk/extension-messages": "workspace:*",
+    "@easter-review-desk/frame-messages": "workspace:*",
+    "@easter-review-desk/http-contract": "workspace:*",
+    "@easter-review-desk/mcp-contract": "workspace:*",
     "@effect/vitest": "4.2.3",
     "@types/bun": "1.5.0",
     "@types/node": "26.6.12",
+    "effect": "4.2.3",
     "vitest": "5.1.2"
-  },
-  "exports": {
-    "./*": "./src/*.ts"
   }
 }

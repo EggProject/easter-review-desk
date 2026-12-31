@@ -24,7 +24,7 @@ build, and sends live updates to the open window.
 ## Does not own
 
 - The API shape, the schemas and the tool shapes. They belong to
-  `@easter-review-desk/contract`.
+  `@easter-review-desk/http-contract`, `@easter-review-desk/domain-schemas` and `@easter-review-desk/mcp-contract`.
 - The views of the application. They belong to `@easter-review-desk/web`.
 - The picture capture and the live-page submission of the browser. They belong to
   `@easter-review-desk/extension`.
@@ -93,7 +93,7 @@ Follow the root type assertion ban and unit test every exported type guard as sp
 
 - [The root AGENTS.md](../../AGENTS.md) and [the root REVIEW.md](../../REVIEW.md) hold the common
   rules. Follow them first.
-- An API shape or another shared shape comes from the contract package. This package adds no
+- An API shape or another shared shape comes from its public contract package. This package adds no
   second definition of it.
 - The views and the marks drawing are not implemented here. The owning package is named
   above.
@@ -169,7 +169,7 @@ never authorize decisions, account or key management, or MCP access.
 
 ## Store a user preference
 
-Add the key and its string value schema to [the contract fields](../../packages/contract/src/http/preferences/fields.ts).
+Add the key and its string value schema to [the contract fields](../../packages/http-contract/src/http/preferences/fields.ts).
 [fields.ts](src/auth/preferences/fields.ts) derives one nullable Better Auth user column per key.
 At startup, `getMigrations` adds new columns to SQLite or PostgreSQL. Existing users start with
 `null` until they choose a value. Run `test/auth/preferences` on both database drivers.

@@ -1,8 +1,8 @@
-import { contractConfig } from "../../src/config.ts"
+import { contractConfig } from "@easter-review-desk/domain-schemas/config"
 import { readFileSync } from "node:fs"
 import { expect, it } from "@effect/vitest"
 import { Effect, Schema } from "effect"
-import { Review } from "../../src/domain/review.ts"
+import { Review } from "@easter-review-desk/domain-schemas/review"
 
 const shot = { id: "shot", src: "image.png", width: 100, measuredWidth: 100, height: 200, capturedAt: "2026-01-01", commit: "abc" }
 const bundle = { id: "bundle", flavor: "mockup", entry: "index.html", files: { "index.html": "<p>Text</p>" }, widths: [100] }

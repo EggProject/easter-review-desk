@@ -1,4 +1,4 @@
-import type { Language } from "@easter-review-desk/contract/domain/language"
+import type { Language } from "@easter-review-desk/domain-schemas/domain-schemas"
 import { catalogues } from "../../app-routes/decision-language.ts"
 import { withRelease } from "../../../src/browser/rendered.ts"
 import { flows } from "../config.ts"

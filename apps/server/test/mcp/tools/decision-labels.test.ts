@@ -1,5 +1,5 @@
-import type { Decision } from "@easter-review-desk/contract/domain/decision"
-import { noOptionLabel } from "@easter-review-desk/contract/domain/decision"
+import type { Decision } from "@easter-review-desk/domain-schemas/decision"
+import { noOptionLabel } from "@easter-review-desk/domain-schemas/decision"
 import { tempFolder } from "@easter-review-desk/test-kit/effect/temp-folder"
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"

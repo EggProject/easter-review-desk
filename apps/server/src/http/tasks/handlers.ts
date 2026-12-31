@@ -1,5 +1,5 @@
-import { Refused } from "@easter-review-desk/contract/http/reviews/responses"
-import { TasksGroup } from "@easter-review-desk/contract/http/tasks/group"
+import { Refused } from "@easter-review-desk/http-contract/reviews/responses"
+import { TasksGroup } from "@easter-review-desk/http-contract/tasks/group"
 import { Effect, Layer } from "effect"
 import { HttpApi, HttpApiBuilder, HttpApiError } from "effect/http-api"
 import { cancelTask } from "../../tasks/cancel.ts"

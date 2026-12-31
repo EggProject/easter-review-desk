@@ -1,5 +1,5 @@
 import { requireMcpAuth } from "@better-auth/mcp"
-import { contractConfig } from "@easter-review-desk/contract/config"
+import { contractConfig } from "@easter-review-desk/domain-schemas/config"
 import { createMcpHandler, McpServer } from "@modelcontextprotocol/server"
 import { config } from "../config.ts"
 import type { Transfers } from "../mcp/media/transfers.ts"

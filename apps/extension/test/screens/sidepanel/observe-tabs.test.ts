@@ -1,4 +1,4 @@
-import { mediaPrefix } from "@easter-review-desk/contract/http/media/group"
+import { mediaPrefix } from "@easter-review-desk/http-contract/media/group"
 import { afterEach, expect, it, vi } from "vitest"
 import { config } from "@/config/settings.ts"
 import type { CaptureRequest, LiveMark } from "@/live/capture/messages.ts"

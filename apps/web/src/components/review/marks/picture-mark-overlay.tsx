@@ -19,7 +19,7 @@ import type {
   Marker,
   MarkColor,
   MarkShape,
-} from "@easter-review-desk/contract/domain/mark"
+} from "@easter-review-desk/domain-schemas/mark"
 
 export type MarkerRect = Pick<Marker, "x" | "y" | "w" | "h">
 /** The colour and the shape the next frame is drawn with. */

@@ -2,7 +2,7 @@ import { useTranslation } from "@easter-review-desk/i18n/runtime"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { markColorClasses, markColors } from "@/lib/mark-colors"
 import { cn } from "cn"
-import type { MarkColor } from "@easter-review-desk/contract/domain/mark"
+import type { MarkColor } from "@easter-review-desk/domain-schemas/mark"
 
 export function MarkColorPicker({
   color,

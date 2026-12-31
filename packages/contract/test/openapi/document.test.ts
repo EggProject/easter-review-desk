@@ -1,10 +1,14 @@
-import { contractConfig } from "../../src/config.ts"
-import { readFileSync } from "node:fs"
+import { contractConfig } from "@easter-review-desk/domain-schemas/config"
+import { mkdtempDisposableSync, readdirSync, readFileSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import { pathToFileURL } from "node:url"
+import { writeDocument } from "../../scripts/openapi/write.ts"
 import { expect, it } from "@effect/vitest"
-import { JsonPointer, Predicate } from "effect"
+import { Effect, JsonPointer, Predicate } from "effect"
 import { HttpApi, HttpApiSchema, OpenApi } from "effect/http-api"
-import { ReviewDeskApi } from "../../src/http/api.ts"
-import { serializeOpenApi } from "../../src/openapi/serialize.ts"
+import { ReviewDeskApi } from "@easter-review-desk/http-contract/http-contract"
+import { serializeOpenApi } from "@easter-review-desk/http-contract/openapi/serialize"
 
 const expectedRoutes = [
   "GET /api/decisions",
@@ -42,6 +46,17 @@ it("matches the checked-in bytes and declares OpenAPI 3.1", () => {
   const checkedIn = readFileSync(new URL(contractConfig.openApiOutput, import.meta.url))
   expect(Buffer.from(serializeOpenApi(document)).equals(checkedIn)).toBe(true)
 })
+
+it.live("replaces a stale document with the exact published bytes", () => Effect.promise(async () => {
+  using directory = mkdtempDisposableSync(join(tmpdir(), "review-desk-openapi-"))
+  const output = join(directory.path, "openapi.json")
+  const published = readFileSync(new URL("../../openapi.json", import.meta.url))
+  writeFileSync(output, Buffer.concat([published, Buffer.from("\n")]))
+  expect(readFileSync(output).equals(published)).toBe(false)
+  await writeDocument(pathToFileURL(join(directory.path, "scripts/openapi/write.ts")))
+  expect(readFileSync(output).equals(published)).toBe(true)
+  expect(readdirSync(directory.path)).toEqual(["openapi.json"])
+}))
 
 it("lists every declared method and route once with its request and response media types", () => {
   const document = OpenApi.fromApi(ReviewDeskApi)

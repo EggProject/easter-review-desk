@@ -1,7 +1,7 @@
 import { expect, it } from "@effect/vitest"
 import { Effect, Schema } from "effect"
-import { Round } from "../../src/domain/review.ts"
-import { Session } from "../../src/domain/session.ts"
+import { Round } from "@easter-review-desk/domain-schemas/review"
+import { Session } from "@easter-review-desk/domain-schemas/session"
 
 it.effect("preserves consecutive rounds and their optional decisions", () => Effect.sync(() => {
   const rounds = [{ n: 1, at: "first", summary: "First", outcome: "rejected", note: "Revise" }, { n: 2, at: "second", summary: "Second" }]

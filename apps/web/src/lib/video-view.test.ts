@@ -1,7 +1,7 @@
 import { testTranslations } from "../../test/translations"
 import { config } from "../config"
 import { expect, it } from "vitest"
-import type { Marker } from "@easter-review-desk/contract/domain/mark"
+import type { Marker } from "@easter-review-desk/domain-schemas/mark"
 import {
   FALLBACK_FRAME_DURATION,
   formatTime,

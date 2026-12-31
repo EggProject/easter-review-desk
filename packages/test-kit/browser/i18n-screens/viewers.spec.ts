@@ -1,4 +1,4 @@
-import type { Language } from "@easter-review-desk/contract/domain/language"
+import type { Language } from "@easter-review-desk/domain-schemas/domain-schemas"
 import { expect, type Page } from "@playwright/test"
 import { mobil, szin } from "../../fixtures/review-flows/ordinary-viewers/image-modes.ts"
 import { jelolesSzoveg } from "../../fixtures/review-flows/ordinary-viewers/text.ts"

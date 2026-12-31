@@ -1,12 +1,12 @@
 import { matches, rendered } from "../../src/browser/rendered.ts"
 import { deskConditions } from "../../src/config.ts"
 import { config as defaults } from "../../src/config.ts"
-import { eventsRoutes } from "@easter-review-desk/contract/http/events/group"
-import { reviewsRoutes } from "@easter-review-desk/contract/http/reviews/group"
+import { eventsRoutes } from "@easter-review-desk/http-contract/events/group"
+import { reviewsRoutes } from "@easter-review-desk/http-contract/reviews/group"
 import { evidenceUrl, suite } from "./config.ts"
 import { fileURLToPath } from "node:url"
 import { expect, type Page } from "@playwright/test"
-import type { Marker } from "@easter-review-desk/contract/domain/mark"
+import type { Marker } from "@easter-review-desk/domain-schemas/mark"
 import {
   attemptDecision,
   readDeskReviews,

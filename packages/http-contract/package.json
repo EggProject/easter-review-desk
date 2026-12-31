@@ -1,0 +1,46 @@
+{
+  "name": "@easter-review-desk/http-contract",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun -e \"import './package.json'\"",
+    "test": "if [ \"$CI\" = true ] && [ -z \"$REVIEW_DESK_TEST_CONFIGS\" ]; then REVIEW_DESK_TEST_CONFIGS=../../.turbo/selection; fi; if [ -n \"$REVIEW_DESK_TEST_CONFIGS\" ]; then set -- --config \"$REVIEW_DESK_TEST_CONFIGS/http-contract.mjs\"; else set -- --passWithNoTests; fi; vitest run --pool=threads \"$@\"",
+    "typecheck": "tsc --project tsconfig.json",
+    "lint": "eslint \"**/*.{ts,tsx,mts,cts}\" --no-error-on-unmatched-pattern"
+  },
+  "dependencies": {
+    "@easter-review-desk/domain-schemas": "workspace:*",
+    "effect": "4.2.3"
+  },
+  "devDependencies": {
+    "@effect/vitest": "4.2.3",
+    "@types/node": "26.6.12",
+    "vitest": "5.1.2"
+  },
+  "exports": {
+    "./events/arrival": "./src/http/events/arrival.ts",
+    "./events/events": "./src/http/events/events.ts",
+    "./events/group": "./src/http/events/group.ts",
+    "./http-contract": "./src/http-contract.ts",
+    "./media/group": "./src/http/media/group.ts",
+    "./media/responses": "./src/http/media/responses.ts",
+    "./openapi/generate": "./src/openapi/generate.ts",
+    "./openapi/serialize": "./src/openapi/serialize.ts",
+    "./preferences/fields": "./src/http/preferences/fields.ts",
+    "./preferences/preferences": "./src/http/preferences/preferences.ts",
+    "./preferences/resolve": "./src/http/preferences/resolve.ts",
+    "./queries/group": "./src/http/queries/group.ts",
+    "./queries/shapes": "./src/http/queries/shapes.ts",
+    "./reviews/group": "./src/http/reviews/group.ts",
+    "./reviews/requests": "./src/http/reviews/requests.ts",
+    "./reviews/responses": "./src/http/reviews/responses.ts",
+    "./reviews/upload-limit": "./src/http/reviews/upload-limit.ts",
+    "./sessions/group": "./src/http/sessions/group.ts",
+    "./submissions/group": "./src/http/submissions/group.ts",
+    "./submissions/requests": "./src/http/submissions/requests.ts",
+    "./submissions/responses": "./src/http/submissions/responses.ts",
+    "./tasks/group": "./src/http/tasks/group.ts",
+    "./tasks/results": "./src/http/tasks/results.ts",
+    "./tasks/tasks": "./src/http/tasks/tasks.ts"
+  }
+}

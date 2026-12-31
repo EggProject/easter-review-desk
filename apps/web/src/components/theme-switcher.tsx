@@ -1,5 +1,5 @@
-import { Language } from "@easter-review-desk/contract/domain/language"
-import type { Preferences } from "@easter-review-desk/contract/http/preferences/preferences"
+import { Language } from "@easter-review-desk/domain-schemas/domain-schemas"
+import type { Preferences } from "@easter-review-desk/http-contract/preferences/preferences"
 import { applicationLabels } from "@easter-review-desk/i18n/labels"
 import { useTranslation } from "@easter-review-desk/i18n/runtime"
 import { themeItems } from "@easter-review-desk/theme/runtime/theme-preference"

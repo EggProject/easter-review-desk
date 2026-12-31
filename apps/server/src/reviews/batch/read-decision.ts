@@ -1,4 +1,4 @@
-import { UploadMeta } from "@easter-review-desk/contract/http/reviews/requests"
+import { UploadMeta } from "@easter-review-desk/http-contract/reviews/requests"
 import { Effect, Schema } from "effect"
 import { SqlClient } from "effect/sql"
 import { DecisionRow, readDecisionRow } from "../lifecycle/decision-row.ts"

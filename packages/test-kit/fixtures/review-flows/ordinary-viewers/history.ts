@@ -1,6 +1,6 @@
 import { flows } from "../../../browser/review-flows/config.ts"
 import { crc32, deflateSync } from "node:zlib"
-import type { UploadMeta } from "@easter-review-desk/contract/http/reviews/requests"
+import type { UploadMeta } from "@easter-review-desk/http-contract/reviews/requests"
 import { sha256, type UploadFile } from "../../../browser/app-routes/api.ts"
 
 const chunk = (type: string, data: Uint8Array) => {

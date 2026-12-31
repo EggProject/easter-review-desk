@@ -1,6 +1,6 @@
-import type { Language } from "@easter-review-desk/contract/domain/language"
-import { eventsRoutes } from "@easter-review-desk/contract/http/events/group"
-import { submissionsRoutes } from "@easter-review-desk/contract/http/submissions/group"
+import type { Language } from "@easter-review-desk/domain-schemas/domain-schemas"
+import { eventsRoutes } from "@easter-review-desk/http-contract/events/group"
+import { submissionsRoutes } from "@easter-review-desk/http-contract/submissions/group"
 import { expect, type Page } from "@playwright/test"
 import { Schema } from "effect"
 import english from "../../../i18n/locales/en/common.json" with { type: "json" }

@@ -3,7 +3,7 @@ import { vi } from "vitest"
 import type {
   DeskMessage,
   FrameMessage,
-} from "@easter-review-desk/contract/frame/messages"
+} from "@easter-review-desk/frame-messages/frame-messages"
 import type { Box } from "../src/anchor.ts"
 
 export class StubNode {

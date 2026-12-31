@@ -1,5 +1,5 @@
 import original from "../../../config.json" with { type: "json" }
-import { contractConfig } from "@easter-review-desk/contract/config"
+import { contractConfig } from "@easter-review-desk/domain-schemas/config"
 
 export function paneFixture(count: number) {
   const taskVersion = "1.2.3-beta.1"

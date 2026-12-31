@@ -1,5 +1,5 @@
-import type { Language } from "@easter-review-desk/contract/domain/language"
-import { preferencesPath } from "@easter-review-desk/contract/http/preferences/preferences"
+import type { Language } from "@easter-review-desk/domain-schemas/domain-schemas"
+import { preferencesPath } from "@easter-review-desk/http-contract/preferences/preferences"
 import { expect, type Page, type Worker } from "@playwright/test"
 import settings from "../../../i18n/config.json" with { type: "json" }
 import english from "../../../i18n/locales/en/extension.json" with { type: "json" }

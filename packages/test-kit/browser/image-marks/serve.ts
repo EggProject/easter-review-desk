@@ -1,5 +1,5 @@
 import { isServeLine } from "../../src/guards.ts"
-import { eventsRoutes } from "@easter-review-desk/contract/http/events/group"
+import { eventsRoutes } from "@easter-review-desk/http-contract/events/group"
 import { receivePage } from "../../../../scripts/browser/receive-page.mts"
 import { config } from "../../src/config.ts"
 import { rmSync } from "node:fs"

@@ -1,7 +1,7 @@
 import { useTranslation } from "@easter-review-desk/i18n/runtime"
 import { Circle, Square } from "lucide-react"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
-import type { MarkShape } from "@easter-review-desk/contract/domain/mark"
+import type { MarkShape } from "@easter-review-desk/domain-schemas/mark"
 
 const shapes = [
   { shape: "rect", icon: Square },

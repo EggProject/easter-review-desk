@@ -1,9 +1,9 @@
 import { expect, it } from "@effect/vitest"
 import { Effect, Predicate, Schema, SchemaAST } from "effect"
-import { ProtocolError, ToolError } from "../../src/mcp/errors.ts"
-import { TasksCancelResponse, TasksGetResponse } from "../../src/mcp/tasks.ts"
-import { tools } from "../../src/mcp/tools.ts"
-import { ArchivePath } from "../../src/mcp/wire-values.ts"
+import { ProtocolError, ToolError } from "@easter-review-desk/mcp-contract/errors"
+import { TasksCancelResponse, TasksGetResponse } from "@easter-review-desk/mcp-contract/tasks"
+import { tools } from "@easter-review-desk/mcp-contract/mcp-contract"
+import { ArchivePath } from "@easter-review-desk/mcp-contract/wire-values"
 import matrix from "./matrix.json" with { type: "json" }
 import { assertDeclaration, isUnion, shapeOf } from "./matrix.ts"
 import operationRules from "./operation-rules.json" with { type: "json" }

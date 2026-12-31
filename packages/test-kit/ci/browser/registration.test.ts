@@ -486,7 +486,13 @@ interface TaskSettings {
   readonly dependsOn?: readonly string[]
 }
 
+const contractPackages = ["domain-schemas", "http-contract", "frame-messages", "extension-messages", "mcp-contract"]
+
 const sampleTasks = [
+  ...contractPackages.map(name => ({
+    directory: "packages/" + name, kind: "test", paths: ["test/" + name + ".test.ts", "src/" + name + ".ts"],
+    outputs: [".turbo/vitest-report*.json"],
+  })),
   { directory: "packages/theme", kind: "test", paths: ["test/themes-file.test.ts", "src/base.css"],
     outputs: [".turbo/vitest-report*.json"] },
   { directory: "packages/i18n", kind: "test", paths: ["test/catalogue.test.ts", "locales/hu/common.json"],
@@ -531,18 +537,24 @@ it.effect("ships registered build sources and the production server's workspace 
   const file = join(root, "apps/deploy/docker/Dockerfile")
   const included = readFileSync(file + ".dockerignore", "utf8").split("\n")
   const instructions = readFileSync(file, "utf8").split("\n")
+  const contracts = contractPackages.map(name => "packages/" + name)
   for (const path of ["bun.lock", "package.json", "tsconfig.base.json", "apps/web/**", "apps/server/**",
-    "packages/i18n/**", "packages/theme/**", "packages/contract/**", "packages/mark-engine/**"]) {
+    "packages/i18n/**", "packages/theme/**", "packages/contract/package.json", "packages/contract/openapi.json",
+    "packages/mark-engine/**", ...contracts.map(directory => directory + "/**")]) {
     expect(included).toContain("!" + path)
   }
   expect(instructions).toContain("COPY --from=build /src/apps/web/dist ./apps/web/dist")
   expect(instructions).toContain("COPY --from=build /src/apps/server/dist/html ./apps/server/dist/html")
-  for (const directory of ["apps/server", "packages/contract", "packages/theme", "packages/mark-engine"]) {
+  expect(instructions.filter(line => line.includes("/src/packages/contract/"))).toEqual([
+    "COPY --from=deps /src/packages/contract/openapi.json ./packages/contract/openapi.json",
+  ])
+  const configured = ["apps/server", "packages/theme", "packages/mark-engine", "packages/domain-schemas"]
+  for (const directory of new Set([...configured, ...contracts])) {
     for (const folder of ["src", "node_modules"]) {
       expect(instructions).toContain(`COPY --from=deps /src/${directory}/${folder} ./${directory}/${folder}`)
     }
     const manifestCopy = instructions.find(line => line.startsWith("COPY --from=deps /src/" + directory + "/package.json "))
-    expect(manifestCopy).toContain("/src/" + directory + "/config.json ")
+    if (configured.includes(directory)) expect(manifestCopy).toContain("/src/" + directory + "/config.json ")
     expect(manifestCopy?.endsWith(" ./" + directory + "/")).toBe(true)
   }
 }))

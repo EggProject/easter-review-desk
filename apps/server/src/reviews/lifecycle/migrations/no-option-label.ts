@@ -1,5 +1,5 @@
-import { noOptionLabel } from "@easter-review-desk/contract/domain/decision"
-import { FollowResult } from "@easter-review-desk/contract/http/tasks/results"
+import { noOptionLabel } from "@easter-review-desk/domain-schemas/decision"
+import { FollowResult } from "@easter-review-desk/http-contract/tasks/results"
 import { Effect, Schema } from "effect"
 import { SqlClient } from "effect/sql"
 import type { Migration } from "../../../storage/migrator.ts"
