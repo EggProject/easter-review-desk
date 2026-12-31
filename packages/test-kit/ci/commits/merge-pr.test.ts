@@ -6,7 +6,7 @@ import { expectSquash } from "./squash.ts"
 type MergeFixture = ReturnType<typeof localCiFixture>
 
 function expectCandidateChecks(fixture: MergeFixture, calls: readonly string[]) {
-  const digest = "827d76965ef27c8b3edb70a6c5866d79d526b8f414ab5b8b87fdf4833663745a"
+  const digest = "510c92e55626c2b6e86cc8b6e310516d286b2d126a73bd422d1220c3f4b456f1"
   const path = ".github/workflows/ci.yml"
   const scripts = ".github/scripts"
   const inspect = JSON.stringify(["git", "-c", "core.hooksPath=/dev/null", "ls-tree", "-z", fixture.head,

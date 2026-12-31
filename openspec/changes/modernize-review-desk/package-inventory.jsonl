@@ -1834,10 +1834,10 @@
 {"id":1601,"file":"packages/test-kit/ci/commits/local-ci-plan.test.ts","action":"megtartás","units":[113],"uses":[2313],"checks":[1601],"local":"packages/test-kit"}
 {"id":1602,"file":"packages/test-kit/ci/commits/local-ci-status.test.ts","action":"megtartás","units":[113],"uses":[2313],"checks":[1602],"local":"packages/test-kit"}
 {"id":1603,"file":"packages/test-kit/ci/commits/local-ci-workflow.test.ts","action":"módosítás","units":[112],"uses":[2313],"checks":[1603],"local":"packages/test-kit"}
-{"id":1604,"file":"packages/test-kit/ci/commits/local-ci.test.ts","action":"megtartás","units":[113],"uses":[2313],"runtime":[1563],"checks":[1604],"local":"packages/test-kit"}
+{"id":1604,"file":"packages/test-kit/ci/commits/local-ci.test.ts","action":"módosítás","units":[112,113],"uses":[2313],"runtime":[1563],"checks":[1604],"local":"packages/test-kit","read":[113]}
 {"id":1605,"file":"packages/test-kit/ci/commits/merge-confirmation.test.ts","action":"megtartás","units":[113],"uses":[2313],"checks":[1605],"local":"packages/test-kit"}
 {"id":1606,"file":"packages/test-kit/ci/commits/merge-lock.test.ts","action":"megtartás","units":[113],"uses":[2313],"checks":[1606],"local":"packages/test-kit"}
-{"id":1607,"file":"packages/test-kit/ci/commits/merge-pr.test.ts","action":"megtartás","units":[113],"uses":[2313],"checks":[1607],"local":"packages/test-kit"}
+{"id":1607,"file":"packages/test-kit/ci/commits/merge-pr.test.ts","action":"módosítás","units":[112,113],"uses":[2313],"checks":[1607],"local":"packages/test-kit","read":[113]}
 {"id":1608,"file":"packages/test-kit/ci/commits/merge-validation.test.ts","action":"módosítás","units":[113],"uses":[2313],"checks":[1608],"local":"packages/test-kit"}
 {"id":1609,"file":"packages/test-kit/ci/commits/process-fixture.ts","action":"módosítás","units":[112],"uses":[1597,1598,1600,1602,1603,1604,1605,1606,1607,1608,1610],"checks":[1597],"api":["localCiFixture","run","scripts","withProcessFixture"],"local":"packages/test-kit"}
 {"id":1610,"file":"packages/test-kit/ci/commits/squash.ts","action":"megtartás","units":[113],"uses":[1605,1606,1607],"checks":[1605],"api":["body","expectSquash","title"],"local":"packages/test-kit"}
