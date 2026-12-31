@@ -6,6 +6,7 @@
   "extract": {
     "input": [
       "../../apps/web/src/**/*.{ts,tsx}",
+      "../{desk-navigation,review-state}/src/**/*.{ts,tsx}",
       "../../apps/extension/src/**/*.{ts,tsx}",
       "src/**/*.{ts,tsx}",
       "../translations/src/**/*.{ts,tsx}"

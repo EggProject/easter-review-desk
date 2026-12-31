@@ -31,6 +31,7 @@ const packages = [
   contract, internationalization, markEngine, testKit, web, server, extension, deploy, theme,
   "@easter-review-desk/domain-schemas", "@easter-review-desk/http-contract", "@easter-review-desk/frame-messages",
   "@easter-review-desk/extension-messages", "@easter-review-desk/mcp-contract",
+  "@easter-review-desk/desk-navigation", "@easter-review-desk/review-state",
   "@easter-review-desk/deployment-settings", "@easter-review-desk/image-build", "@easter-review-desk/upgrade-checks",
   "@easter-review-desk/translation-catalogues", "@easter-review-desk/translations", "@easter-review-desk/catalogue-checks",
   "@easter-review-desk/mark-anchor", "@easter-review-desk/mark-drawing", "@easter-review-desk/mark-target",

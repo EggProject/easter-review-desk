@@ -88,13 +88,16 @@ createRoot(rootElement).render(
 function fixtureAppTsx(): string {
   return `import { useEffect, useState } from "react"
 import { isRecord } from ${JSON.stringify(fileURLToPath(import.meta.resolve("@easter-review-desk/browser-harness/guards")))}
-import { LeaveGuardProvider } from "@/components/review/leave-guard"
+import { LeaveDialog } from "@/components/review/leave-guard"
+import { LeaveGuardProvider } from "@easter-review-desk/review-state/components/review/leave-guard"
 import type { TextReview } from "@/components/review/text/text-review"
 import { TooltipProvider } from "@/components/ui/tooltip"
-import { DeskProvider } from "@/lib/desk-context"
-import { deskStateFromSnapshot } from "@/lib/desk-snapshot"
-import { readInitialSnapshot } from "@/lib/snapshot-stream"
-import type { DeskState } from "@/lib/types"
+import { feedback } from "@/lib/desk-feedback"
+import { initialScreenFromSearch } from "@easter-review-desk/desk-navigation/desk-navigation"
+import { DeskProvider } from "@easter-review-desk/review-state/lib/desk-context"
+import { deskStateFromSnapshot } from "@easter-review-desk/review-state/lib/desk-snapshot"
+import { readInitialSnapshot } from "@easter-review-desk/review-state/lib/snapshot-stream"
+import type { DeskState } from "@easter-review-desk/review-state/lib/types"
 import type { Marker } from "@easter-review-desk/domain-schemas/mark"
 import { ReviewTextScreen } from "@/screens/review-text"
 
@@ -183,7 +186,7 @@ export function FixtureRoot() {
   useEffect(() => {
     const search = window.location.search
     return readInitialSnapshot((snapshot) => {
-      setInitialState(deskStateFromSnapshot(snapshot, search))
+      setInitialState(deskStateFromSnapshot(snapshot, initialScreenFromSearch(search, snapshot)))
     })
   }, [])
 
@@ -191,9 +194,9 @@ export function FixtureRoot() {
   const baseReview = initialState.reviews.find((candidate) => candidate.id === "r-shipping-text")
   if (baseReview?.kind !== "text") throw new Error("Missing prototype text fixture")
   return (
-    <DeskProvider initialState={initialState}>
+    <DeskProvider feedback={feedback} initialScreen={initialScreenFromSearch} initialState={initialState}>
       <TooltipProvider>
-        <LeaveGuardProvider>
+        <LeaveGuardProvider dialog={LeaveDialog}>
           <div data-testid="text-fixture">
             <FixtureReview baseReview={baseReview} />
           </div>

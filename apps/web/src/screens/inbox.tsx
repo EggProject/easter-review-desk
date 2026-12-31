@@ -1,19 +1,19 @@
 import { useTranslation } from "@easter-review-desk/i18n/react"
 import { config } from "@/config"
 import { useState, type ReactNode } from "react"
-import { useLeaveGuard } from "@/components/review/leave-guard"
+import { useLeaveGuard } from "@easter-review-desk/review-state/components/review/leave-guard"
 import { InboxList } from "@/components/inbox/inbox-list"
 import { InboxPreview } from "@/components/inbox/inbox-preview"
-import { useInboxFilter } from "@/components/inbox-filter-context"
+import { useInboxFilter } from "@easter-review-desk/review-state/components/inbox-filter-context"
 import {
   ResizableHandle,
   ResizablePanel,
   ResizablePanelGroup,
 } from "@/components/ui/resizable"
-import { useWideLayout } from "@/hooks/use-min-width"
-import { useScreenKeys } from "@/hooks/use-screen-keys"
-import { useDesk } from "@/lib/desk-context"
-import { inboxGroups } from "@/lib/review-logic"
+import { useWideLayout } from "@easter-review-desk/review-state/hooks/use-min-width"
+import { useScreenKeys } from "@easter-review-desk/desk-navigation/hooks/use-screen-keys"
+import { useDesk } from "@easter-review-desk/review-state/lib/desk-context"
+import { inboxGroups } from "@easter-review-desk/review-state/lib/review-logic"
 
 export function InboxScreen() {
   const { t } = useTranslation("web")

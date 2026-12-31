@@ -18,6 +18,8 @@
     "packages/mark-target",
     "packages/mark-anchor",
     "packages/mark-drawing",
+    "packages/desk-navigation",
+    "packages/review-state",
     "packages/browser-harness",
     "packages/browser-inputs",
     "packages/planner-tests",
@@ -56,6 +58,7 @@
   },
   "devDependencies": {
     "@easter-review-desk/browser-harness": "workspace:*",
+    "@easter-review-desk/review-state": "workspace:*",
     "@easter-review-desk/test-fixtures": "workspace:*",
     "effect": "4.2.3",
     "turbo": "2.11.17",

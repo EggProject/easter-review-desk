@@ -1,5 +1,5 @@
 import { useTranslation } from "@easter-review-desk/i18n/react"
-import { config } from "@/config"
+import { config } from "@easter-review-desk/review-state/config"
 import {
   Dialog,
   DialogContent,

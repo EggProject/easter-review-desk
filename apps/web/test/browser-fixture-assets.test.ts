@@ -3,10 +3,10 @@ import { expect, it } from "@effect/vitest"
 import { Effect, Schema } from "effect"
 import { fixtureAssets } from "@easter-review-desk/browser-inputs/fixture-assets"
 import { Review } from "@easter-review-desk/domain-schemas/review"
-import { config } from "../src/config"
-import { shotAt, startWidth } from "../src/lib/image-view"
-import { sortReviews } from "../src/lib/review-logic"
-import { reviewShots, reviewThumbs } from "../src/lib/review-view"
+import { config } from "@easter-review-desk/review-state/config"
+import { shotAt, startWidth } from "@easter-review-desk/review-state/lib/image-view"
+import { sortReviews } from "@easter-review-desk/review-state/lib/review-logic"
+import { reviewShots, reviewThumbs } from "@easter-review-desk/review-state/lib/review-view"
 
 const snapshot = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Struct({ reviews: Schema.Array(Review) })))
 const fixtures = new URL("../../../packages/test-kit/", import.meta.url)

@@ -69,23 +69,26 @@ createRoot(rootElement).render(
 
 function fixtureAppTsx(clock: string): string {
   return `import { useEffect, useState } from "react"
-import { AppProviders } from "@/components/app-providers"
+import { AppShellProviders } from "@/components/app-providers"
 import { AppHeader } from "@/components/app-header"
 import { AppSidebar } from "@/components/app-sidebar"
+import { LeaveDialog } from "@/components/review/leave-guard"
 import {
   LeaveGuardProvider,
   useLeaveGuard,
-} from "@/components/review/leave-guard"
+} from "@easter-review-desk/review-state/components/review/leave-guard"
 import { ReviewFrame } from "@/components/review/review-frame"
 import { ReviewSidePanel } from "@/components/review/review-side-panel"
 import { Button } from "@/components/ui/button"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Separator } from "@/components/ui/separator"
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
-import { DeskProvider, useDesk } from "@/lib/desk-context"
-import { deskStateFromSnapshot } from "@/lib/desk-snapshot"
-import { readInitialSnapshot } from "@/lib/snapshot-stream"
-import type { DeskState, Review } from "@/lib/types"
+import { feedback } from "@/lib/desk-feedback"
+import { initialScreenFromSearch } from "@easter-review-desk/desk-navigation/desk-navigation"
+import { DeskProvider, useDesk } from "@easter-review-desk/review-state/lib/desk-context"
+import { deskStateFromSnapshot } from "@easter-review-desk/review-state/lib/desk-snapshot"
+import { readInitialSnapshot } from "@easter-review-desk/review-state/lib/snapshot-stream"
+import type { DeskState, Review } from "@easter-review-desk/review-state/lib/types"
 
 // The clock stands still, so a labelled waiting time is the same on every run.
 const CLOCK = ${JSON.stringify(clock)}
@@ -170,18 +173,18 @@ export function FixtureRoot() {
     const set = new URLSearchParams(search).get("set") ?? ""
     document.cookie = \`deck-set=\${encodeURIComponent(set)}; path=/\`
     return readInitialSnapshot((snapshot) => {
-      setInitialState(deskStateFromSnapshot(snapshot, search, CLOCK))
+      setInitialState(deskStateFromSnapshot(snapshot, initialScreenFromSearch(search, snapshot), CLOCK))
     })
   }, [])
 
   if (!initialState) return null
   return (
-    <DeskProvider initialState={initialState}>
-      <AppProviders>
-        <LeaveGuardProvider>
+    <DeskProvider feedback={feedback} initialScreen={initialScreenFromSearch} initialState={initialState}>
+      <AppShellProviders>
+        <LeaveGuardProvider dialog={LeaveDialog}>
           <FixtureShell />
         </LeaveGuardProvider>
-      </AppProviders>
+      </AppShellProviders>
     </DeskProvider>
   )
 }

@@ -9,9 +9,9 @@ import {
   Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger,
 } from "@/components/ui/sheet"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
-import { config } from "@/config"
-import { viewShowsMarks } from "@/lib/image-view"
-import type { ImageSize, ImageView, ToolbarProps } from "./image-toolbar"
+import { config } from "@easter-review-desk/review-state/config"
+import { viewShowsMarks } from "@easter-review-desk/review-state/lib/image-view"
+import type { ImageSize, ImageView, ToolbarProps } from "@easter-review-desk/review-state/image-toolbar-model"
 
 function Choices<T extends number | string>({ label, choices, current, onSelect, disabled, itemLabel, children }: {
   label: string

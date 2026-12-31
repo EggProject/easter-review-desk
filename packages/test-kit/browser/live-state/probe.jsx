@@ -5,9 +5,11 @@ import { Button } from "@/components/ui/button"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Textarea } from "@/components/ui/textarea"
 import { Toaster } from "@/components/ui/toast"
-import { DeskProvider, useDesk } from "@/lib/desk-context"
-import { deskStateFromSnapshot } from "@/lib/desk-snapshot"
-import { readInitialSnapshot } from "@/lib/snapshot-stream"
+import { feedback } from "@/lib/desk-feedback"
+import { initialScreenFromSearch } from "@easter-review-desk/desk-navigation/desk-navigation"
+import { DeskProvider, useDesk } from "@easter-review-desk/review-state/lib/desk-context"
+import { deskStateFromSnapshot } from "@easter-review-desk/review-state/lib/desk-snapshot"
+import { readInitialSnapshot } from "@easter-review-desk/review-state/lib/snapshot-stream"
 import "./fixture.css"
 
 function Probe() {
@@ -91,11 +93,11 @@ function Probe() {
 function App() {
   const [initialState, setInitialState] = useState()
   useEffect(() => readInitialSnapshot((snapshot) => {
-    setInitialState(deskStateFromSnapshot(snapshot, location.search))
+    setInitialState(deskStateFromSnapshot(snapshot, initialScreenFromSearch(location.search, snapshot)))
   }), [])
   if (!initialState) return null
   return (
-    <DeskProvider initialState={initialState}>
+    <DeskProvider feedback={feedback} initialScreen={initialScreenFromSearch} initialState={initialState}>
       <Toaster><Probe /></Toaster>
     </DeskProvider>
   )

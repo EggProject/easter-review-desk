@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, type RefObject } from "react"
-import { useReportDraft } from "@/components/review/leave-guard"
-import type { VariantMarkControls } from "@/components/review/variants/variant-dialog"
+import { useReportDraft } from "@easter-review-desk/review-state/components/review/leave-guard"
+import type { VariantMarkControls } from "@easter-review-desk/review-state/variant-mark-controls"
 import { markersOfOption } from "@/components/review/variants/variant-marks"
 import type { VariantsReview } from "@/components/review/variants/variants-review"
-import { marksOnPage } from "@/lib/html-marks"
+import { marksOnPage } from "@easter-review-desk/review-state/lib/html-marks"
+import type { VariantHtmlEntry } from "@easter-review-desk/desk-navigation/lib/navigation/html-entries"
 import type { HtmlBundle, HtmlPane } from "@easter-review-desk/domain-schemas/media"
 import type { Option } from "@easter-review-desk/domain-schemas/review"
 import { cancelHtmlDrawing } from "./cancel-html-drawing"
@@ -15,13 +16,6 @@ import { HtmlMarkToolbar } from "./html-mark-toolbar"
 import { OpenInTabButton } from "./open-in-tab"
 import type { HtmlFrameMarks } from "./use-html-frame"
 import { mergedWidths, useHtmlMarks } from "./use-html-marks"
-
-export interface VariantHtmlEntry {
-  readonly path: string
-  readonly url: string
-}
-
-export type VariantHtmlEntries = Readonly<Partial<Record<string, VariantHtmlEntry>>>
 
 export function resolveVariantHtmlUrl({
   review,

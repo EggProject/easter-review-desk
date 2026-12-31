@@ -1,9 +1,9 @@
 import { renderToStaticMarkup } from "react-dom/server"
 import { toast as sonner } from "sonner"
 import { afterEach, expect, it } from "vitest"
-import { errorText, toastTitle } from "../src/lib/feedback"
-import { ResponseError } from "../src/lib/response-error"
-import { testTranslations } from "./translations"
+import { errorText, toastTitle } from "@easter-review-desk/review-state/lib/feedback"
+import { ResponseError } from "@easter-review-desk/review-state/lib/response-error"
+import { testTranslations } from "@easter-review-desk/i18n/testing"
 import { Spinner } from "../src/components/ui/spinner"
 import { toast, Toaster } from "../src/components/ui/toast"
 

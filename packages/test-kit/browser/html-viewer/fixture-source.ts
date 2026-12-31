@@ -6,17 +6,20 @@ export function fixtureAppSource(viewSource: string): string {
 import { useEffect, useState } from "react"
 import { AppHeader } from "@/components/app-header"
 import { AppSidebar } from "@/components/app-sidebar"
-import { InboxFilterProvider } from "@/components/inbox-filter-context"
-import { LeaveGuardProvider } from "@/components/review/leave-guard"
+import { InboxFilterProvider } from "@easter-review-desk/review-state/components/inbox-filter-context"
+import { LeaveDialog } from "@/components/review/leave-guard"
+import { LeaveGuardProvider } from "@easter-review-desk/review-state/components/review/leave-guard"
 import { Button } from "@/components/ui/button"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
 import { Toaster } from "@/components/ui/toast"
 import { TooltipProvider } from "@/components/ui/tooltip"
-import { DeskProvider, useDesk } from "@/lib/desk-context"
-import { deskStateFromSnapshot } from "@/lib/desk-snapshot"
-import { readInitialSnapshot } from "@/lib/snapshot-stream"
-import type { DeskState } from "@/lib/types"
+import { feedback } from "@/lib/desk-feedback"
+import { initialScreenFromSearch } from "@easter-review-desk/desk-navigation/desk-navigation"
+import { DeskProvider, useDesk } from "@easter-review-desk/review-state/lib/desk-context"
+import { deskStateFromSnapshot } from "@easter-review-desk/review-state/lib/desk-snapshot"
+import { readInitialSnapshot } from "@easter-review-desk/review-state/lib/snapshot-stream"
+import type { DeskState } from "@easter-review-desk/review-state/lib/types"
 
 ${viewSource}
 
@@ -82,7 +85,7 @@ export function FixtureRoot() {
   useEffect(() => {
     const search = window.location.search
     return readInitialSnapshot((snapshot) => {
-      setInitialState(deskStateFromSnapshot(snapshot, search))
+      setInitialState(deskStateFromSnapshot(snapshot, initialScreenFromSearch(search, snapshot)))
     })
   }, [])
 
@@ -116,10 +119,10 @@ export function FixtureRoot() {
   if (!initialState || config === undefined) return null
 
   return (
-    <DeskProvider initialState={initialState}>
+    <DeskProvider feedback={feedback} initialScreen={initialScreenFromSearch} initialState={initialState}>
       <TooltipProvider>
         <Toaster>
-          <LeaveGuardProvider>
+          <LeaveGuardProvider dialog={LeaveDialog}>
             <InboxFilterProvider>
               <FixtureShell config={config} />
             </InboxFilterProvider>

@@ -1,9 +1,5 @@
-import { config } from "../../../config"
+import { noteEscapeCancels } from "@easter-review-desk/review-state/components/review/marks/note-escape"
 import type { KeyboardEvent } from "react"
-
-export function noteEscapeCancels(key: string, composing: boolean): boolean {
-  return key === config.keys.cancel && !composing
-}
 
 export function cancelNoteOnEscape(
   event: KeyboardEvent<HTMLTextAreaElement>,

@@ -7,9 +7,9 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { toast } from "@/components/ui/toast"
-import { useDesk } from "@/lib/desk-context"
-import { failureOf } from "@/lib/response-error"
-import { assignSubmission } from "@/lib/submission-view"
+import { useDesk } from "@easter-review-desk/review-state/lib/desk-context"
+import { failureOf } from "@easter-review-desk/review-state/lib/response-error"
+import { assignSubmission } from "@easter-review-desk/review-state/lib/submission-view"
 
 const none = "none"
 const choicePrefix = "id:"

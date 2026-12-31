@@ -1,14 +1,17 @@
 export const fixtureView = (htmlOrigin: string) => `import { useCallback, useEffect, useRef, useState } from "react"
 import { flushSync } from "react-dom"
-import { DeskProvider, useDesk } from "@/lib/desk-context"
-import { deskStateFromSnapshot } from "@/lib/desk-snapshot"
-import { readInitialSnapshot } from "@/lib/snapshot-stream"
-import { LeaveGuardProvider } from "@/components/review/leave-guard"
+import { feedback } from "@/lib/desk-feedback"
+import { initialScreenFromSearch } from "@easter-review-desk/desk-navigation/desk-navigation"
+import { DeskProvider, useDesk } from "@easter-review-desk/review-state/lib/desk-context"
+import { deskStateFromSnapshot } from "@easter-review-desk/review-state/lib/desk-snapshot"
+import { readInitialSnapshot } from "@easter-review-desk/review-state/lib/snapshot-stream"
+import { LeaveDialog } from "@/components/review/leave-guard"
+import { LeaveGuardProvider } from "@easter-review-desk/review-state/components/review/leave-guard"
 import { Toaster } from "@/components/ui/toast"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { ReviewHtmlScreen } from "@/screens/review-html"
 import type { HtmlDraft } from "@/components/review/html/use-html-marks"
-import type { DeskState } from "@/lib/types"
+import type { DeskState } from "@easter-review-desk/review-state/lib/types"
 
 const htmlOrigin = ${JSON.stringify(htmlOrigin)}
 
@@ -59,14 +62,14 @@ export function FixtureRoot() {
     }
     return () => { delete window.fixtureCommit }
   }, [])
-  useEffect(() => readInitialSnapshot((snapshot) => setState(deskStateFromSnapshot(snapshot, ""))), [])
+  useEffect(() => readInitialSnapshot((snapshot) => setState(deskStateFromSnapshot(snapshot, initialScreenFromSearch("", snapshot)))), [])
   const review = state?.reviews[0]
   if (!state || review?.kind !== "html") return null
   return (
-    <DeskProvider initialState={{ ...state, screen: { name: "review", reviewId: review.id } }}>
+    <DeskProvider feedback={feedback} initialScreen={initialScreenFromSearch} initialState={{ ...state, screen: { name: "review", reviewId: review.id } }}>
       <TooltipProvider>
         <Toaster>
-          <LeaveGuardProvider>
+          <LeaveGuardProvider dialog={LeaveDialog}>
             <FixtureScreen reportDraft={reportDraft} />
             <output hidden data-testid="received-draft" data-commit={observed.commit}>{JSON.stringify(observed.draft ?? null)}</output>
           </LeaveGuardProvider>

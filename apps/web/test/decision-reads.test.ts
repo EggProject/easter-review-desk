@@ -1,9 +1,9 @@
 import { encodeDecisionLabels } from "@easter-review-desk/domain-schemas/decision-labels"
 import { queriesRoutes } from "@easter-review-desk/http-contract/queries/group"
-import { testTranslations } from "./translations"
+import { testTranslations } from "@easter-review-desk/i18n/testing"
 import { afterEach, expect, it, vi } from "vitest"
-import { searchDecisions } from "../src/components/decisions/decision-reads"
-import { decisionLabels } from "../src/lib/decision-labels"
+import { searchDecisions } from "@easter-review-desk/review-state/components/decisions/decision-reads"
+import { decisionLabels } from "@easter-review-desk/review-state/lib/decision-labels"
 
 afterEach(() => {
   vi.unstubAllGlobals()

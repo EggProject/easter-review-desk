@@ -11,29 +11,27 @@ import { HtmlMarkForm } from "@/components/review/html/html-mark-form"
 import { HtmlMarkToolbar } from "@/components/review/html/html-mark-toolbar"
 import { HtmlSchemeProvider } from "@/components/review/html/html-scheme"
 import { OpenInTabButton } from "@/components/review/html/open-in-tab"
-import { mergedWidths, useHtmlMarks, type HtmlDraft } from "@/components/review/html/use-html-marks"
+import type { HtmlDraft } from "@easter-review-desk/review-state/html-draft"
+import { mergedWidths, useHtmlMarks } from "@/components/review/html/use-html-marks"
 import type { HtmlFrameMarks } from "@/components/review/html/use-html-frame"
-import { useReportDraft } from "@/components/review/leave-guard"
+import { useReportDraft } from "@easter-review-desk/review-state/components/review/leave-guard"
 import { ReviewFrame } from "@/components/review/review-frame"
 import { deleteReviewMark, editReviewMark, saveReviewMark } from "@/components/review/image/review-mark-api"
 import { useRefreshedMarkers } from "@/components/review/image/use-refreshed-markers"
 import { MarkActionsProvider, type MarkActions } from "@/components/review/marks/mark-actions"
-import { useLowerPanel } from "@/components/review/review-lower-panel"
+import { useLowerPanel } from "@easter-review-desk/review-state/components/review/review-lower-panel"
 import { ReviewSidePanel } from "@/components/review/review-side-panel"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
-import { useWideLayout } from "@/hooks/use-min-width"
-import { useScreenKeys } from "@/hooks/use-screen-keys"
-import type { Review } from "@/lib/types"
-import { marksOnPage } from "@/lib/html-marks"
+import { useWideLayout } from "@easter-review-desk/review-state/hooks/use-min-width"
+import { useScreenKeys } from "@easter-review-desk/desk-navigation/hooks/use-screen-keys"
+import type { Review } from "@easter-review-desk/review-state/lib/types"
+import { marksOnPage } from "@easter-review-desk/review-state/lib/html-marks"
+import type { HtmlPaneEntries } from "@easter-review-desk/desk-navigation/lib/navigation/html-entries"
 import type { HtmlPane } from "@easter-review-desk/domain-schemas/media"
 
 const paneLayout = { side: "side", stack: "stack" } satisfies Record<string, "side" | "stack">
 
 export type HtmlReview = Extract<Review, { kind: "html" }>
-export type HtmlPaneEntries = Readonly<Partial<Record<HtmlPane["id"], {
-  readonly path: string
-  readonly url: string
-}>>>
 
 function HtmlPaneView({
   pane,

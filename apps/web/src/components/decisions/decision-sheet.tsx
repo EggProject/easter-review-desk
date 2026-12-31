@@ -16,7 +16,7 @@ import {
 import type { DecisionDetail } from "@easter-review-desk/http-contract/queries/shapes"
 import { outcomeLabel } from "@/components/review/review-decision"
 import { DecisionLabel, DecisionNotes } from "./decision-text"
-import { decisionThumbnail } from "./decision-thumbnail"
+import { decisionThumbnail } from "@easter-review-desk/review-state/components/decisions/decision-thumbnail"
 import { ArchivedThumbnail } from "./archived-thumbnail"
 
 type Detail = typeof DecisionDetail.Type

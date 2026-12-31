@@ -2,16 +2,16 @@ import { useTranslation } from "@easter-review-desk/i18n/react"
 import { config } from "@/config"
 import { useCallback, useState } from "react"
 import { Pencil, Trash2 } from "lucide-react"
-import { useReportDraft } from "@/components/review/leave-guard"
+import { useReportDraft } from "@easter-review-desk/review-state/components/review/leave-guard"
 import { Button } from "@/components/ui/button"
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
-import { useScreenKeys } from "@/hooks/use-screen-keys"
-import { markerColor } from "@/lib/mark-colors"
-import { markerShape } from "@/lib/mark-view"
+import { useScreenKeys } from "@easter-review-desk/desk-navigation/hooks/use-screen-keys"
+import { markerColor } from "@easter-review-desk/review-state/lib/mark-colors"
+import { markerShape } from "@easter-review-desk/review-state/lib/mark-view"
 import type { Marker } from "@easter-review-desk/domain-schemas/mark"
 import { useMarkActions, type MarkChange } from "./mark-actions"
 import { PictureMarkForm } from "./picture-mark-form"

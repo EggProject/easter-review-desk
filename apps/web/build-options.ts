@@ -1,3 +1,5 @@
+// Validate the review settings before Vite can emit an unusable client.
+import "@easter-review-desk/review-state/config"
 import { themePlugin } from "@easter-review-desk/theme/vite/plugin"
 import { splashStyles } from "@easter-review-desk/theme/vite/splash"
 import { readFile } from "node:fs/promises"

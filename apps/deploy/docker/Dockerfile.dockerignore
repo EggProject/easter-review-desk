@@ -29,6 +29,8 @@
 !packages/browser-inputs/package.json
 !packages/planner-tests/package.json
 !packages/test-fixtures/package.json
+!packages/desk-navigation/**
+!packages/review-state/**
 !packages/test-kit/package.json
 !packages/theme/**
 !vendor/hyper-core/**

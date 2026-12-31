@@ -70,7 +70,8 @@ createRoot(rootElement).render(
 function fixtureAppTsx(): string {
   return `import { useCallback, useEffect, useState } from "react"
 import { isRecord } from ${JSON.stringify(fileURLToPath(import.meta.resolve("@easter-review-desk/browser-harness/guards")))}
-import { LeaveGuardProvider } from "@/components/review/leave-guard"
+import { LeaveDialog } from "@/components/review/leave-guard"
+import { LeaveGuardProvider } from "@easter-review-desk/review-state/components/review/leave-guard"
 import {
   MarkActionsProvider,
   type MarkActions,
@@ -78,11 +79,13 @@ import {
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Toaster } from "@/components/ui/toast"
 import { TooltipProvider } from "@/components/ui/tooltip"
-import { useWideLayout } from "@/hooks/use-min-width"
-import { DeskProvider, useDesk } from "@/lib/desk-context"
-import type { ImageReview } from "@/lib/image-view"
-import { readInitialSnapshot } from "@/lib/snapshot-stream"
-import type { Review, Shot } from "@/lib/types"
+import { useWideLayout } from "@easter-review-desk/review-state/hooks/use-min-width"
+import { feedback } from "@/lib/desk-feedback"
+import { initialScreenFromSearch } from "@easter-review-desk/desk-navigation/desk-navigation"
+import { DeskProvider, useDesk } from "@easter-review-desk/review-state/lib/desk-context"
+import type { ImageReview } from "@easter-review-desk/review-state/lib/image-view"
+import { readInitialSnapshot } from "@easter-review-desk/review-state/lib/snapshot-stream"
+import type { Review, Shot } from "@easter-review-desk/review-state/lib/types"
 import type { Marker, MarkColor, MarkShape } from "@easter-review-desk/domain-schemas/mark"
 import { ReviewImageScreen } from "@/screens/review-image"
 
@@ -652,10 +655,10 @@ export function FixtureRoot() {
   }
   if (!ready) return null
   return (
-    <DeskProvider>
+    <DeskProvider feedback={feedback} initialScreen={initialScreenFromSearch}>
       <TooltipProvider>
         <Toaster>
-          <LeaveGuardProvider>
+          <LeaveGuardProvider dialog={LeaveDialog}>
             <ScrollArea className="h-dvh">
               <FixtureReview />
             </ScrollArea>

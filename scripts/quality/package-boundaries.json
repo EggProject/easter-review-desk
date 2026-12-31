@@ -56,7 +56,6 @@
     "package to application: packages/test-kit/browser/arrival-notification/probe.jsx": [
       "@/components/app-header",
       "@/components/app-sidebar",
-      "@/components/inbox-filter-context",
       "@/components/notifications/arrival-notifier",
       "@/components/review/leave-guard",
       "@/components/review/review-frame",
@@ -67,23 +66,19 @@
       "@/components/ui/textarea",
       "@/components/ui/toast",
       "@/components/ui/tooltip",
-      "@/lib/desk-context",
-      "@/lib/desk-snapshot",
-      "@/lib/snapshot-stream",
+      "@/lib/desk-feedback",
       "@/screens/inbox"
     ],
     "package to application: packages/test-kit/browser/batch-editor/fixture-source.ts": [
       "../../../../apps/web/build-options.ts",
       "@/components/app-header",
       "@/components/app-sidebar",
-      "@/components/inbox-filter-context",
       "@/components/review/batch/batch-parts",
       "@/components/review/batch/frame-picture",
       "@/components/review/leave-guard",
       "@/components/review/marks/mark-editor",
       "@/components/review/marks/picture-mark-form",
       "@/components/review/marks/picture-mark-overlay",
-      "@/components/review/review-maximized",
       "@/components/theme-provider",
       "@/components/ui/button",
       "@/components/ui/field",
@@ -92,12 +87,7 @@
       "@/components/ui/sidebar",
       "@/components/ui/textarea",
       "@/components/ui/tooltip",
-      "@/lib/batch-view",
-      "@/lib/desk-context",
-      "@/lib/desk-snapshot",
-      "@/lib/mark-colors",
-      "@/lib/snapshot-stream",
-      "@/lib/types",
+      "@/lib/desk-feedback",
       "@/screens/batch"
     ],
     "package to application: packages/test-kit/browser/batch-marking/fixture-entry.ts": [
@@ -106,7 +96,7 @@
       "@/components/review/leave-guard",
       "@/components/theme-provider",
       "@/components/ui/sidebar",
-      "@/lib/desk-context",
+      "@/lib/desk-feedback",
       "@/screens/batch"
     ],
     "package to application: packages/test-kit/browser/batch-results/fixture-entry.ts": [
@@ -117,8 +107,7 @@
       "@/components/theme-provider",
       "@/components/ui/scroll-area",
       "@/components/ui/sidebar",
-      "@/lib/batch-view",
-      "@/lib/desk-context",
+      "@/lib/desk-feedback",
       "@/screens/batch",
       "@/screens/inbox"
     ],
@@ -136,9 +125,7 @@
       "@/components/ui/scroll-area",
       "@/components/ui/sidebar",
       "@/components/ui/textarea",
-      "@/lib/desk-context",
-      "@/lib/desk-snapshot",
-      "@/lib/snapshot-stream",
+      "@/lib/desk-feedback",
       "@/screens/decisions",
       "@/screens/inbox",
       "@/screens/submissions"
@@ -152,10 +139,7 @@
       "@/components/theme-provider",
       "@/components/ui/scroll-area",
       "@/components/ui/sidebar",
-      "@/lib/desk-context",
-      "@/lib/desk-snapshot",
-      "@/lib/snapshot-stream",
-      "@/lib/types",
+      "@/lib/desk-feedback",
       "@/screens/decisions",
       "@/screens/inbox"
     ],
@@ -172,24 +156,15 @@
       "@/components/ui/scroll-area",
       "@/components/ui/separator",
       "@/components/ui/sidebar",
-      "@/lib/desk-context",
-      "@/lib/desk-snapshot",
-      "@/lib/snapshot-stream",
-      "@/lib/types"
+      "@/lib/desk-feedback"
     ],
     "package to application: packages/test-kit/browser/frame-messages/fixture-view.ts": [
       "@/components/review/html/use-html-marks",
       "@/components/review/leave-guard",
       "@/components/ui/toast",
       "@/components/ui/tooltip",
-      "@/lib/desk-context",
-      "@/lib/desk-snapshot",
-      "@/lib/snapshot-stream",
-      "@/lib/types",
+      "@/lib/desk-feedback",
       "@/screens/review-html"
-    ],
-    "package to application: packages/test-kit/browser/frame-messages/frame-messages.spec.ts": [
-      "../../../../apps/web/config.json"
     ],
     "package to application: packages/test-kit/browser/html-mark-capture/fixture-app.ts": [
       "@/components/app-providers",
@@ -197,10 +172,7 @@
       "@/components/review/review-frame",
       "@/components/review/review-side-panel",
       "@/components/review/variants/variants-viewer",
-      "@/lib/desk-context",
-      "@/lib/desk-snapshot",
-      "@/lib/snapshot-stream",
-      "@/lib/types",
+      "@/lib/desk-feedback",
       "@/screens/review-html"
     ],
     "package to application: packages/test-kit/browser/html-mark-capture/serve.ts": [
@@ -222,28 +194,18 @@
     "package to application: packages/test-kit/browser/html-viewer/fixture-source.ts": [
       "@/components/app-header",
       "@/components/app-sidebar",
-      "@/components/inbox-filter-context",
       "@/components/review/leave-guard",
       "@/components/ui/button",
       "@/components/ui/scroll-area",
       "@/components/ui/sidebar",
       "@/components/ui/toast",
       "@/components/ui/tooltip",
-      "@/lib/desk-context",
-      "@/lib/desk-snapshot",
-      "@/lib/snapshot-stream",
-      "@/lib/types",
+      "@/lib/desk-feedback",
       "@/screens/review-html"
     ],
     "package to application: packages/test-kit/browser/html-viewer/project.ts": [
       "../../../../apps/web/build-options.ts",
       "@/components/theme-provider"
-    ],
-    "package to application: packages/test-kit/browser/i18n-screens/check.ts": [
-      "../../../../apps/web/config.json"
-    ],
-    "package to application: packages/test-kit/browser/i18n-screens/viewers-video.ts": [
-      "../../../../apps/web/config.json"
     ],
     "package to application: packages/test-kit/browser/image-marks/fixture-source.ts": [
       "../../../../apps/web/build-options.ts",
@@ -258,11 +220,7 @@
       "@/components/ui/switch",
       "@/components/ui/toggle",
       "@/components/ui/tooltip",
-      "@/hooks/use-screen-keys",
-      "@/lib/desk-context",
-      "@/lib/mark-colors",
-      "@/lib/mark-view",
-      "@/lib/mark-view-drag"
+      "@/lib/desk-feedback"
     ],
     "package to application: packages/test-kit/browser/image-pair/fixture-source.ts": [
       "../../../../apps/web/build-options.ts",
@@ -272,11 +230,7 @@
       "@/components/ui/scroll-area",
       "@/components/ui/toast",
       "@/components/ui/tooltip",
-      "@/hooks/use-min-width",
-      "@/lib/desk-context",
-      "@/lib/image-view",
-      "@/lib/snapshot-stream",
-      "@/lib/types",
+      "@/lib/desk-feedback",
       "@/screens/review-image"
     ],
     "package to application: packages/test-kit/browser/image-variants/fixture-source.ts": [
@@ -286,8 +240,7 @@
       "@/components/theme-provider",
       "@/components/ui/toast",
       "@/components/ui/tooltip",
-      "@/lib/desk-context",
-      "@/lib/snapshot-stream",
+      "@/lib/desk-feedback",
       "@/screens/review-variants"
     ],
     "package to application: packages/test-kit/browser/live-page-submit/inventory.ts": [
@@ -301,9 +254,7 @@
       "@/components/ui/field",
       "@/components/ui/textarea",
       "@/components/ui/toast",
-      "@/lib/desk-context",
-      "@/lib/desk-snapshot",
-      "@/lib/snapshot-stream"
+      "@/lib/desk-feedback"
     ],
     "package to application: packages/test-kit/browser/review-changes/bundle.ts": [
       "../../../../apps/web/build-options.ts",
@@ -315,11 +266,7 @@
       "@/components/theme-provider",
       "@/components/ui/scroll-area",
       "@/components/ui/sidebar",
-      "@/lib/desk-context",
-      "@/lib/desk-snapshot",
-      "@/lib/image-view",
-      "@/lib/snapshot-stream",
-      "@/lib/types",
+      "@/lib/desk-feedback",
       "@/screens/decisions",
       "@/screens/inbox",
       "@/screens/review-image"
@@ -337,10 +284,8 @@
       "../../../../apps/web/build-options.ts",
       "@/components/app-header",
       "@/components/app-sidebar",
-      "@/components/inbox-filter-context",
       "@/components/review/leave-guard",
       "@/components/review/review-frame",
-      "@/components/review/review-maximized",
       "@/components/theme-provider",
       "@/components/ui/badge",
       "@/components/ui/button",
@@ -354,12 +299,7 @@
       "@/components/ui/textarea",
       "@/components/ui/toggle",
       "@/components/ui/tooltip",
-      "@/hooks/use-screen-keys",
-      "@/lib/desk-context",
-      "@/lib/desk-snapshot",
-      "@/lib/leave-guard",
-      "@/lib/snapshot-stream",
-      "@/lib/types"
+      "@/lib/desk-feedback"
     ],
     "package to application: packages/test-kit/browser/review-send/desk.ts": [
       "../../../../apps/server/src/mcp/media/transfers.ts",
@@ -372,9 +312,7 @@
     "package to application: packages/test-kit/browser/submission-storage/screen.jsx": [
       "@/components/ui/badge",
       "@/components/ui/card",
-      "@/components/ui/empty",
-      "@/lib/mark-colors",
-      "@/lib/snapshot-stream"
+      "@/components/ui/empty"
     ],
     "package to application: packages/test-kit/browser/submission-tools/submissions.spec.ts": [
       "../../../../apps/server/test/mcp/tools/submissions/wire.ts"
@@ -387,9 +325,7 @@
       "@/components/theme-provider",
       "@/components/ui/scroll-area",
       "@/components/ui/sidebar",
-      "@/lib/desk-context",
-      "@/lib/desk-snapshot",
-      "@/lib/snapshot-stream",
+      "@/lib/desk-feedback",
       "@/screens/submissions"
     ],
     "package to application: packages/test-kit/browser/text-diff/fixture-source.ts": [
@@ -399,10 +335,7 @@
       "@/components/theme-provider",
       "@/components/ui/toast",
       "@/components/ui/tooltip",
-      "@/lib/desk-context",
-      "@/lib/desk-snapshot",
-      "@/lib/snapshot-stream",
-      "@/lib/types",
+      "@/lib/desk-feedback",
       "@/screens/review-text"
     ],
     "package to application: packages/test-kit/browser/video-marks/fixture-source.ts": [
@@ -411,15 +344,8 @@
       "@/components/theme-provider",
       "@/components/ui/toast",
       "@/components/ui/tooltip",
-      "@/lib/desk-context",
-      "@/lib/desk-snapshot",
-      "@/lib/snapshot-stream",
-      "@/lib/types",
-      "@/lib/video-view",
+      "@/lib/desk-feedback",
       "@/screens/review-video"
-    ],
-    "package to application: packages/test-kit/browser/video-marks/video-marks.spec.ts": [
-      "../../../../apps/web/src/config.ts"
     ],
     "package to application: packages/test-kit/test/docs/walkthrough.test.ts": [
       "../../../../apps/server/src/config.ts"

@@ -1,5 +1,5 @@
 import { useState, useTransition } from "react"
-import { auth } from "@/lib/auth"
+import { auth } from "@easter-review-desk/review-state/lib/auth"
 import { Consent } from "./consent"
 
 export function Authorize() {

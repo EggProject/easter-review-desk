@@ -1,7 +1,7 @@
 import { useTranslation } from "@easter-review-desk/i18n/react"
 import { cn } from "cn"
 import type { MarkColor, MarkPicture } from "@easter-review-desk/domain-schemas/mark"
-import { markColorClasses } from "@/lib/mark-colors"
+import { markColorClasses } from "@easter-review-desk/review-state/lib/mark-colors"
 
 export function HtmlMarkPicture({ picture, color, onLoad }: {
   picture: MarkPicture

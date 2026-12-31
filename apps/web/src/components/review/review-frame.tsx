@@ -11,7 +11,7 @@ import {
   Maximize2,
   Minimize2,
 } from "lucide-react"
-import { useLeaveGuard } from "@/components/review/leave-guard"
+import { useLeaveGuard } from "@easter-review-desk/review-state/components/review/leave-guard"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Kbd } from "@/components/ui/kbd"
@@ -26,14 +26,14 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
-import { useWideLayout } from "@/hooks/use-min-width"
-import { useScreenKeys } from "@/hooks/use-screen-keys"
-import { useDesk } from "@/lib/desk-context"
-import { kindLabel, sortReviews, statusLabel } from "@/lib/review-logic"
-import type { DeskState, Review } from "@/lib/types"
+import { useWideLayout } from "@easter-review-desk/review-state/hooks/use-min-width"
+import { useScreenKeys } from "@easter-review-desk/desk-navigation/hooks/use-screen-keys"
+import { useDesk } from "@easter-review-desk/review-state/lib/desk-context"
+import { kindLabel, sortReviews, statusLabel } from "@easter-review-desk/review-state/lib/review-logic"
+import type { DeskState, Review } from "@easter-review-desk/review-state/lib/types"
 import { ReviewDraftProvider } from "./review-draft"
-import { LowerPanelContext } from "./review-lower-panel"
-import { MaximizedContext } from "./review-maximized"
+import { LowerPanelContext } from "@easter-review-desk/review-state/components/review/review-lower-panel"
+import { MaximizedContext } from "@easter-review-desk/review-state/components/review/review-maximized"
 
 function neighbourWaitingIds(
   state: DeskState,

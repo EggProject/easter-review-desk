@@ -1,13 +1,13 @@
 import { noOptionLabel, type Decision } from "@easter-review-desk/domain-schemas/decision"
 import { fillDecisionLabels } from "@easter-review-desk/domain-schemas/decision-labels"
-import { testTranslations } from "./translations"
+import { testTranslations } from "@easter-review-desk/i18n/testing"
 import { renderToStaticMarkup } from "react-dom/server"
 import { expect, it } from "vitest"
 import { DecisionChoice, DecisionLabel, DecisionNotes, decisionReceipt, FirstDecisionNote } from "../src/components/decisions/decision-text"
-import { decisionLabel, decisionLabels, decisionNoteParts } from "../src/lib/decision-labels"
-import { reduceDesk } from "../src/lib/desk-reducer"
-import type { DeskState } from "../src/lib/types"
-import { searchAll } from "../src/lib/search/search-all"
+import { decisionLabel, decisionLabels, decisionNoteParts } from "@easter-review-desk/review-state/lib/decision-labels"
+import { reduceDesk } from "@easter-review-desk/review-state/lib/desk-reducer"
+import type { DeskState } from "@easter-review-desk/review-state/lib/types"
+import { searchAll } from "@easter-review-desk/desk-navigation/lib/search/search-all"
 
 const rejected: Decision = {
   id: "D-1", reviewId: "review", reviewTitle: "Title", issueKey: "issue", sessionId: "session",
