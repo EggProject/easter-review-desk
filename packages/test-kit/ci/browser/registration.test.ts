@@ -432,11 +432,12 @@ it.effect("follows relative CSS imports, plugins and url() references but not in
     "@import url('assets/fonts.css');", "src: url(./font.woff2) format('woff2'), url(\"./font.woff2\");",
     'background: url("data:image/svg+xml;base64,AA"), url(https://cdn.example/x.png), url(/public.svg), url(#mask);',
     'mask: url("./shape.svg?inline#part");',
+    '@import "splash.css"; background: url("icons(2).svg");',
   ].join("\n")
   expect(styleReferences("packages/theme/src/base.css", sheet)).toEqual([
     "packages/theme/src/icons.css", "packages/theme/src/tokens.css", "packages/theme/shared.css", "packages/theme/src/marks-plugin.ts",
     "packages/theme/src/config.ts", "packages/theme/src/assets/fonts.css", "packages/theme/src/font.woff2",
-    "packages/theme/src/shape.svg",
+    "packages/theme/src/shape.svg", "packages/theme/src/splash.css", "packages/theme/src/icons(2).svg",
   ])
   expect(styleReferences("apps/web/src/index.css", '@import "tw-animate-css";\n@import "shadcn/tailwind.css";')).toEqual([])
 }))

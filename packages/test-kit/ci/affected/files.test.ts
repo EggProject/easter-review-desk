@@ -795,6 +795,26 @@ it.effect("reads an older revision whose workspaces used another scope", () => w
   expect(invalid.stderr).toContain("Invalid workspace @former-scope/server")
 }))
 
+it.effect("follows a local stylesheet without a dot prefix and a quoted image with parentheses", () =>
+  withFixtureEffect(async fixture => {
+    const test = "packages/theme/test/button.test.ts"
+    const tokens = "packages/theme/src/tokens.css"
+    const image = "packages/theme/src/icons(copy).svg"
+    fixture.write(test, 'import "../src/button.css"')
+    fixture.write("packages/theme/src/button.css", '@import "tokens.css";')
+    fixture.write(tokens, 'button { background: url("icons(copy).svg?inline"); }')
+    fixture.write(image, "<svg/>")
+    const base = fixture.commit("nested local stylesheet and image")
+    fixture.append(tokens, "\n")
+    fixture.append(image, "\n")
+    const head = fixture.commit("update both style inputs")
+    const result = await selectAsync(fixture.root, base, head)
+    expect(result.status, result.stderr).toBe(0)
+    expect(readSelection(result.stdout, [ci.checks.quality], base, head).files).toEqual([
+      { owner: "@easter-review-desk/theme#test", file: test, reasons: [image, tokens] },
+    ])
+  }))
+
 it.effect("adds and removes a runtime catalogue and moves settings between two packages", () =>
   withFixtureEffect(async fixture => {
     const original = "packages/theme/settings.json"

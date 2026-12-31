@@ -52,6 +52,9 @@ try {
   check("packages/dialog/test/entry.ts",
     'run([`import "./src/label.ts"`], { cwd: new URL("../../../apps/web", import.meta.url) })',
     /package to application/)
+  write("packages/button/src/test/fixture.css", "button{}")
+  check("packages/button/src/button.css", '@import "test/fixture.css";', /production to test/)
+  check("packages/button/src/button.css", 'body{background:url("../../dialog/src/icon(2).svg")}', /private module/)
   check("packages/button/src/button.css", '@import "../../../apps/web/src/app.css";', /package to application/)
   check("packages/button/src/button.css", 'body{background:url("../../dialog/src/icon.svg")}', /private module/)
   check("packages/button/src/button.css", '@plugin "../../../apps/web/src/plugin.ts";', /package to application/)
@@ -66,6 +69,17 @@ try {
   const recorded = inspect()
   assert.ok(recorded.length)
   verifyBoundaries(inspect(), recorded)
+  write("apps/web/src/view.ts", 'import "@desk/dialog/label"')
+  assert.throws(() => { verifyBoundaries(inspect(), recorded) }, /cycle: apps\/web -> packages\/dialog -> apps\/web/)
+  const known = [...recorded, "cycle: apps/web -> packages/dialog -> apps/web"]
+  verifyBoundaries(inspect(), known)
+  write("packages/test-kit/src/label.ts", 'import "@desk/dialog/label"')
+  write("apps/web/test/second.test.ts", 'import "@desk/test-kit/label"')
+  assert.throws(() => { verifyBoundaries(inspect(), known) },
+    /cycle: apps\/web -> packages\/test-kit -> packages\/dialog -> apps\/web/)
+  write("apps/web/test/second.test.ts", "")
+  verifyBoundaries(inspect(), known)
+  write("apps/web/src/view.ts", "")
   write(entry, source)
   assert.throws(() => { verifyBoundaries(inspect(), recorded) }, /obsolete/)
   write("packages/button/package.json", JSON.stringify({

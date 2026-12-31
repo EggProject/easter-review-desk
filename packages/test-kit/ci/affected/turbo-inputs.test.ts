@@ -100,15 +100,17 @@ it.effect("restores selected outputs, reruns uncached tasks and invalidates tran
     const cold = execute()
     for (const file of outputs) rmSync(join(fixture.root, file))
     const warm = execute()
-    for (const task of [buttonBuild, themeBuild, webBuild, extensionTask]) {
+    const cacheable = [buttonBuild, themeBuild, webBuild, "@easter-review-desk/extension#build", extensionTask]
+    for (const task of cacheable) {
       expect(cold.get(task), task).toBe("MISS")
       expect(warm.get(task), task).toBe("HIT")
     }
+    expect(cold.get(webTask)).toBe("MISS")
     expect(warm.get(webTask)).toBe("MISS")
     for (const file of outputs) expect(readFileSync(join(fixture.root, file), "utf8").trim()).toBe('{"label":"Send"}')
     fixture.write(catalogue, '{"label":"Save"}')
     const updated = execute()
-    for (const task of [buttonBuild, themeBuild, webBuild, webTask, extensionTask]) {
+    for (const task of [...cacheable, webTask]) {
       expect(updated.get(task), task).toBe("MISS")
     }
     for (const file of outputs) expect(readFileSync(join(fixture.root, file), "utf8")).toBe('{"label":"Save"}')

@@ -9,6 +9,7 @@
     "packages/test-kit": "./*",
     "packages/theme": "./*"
   },
+  "legacyCycles": [["apps/server", "packages/test-kit", "apps/server"]],
   "legacy": {
     "application to application: apps/deploy/test/compose/nas-model.test.ts": [
       "../../../server/config.json"

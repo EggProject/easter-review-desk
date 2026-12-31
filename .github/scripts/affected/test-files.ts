@@ -257,7 +257,8 @@ async function graph(root: string, revision: string, directory: string, current?
           else add(input)
         }
       }
-      const imports = file.endsWith(".css") ? styleImports(source).map(path => ({ path }))
+      const imports = file.endsWith(".css")
+        ? styleImports(source, path => paths.has(join(dirname(file), path))).map(path => ({ path }))
         : (file.endsWith("x") ? jsx : scanner).scan(source).imports
       for (const { path } of imports) {
         if (path === themeList) {

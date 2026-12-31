@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process"
 import { readFileSync } from "node:fs"
-import { join } from "node:path"
+import { dirname, join } from "node:path"
 import ts from "typescript"
 import manifest from "../../package.json" with { type: "json" }
 import policy from "./package-boundaries.json" with { type: "json" }
@@ -49,14 +49,11 @@ export function boundaryViolations(root: string, folders: readonly string[], fil
     const report = (rule: string) => problems.add(rule + ": " + file + " -> " + source)
     if (runtime && !isTest(file) && isTest(target)) report("production to test")
     if (from === to) return
-    if (to.startsWith("apps/")) {
-      report(from.startsWith("apps/") ? "application to application" : "package to application")
-      return
-    }
-    if (internal) report("private module")
     const dependencies = edges.get(from) ?? new Set<string>()
     dependencies.add(to)
     edges.set(from, dependencies)
+    if (to.startsWith("apps/")) report(from.startsWith("apps/") ? "application to application" : "package to application")
+    else if (internal) report("private module")
   }
   for (const item of inputs.packages) {
     for (const [name, path] of item.targets) {
@@ -75,7 +72,8 @@ export function boundaryViolations(root: string, folders: readonly string[], fil
   for (const file of files) {
     if (!inputs.owner(file) || !/\.(?:[cm]?[jt]sx?|css)$/u.test(file)) continue
     const text = readFileSync(join(root, file), "utf8")
-    const imports = file.endsWith(".css") ? styleImports(text) : references(file, text)
+    const imports = file.endsWith(".css")
+      ? styleImports(text, path => files.includes(join(dirname(file), path))) : references(file, text)
     for (const name of imports) {
       if (name === themeList) {
         inspect(file, themeRegistry, name, false, true)
@@ -86,21 +84,18 @@ export function boundaryViolations(root: string, folders: readonly string[], fil
       if (path) inspect(file, path, name, !entry?.file, true)
     }
   }
-  const done = new Set<string>()
-  const visiting = new Set<string>()
-  function walk(folder: string) {
-    if (visiting.has(folder)) {
-      const path = [...visiting]
-      problems.add("cycle: " + [...path.slice(path.indexOf(folder)), folder].join(" -> "))
-      return
+  // A recorded dependency can still close a new cycle. Start each path at
+  // its lowest workspace name to report a chain only once.
+  const path = new Set<string>()
+  function walk(start: string, folder: string) {
+    path.add(folder)
+    for (const next of edges.get(folder) ?? []) {
+      if (next === start) problems.add("cycle: " + [...path, start].join(" -> "))
+      else if (next > start && !path.has(next)) walk(start, next)
     }
-    if (done.has(folder)) return
-    visiting.add(folder)
-    for (const next of edges.get(folder) ?? []) walk(next)
-    visiting.delete(folder)
-    done.add(folder)
+    path.delete(folder)
   }
-  for (const folder of edges.keys()) walk(folder)
+  for (const folder of edges.keys()) walk(folder, folder)
   return [...problems].sort()
 }
 
@@ -114,5 +109,6 @@ if (import.meta.main) {
   const files = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard",
     "--", "apps", "packages"], { encoding: "utf8" }).split("\0").filter(Boolean)
   const recorded = Object.entries(policy.legacy).flatMap(([file, entries]) => entries.map(entry => file + " -> " + entry))
+  for (const cycle of policy.legacyCycles) recorded.push("cycle: " + cycle.join(" -> "))
   verifyBoundaries(boundaryViolations(process.cwd(), manifest.workspaces, files), recorded)
 }

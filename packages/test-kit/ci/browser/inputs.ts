@@ -185,7 +185,8 @@ function referencesOf(file: string): ReadonlySet<string> {
 }
 
 export function styleReferences(file: string, text: string): string[] {
-  const references = styleImports(text).flatMap(name => {
+  const localFile = (name: string) => statSync(join(workspaceRoot, dirname(file), name), { throwIfNoEntry: false })?.isFile() === true
+  const references = styleImports(text, localFile).flatMap(name => {
     if (name === themeList) return [themeRegistry, ...themeConfig.themes.map(({ file: sheet }) => `${theme}/${sheet}`)]
     if (name.startsWith(".")) return [join(dirname(file), name)]
     const entry = modulePath(file, name)
