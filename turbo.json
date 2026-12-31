@@ -337,7 +337,7 @@
         "$TURBO_ROOT$/packages/test-kit/browser/app-routes/zip.ts",
         "$TURBO_ROOT$/packages/test-kit/fixtures/assembled-mcp/**",
         "$TURBO_ROOT$/packages/test-kit/goldens/assembled-mcp/**",
-        "$TURBO_ROOT$/docs/artifact/site-src/pages/skill.html"
+        "$TURBO_ROOT$/apps/server/test/mcp/skill/expected.md"
       ],
       "outputs": [
         ".turbo/vitest-report*.json"
@@ -357,8 +357,7 @@
       "inputs": [
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/package.json",
-        "$TURBO_ROOT$/tsconfig.base.json",
-        "$TURBO_ROOT$/docs/artifact/site-src/diagrams.md"
+        "$TURBO_ROOT$/tsconfig.base.json"
       ],
       "outputs": [
         ".turbo/vitest-report*.json"
@@ -395,7 +394,7 @@
         "$TURBO_ROOT$/docs/prototype/{package,tsconfig}.json",
         "$TURBO_ROOT$/docs/prototype/src/{components,lib}/**",
         "$TURBO_ROOT$/docs/prototype/src/assets/samples/skeleton-load.mp4",
-        "$TURBO_ROOT$/docs/artifact/site/img/bovitmeny-elo-oldal.png",
+        "$TURBO_ROOT$/packages/test-kit/goldens/extension-flows/bovitmeny-elo-oldal.png",
         "$TURBO_ROOT$/docs/design/logo/opus/2/*.{svg,png}",
         "$TURBO_ROOT$/docs/security/audit-exceptions.md",
         "!$TURBO_ROOT$/apps/web/test/dist/**"
@@ -3509,7 +3508,6 @@
         "$TURBO_ROOT$/apps/web/src/splash/renderer/shaders/{compose-fragment.glsl,crinkle-fragment.glsl,crinkle-vertex.glsl,depth-fragment.glsl,drop-fragment.glsl,drop-vertex.glsl,screen-vertex.glsl,sheet-fragment.glsl,sheet-vertex.glsl}",
         "$TURBO_ROOT$/apps/web/tsconfig.json",
         "$TURBO_ROOT$/apps/web/vite.config.ts",
-        "$TURBO_ROOT$/docs/artifact/site/img/{bovitmeny-elo-oldal.png,bovitmeny-jeloles-kep.png}",
         "$TURBO_ROOT$/docs/design/logo/opus/2/mark.svg",
         "$TURBO_ROOT$/docs/prototype/src/lib/{sample-html.ts,types.ts}",
         "$TURBO_ROOT$/packages/contract/config.json",
@@ -3884,7 +3882,7 @@
         "$TURBO_ROOT$/apps/web/src/splash/paper/{cells.ts,contacts.ts,crease-pattern.ts,crumpled-sheet.ts,folds.ts,hand.ts,mesh.ts,occlusion.ts,plates.ts,simulate.ts}",
         "$TURBO_ROOT$/apps/web/src/splash/renderer/{crinkle.ts,graphics.ts,renderer.ts,sheet-geometry.ts,webgl-constants.ts}",
         "$TURBO_ROOT$/apps/web/src/splash/renderer/shaders/{compose-fragment.glsl,crinkle-fragment.glsl,crinkle-vertex.glsl,depth-fragment.glsl,drop-fragment.glsl,drop-vertex.glsl,screen-vertex.glsl,sheet-fragment.glsl,sheet-vertex.glsl}",
-        "$TURBO_ROOT$/docs/artifact/site/img/bovitmeny-jeloles-kep.png",
+        "goldens/extension-flows/bovitmeny-jeloles-kep.png",
         "$TURBO_ROOT$/apps/extension/src/entrypoints/{background.ts,content.ts,live-content.ts}",
         "$TURBO_ROOT$/apps/extension/src/capture/{background.ts,capture-failure.ts,content.ts,origin.ts}",
         "$TURBO_ROOT$/apps/extension/src/config/{server-address.ts,source.ts}",
@@ -4063,7 +4061,7 @@
         "$TURBO_ROOT$/apps/web/src/splash/paper/{cells.ts,contacts.ts,crease-pattern.ts,crumpled-sheet.ts,folds.ts,hand.ts,mesh.ts,occlusion.ts,plates.ts,simulate.ts}",
         "$TURBO_ROOT$/apps/web/src/splash/renderer/{crinkle.ts,graphics.ts,renderer.ts,sheet-geometry.ts,webgl-constants.ts}",
         "$TURBO_ROOT$/apps/web/src/splash/renderer/shaders/{compose-fragment.glsl,crinkle-fragment.glsl,crinkle-vertex.glsl,depth-fragment.glsl,drop-fragment.glsl,drop-vertex.glsl,screen-vertex.glsl,sheet-fragment.glsl,sheet-vertex.glsl}",
-        "$TURBO_ROOT$/docs/artifact/site/img/bovitmeny-jeloles-kep.png",
+        "goldens/extension-flows/bovitmeny-jeloles-kep.png",
         "$TURBO_ROOT$/apps/extension/src/entrypoints/{background.ts,content.ts,live-content.ts}",
         "$TURBO_ROOT$/apps/extension/src/capture/{background.ts,capture-failure.ts,content.ts,origin.ts}",
         "$TURBO_ROOT$/apps/extension/src/config/{server-address.ts,source.ts}",

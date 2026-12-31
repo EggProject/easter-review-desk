@@ -5,7 +5,6 @@
   ],
   "packages/test-kit/test/docs/workspaces.test.ts": ["package.json", "AGENTS.md", "apps/*/AGENTS.md", "packages/*/AGENTS.md", "apps/*/package.json", "packages/*/package.json", "apps/*/{tsconfig.json,src/**/*.d.ts}"],
   "packages/test-kit/browser/{image-marks,image-pair,image-variants,text-diff,video-marks}/fixture-source.ts": ["packages/test-kit/src/guards.ts"],
-  "packages/contract/test/mcp/tools.test.ts": ["docs/artifact/site-src/diagrams.md"],
   ".github/scripts/config.ts": [".github/scripts/config.json"],
   "packages/test-kit/test/extension-install/install-check.test.ts": ["apps/extension/package.json", "packages/test-kit/src/browser/extension-install/cli/index.ts"],
   "packages/test-kit/src/browser/extension-install/macos/cua-driver.ts": ["packages/test-kit/src/browser/extension-install/macos/slash-key.swift"],
@@ -19,7 +18,7 @@
   "apps/deploy/test/package/work.test.ts": ["apps/deploy/test/support/install-in-copy.ts", ".gitignore"],
   "apps/deploy/test/deploy/{install,folders,tailnet}.test.ts": ["apps/deploy/test/goldens/*.txt"],
   "apps/server/test/mcp/integration/bundle.ts": ["apps/server/test/runtime/clock-entry.ts", "apps/server/test/mcp/integration/observed-clock.ts", "apps/server/test/mcp/integration/prebuild.ts"],
-  "apps/server/test/mcp/skill/skill.test.ts": ["docs/artifact/site-src/pages/skill.html", "apps/server/src/mcp/skill/register.ts"],
+  "apps/server/test/mcp/skill/skill.test.ts": ["apps/server/test/mcp/skill/expected.md", "apps/server/src/mcp/skill/register.ts"],
   "apps/server/test/mcp/tools/decision-labels.test.ts": ["apps/server/src/**/*.ts"],
   "apps/server/test/mcp/tools/follow/*.test.ts": ["apps/server/test/mcp/tools/follow/server-entry.ts"],
   "apps/server/test/mcp/tools/review-get/decision-wire.test.ts": ["apps/server/test/mcp/tools/review-get/goldens/*"],
@@ -121,7 +120,7 @@
   "packages/test-kit/browser/extension-install/origin-server.ts": ["packages/test-kit/browser/extension-install/probe.{html,js}"],
   "packages/test-kit/test/extension-install/harness.test.ts": ["packages/test-kit/browser/extension-install/serve.ts"],
   "packages/test-kit/test/harness/clock.test.ts": ["packages/test-kit/fixtures/core/instant.txt"],
-  "packages/test-kit/test/harness/extension-flows-config.test.ts": ["docs/artifact/site/img/bovitmeny-elo-oldal.png"],
+  "packages/test-kit/test/harness/extension-flows-config.test.ts": ["packages/test-kit/goldens/extension-flows/bovitmeny-elo-oldal.png"],
   "packages/test-kit/test/harness/golden.test.ts": ["packages/test-kit/fixtures/core/{sample.bin,sample.sha256,expected.json}"],
   "packages/test-kit/test/harness/isolation.test.ts": ["packages/test-kit/test/harness/{original,replaced}.test.ts"]
 }

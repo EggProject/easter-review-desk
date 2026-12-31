@@ -1,11 +1,12 @@
-import { readFileSync } from "node:fs"
 import { expect, it } from "@effect/vitest"
 import { Effect, Predicate, Schema, SchemaAST } from "effect"
 import { ProtocolError, ToolError } from "../../src/mcp/errors.ts"
 import { TasksCancelResponse, TasksGetResponse } from "../../src/mcp/tasks.ts"
 import { tools } from "../../src/mcp/tools.ts"
+import { ArchivePath } from "../../src/mcp/wire-values.ts"
 import matrix from "./matrix.json" with { type: "json" }
 import { assertDeclaration, isUnion, shapeOf } from "./matrix.ts"
+import operationRules from "./operation-rules.json" with { type: "json" }
 import { alter, mutationsOf, rejectsAt, roundTrip } from "./payload.ts"
 import samples from "./tools.json" with { type: "json" }
 
@@ -69,11 +70,37 @@ for (const name of toolNames) {
   }))
 }
 
+const operationReferences: Readonly<Record<string, {
+  excerpt: string
+  tool: string
+  reasons: readonly string[]
+  published?: string
+}>> = operationRules.rules
+
+it("covers every cited failure once at the same revision as the wire matrix", () => {
+  expect(operationRules.revision).toBe(matrix.planRevision)
+  const citations = Object.entries(operationReferences).flatMap(([source, rule]) =>
+    rule.reasons.map((reason) => [source, rule.tool, reason].join("/")))
+  expect(samples.errors.map(({ source, tool, reason }) => [source, tool, reason].join("/")).sort()).toStrictEqual(citations.sort())
+})
+
 for (const error of samples.errors) {
   it.effect(`${error.tool} preserves the tool error for ${error.reason}`, () => Effect.sync(() => {
     if (!isToolName(error.tool)) throw new Error(`Unknown tool ${error.tool}`)
     const schema = tools[error.tool].error
-    roundTrip(schema, error.response, error.source)
+    const rule = operationReferences[error.source]
+    if (!rule?.excerpt.trim()) throw new Error(`Missing operation rule ${error.source}`)
+    expect(rule.tool, error.source).toBe(error.tool)
+    const response = roundTrip(schema, error.response, error.source)
+    if (error.tool === "review_send") {
+      if (!rule.published) throw new Error(`Missing upload description for ${error.source}`)
+      expect(SchemaAST.resolveDescription(tools.review_send.input.ast), error.source).toContain(rule.published)
+    }
+    if (error.source === "tools-39") {
+      const path = response.content[0].text.split(": ")[0]
+      expect(path).toBeTruthy()
+      expect(Schema.is(ArchivePath)(path), error.reason).toBe(false)
+    }
     assertRequiredAndTypes(schema, "toolError", error.response, error.source)
     rejectsAt(ProtocolError, error.response, ["error"], error.source)
   }))
@@ -85,12 +112,9 @@ it.effect.each([
   { reason: "large file requires ZIP", rule: "Hiba: zipben kell átadni." },
   { reason: "unknown correction review", rule: 'E -->|nem| Y(["Hiba az okkal"]' },
 ])("cites the review_send diagram rule for $reason", ({ reason, rule }) => Effect.sync(() => {
-  const file = "docs/artifact/site-src/diagrams.md"
-  const lines = readFileSync(new URL(`../../../../${file}`, import.meta.url), "utf8").split("\n")
   const source = samples.errors.find((sample) => sample.tool === "review_send" && sample.reason === reason)?.source
-  const line = Number(source?.slice(file.length + 1))
-  expect(source).toBe(`${file}:${String(line)}`)
-  expect(lines[line - 1], source).toContain(rule)
+  expect(source).toBeDefined()
+  expect(operationReferences[source ?? ""]?.excerpt, source).toContain(rule)
 }))
 
 it.effect("publishes the upload and text quotation rules", () => Effect.sync(() => {

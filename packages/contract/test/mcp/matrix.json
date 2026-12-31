@@ -1,4 +1,5 @@
 {
+  "planRevision": "4d973c95eb59949870d22f9edba0cdc01bad78b1",
   "tools": {
     "review_send": ["sendInput","sendResult","toolError"],
     "review_follow": ["followInput","followResult","toolError"],
@@ -22,135 +23,135 @@
     "delivery": ["=notified","=neither"],
     "sendInput": ["beforeAfter","specResult","referenceOurs","singleLocal","singleArchive","variants","text","videoLocal","videoArchive","batch","htmlState"],
     "beforeAfter": {
-      "title": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:50"},
-      "question": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:50"},
-      "issue?": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:53"},
-      "page?": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:53"},
-      "tags?": {"shape": "string[]", "source": "docs/artifact/site-src/pages/eszkozok.html:53"},
-      "options?": {"shape": "option[]", "source": "docs/artifact/site-src/pages/eszkozok.html:55"},
-      "review_id?": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:60"},
-      "summary?": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:60"},
-      "kind": {"shape": "=before-after", "source": "docs/artifact/site-src/pages/eszkozok.html:51"},
-      "markers?": {"shape": "sideImage[]", "source": "docs/artifact/site-src/pages/eszkozok.html:56"},
-      "upload": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:54"},
-      "sides": {"shape": "[sideA,sideB]", "source": "docs/artifact/site-src/pages/eszkozok.html:54"}
+      "title": {"shape": "string", "source": "tools-50"},
+      "question": {"shape": "string", "source": "tools-50"},
+      "issue?": {"shape": "string", "source": "tools-53"},
+      "page?": {"shape": "string", "source": "tools-53"},
+      "tags?": {"shape": "string[]", "source": "tools-53"},
+      "options?": {"shape": "option[]", "source": "tools-55"},
+      "review_id?": {"shape": "string", "source": "tools-60"},
+      "summary?": {"shape": "string", "source": "tools-60"},
+      "kind": {"shape": "=before-after", "source": "tools-51"},
+      "markers?": {"shape": "sideImage[]", "source": "tools-56"},
+      "upload": {"shape": "string", "source": "tools-54"},
+      "sides": {"shape": "[sideA,sideB]", "source": "tools-54"}
     },
     "specResult": {
-      "title": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:50"},
-      "question": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:50"},
-      "issue?": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:53"},
-      "page?": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:53"},
-      "tags?": {"shape": "string[]", "source": "docs/artifact/site-src/pages/eszkozok.html:53"},
-      "options?": {"shape": "option[]", "source": "docs/artifact/site-src/pages/eszkozok.html:55"},
-      "review_id?": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:60"},
-      "summary?": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:60"},
-      "kind": {"shape": "=spec-vs-result", "source": "docs/artifact/site-src/pages/eszkozok.html:51"},
-      "markers?": {"shape": "sideImage[]", "source": "docs/artifact/site-src/pages/eszkozok.html:56"},
-      "upload": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:54"},
-      "sides": {"shape": "[sideA,sideB]", "source": "docs/artifact/site-src/pages/eszkozok.html:54"}
+      "title": {"shape": "string", "source": "tools-50"},
+      "question": {"shape": "string", "source": "tools-50"},
+      "issue?": {"shape": "string", "source": "tools-53"},
+      "page?": {"shape": "string", "source": "tools-53"},
+      "tags?": {"shape": "string[]", "source": "tools-53"},
+      "options?": {"shape": "option[]", "source": "tools-55"},
+      "review_id?": {"shape": "string", "source": "tools-60"},
+      "summary?": {"shape": "string", "source": "tools-60"},
+      "kind": {"shape": "=spec-vs-result", "source": "tools-51"},
+      "markers?": {"shape": "sideImage[]", "source": "tools-56"},
+      "upload": {"shape": "string", "source": "tools-54"},
+      "sides": {"shape": "[sideA,sideB]", "source": "tools-54"}
     },
     "referenceOurs": {
-      "title": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:50"},
-      "question": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:50"},
-      "issue?": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:53"},
-      "page?": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:53"},
-      "tags?": {"shape": "string[]", "source": "docs/artifact/site-src/pages/eszkozok.html:53"},
-      "options?": {"shape": "option[]", "source": "docs/artifact/site-src/pages/eszkozok.html:55"},
-      "review_id?": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:60"},
-      "summary?": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:60"},
-      "kind": {"shape": "=reference-vs-ours", "source": "docs/artifact/site-src/pages/eszkozok.html:51"},
-      "markers?": {"shape": "sideImage[]", "source": "docs/artifact/site-src/pages/eszkozok.html:56"},
-      "upload": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:54"},
-      "sides": {"shape": "[sideA,sideB]", "source": "docs/artifact/site-src/pages/eszkozok.html:54"}
+      "title": {"shape": "string", "source": "tools-50"},
+      "question": {"shape": "string", "source": "tools-50"},
+      "issue?": {"shape": "string", "source": "tools-53"},
+      "page?": {"shape": "string", "source": "tools-53"},
+      "tags?": {"shape": "string[]", "source": "tools-53"},
+      "options?": {"shape": "option[]", "source": "tools-55"},
+      "review_id?": {"shape": "string", "source": "tools-60"},
+      "summary?": {"shape": "string", "source": "tools-60"},
+      "kind": {"shape": "=reference-vs-ours", "source": "tools-51"},
+      "markers?": {"shape": "sideImage[]", "source": "tools-56"},
+      "upload": {"shape": "string", "source": "tools-54"},
+      "sides": {"shape": "[sideA,sideB]", "source": "tools-54"}
     },
     "variants": {
-      "title": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:50"},
-      "question": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:50"},
-      "issue?": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:53"},
-      "page?": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:53"},
-      "tags?": {"shape": "string[]", "source": "docs/artifact/site-src/pages/eszkozok.html:53"},
-      "review_id?": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:60"},
-      "summary?": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:60"},
-      "kind": {"shape": "=variants", "source": "docs/artifact/site-src/pages/eszkozok.html:51"},
-      "markers?": {"shape": "variantMark[]", "source": "docs/artifact/site-src/pages/eszkozok.html:56"},
-      "options": {"shape": "option[]", "source": "docs/artifact/site-src/pages/eszkozok.html:55"},
-      "upload?": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:71"},
+      "title": {"shape": "string", "source": "tools-50"},
+      "question": {"shape": "string", "source": "tools-50"},
+      "issue?": {"shape": "string", "source": "tools-53"},
+      "page?": {"shape": "string", "source": "tools-53"},
+      "tags?": {"shape": "string[]", "source": "tools-53"},
+      "review_id?": {"shape": "string", "source": "tools-60"},
+      "summary?": {"shape": "string", "source": "tools-60"},
+      "kind": {"shape": "=variants", "source": "tools-51"},
+      "markers?": {"shape": "variantMark[]", "source": "tools-56"},
+      "options": {"shape": "option[]", "source": "tools-55"},
+      "upload?": {"shape": "string", "source": "tools-71"},
       "current?": {"shape": "shot", "source": "docs/prototype/src/lib/types.ts:199-200"}
     },
     "text": {
-      "title": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:50"},
-      "question": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:50"},
-      "issue?": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:53"},
-      "page?": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:53"},
-      "tags?": {"shape": "string[]", "source": "docs/artifact/site-src/pages/eszkozok.html:53"},
-      "options?": {"shape": "option[]", "source": "docs/artifact/site-src/pages/eszkozok.html:55"},
-      "review_id?": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:60"},
-      "summary?": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:60"},
-      "kind": {"shape": "=text", "source": "docs/artifact/site-src/pages/eszkozok.html:51"},
-      "markers?": {"shape": "textMark[]", "source": "docs/artifact/site-src/pages/eszkozok.html:56"},
-      "before": {"shape": "textSide", "source": "docs/artifact/site-src/pages/eszkozok.html:57"},
-      "after": {"shape": "textSide", "source": "docs/artifact/site-src/pages/eszkozok.html:57"}
+      "title": {"shape": "string", "source": "tools-50"},
+      "question": {"shape": "string", "source": "tools-50"},
+      "issue?": {"shape": "string", "source": "tools-53"},
+      "page?": {"shape": "string", "source": "tools-53"},
+      "tags?": {"shape": "string[]", "source": "tools-53"},
+      "options?": {"shape": "option[]", "source": "tools-55"},
+      "review_id?": {"shape": "string", "source": "tools-60"},
+      "summary?": {"shape": "string", "source": "tools-60"},
+      "kind": {"shape": "=text", "source": "tools-51"},
+      "markers?": {"shape": "textMark[]", "source": "tools-56"},
+      "before": {"shape": "textSide", "source": "tools-57"},
+      "after": {"shape": "textSide", "source": "tools-57"}
     },
     "batch": {
-      "title": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:50"},
-      "question": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:50"},
-      "issue?": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:53"},
-      "page?": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:53"},
-      "tags?": {"shape": "string[]", "source": "docs/artifact/site-src/pages/eszkozok.html:53"},
-      "options?": {"shape": "option[]", "source": "docs/artifact/site-src/pages/eszkozok.html:55"},
-      "review_id?": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:60"},
-      "summary?": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:60"},
-      "kind": {"shape": "=batch", "source": "docs/artifact/site-src/pages/eszkozok.html:51"},
-      "markers?": {"shape": "frameImage[]", "source": "docs/artifact/site-src/pages/eszkozok.html:56"},
-      "upload": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:26"},
-      "frames": {"shape": "[frame,...frame]", "source": "docs/artifact/site-src/pages/eszkozok.html:58"}
+      "title": {"shape": "string", "source": "tools-50"},
+      "question": {"shape": "string", "source": "tools-50"},
+      "issue?": {"shape": "string", "source": "tools-53"},
+      "page?": {"shape": "string", "source": "tools-53"},
+      "tags?": {"shape": "string[]", "source": "tools-53"},
+      "options?": {"shape": "option[]", "source": "tools-55"},
+      "review_id?": {"shape": "string", "source": "tools-60"},
+      "summary?": {"shape": "string", "source": "tools-60"},
+      "kind": {"shape": "=batch", "source": "tools-51"},
+      "markers?": {"shape": "frameImage[]", "source": "tools-56"},
+      "upload": {"shape": "string", "source": "tools-26"},
+      "frames": {"shape": "[frame,...frame]", "source": "tools-58"}
     },
     "htmlState": {
-      "title": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:50"},
-      "question": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:50"},
-      "issue?": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:53"},
-      "page?": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:53"},
-      "tags?": {"shape": "string[]", "source": "docs/artifact/site-src/pages/eszkozok.html:53"},
-      "options?": {"shape": "option[]", "source": "docs/artifact/site-src/pages/eszkozok.html:55"},
-      "review_id?": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:60"},
-      "summary?": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:60"},
-      "kind": {"shape": "=html", "source": "docs/artifact/site-src/pages/eszkozok.html:51"},
-      "markers?": {"shape": "stateMark[]", "source": "docs/artifact/site-src/pages/eszkozok.html:56"},
-      "upload": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:27"},
-      "html": {"shape": "htmlPayload", "source": "docs/artifact/site-src/pages/eszkozok.html:59"}
+      "title": {"shape": "string", "source": "tools-50"},
+      "question": {"shape": "string", "source": "tools-50"},
+      "issue?": {"shape": "string", "source": "tools-53"},
+      "page?": {"shape": "string", "source": "tools-53"},
+      "tags?": {"shape": "string[]", "source": "tools-53"},
+      "options?": {"shape": "option[]", "source": "tools-55"},
+      "review_id?": {"shape": "string", "source": "tools-60"},
+      "summary?": {"shape": "string", "source": "tools-60"},
+      "kind": {"shape": "=html", "source": "tools-51"},
+      "markers?": {"shape": "stateMark[]", "source": "tools-56"},
+      "upload": {"shape": "string", "source": "tools-27"},
+      "html": {"shape": "htmlPayload", "source": "tools-59"}
     },
     "sideA": {
-      "id": {"shape": "=a", "source": "docs/artifact/site-src/pages/eszkozok.html:54"},
-      "label": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:54"},
-      "shots": {"shape": "shot[]", "source": "docs/artifact/site-src/pages/eszkozok.html:54"}
+      "id": {"shape": "=a", "source": "tools-54"},
+      "label": {"shape": "string", "source": "tools-54"},
+      "shots": {"shape": "shot[]", "source": "tools-54"}
     },
     "sideB": {
-      "id": {"shape": "=b", "source": "docs/artifact/site-src/pages/eszkozok.html:54"},
-      "label": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:54"},
-      "shots": {"shape": "shot[]", "source": "docs/artifact/site-src/pages/eszkozok.html:54"}
+      "id": {"shape": "=b", "source": "tools-54"},
+      "label": {"shape": "string", "source": "tools-54"},
+      "shots": {"shape": "shot[]", "source": "tools-54"}
     },
     "singleSide": {
-      "id": {"shape": "side", "source": "docs/artifact/site-src/pages/eszkozok.html:54"},
-      "label": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:54"},
-      "shots": {"shape": "[shot]", "source": "docs/artifact/site-src/pages/eszkozok.html:54"}
+      "id": {"shape": "side", "source": "tools-54"},
+      "label": {"shape": "string", "source": "tools-54"},
+      "shots": {"shape": "[shot]", "source": "tools-54"}
     },
     "shot": {
-      "src": {"shape": "archivePath", "source": "docs/artifact/site-src/pages/eszkozok.html:54"},
-      "width": {"shape": "integer", "source": "docs/artifact/site-src/pages/eszkozok.html:54"},
-      "commit": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:54"}
+      "src": {"shape": "archivePath", "source": "tools-54"},
+      "width": {"shape": "integer", "source": "tools-54"},
+      "commit": {"shape": "string", "source": "tools-54"}
     },
     "option": {
       "id": {"shape": "string", "source": "docs/prototype/src/lib/types.ts:134-139"},
-      "label": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:55"},
-      "description": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:55"},
-      "recommended": {"shape": "boolean", "source": "docs/artifact/site-src/pages/eszkozok.html:55"},
-      "shot?": {"shape": "shot", "source": "docs/artifact/site-src/pages/eszkozok.html:55"},
-      "bundle?": {"shape": "bundle", "source": "docs/artifact/site-src/pages/eszkozok.html:55"}
+      "label": {"shape": "string", "source": "tools-55"},
+      "description": {"shape": "string", "source": "tools-55"},
+      "recommended": {"shape": "boolean", "source": "tools-55"},
+      "shot?": {"shape": "shot", "source": "tools-55"},
+      "bundle?": {"shape": "bundle", "source": "tools-55"}
     },
     "bundle": {
       "flavor": {"shape": "flavor", "source": "docs/prototype/src/lib/types.ts:53-62"},
-      "folder": {"shape": "archivePath", "source": "docs/artifact/site-src/pages/eszkozok.html:71"},
-      "entry": {"shape": "archivePath", "source": "docs/artifact/site-src/pages/eszkozok.html:71"},
+      "folder": {"shape": "archivePath", "source": "tools-71"},
+      "entry": {"shape": "archivePath", "source": "tools-71"},
       "widths": {"shape": "integer[]", "source": "docs/prototype/src/lib/types.ts:61-62"}
     },
     "textSide": {
@@ -159,261 +160,261 @@
     },
     "frame": {
       "id": {"shape": "string", "source": "docs/prototype/src/lib/types.ts:163-169"},
-      "page": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:58"},
-      "shot": {"shape": "frameShot", "source": "docs/artifact/site-src/pages/eszkozok.html:58"}
+      "page": {"shape": "string", "source": "tools-58"},
+      "shot": {"shape": "frameShot", "source": "tools-58"}
     },
     "frameShot": {
-      "src": {"shape": "archivePath", "source": "docs/artifact/site-src/pages/eszkozok.html:58"},
-      "width": {"shape": "integer", "source": "docs/artifact/site-src/pages/eszkozok.html:58"}
+      "src": {"shape": "archivePath", "source": "tools-58"},
+      "width": {"shape": "integer", "source": "tools-58"}
     },
     "htmlPayload": {
-      "flavor": {"shape": "flavor", "source": "docs/artifact/site-src/pages/eszkozok.html:59"},
-      "panes": {"shape": "[pane,pane?]", "source": "docs/artifact/site-src/pages/eszkozok.html:59"},
-      "widths": {"shape": "integer[]", "source": "docs/artifact/site-src/pages/eszkozok.html:59"}
+      "flavor": {"shape": "flavor", "source": "tools-59"},
+      "panes": {"shape": "[pane,pane?]", "source": "tools-59"},
+      "widths": {"shape": "integer[]", "source": "tools-59"}
     },
     "pane": {
       "id": {"shape": "side", "source": "docs/prototype/src/lib/types.ts:65-68"},
-      "label": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:59"},
-      "folder": {"shape": "archivePath", "source": "docs/artifact/site-src/pages/eszkozok.html:59"},
-      "entry": {"shape": "archivePath", "source": "docs/artifact/site-src/pages/eszkozok.html:59"}
+      "label": {"shape": "string", "source": "tools-59"},
+      "folder": {"shape": "archivePath", "source": "tools-59"},
+      "entry": {"shape": "archivePath", "source": "tools-59"}
     },
     "sideImage": {
-      "n": {"shape": "integer", "source": "docs/artifact/site-src/pages/eszkozok.html:56"},
-      "note": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:56"},
-      "color?": {"shape": "color", "source": "docs/artifact/site-src/pages/eszkozok.html:56"},
-      "sideId": {"shape": "side", "source": "docs/artifact/site-src/pages/jelolesek.html:211"},
-      "width": {"shape": "integer", "source": "docs/artifact/site-src/pages/jelolesek.html:211"},
-      "x": {"shape": "fraction", "source": "docs/artifact/site-src/pages/jelolesek.html:211"},
-      "y": {"shape": "fraction", "source": "docs/artifact/site-src/pages/jelolesek.html:211"},
-      "w": {"shape": "fraction", "source": "docs/artifact/site-src/pages/jelolesek.html:211"},
-      "h": {"shape": "fraction", "source": "docs/artifact/site-src/pages/jelolesek.html:211"}
+      "n": {"shape": "integer", "source": "tools-56"},
+      "note": {"shape": "string", "source": "tools-56"},
+      "color?": {"shape": "color", "source": "tools-56"},
+      "sideId": {"shape": "side", "source": "marks-211"},
+      "width": {"shape": "integer", "source": "marks-211"},
+      "x": {"shape": "fraction", "source": "marks-211"},
+      "y": {"shape": "fraction", "source": "marks-211"},
+      "w": {"shape": "fraction", "source": "marks-211"},
+      "h": {"shape": "fraction", "source": "marks-211"}
     },
     "optionImage": {
-      "n": {"shape": "integer", "source": "docs/artifact/site-src/pages/eszkozok.html:56"},
-      "note": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:56"},
-      "color?": {"shape": "color", "source": "docs/artifact/site-src/pages/eszkozok.html:56"},
-      "optionId": {"shape": "string", "source": "docs/artifact/site-src/pages/jelolesek.html:211"},
-      "x": {"shape": "fraction", "source": "docs/artifact/site-src/pages/jelolesek.html:211"},
-      "y": {"shape": "fraction", "source": "docs/artifact/site-src/pages/jelolesek.html:211"},
-      "w": {"shape": "fraction", "source": "docs/artifact/site-src/pages/jelolesek.html:211"},
-      "h": {"shape": "fraction", "source": "docs/artifact/site-src/pages/jelolesek.html:211"}
+      "n": {"shape": "integer", "source": "tools-56"},
+      "note": {"shape": "string", "source": "tools-56"},
+      "color?": {"shape": "color", "source": "tools-56"},
+      "optionId": {"shape": "string", "source": "marks-211"},
+      "x": {"shape": "fraction", "source": "marks-211"},
+      "y": {"shape": "fraction", "source": "marks-211"},
+      "w": {"shape": "fraction", "source": "marks-211"},
+      "h": {"shape": "fraction", "source": "marks-211"}
     },
     "frameImage": {
-      "n": {"shape": "integer", "source": "docs/artifact/site-src/pages/eszkozok.html:56"},
-      "note": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:56"},
-      "color?": {"shape": "color", "source": "docs/artifact/site-src/pages/eszkozok.html:56"},
-      "frameId": {"shape": "string", "source": "docs/artifact/site-src/pages/jelolesek.html:211"},
-      "x": {"shape": "fraction", "source": "docs/artifact/site-src/pages/jelolesek.html:211"},
-      "y": {"shape": "fraction", "source": "docs/artifact/site-src/pages/jelolesek.html:211"},
-      "w": {"shape": "fraction", "source": "docs/artifact/site-src/pages/jelolesek.html:211"},
-      "h": {"shape": "fraction", "source": "docs/artifact/site-src/pages/jelolesek.html:211"}
+      "n": {"shape": "integer", "source": "tools-56"},
+      "note": {"shape": "string", "source": "tools-56"},
+      "color?": {"shape": "color", "source": "tools-56"},
+      "frameId": {"shape": "string", "source": "marks-211"},
+      "x": {"shape": "fraction", "source": "marks-211"},
+      "y": {"shape": "fraction", "source": "marks-211"},
+      "w": {"shape": "fraction", "source": "marks-211"},
+      "h": {"shape": "fraction", "source": "marks-211"}
     },
     "textMark": {
-      "n": {"shape": "integer", "source": "docs/artifact/site-src/pages/eszkozok.html:56"},
-      "note": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:56"},
-      "passage": {"shape": "passage", "source": "docs/artifact/site-src/pages/jelolesek.html:212"}
+      "n": {"shape": "integer", "source": "tools-56"},
+      "note": {"shape": "string", "source": "tools-56"},
+      "passage": {"shape": "passage", "source": "marks-212"}
     },
     "videoMark": {
-      "n": {"shape": "integer", "source": "docs/artifact/site-src/pages/eszkozok.html:56"},
-      "note": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:56"},
-      "time": {"shape": "finite", "source": "docs/artifact/site-src/pages/jelolesek.html:213"}
+      "n": {"shape": "integer", "source": "tools-56"},
+      "note": {"shape": "string", "source": "tools-56"},
+      "time": {"shape": "finite", "source": "marks-213"}
     },
     "passage": {
-      "side": {"shape": "passageSide", "source": "docs/artifact/site-src/pages/jelolesek.html:212"},
-      "quote": {"shape": "string", "source": "docs/artifact/site-src/pages/jelolesek.html:212"}
+      "side": {"shape": "passageSide", "source": "marks-212"},
+      "quote": {"shape": "string", "source": "marks-212"}
     },
     "stateMark": ["sideHtml","sideHtmlArea"],
     "variantHtmlMark": ["optionHtml","optionHtmlArea"],
     "variantMark": ["optionImage","variantHtmlMark"],
     "sideHtml": {
-      "n": {"shape": "integer", "source": "docs/artifact/site-src/pages/eszkozok.html:56"},
-      "note": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:56"},
-      "color?": {"shape": "color", "source": "docs/artifact/site-src/pages/eszkozok.html:56"},
-      "sideId": {"shape": "side", "source": "docs/artifact/site-src/pages/eszkozok.html:56"},
-      "width": {"shape": "integer", "source": "docs/artifact/site-src/pages/eszkozok.html:56"},
-      "anchor": {"shape": "anchor", "source": "docs/artifact/site-src/pages/eszkozok.html:56"}
+      "n": {"shape": "integer", "source": "tools-56"},
+      "note": {"shape": "string", "source": "tools-56"},
+      "color?": {"shape": "color", "source": "tools-56"},
+      "sideId": {"shape": "side", "source": "tools-56"},
+      "width": {"shape": "integer", "source": "tools-56"},
+      "anchor": {"shape": "anchor", "source": "tools-56"}
     },
     "sideHtmlArea": {
-      "n": {"shape": "integer", "source": "docs/artifact/site-src/pages/eszkozok.html:56"},
-      "note": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:56"},
-      "color?": {"shape": "color", "source": "docs/artifact/site-src/pages/eszkozok.html:56"},
-      "sideId": {"shape": "side", "source": "docs/artifact/site-src/pages/eszkozok.html:56"},
-      "width": {"shape": "integer", "source": "docs/artifact/site-src/pages/eszkozok.html:56"},
-      "anchor": {"shape": "anchor", "source": "docs/artifact/site-src/pages/eszkozok.html:56"},
-      "x": {"shape": "fraction", "source": "docs/artifact/site-src/pages/jelolesek.html:214"},
-      "y": {"shape": "fraction", "source": "docs/artifact/site-src/pages/jelolesek.html:214"},
-      "w": {"shape": "fraction", "source": "docs/artifact/site-src/pages/jelolesek.html:214"},
-      "h": {"shape": "fraction", "source": "docs/artifact/site-src/pages/jelolesek.html:214"}
+      "n": {"shape": "integer", "source": "tools-56"},
+      "note": {"shape": "string", "source": "tools-56"},
+      "color?": {"shape": "color", "source": "tools-56"},
+      "sideId": {"shape": "side", "source": "tools-56"},
+      "width": {"shape": "integer", "source": "tools-56"},
+      "anchor": {"shape": "anchor", "source": "tools-56"},
+      "x": {"shape": "fraction", "source": "marks-214"},
+      "y": {"shape": "fraction", "source": "marks-214"},
+      "w": {"shape": "fraction", "source": "marks-214"},
+      "h": {"shape": "fraction", "source": "marks-214"}
     },
     "optionHtml": {
-      "n": {"shape": "integer", "source": "docs/artifact/site-src/pages/eszkozok.html:56"},
-      "note": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:56"},
-      "color?": {"shape": "color", "source": "docs/artifact/site-src/pages/eszkozok.html:56"},
+      "n": {"shape": "integer", "source": "tools-56"},
+      "note": {"shape": "string", "source": "tools-56"},
+      "color?": {"shape": "color", "source": "tools-56"},
       "optionId": {"shape": "string", "source": "docs/prototype/src/components/review/html/variant-html.tsx:25"},
-      "anchor": {"shape": "anchor", "source": "docs/artifact/site-src/pages/eszkozok.html:56"}
+      "anchor": {"shape": "anchor", "source": "tools-56"}
     },
     "optionHtmlArea": {
-      "n": {"shape": "integer", "source": "docs/artifact/site-src/pages/eszkozok.html:56"},
-      "note": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:56"},
-      "color?": {"shape": "color", "source": "docs/artifact/site-src/pages/eszkozok.html:56"},
+      "n": {"shape": "integer", "source": "tools-56"},
+      "note": {"shape": "string", "source": "tools-56"},
+      "color?": {"shape": "color", "source": "tools-56"},
       "optionId": {"shape": "string", "source": "docs/prototype/src/components/review/html/variant-html.tsx:25"},
-      "anchor": {"shape": "anchor", "source": "docs/artifact/site-src/pages/eszkozok.html:56"},
-      "x": {"shape": "fraction", "source": "docs/artifact/site-src/pages/jelolesek.html:214"},
-      "y": {"shape": "fraction", "source": "docs/artifact/site-src/pages/jelolesek.html:214"},
-      "w": {"shape": "fraction", "source": "docs/artifact/site-src/pages/jelolesek.html:214"},
-      "h": {"shape": "fraction", "source": "docs/artifact/site-src/pages/jelolesek.html:214"}
+      "anchor": {"shape": "anchor", "source": "tools-56"},
+      "x": {"shape": "fraction", "source": "marks-214"},
+      "y": {"shape": "fraction", "source": "marks-214"},
+      "w": {"shape": "fraction", "source": "marks-214"},
+      "h": {"shape": "fraction", "source": "marks-214"}
     },
     "anchor": {
-      "selector": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:56"}
+      "selector": {"shape": "string", "source": "tools-56"}
     },
     "inputMark": ["sideImage","optionImage","frameImage","textMark","videoMark","stateMark","variantHtmlMark"],
     "savedMark": ["savedSideImage","savedOptionImage","savedFrameImage","savedTextMark","videoMark","savedStateMark","savedVariantMark"],
     "savedSideImage": {
-      "n": {"shape": "integer", "source": "docs/artifact/site-src/pages/eszkozok.html:56"},
-      "note": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:56"},
-      "color?": {"shape": "color", "source": "docs/artifact/site-src/pages/eszkozok.html:56"},
-      "sideId": {"shape": "side", "source": "docs/artifact/site-src/pages/jelolesek.html:211"},
-      "width": {"shape": "integer", "source": "docs/artifact/site-src/pages/jelolesek.html:211"},
-      "x": {"shape": "fraction", "source": "docs/artifact/site-src/pages/jelolesek.html:211"},
-      "y": {"shape": "fraction", "source": "docs/artifact/site-src/pages/jelolesek.html:211"},
-      "w": {"shape": "fraction", "source": "docs/artifact/site-src/pages/jelolesek.html:211"},
-      "h": {"shape": "fraction", "source": "docs/artifact/site-src/pages/jelolesek.html:211"},
-      "cropPath": {"shape": "string", "source": "docs/artifact/site-src/pages/jelolesek.html:211"}
+      "n": {"shape": "integer", "source": "tools-56"},
+      "note": {"shape": "string", "source": "tools-56"},
+      "color?": {"shape": "color", "source": "tools-56"},
+      "sideId": {"shape": "side", "source": "marks-211"},
+      "width": {"shape": "integer", "source": "marks-211"},
+      "x": {"shape": "fraction", "source": "marks-211"},
+      "y": {"shape": "fraction", "source": "marks-211"},
+      "w": {"shape": "fraction", "source": "marks-211"},
+      "h": {"shape": "fraction", "source": "marks-211"},
+      "cropPath": {"shape": "string", "source": "marks-211"}
     },
     "savedOptionImage": {
-      "n": {"shape": "integer", "source": "docs/artifact/site-src/pages/eszkozok.html:56"},
-      "note": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:56"},
-      "color?": {"shape": "color", "source": "docs/artifact/site-src/pages/eszkozok.html:56"},
-      "optionId": {"shape": "string", "source": "docs/artifact/site-src/pages/jelolesek.html:211"},
-      "x": {"shape": "fraction", "source": "docs/artifact/site-src/pages/jelolesek.html:211"},
-      "y": {"shape": "fraction", "source": "docs/artifact/site-src/pages/jelolesek.html:211"},
-      "w": {"shape": "fraction", "source": "docs/artifact/site-src/pages/jelolesek.html:211"},
-      "h": {"shape": "fraction", "source": "docs/artifact/site-src/pages/jelolesek.html:211"},
-      "cropPath": {"shape": "string", "source": "docs/artifact/site-src/pages/jelolesek.html:211"}
+      "n": {"shape": "integer", "source": "tools-56"},
+      "note": {"shape": "string", "source": "tools-56"},
+      "color?": {"shape": "color", "source": "tools-56"},
+      "optionId": {"shape": "string", "source": "marks-211"},
+      "x": {"shape": "fraction", "source": "marks-211"},
+      "y": {"shape": "fraction", "source": "marks-211"},
+      "w": {"shape": "fraction", "source": "marks-211"},
+      "h": {"shape": "fraction", "source": "marks-211"},
+      "cropPath": {"shape": "string", "source": "marks-211"}
     },
     "savedFrameImage": {
-      "n": {"shape": "integer", "source": "docs/artifact/site-src/pages/eszkozok.html:56"},
-      "note": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:56"},
-      "color?": {"shape": "color", "source": "docs/artifact/site-src/pages/eszkozok.html:56"},
-      "frameId": {"shape": "string", "source": "docs/artifact/site-src/pages/jelolesek.html:211"},
-      "x": {"shape": "fraction", "source": "docs/artifact/site-src/pages/jelolesek.html:211"},
-      "y": {"shape": "fraction", "source": "docs/artifact/site-src/pages/jelolesek.html:211"},
-      "w": {"shape": "fraction", "source": "docs/artifact/site-src/pages/jelolesek.html:211"},
-      "h": {"shape": "fraction", "source": "docs/artifact/site-src/pages/jelolesek.html:211"},
-      "cropPath": {"shape": "string", "source": "docs/artifact/site-src/pages/jelolesek.html:211"}
+      "n": {"shape": "integer", "source": "tools-56"},
+      "note": {"shape": "string", "source": "tools-56"},
+      "color?": {"shape": "color", "source": "tools-56"},
+      "frameId": {"shape": "string", "source": "marks-211"},
+      "x": {"shape": "fraction", "source": "marks-211"},
+      "y": {"shape": "fraction", "source": "marks-211"},
+      "w": {"shape": "fraction", "source": "marks-211"},
+      "h": {"shape": "fraction", "source": "marks-211"},
+      "cropPath": {"shape": "string", "source": "marks-211"}
     },
     "savedTextMark": {
-      "n": {"shape": "integer", "source": "docs/artifact/site-src/pages/eszkozok.html:56"},
-      "note": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:56"},
-      "passage": {"shape": "savedPassage", "source": "docs/artifact/site-src/pages/jelolesek.html:212"}
+      "n": {"shape": "integer", "source": "tools-56"},
+      "note": {"shape": "string", "source": "tools-56"},
+      "passage": {"shape": "savedPassage", "source": "marks-212"}
     },
     "savedPassage": {
-      "side": {"shape": "passageSide", "source": "docs/artifact/site-src/pages/jelolesek.html:212"},
-      "quote": {"shape": "string", "source": "docs/artifact/site-src/pages/jelolesek.html:212"},
+      "side": {"shape": "passageSide", "source": "marks-212"},
+      "quote": {"shape": "string", "source": "marks-212"},
       "start": {"shape": "integer", "source": "docs/prototype/src/lib/types.ts:91-95"},
       "end": {"shape": "integer", "source": "docs/prototype/src/lib/types.ts:91-95"}
     },
     "savedStateMark": ["savedSideHtml","savedSideHtmlArea"],
     "savedVariantMark": ["savedOptionHtml","savedOptionHtmlArea"],
     "savedSideHtml": {
-      "n": {"shape": "integer", "source": "docs/artifact/site-src/pages/eszkozok.html:56"},
-      "note": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:56"},
-      "color?": {"shape": "color", "source": "docs/artifact/site-src/pages/eszkozok.html:56"},
-      "sideId": {"shape": "side", "source": "docs/artifact/site-src/pages/jelolesek.html:214"},
-      "width": {"shape": "integer", "source": "docs/artifact/site-src/pages/jelolesek.html:214"},
-      "anchor": {"shape": "savedAnchor", "source": "docs/artifact/site-src/pages/jelolesek.html:214"},
-      "picture": {"shape": "picture", "source": "docs/artifact/site-src/pages/jelolesek.html:214"}
+      "n": {"shape": "integer", "source": "tools-56"},
+      "note": {"shape": "string", "source": "tools-56"},
+      "color?": {"shape": "color", "source": "tools-56"},
+      "sideId": {"shape": "side", "source": "marks-214"},
+      "width": {"shape": "integer", "source": "marks-214"},
+      "anchor": {"shape": "savedAnchor", "source": "marks-214"},
+      "picture": {"shape": "picture", "source": "marks-214"}
     },
     "savedSideHtmlArea": {
-      "n": {"shape": "integer", "source": "docs/artifact/site-src/pages/eszkozok.html:56"},
-      "note": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:56"},
-      "color?": {"shape": "color", "source": "docs/artifact/site-src/pages/eszkozok.html:56"},
-      "sideId": {"shape": "side", "source": "docs/artifact/site-src/pages/jelolesek.html:214"},
-      "width": {"shape": "integer", "source": "docs/artifact/site-src/pages/jelolesek.html:214"},
-      "anchor": {"shape": "savedAnchor", "source": "docs/artifact/site-src/pages/jelolesek.html:214"},
-      "picture": {"shape": "picture", "source": "docs/artifact/site-src/pages/jelolesek.html:214"},
-      "x": {"shape": "fraction", "source": "docs/artifact/site-src/pages/jelolesek.html:214"},
-      "y": {"shape": "fraction", "source": "docs/artifact/site-src/pages/jelolesek.html:214"},
-      "w": {"shape": "fraction", "source": "docs/artifact/site-src/pages/jelolesek.html:214"},
-      "h": {"shape": "fraction", "source": "docs/artifact/site-src/pages/jelolesek.html:214"}
+      "n": {"shape": "integer", "source": "tools-56"},
+      "note": {"shape": "string", "source": "tools-56"},
+      "color?": {"shape": "color", "source": "tools-56"},
+      "sideId": {"shape": "side", "source": "marks-214"},
+      "width": {"shape": "integer", "source": "marks-214"},
+      "anchor": {"shape": "savedAnchor", "source": "marks-214"},
+      "picture": {"shape": "picture", "source": "marks-214"},
+      "x": {"shape": "fraction", "source": "marks-214"},
+      "y": {"shape": "fraction", "source": "marks-214"},
+      "w": {"shape": "fraction", "source": "marks-214"},
+      "h": {"shape": "fraction", "source": "marks-214"}
     },
     "savedOptionHtml": {
-      "n": {"shape": "integer", "source": "docs/artifact/site-src/pages/eszkozok.html:56"},
-      "note": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:56"},
-      "color?": {"shape": "color", "source": "docs/artifact/site-src/pages/eszkozok.html:56"},
+      "n": {"shape": "integer", "source": "tools-56"},
+      "note": {"shape": "string", "source": "tools-56"},
+      "color?": {"shape": "color", "source": "tools-56"},
       "optionId": {"shape": "string", "source": "docs/prototype/src/components/review/html/variant-html.tsx:25"},
-      "width": {"shape": "integer", "source": "docs/artifact/site-src/pages/jelolesek.html:214"},
-      "anchor": {"shape": "savedAnchor", "source": "docs/artifact/site-src/pages/jelolesek.html:214"},
-      "picture": {"shape": "picture", "source": "docs/artifact/site-src/pages/jelolesek.html:214"}
+      "width": {"shape": "integer", "source": "marks-214"},
+      "anchor": {"shape": "savedAnchor", "source": "marks-214"},
+      "picture": {"shape": "picture", "source": "marks-214"}
     },
     "savedOptionHtmlArea": {
-      "n": {"shape": "integer", "source": "docs/artifact/site-src/pages/eszkozok.html:56"},
-      "note": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:56"},
-      "color?": {"shape": "color", "source": "docs/artifact/site-src/pages/eszkozok.html:56"},
+      "n": {"shape": "integer", "source": "tools-56"},
+      "note": {"shape": "string", "source": "tools-56"},
+      "color?": {"shape": "color", "source": "tools-56"},
       "optionId": {"shape": "string", "source": "docs/prototype/src/components/review/html/variant-html.tsx:25"},
-      "width": {"shape": "integer", "source": "docs/artifact/site-src/pages/jelolesek.html:214"},
-      "anchor": {"shape": "savedAnchor", "source": "docs/artifact/site-src/pages/jelolesek.html:214"},
-      "picture": {"shape": "picture", "source": "docs/artifact/site-src/pages/jelolesek.html:214"},
-      "x": {"shape": "fraction", "source": "docs/artifact/site-src/pages/jelolesek.html:214"},
-      "y": {"shape": "fraction", "source": "docs/artifact/site-src/pages/jelolesek.html:214"},
-      "w": {"shape": "fraction", "source": "docs/artifact/site-src/pages/jelolesek.html:214"},
-      "h": {"shape": "fraction", "source": "docs/artifact/site-src/pages/jelolesek.html:214"}
+      "width": {"shape": "integer", "source": "marks-214"},
+      "anchor": {"shape": "savedAnchor", "source": "marks-214"},
+      "picture": {"shape": "picture", "source": "marks-214"},
+      "x": {"shape": "fraction", "source": "marks-214"},
+      "y": {"shape": "fraction", "source": "marks-214"},
+      "w": {"shape": "fraction", "source": "marks-214"},
+      "h": {"shape": "fraction", "source": "marks-214"}
     },
     "savedAnchor": {
-      "selector": {"shape": "string", "source": "docs/artifact/site-src/pages/jelolesek.html:214"},
-      "text": {"shape": "string", "source": "docs/artifact/site-src/pages/jelolesek.html:214"}
+      "selector": {"shape": "string", "source": "marks-214"},
+      "text": {"shape": "string", "source": "marks-214"}
     },
     "picture": {
-      "src": {"shape": "string", "source": "docs/artifact/site-src/pages/jelolesek.html:214"},
-      "x": {"shape": "fraction", "source": "docs/artifact/site-src/pages/jelolesek.html:214"},
-      "y": {"shape": "fraction", "source": "docs/artifact/site-src/pages/jelolesek.html:214"},
-      "w": {"shape": "fraction", "source": "docs/artifact/site-src/pages/jelolesek.html:214"},
-      "h": {"shape": "fraction", "source": "docs/artifact/site-src/pages/jelolesek.html:214"}
+      "src": {"shape": "string", "source": "marks-214"},
+      "x": {"shape": "fraction", "source": "marks-214"},
+      "y": {"shape": "fraction", "source": "marks-214"},
+      "w": {"shape": "fraction", "source": "marks-214"},
+      "h": {"shape": "fraction", "source": "marks-214"}
     },
     "sendProduct": {
-      "id": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:64"},
-      "url": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:64"},
-      "round": {"shape": "integer", "source": "docs/artifact/site-src/pages/eszkozok.html:64"},
-      "warnings": {"shape": "string[]", "source": "docs/artifact/site-src/pages/eszkozok.html:64"},
-      "previousDecisions": {"shape": "decisionRow[]", "source": "docs/artifact/site-src/pages/eszkozok.html:64"},
-      "delivery": {"shape": "delivery", "source": "docs/artifact/site-src/pages/eszkozok.html:64"}
+      "id": {"shape": "string", "source": "tools-64"},
+      "url": {"shape": "string", "source": "tools-64"},
+      "round": {"shape": "integer", "source": "tools-64"},
+      "warnings": {"shape": "string[]", "source": "tools-64"},
+      "previousDecisions": {"shape": "decisionRow[]", "source": "tools-64"},
+      "delivery": {"shape": "delivery", "source": "tools-64"}
     },
     "decisionRow": {
-      "id": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:137"},
-      "outcome": {"shape": "outcome", "source": "docs/artifact/site-src/pages/eszkozok.html:137"},
-      "optionLabel": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:137"},
-      "note": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:137"},
-      "reviewTitle": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:137"},
-      "at": {"shape": "timestamp", "source": "docs/artifact/site-src/pages/eszkozok.html:137"}
+      "id": {"shape": "string", "source": "tools-137"},
+      "outcome": {"shape": "outcome", "source": "tools-137"},
+      "optionLabel": {"shape": "string", "source": "tools-137"},
+      "note": {"shape": "string", "source": "tools-137"},
+      "reviewTitle": {"shape": "string", "source": "tools-137"},
+      "at": {"shape": "timestamp", "source": "tools-137"}
     },
     "getInput": {
-      "review_id?": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:127"}
+      "review_id?": {"shape": "string", "source": "tools-127"}
     },
     "reviewList": {
-      "reviews": {"shape": "listedReview[]", "source": "docs/artifact/site-src/pages/eszkozok.html:127"}
+      "reviews": {"shape": "listedReview[]", "source": "tools-127"}
     },
     "listedReview": {
-      "id": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:127"},
-      "status": {"shape": "status", "source": "docs/artifact/site-src/pages/eszkozok.html:127"}
+      "id": {"shape": "string", "source": "tools-127"},
+      "status": {"shape": "status", "source": "tools-127"}
     },
     "itemStatus": {
-      "status": {"shape": "undecided", "source": "docs/artifact/site-src/pages/eszkozok.html:126"},
-      "comments": {"shape": "string[]", "source": "docs/artifact/site-src/pages/eszkozok.html:126"}
+      "status": {"shape": "undecided", "source": "tools-126"},
+      "comments": {"shape": "string[]", "source": "tools-126"}
     },
     "itemDecision": {
-      "decisionId": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:120"},
-      "outcome": {"shape": "outcome", "source": "docs/artifact/site-src/pages/eszkozok.html:120"},
-      "optionId?": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:121"},
-      "note": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:122"},
-      "markers": {"shape": "savedMark[]", "source": "docs/artifact/site-src/pages/eszkozok.html:123"}
+      "decisionId": {"shape": "string", "source": "tools-120"},
+      "outcome": {"shape": "outcome", "source": "tools-120"},
+      "optionId?": {"shape": "string", "source": "tools-121"},
+      "note": {"shape": "string", "source": "tools-122"},
+      "markers": {"shape": "savedMark[]", "source": "tools-123"}
     },
     "batchDecision": {
-      "decisionId": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:120"},
-      "outcome": {"shape": "outcome", "source": "docs/artifact/site-src/pages/eszkozok.html:120"},
-      "optionId?": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:121"},
-      "note": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:122"},
-      "markers": {"shape": "savedMark[]", "source": "docs/artifact/site-src/pages/eszkozok.html:123"},
-      "frames": {"shape": "frameResult[]", "source": "docs/artifact/site-src/pages/eszkozok.html:124"}
+      "decisionId": {"shape": "string", "source": "tools-120"},
+      "outcome": {"shape": "outcome", "source": "tools-120"},
+      "optionId?": {"shape": "string", "source": "tools-121"},
+      "note": {"shape": "string", "source": "tools-122"},
+      "markers": {"shape": "savedMark[]", "source": "tools-123"},
+      "frames": {"shape": "frameResult[]", "source": "tools-124"}
     },
     "frameResult": {
       "id": {"shape": "string", "source": "docs/prototype/src/lib/types.ts:163-169"},
@@ -424,58 +425,58 @@
     "item": ["itemStatus","itemDecision","batchDecision"],
     "getProduct": ["reviewList","item"],
     "followInput": {
-      "review_id": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:86"}
+      "review_id": {"shape": "string", "source": "tools-86"}
     },
     "annotateInput": {
-      "review_id": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:131"},
-      "markers?": {"shape": "inputMark[]", "source": "docs/artifact/site-src/pages/jelolesek.html:218"},
-      "comment?": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:131"}
+      "review_id": {"shape": "string", "source": "tools-131"},
+      "markers?": {"shape": "inputMark[]", "source": "marks-218"},
+      "comment?": {"shape": "string", "source": "tools-131"}
     },
     "withdrawInput": {
-      "review_id": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:134"},
-      "reason": {"shape": "nonEmptyString", "source": "docs/artifact/site-src/pages/eszkozok.html:134"}
+      "review_id": {"shape": "string", "source": "tools-134"},
+      "reason": {"shape": "nonEmptyString", "source": "tools-134"}
     },
     "searchInput": {
-      "text?": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:137"},
-      "issue?": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:137"},
-      "outcome?": {"shape": "outcome", "source": "docs/artifact/site-src/pages/eszkozok.html:137"},
-      "period?": {"shape": "period", "source": "docs/artifact/site-src/pages/eszkozok.html:137"}
+      "text?": {"shape": "string", "source": "tools-137"},
+      "issue?": {"shape": "string", "source": "tools-137"},
+      "outcome?": {"shape": "outcome", "source": "tools-137"},
+      "period?": {"shape": "period", "source": "tools-137"}
     },
     "period": {
-      "from?": {"shape": "timestamp", "source": "docs/artifact/site-src/pages/eszkozok.html:137"},
-      "to?": {"shape": "timestamp", "source": "docs/artifact/site-src/pages/eszkozok.html:137"}
+      "from?": {"shape": "timestamp", "source": "tools-137"},
+      "to?": {"shape": "timestamp", "source": "tools-137"}
     },
     "searchProduct": {
-      "decisions": {"shape": "decisionRow[]", "source": "docs/artifact/site-src/pages/eszkozok.html:137"}
+      "decisions": {"shape": "decisionRow[]", "source": "tools-137"}
     },
     "listInput": {
-      "session_id?": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:144"},
-      "issue?": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:144"}
+      "session_id?": {"shape": "string", "source": "tools-144"},
+      "issue?": {"shape": "string", "source": "tools-144"}
     },
     "listProduct": {
-      "submissions": {"shape": "submission[]", "source": "docs/artifact/site-src/pages/eszkozok.html:144"}
+      "submissions": {"shape": "submission[]", "source": "tools-144"}
     },
     "submission": {
-      "id": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:144"},
+      "id": {"shape": "string", "source": "tools-144"},
       "pageUrl": {"shape": "string", "source": "docs/prototype/src/components/submissions/submission-card.tsx:66-69"},
       "pageTitle": {"shape": "string", "source": "docs/prototype/src/components/submissions/submission-card.tsx:66-69"},
-      "sentAt": {"shape": "timestamp", "source": "docs/artifact/site-src/pages/eszkozok.html:144"},
-      "marks": {"shape": "submissionMark[]", "source": "docs/artifact/site-src/pages/eszkozok.html:144"},
-      "sessionId?": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:144"},
-      "issueKey?": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:144"}
+      "sentAt": {"shape": "timestamp", "source": "tools-144"},
+      "marks": {"shape": "submissionMark[]", "source": "tools-144"},
+      "sessionId?": {"shape": "string", "source": "tools-144"},
+      "issueKey?": {"shape": "string", "source": "tools-144"}
     },
     "submissionMark": {
-      "color?": {"shape": "color", "source": "docs/artifact/site-src/pages/eszkozok.html:144"},
-      "note": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:144"},
-      "picture": {"shape": "submissionPicture", "source": "docs/artifact/site-src/pages/eszkozok.html:144"}
+      "color?": {"shape": "color", "source": "tools-144"},
+      "note": {"shape": "string", "source": "tools-144"},
+      "picture": {"shape": "submissionPicture", "source": "tools-144"}
     },
     "submissionPicture": {
-      "src": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:144"}
+      "src": {"shape": "string", "source": "tools-144"}
     },
     "assignInput": {
-      "submission_id": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:149"},
-      "session_id?": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:148"},
-      "issue?": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:148"}
+      "submission_id": {"shape": "string", "source": "tools-149"},
+      "session_id?": {"shape": "string", "source": "tools-148"},
+      "issue?": {"shape": "string", "source": "tools-148"}
     },
     "content": ["textContent","imageContent"],
     "textContent": {
@@ -492,61 +493,61 @@
     },
     "sendResult": {
       "content": {"shape": "content[]", "source": "https://modelcontextprotocol.io/specification/2025-11-25/schema#calltoolresult"},
-      "structuredContent": {"shape": "sendProduct", "source": "docs/artifact/site-src/pages/eszkozok.html:64"}
+      "structuredContent": {"shape": "sendProduct", "source": "tools-64"}
     },
     "getResult": {
       "content": {"shape": "content[]", "source": "https://modelcontextprotocol.io/specification/2025-11-25/schema#calltoolresult"},
-      "structuredContent": {"shape": "getProduct", "source": "docs/artifact/site-src/pages/eszkozok.html:118-127"}
+      "structuredContent": {"shape": "getProduct", "source": "tools-118-127"}
     },
     "searchResult": {
       "content": {"shape": "content[]", "source": "https://modelcontextprotocol.io/specification/2025-11-25/schema#calltoolresult"},
-      "structuredContent": {"shape": "searchProduct", "source": "docs/artifact/site-src/pages/eszkozok.html:137"}
+      "structuredContent": {"shape": "searchProduct", "source": "tools-137"}
     },
     "listResult": {
       "content": {"shape": "content[]", "source": "https://modelcontextprotocol.io/specification/2025-11-25/schema#calltoolresult"},
-      "structuredContent": {"shape": "listProduct", "source": "docs/artifact/site-src/pages/eszkozok.html:144"}
+      "structuredContent": {"shape": "listProduct", "source": "tools-144"}
     },
     "followResult": ["immediate","working","immediateWithdrawal"],
     "immediateWithdrawal": {
       "content": {"shape": "content[]", "source": "https://modelcontextprotocol.io/specification/2025-11-25/schema#calltoolresult"},
-      "structuredContent": {"shape": "withdrawalPayload", "source": "docs/artifact/site-src/pages/eszkozok.html:93"}
+      "structuredContent": {"shape": "withdrawalPayload", "source": "tools-93"}
     },
     "withdrawalPayload": {
-      "status": {"shape": "=withdrawn", "source": "docs/artifact/site-src/pages/eszkozok.html:93"}
+      "status": {"shape": "=withdrawn", "source": "tools-93"}
     },
     "immediate": {
       "content": {"shape": "content[]", "source": "https://modelcontextprotocol.io/specification/2025-11-25/schema#calltoolresult"},
-      "structuredContent": {"shape": "item", "source": "docs/artifact/site-src/pages/eszkozok.html:91"}
+      "structuredContent": {"shape": "item", "source": "tools-91"}
     },
     "working": {
-      "taskId": {"shape": "nonEmptyString", "source": "docs/artifact/site-src/pages/architektura.html:137"},
+      "taskId": {"shape": "nonEmptyString", "source": "architecture-137"},
       "createdAt": {"shape": "timestamp", "source": "https://tasks.extensions.modelcontextprotocol.io/specification/2026-07-28/tasks#tasks"},
       "lastUpdatedAt": {"shape": "timestamp", "source": "https://tasks.extensions.modelcontextprotocol.io/specification/2026-07-28/tasks#tasks"},
-      "ttlMs": {"shape": "null", "source": "docs/artifact/site-src/pages/architektura.html:142"},
-      "pollIntervalMs": {"shape": "=30000", "source": "docs/artifact/site-src/pages/architektura.html:162"},
-      "resultType": {"shape": "=task", "source": "docs/artifact/site-src/pages/eszkozok.html:90"},
-      "status": {"shape": "=working", "source": "docs/artifact/site-src/pages/eszkozok.html:90"},
-      "statusMessage": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:90"}
+      "ttlMs": {"shape": "null", "source": "architecture-142"},
+      "pollIntervalMs": {"shape": "=30000", "source": "architecture-162"},
+      "resultType": {"shape": "=task", "source": "tools-90"},
+      "status": {"shape": "=working", "source": "tools-90"},
+      "statusMessage": {"shape": "string", "source": "tools-90"}
     },
     "completed": {
-      "taskId": {"shape": "nonEmptyString", "source": "docs/artifact/site-src/pages/architektura.html:137"},
+      "taskId": {"shape": "nonEmptyString", "source": "architecture-137"},
       "_meta": {"shape": "serverMetadata", "source": "https://tasks.extensions.modelcontextprotocol.io/specification/2026-07-28/tasks#task-polling"},
       "createdAt": {"shape": "timestamp", "source": "https://tasks.extensions.modelcontextprotocol.io/specification/2026-07-28/tasks#tasks"},
       "lastUpdatedAt": {"shape": "timestamp", "source": "https://tasks.extensions.modelcontextprotocol.io/specification/2026-07-28/tasks#tasks"},
-      "ttlMs": {"shape": "null", "source": "docs/artifact/site-src/pages/architektura.html:142"},
-      "pollIntervalMs": {"shape": "=30000", "source": "docs/artifact/site-src/pages/architektura.html:162"},
+      "ttlMs": {"shape": "null", "source": "architecture-142"},
+      "pollIntervalMs": {"shape": "=30000", "source": "architecture-162"},
       "resultType": {"shape": "=complete", "source": "https://tasks.extensions.modelcontextprotocol.io/specification/2026-07-28/tasks#task-polling"},
       "status": {"shape": "=completed", "source": "https://tasks.extensions.modelcontextprotocol.io/specification/2026-07-28/tasks#task-polling"},
       "statusMessage?": {"shape": "string", "source": "https://tasks.extensions.modelcontextprotocol.io/specification/2026-07-28/tasks#task-polling"},
       "result": {"shape": "immediate", "source": "https://tasks.extensions.modelcontextprotocol.io/specification/2026-07-28/tasks#task-polling"}
     },
     "cancelled": {
-      "taskId": {"shape": "nonEmptyString", "source": "docs/artifact/site-src/pages/architektura.html:137"},
+      "taskId": {"shape": "nonEmptyString", "source": "architecture-137"},
       "_meta": {"shape": "serverMetadata", "source": "https://tasks.extensions.modelcontextprotocol.io/specification/2026-07-28/tasks#task-polling"},
       "createdAt": {"shape": "timestamp", "source": "https://tasks.extensions.modelcontextprotocol.io/specification/2026-07-28/tasks#tasks"},
       "lastUpdatedAt": {"shape": "timestamp", "source": "https://tasks.extensions.modelcontextprotocol.io/specification/2026-07-28/tasks#tasks"},
-      "ttlMs": {"shape": "null", "source": "docs/artifact/site-src/pages/architektura.html:142"},
-      "pollIntervalMs": {"shape": "=30000", "source": "docs/artifact/site-src/pages/architektura.html:162"},
+      "ttlMs": {"shape": "null", "source": "architecture-142"},
+      "pollIntervalMs": {"shape": "=30000", "source": "architecture-162"},
       "resultType": {"shape": "=complete", "source": "https://tasks.extensions.modelcontextprotocol.io/specification/2026-07-28/tasks#task-polling"},
       "status": {"shape": "=cancelled", "source": "https://tasks.extensions.modelcontextprotocol.io/specification/2026-07-28/tasks#task-polling"},
       "statusMessage?": {"shape": "string", "source": "https://tasks.extensions.modelcontextprotocol.io/specification/2026-07-28/tasks#task-polling"}
@@ -558,15 +559,15 @@
     },
     "taskPoll": ["workingPoll","completed","cancelled"],
     "workingPoll": {
-      "taskId": {"shape": "nonEmptyString", "source": "docs/artifact/site-src/pages/architektura.html:137"},
+      "taskId": {"shape": "nonEmptyString", "source": "architecture-137"},
       "_meta": {"shape": "serverMetadata", "source": "https://tasks.extensions.modelcontextprotocol.io/specification/2026-07-28/tasks#task-polling"},
       "createdAt": {"shape": "timestamp", "source": "https://tasks.extensions.modelcontextprotocol.io/specification/2026-07-28/tasks#tasks"},
       "lastUpdatedAt": {"shape": "timestamp", "source": "https://tasks.extensions.modelcontextprotocol.io/specification/2026-07-28/tasks#tasks"},
-      "ttlMs": {"shape": "null", "source": "docs/artifact/site-src/pages/architektura.html:142"},
-      "pollIntervalMs": {"shape": "=30000", "source": "docs/artifact/site-src/pages/architektura.html:162"},
+      "ttlMs": {"shape": "null", "source": "architecture-142"},
+      "pollIntervalMs": {"shape": "=30000", "source": "architecture-162"},
       "resultType": {"shape": "=complete", "source": "https://tasks.extensions.modelcontextprotocol.io/specification/2026-07-28/tasks#task-polling"},
       "status": {"shape": "=working", "source": "https://tasks.extensions.modelcontextprotocol.io/specification/2026-07-28/tasks#task-polling"},
-      "statusMessage": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:90"}
+      "statusMessage": {"shape": "string", "source": "tools-90"}
     },
     "cancelAck": {
       "_meta": {"shape": "serverMetadata", "source": "https://tasks.extensions.modelcontextprotocol.io/specification/2026-07-28/tasks#task-cancellation"},
@@ -601,104 +602,104 @@
     "errorId": ["requestId","null"],
     "requestId": ["string","finite"],
     "singleLocal": {
-      "title": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:50"},
-      "question": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:50"},
-      "issue?": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:53"},
-      "page?": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:53"},
-      "tags?": {"shape": "string[]", "source": "docs/artifact/site-src/pages/eszkozok.html:53"},
-      "options?": {"shape": "option[]", "source": "docs/artifact/site-src/pages/eszkozok.html:55"},
-      "review_id?": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:60"},
-      "summary?": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:60"},
-      "kind": {"shape": "=single", "source": "docs/artifact/site-src/pages/eszkozok.html:51"},
-      "markers?": {"shape": "sideImage[]", "source": "docs/artifact/site-src/pages/eszkozok.html:56"},
-      "upload": {"shape": "localPath", "source": "docs/artifact/site-src/pages/eszkozok.html:52"},
-      "sides?": {"shape": "[singleSide]", "source": "docs/artifact/site-src/pages/eszkozok.html:54"}
+      "title": {"shape": "string", "source": "tools-50"},
+      "question": {"shape": "string", "source": "tools-50"},
+      "issue?": {"shape": "string", "source": "tools-53"},
+      "page?": {"shape": "string", "source": "tools-53"},
+      "tags?": {"shape": "string[]", "source": "tools-53"},
+      "options?": {"shape": "option[]", "source": "tools-55"},
+      "review_id?": {"shape": "string", "source": "tools-60"},
+      "summary?": {"shape": "string", "source": "tools-60"},
+      "kind": {"shape": "=single", "source": "tools-51"},
+      "markers?": {"shape": "sideImage[]", "source": "tools-56"},
+      "upload": {"shape": "localPath", "source": "tools-52"},
+      "sides?": {"shape": "[singleSide]", "source": "tools-54"}
     },
     "singleArchive": {
-      "title": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:50"},
-      "question": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:50"},
-      "issue?": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:53"},
-      "page?": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:53"},
-      "tags?": {"shape": "string[]", "source": "docs/artifact/site-src/pages/eszkozok.html:53"},
-      "options?": {"shape": "option[]", "source": "docs/artifact/site-src/pages/eszkozok.html:55"},
-      "review_id?": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:60"},
-      "summary?": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:60"},
-      "kind": {"shape": "=single", "source": "docs/artifact/site-src/pages/eszkozok.html:51"},
-      "markers?": {"shape": "sideImage[]", "source": "docs/artifact/site-src/pages/eszkozok.html:56"},
-      "upload": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:52"},
-      "sides": {"shape": "[singleSide]", "source": "docs/artifact/site-src/pages/eszkozok.html:54"}
+      "title": {"shape": "string", "source": "tools-50"},
+      "question": {"shape": "string", "source": "tools-50"},
+      "issue?": {"shape": "string", "source": "tools-53"},
+      "page?": {"shape": "string", "source": "tools-53"},
+      "tags?": {"shape": "string[]", "source": "tools-53"},
+      "options?": {"shape": "option[]", "source": "tools-55"},
+      "review_id?": {"shape": "string", "source": "tools-60"},
+      "summary?": {"shape": "string", "source": "tools-60"},
+      "kind": {"shape": "=single", "source": "tools-51"},
+      "markers?": {"shape": "sideImage[]", "source": "tools-56"},
+      "upload": {"shape": "string", "source": "tools-52"},
+      "sides": {"shape": "[singleSide]", "source": "tools-54"}
     },
     "videoLocal": {
-      "title": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:50"},
-      "question": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:50"},
-      "issue?": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:53"},
-      "page?": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:53"},
-      "tags?": {"shape": "string[]", "source": "docs/artifact/site-src/pages/eszkozok.html:53"},
-      "options?": {"shape": "option[]", "source": "docs/artifact/site-src/pages/eszkozok.html:55"},
-      "review_id?": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:60"},
-      "summary?": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:60"},
-      "kind": {"shape": "=video", "source": "docs/artifact/site-src/pages/eszkozok.html:51"},
-      "markers?": {"shape": "videoMark[]", "source": "docs/artifact/site-src/pages/eszkozok.html:56"},
-      "upload": {"shape": "localPath", "source": "docs/artifact/site-src/pages/eszkozok.html:52"}
+      "title": {"shape": "string", "source": "tools-50"},
+      "question": {"shape": "string", "source": "tools-50"},
+      "issue?": {"shape": "string", "source": "tools-53"},
+      "page?": {"shape": "string", "source": "tools-53"},
+      "tags?": {"shape": "string[]", "source": "tools-53"},
+      "options?": {"shape": "option[]", "source": "tools-55"},
+      "review_id?": {"shape": "string", "source": "tools-60"},
+      "summary?": {"shape": "string", "source": "tools-60"},
+      "kind": {"shape": "=video", "source": "tools-51"},
+      "markers?": {"shape": "videoMark[]", "source": "tools-56"},
+      "upload": {"shape": "localPath", "source": "tools-52"}
     },
     "videoArchive": {
-      "title": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:50"},
-      "question": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:50"},
-      "issue?": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:53"},
-      "page?": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:53"},
-      "tags?": {"shape": "string[]", "source": "docs/artifact/site-src/pages/eszkozok.html:53"},
-      "options?": {"shape": "option[]", "source": "docs/artifact/site-src/pages/eszkozok.html:55"},
-      "review_id?": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:60"},
-      "summary?": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:60"},
-      "kind": {"shape": "=video", "source": "docs/artifact/site-src/pages/eszkozok.html:51"},
-      "markers?": {"shape": "videoMark[]", "source": "docs/artifact/site-src/pages/eszkozok.html:56"},
-      "upload": {"shape": "string", "source": "docs/artifact/site-src/pages/eszkozok.html:52"},
-      "src": {"shape": "archivePath", "source": "docs/artifact/site-src/pages/eszkozok.html:34"}
+      "title": {"shape": "string", "source": "tools-50"},
+      "question": {"shape": "string", "source": "tools-50"},
+      "issue?": {"shape": "string", "source": "tools-53"},
+      "page?": {"shape": "string", "source": "tools-53"},
+      "tags?": {"shape": "string[]", "source": "tools-53"},
+      "options?": {"shape": "option[]", "source": "tools-55"},
+      "review_id?": {"shape": "string", "source": "tools-60"},
+      "summary?": {"shape": "string", "source": "tools-60"},
+      "kind": {"shape": "=video", "source": "tools-51"},
+      "markers?": {"shape": "videoMark[]", "source": "tools-56"},
+      "upload": {"shape": "string", "source": "tools-52"},
+      "src": {"shape": "archivePath", "source": "tools-34"}
     }
   },
   "sourceExcerpts": {
-    "docs/artifact/site-src/pages/eszkozok.html:93": "A visszavont tételt a review_follow azonnal {status: withdrawn} eredménnyel adja vissza.",
-    "docs/artifact/site-src/pages/eszkozok.html:26": "Két vagy több fájl: képpár, több szélesség, változatok, sorozat",
-    "docs/artifact/site-src/pages/eszkozok.html:27": "Egy zipben, a belépő HTML fájllal és mindennel, amire az hivatkozik.",
-    "docs/artifact/site-src/pages/eszkozok.html:34": "A hívás mezői nevezik meg a fájlokat a zipen belüli útvonalukkal, és a hívás mondja meg mindegyikről, melyik oldal, melyik szélesség, melyik javaslat.",
-    "docs/artifact/site-src/pages/eszkozok.html:50": "A tétel címe és az egyetlen kérdés, amelyre a javaslatok válaszolnak.",
-    "docs/artifact/site-src/pages/eszkozok.html:51": "A kilenc fajta egyike: előtte és utána, terv és megvalósítás, referencia és a miénk, egy kép, változatok, szöveg, videó, sorozat, HTML oldal.",
-    "docs/artifact/site-src/pages/eszkozok.html:52": "Az egyetlen fájl vagy a zip útvonala a gépeden.",
-    "docs/artifact/site-src/pages/eszkozok.html:53": "Mihez tartozik: issue kulcs, az oldal vagy elem neve, szabad címkék.",
-    "docs/artifact/site-src/pages/eszkozok.html:54": "Képpárnál a két oldal neve és képei. Minden kép: a fájl neve a zipben, a szélesség, amelyen készült, és a commit, amelyről készült.",
-    "docs/artifact/site-src/pages/eszkozok.html:55": "A javaslatok: név, egy mondat arról, mit jelent, opcionálisan saját kép vagy saját HTML csomag, és hogy az agent ezt ajánlja-e.",
-    "docs/artifact/site-src/pages/eszkozok.html:56": "Számozott jelölések, egy mondattal arról, mit kell ott nézni. Képen: melyik kép (oldal és szélesség, változat vagy a sorozat képe) és a terület a kép arányában. Szövegen: melyik oldal és az idézet. Videón: időpont. HTML oldalon: az elem útvonala az oldalon belül, opcionálisan egy terület az elem arányában. Képen és HTML oldalon a jelölés színt is kaphat (color: red, blue, green, yellow vagy purple), szín nélkül kék.",
-    "docs/artifact/site-src/pages/eszkozok.html:57": "Szövegnél a két szöveg.",
-    "docs/artifact/site-src/pages/eszkozok.html:58": "Sorozatnál a képek listája a zipbeli névvel, oldalnévvel és szélességgel.",
-    "docs/artifact/site-src/pages/eszkozok.html:59": "HTML oldalnál: mockup vagy prototípus, egy vagy két állapot (mindegyik: név, a mappája a zipben, a belépő fájl neve), és a szélességek, amelyeken az app a keretet felkínálja.",
-    "docs/artifact/site-src/pages/eszkozok.html:60": "Új körnél a meglévő tétel azonosítója és egy mondat arról, mi változott az előző kör óta.",
-    "docs/artifact/site-src/pages/eszkozok.html:64": "a tétel azonosítóját, a tétel Desk-címét, amelyet az agent mindig kiír neked, a kör számát, a figyelmeztetéseket, a korábbi döntéseket ugyanarra az issue-ra és oldalra, valamint az értesítés tényleges eredményét.",
-    "docs/artifact/site-src/pages/eszkozok.html:71": "Egy zip változatonként egy mappával, a kind változatok, minden javaslat a saját csomagjával.",
-    "docs/artifact/site-src/pages/eszkozok.html:86": "A 27-es munkás beküldi a termékkártyát, majd meghívja a review_follow eszközt a tétel azonosítójával.",
-    "docs/artifact/site-src/pages/eszkozok.html:90": "Feladattal válaszol. A feladat állapota „dolgozik”, a szövege a tétel címe.",
-    "docs/artifact/site-src/pages/eszkozok.html:91": "Feladat nélkül, azonnal visszaadja a válaszodat.",
-    "docs/artifact/site-src/pages/eszkozok.html:118-127": "Amit visszaad, ha döntöttél:",
-    "docs/artifact/site-src/pages/eszkozok.html:120": "a döntés azonosítóját és kimenetét (elfogadva, elfogadva változtatással, elutasítva),",
-    "docs/artifact/site-src/pages/eszkozok.html:121": "a választott javaslatot,",
-    "docs/artifact/site-src/pages/eszkozok.html:122": "a megjegyzésedet szó szerint,",
-    "docs/artifact/site-src/pages/eszkozok.html:123": "a jelöléseidet: melyik képen, hol, mit írtál hozzá, és a kivágott képrészlet fájlútvonalát, amelyet az agent meg tud nyitni,",
-    "docs/artifact/site-src/pages/eszkozok.html:124": "sorozatnál képenként a jelzésedet.",
-    "docs/artifact/site-src/pages/eszkozok.html:126": "a tétel állapotát, és a megjegyzéseidet, ha döntés nélkül írtál a tételhez.",
-    "docs/artifact/site-src/pages/eszkozok.html:127": "Azonosító nélkül a hívó session összes tételét sorolja fel állapottal.",
-    "docs/artifact/site-src/pages/eszkozok.html:131": "Az agent jelölést vagy megjegyzést tesz a tételre anélkül, hogy új kört nyitna.",
-    "docs/artifact/site-src/pages/eszkozok.html:134": "Az agent visszavonja a tételt egy mondatnyi indokkal.",
-    "docs/artifact/site-src/pages/eszkozok.html:137": "Keresés szövegre, issue-ra, kimenetre, időszakra. Minden találat: azonosító, kimenet, a választott javaslat, a megjegyzésed, a tétel címe, az időpont.",
-    "docs/artifact/site-src/pages/eszkozok.html:144": "Az élő oldalról a bővítménnyel beküldött tételeket adja vissza. Szűrő nélkül minden beküldést visszaad a hozzárendelésekkel együtt. Szűrővel a megadott munkamenet vagy issue beküldéseit, mindkét szűrővel pedig a mindkét feltételnek megfelelő beküldéseket adja vissza. Minden beküldés: azonosító, az oldal címe és neve, a beküldés ideje, a jelölések a megjegyzéseddel és a kép útvonalával, és hogy mihez van rendelve. Ha a jelöléshez színt is mentettél, a color mező értéke red, blue, green, yellow vagy purple. Ha nincs mentett szín, a color mező kimarad. A mezők:",
-    "docs/artifact/site-src/pages/eszkozok.html:148": "Egy beküldést munkamenethez, issue-hoz vagy mindkettőhöz rendel.",
-    "docs/artifact/site-src/pages/eszkozok.html:149": "a kosár ikonról szólót a submission_assign hívással a SHOP-101 issue-hoz rendeli.",
-    "docs/artifact/site-src/pages/architektura.html:137": "A szerver adja a tétel véletlen azonosítójából, és a szerver őrzi.",
-    "docs/artifact/site-src/pages/architektura.html:142": "Nincs lejárat, mert a szerver semmit nem töröl.",
-    "docs/artifact/site-src/pages/architektura.html:162": "30 másodperc.",
-    "docs/artifact/site-src/pages/jelolesek.html:211": "A megjegyzés, melyik kép (oldal és szélesség, változat vagy a sorozat képe), a terület a kép arányában, és a kivágott részlet útvonala.",
-    "docs/artifact/site-src/pages/jelolesek.html:212": "A megjegyzés, melyik oldal, az idézet és a helye.",
-    "docs/artifact/site-src/pages/jelolesek.html:213": "A megjegyzés és az időpont.",
-    "docs/artifact/site-src/pages/jelolesek.html:214": "A megjegyzés, az elem útvonala és szövege, a terület az elem arányában, a szélesség, és a kijelöléskor készült képernyőkép útvonala a jelölés helyével.",
-    "docs/artifact/site-src/pages/jelolesek.html:218": "Az agent a saját jelölését ugyanígy küldi: HTML oldalon az elem útvonalát és egy mondatot ad meg, szövegen az idézetet, képen a területet.",
+    "tools-93": "A visszavont tételt a review_follow azonnal {status: withdrawn} eredménnyel adja vissza.",
+    "tools-26": "Két vagy több fájl: képpár, több szélesség, változatok, sorozat",
+    "tools-27": "Egy zipben, a belépő HTML fájllal és mindennel, amire az hivatkozik.",
+    "tools-34": "A hívás mezői nevezik meg a fájlokat a zipen belüli útvonalukkal, és a hívás mondja meg mindegyikről, melyik oldal, melyik szélesség, melyik javaslat.",
+    "tools-50": "A tétel címe és az egyetlen kérdés, amelyre a javaslatok válaszolnak.",
+    "tools-51": "A kilenc fajta egyike: előtte és utána, terv és megvalósítás, referencia és a miénk, egy kép, változatok, szöveg, videó, sorozat, HTML oldal.",
+    "tools-52": "Az egyetlen fájl vagy a zip útvonala a gépeden.",
+    "tools-53": "Mihez tartozik: issue kulcs, az oldal vagy elem neve, szabad címkék.",
+    "tools-54": "Képpárnál a két oldal neve és képei. Minden kép: a fájl neve a zipben, a szélesség, amelyen készült, és a commit, amelyről készült.",
+    "tools-55": "A javaslatok: név, egy mondat arról, mit jelent, opcionálisan saját kép vagy saját HTML csomag, és hogy az agent ezt ajánlja-e.",
+    "tools-56": "Számozott jelölések, egy mondattal arról, mit kell ott nézni. Képen: melyik kép (oldal és szélesség, változat vagy a sorozat képe) és a terület a kép arányában. Szövegen: melyik oldal és az idézet. Videón: időpont. HTML oldalon: az elem útvonala az oldalon belül, opcionálisan egy terület az elem arányában. Képen és HTML oldalon a jelölés színt is kaphat (color: red, blue, green, yellow vagy purple), szín nélkül kék.",
+    "tools-57": "Szövegnél a két szöveg.",
+    "tools-58": "Sorozatnál a képek listája a zipbeli névvel, oldalnévvel és szélességgel.",
+    "tools-59": "HTML oldalnál: mockup vagy prototípus, egy vagy két állapot (mindegyik: név, a mappája a zipben, a belépő fájl neve), és a szélességek, amelyeken az app a keretet felkínálja.",
+    "tools-60": "Új körnél a meglévő tétel azonosítója és egy mondat arról, mi változott az előző kör óta.",
+    "tools-64": "a tétel azonosítóját, a tétel Desk-címét, amelyet az agent mindig kiír neked, a kör számát, a figyelmeztetéseket, a korábbi döntéseket ugyanarra az issue-ra és oldalra, valamint az értesítés tényleges eredményét.",
+    "tools-71": "Egy zip változatonként egy mappával, a kind változatok, minden javaslat a saját csomagjával.",
+    "tools-86": "A 27-es munkás beküldi a termékkártyát, majd meghívja a review_follow eszközt a tétel azonosítójával.",
+    "tools-90": "Feladattal válaszol. A feladat állapota „dolgozik”, a szövege a tétel címe.",
+    "tools-91": "Feladat nélkül, azonnal visszaadja a válaszodat.",
+    "tools-118-127": "Amit visszaad, ha döntöttél:",
+    "tools-120": "a döntés azonosítóját és kimenetét (elfogadva, elfogadva változtatással, elutasítva),",
+    "tools-121": "a választott javaslatot,",
+    "tools-122": "a megjegyzésedet szó szerint,",
+    "tools-123": "a jelöléseidet: melyik képen, hol, mit írtál hozzá, és a kivágott képrészlet fájlútvonalát, amelyet az agent meg tud nyitni,",
+    "tools-124": "sorozatnál képenként a jelzésedet.",
+    "tools-126": "a tétel állapotát, és a megjegyzéseidet, ha döntés nélkül írtál a tételhez.",
+    "tools-127": "Azonosító nélkül a hívó session összes tételét sorolja fel állapottal.",
+    "tools-131": "Az agent jelölést vagy megjegyzést tesz a tételre anélkül, hogy új kört nyitna.",
+    "tools-134": "Az agent visszavonja a tételt egy mondatnyi indokkal.",
+    "tools-137": "Keresés szövegre, issue-ra, kimenetre, időszakra. Minden találat: azonosító, kimenet, a választott javaslat, a megjegyzésed, a tétel címe, az időpont.",
+    "tools-144": "Az élő oldalról a bővítménnyel beküldött tételeket adja vissza. Szűrő nélkül minden beküldést visszaad a hozzárendelésekkel együtt. Szűrővel a megadott munkamenet vagy issue beküldéseit, mindkét szűrővel pedig a mindkét feltételnek megfelelő beküldéseket adja vissza. Minden beküldés: azonosító, az oldal címe és neve, a beküldés ideje, a jelölések a megjegyzéseddel és a kép útvonalával, és hogy mihez van rendelve. Ha a jelöléshez színt is mentettél, a color mező értéke red, blue, green, yellow vagy purple. Ha nincs mentett szín, a color mező kimarad. A mezők:",
+    "tools-148": "Egy beküldést munkamenethez, issue-hoz vagy mindkettőhöz rendel.",
+    "tools-149": "a kosár ikonról szólót a submission_assign hívással a SHOP-101 issue-hoz rendeli.",
+    "architecture-137": "A szerver adja a tétel véletlen azonosítójából, és a szerver őrzi.",
+    "architecture-142": "Nincs lejárat, mert a szerver semmit nem töröl.",
+    "architecture-162": "30 másodperc.",
+    "marks-211": "A megjegyzés, melyik kép (oldal és szélesség, változat vagy a sorozat képe), a terület a kép arányában, és a kivágott részlet útvonala.",
+    "marks-212": "A megjegyzés, melyik oldal, az idézet és a helye.",
+    "marks-213": "A megjegyzés és az időpont.",
+    "marks-214": "A megjegyzés, az elem útvonala és szövege, a terület az elem arányában, a szélesség, és a kijelöléskor készült képernyőkép útvonala a jelölés helyével.",
+    "marks-218": "Az agent a saját jelölését ugyanígy küldi: HTML oldalon az elem útvonalát és egy mondatot ad meg, szövegen az idézetet, képen a területet.",
     "docs/prototype/src/components/submissions/submission-card.tsx:66-69": "<CardTitle>{submission.pageTitle}</CardTitle>",
     "docs/prototype/src/components/review/html/variant-html.tsx:25": "location: { optionId: option.id },",
     "docs/prototype/src/lib/types.ts:134-139": "id: string",

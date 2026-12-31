@@ -1,0 +1,82 @@
+{
+  "revision": "4d973c95eb59949870d22f9edba0cdc01bad78b1",
+  "rules": {
+    "flow-131": {
+      "excerpt": "N -->|nem| W([\"Hiba: melyik név hiányzik a zipből. Semmi nem jön létre\"])",
+      "tool": "review_send",
+      "reasons": [
+        "missing ZIP member"
+      ],
+      "published": "Name the ZIP members by their archive-relative paths"
+    },
+    "flow-129": {
+      "excerpt": "Z -->|nem| V([\"Hiba az okkal. Semmi nem jön létre\"])",
+      "tool": "review_send",
+      "reasons": [
+        "unreadable upload"
+      ],
+      "published": "readable local file path"
+    },
+    "tools-39": {
+      "excerpt": "Egy fájl sem kerülhet a célmappán kívülre. Abszolút útvonal és felfelé mutató útvonal (../) hibát ad.",
+      "tool": "review_send",
+      "reasons": [
+        "forbidden ZIP entry",
+        "absolute ZIP entry"
+      ],
+      "published": "archive-relative paths in the call"
+    },
+    "tools-40": {
+      "excerpt": "Hivatkozás (symlink) nem lehet benne.",
+      "tool": "review_send",
+      "reasons": [
+        "ZIP symlink"
+      ],
+      "published": "Name the ZIP members"
+    },
+    "flow-127": {
+      "excerpt": "B -->|\"nem: HTML, több fájl vagy 5 MB fölötti fájl zip nélkül\"| X([\"Hiba: zipben kell átadni. Semmi nem jön létre\"])",
+      "tool": "review_send",
+      "reasons": [
+        "large file requires ZIP"
+      ],
+      "published": "one ZIP for larger files or multiple files"
+    },
+    "flow-135": {
+      "excerpt": "E -->|nem| Y([\"Hiba az okkal\"])",
+      "tool": "review_send",
+      "reasons": [
+        "unknown correction review"
+      ],
+      "published": "Send a review or a correction."
+    },
+    "flow-152": {
+      "excerpt": "B -->|nem| X([\"Hiba az okkal\"])",
+      "tool": "review_follow",
+      "reasons": [
+        "unknown review"
+      ]
+    },
+    "flow-192": {
+      "excerpt": "C -->|nem| X([\"Hiba az okkal\"])",
+      "tool": "review_get",
+      "reasons": [
+        "unknown review"
+      ]
+    },
+    "tools-129": {
+      "excerpt": "A review_send a fájl nevére, típusára és méretére egyszer használható, aláírt címet és kész curl parancsot ad. A feltöltés után az agent a kapott hivatkozással újra meghívja az eszközt. A review_get aláírt letöltési címet és curl parancsot ad a jelölések képeihez. Mindkét cím rövid ideig él.",
+      "tool": "review_get",
+      "reasons": [
+        "missing crop bytes"
+      ]
+    },
+    "tools-149": {
+      "excerpt": "Az eszköz az üres session_id és issue mezőt elhagyott célként kezeli. A hozzárendeléshez legalább egy nem üres cél kell. Az issue mezőben tetszőleges feladatszöveg megadható. döntötted",
+      "tool": "submission_assign",
+      "reasons": [
+        "empty assignment"
+      ]
+    }
+  }
+}
