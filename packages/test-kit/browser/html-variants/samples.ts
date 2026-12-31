@@ -1,4 +1,4 @@
-import { sampleBundle } from "../../../../docs/prototype/src/lib/sample-html.ts"
+import { cartBundle } from "../../fixtures/cart-bundle.ts"
 
 export interface CartVariantSpec {
   readonly id: "a" | "b" | "c"
@@ -85,11 +85,7 @@ export const cartVariantsMeta = {
 export function variantBundleFiles(
   variant: CartVariantSpec
 ): ReadonlyArray<{ path: string; content: Buffer }> {
-  const bundle = sampleBundle({
-    id: variant.id,
-    flavor: "mockup",
-    layout: variant.layout,
-  })
+  const bundle = cartBundle(variant.layout)
   return Object.entries(bundle.files).map(([path, content]) => ({
     path: `${variant.id}/${path}`,
     content: Buffer.from(content),

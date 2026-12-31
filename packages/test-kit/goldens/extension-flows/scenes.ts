@@ -10,7 +10,7 @@ export const sessions = { "s-coord": "koordinátor", "s-w22": "munkás 22", "s-w
 
 export const footerButton = { x: 16, y: 1720, width: 478, height: 64 }
 
-// The prototype bundles offer these widths (docs/prototype/src/lib/sample-html.ts), after the fit entry.
+// The cart bundles offer these widths after the fit entry.
 export const widths = [390, 768, 1280] as const
 export const widthItems = ["Illesztés", "390 px", "768 px", "1280 px"] as const
 export const layoutItems = ["Egymás mellett", "Egymás alatt"] as const

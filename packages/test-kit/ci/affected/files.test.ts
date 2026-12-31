@@ -670,6 +670,92 @@ it.effect("validates the full discovery subtree even when reading an older revis
   ]) expect(() => decode({ ...discovery, ...change })).toThrow()
 }))
 
+it.effect("uses a retired npm check only for deletions from its merge base directory", () => withFixtureEffect(fixture => {
+  const settings = ".github/scripts/config.json"
+  const graph = turboConfig(fixture.root)
+  const name = "prototype"
+  const directory = "docs/" + name
+  const page = directory + "/index.html"
+  const neighbor = directory + "-next/index.html"
+  const previous = {
+    ...ci, checks: { ...ci.checks, [name]: name },
+    root: { ...ci.root, [name]: directory, [name + "Steps"]: [["ci"], ["run", "build"]] },
+  }
+  fixture.write(page, "original")
+  fixture.write(settings, JSON.stringify(previous))
+  const direct = Object.fromEntries(Object.entries(graph.tasks).filter(([task]) => !task.startsWith("//#check:")))
+  fixture.write(ci.planner.graph, JSON.stringify({ ...graph, tasks: direct }))
+  const standalone = fixture.commit("run root checks directly before Turbo cached them")
+  fixture.write(ci.planner.graph, JSON.stringify(graph))
+  const missingTask = fixture.commit("directory without its task")
+  fixture.write(ci.planner.graph, JSON.stringify({ ...graph, tasks: { ...graph.tasks, ["//#check:" + name]: {} } }))
+  fixture.write(settings, JSON.stringify(ci))
+  const missingCheck = fixture.commit("task without its root check")
+  fixture.write(settings, JSON.stringify({ ...previous, root: { ...previous.root, [name + "Steps"]: [["run"]] } }))
+  const missingScript = fixture.commit("npm step without a script")
+  fixture.write(settings, JSON.stringify({ ...previous, root: { ...previous.root, [name + "Steps"]: [["run", "--help"]] } }))
+  const invalidScript = fixture.commit("npm option instead of a script")
+  fixture.write(settings, JSON.stringify(previous))
+  const base = fixture.commit("npm check for the documentation package")
+  fixture.write(neighbor, "different directory")
+  const adjacent = fixture.commit("neighboring package")
+  fixture.git("rm", neighbor)
+  fixture.write(ci.planner.graph, JSON.stringify(graph))
+  fixture.write(settings, JSON.stringify(ci))
+  fixture.append(page, "changed")
+  const changed = fixture.commit("orphaned page")
+  fixture.git("rm", page)
+  const removed = fixture.commit("remove package and check")
+  const added = directory + "/new.html"
+  fixture.write(added, "original")
+  const renamed = fixture.commit("same bytes at an unclassified path")
+  for (const [from, to, input] of [
+    [missingTask, removed, page], [missingCheck, removed, page], [missingScript, removed, page],
+    [invalidScript, removed, page], [adjacent, removed, neighbor], [base, changed, page], [base, renamed, added],
+  ] as const) {
+    const invalid = select(fixture.root, [ci.planner.selectionFlag, from, to])
+    expect(invalid.status, invalid.stderr).toBe(2)
+    expect(invalid.stderr).toContain("Unclassified test input " + input)
+  }
+  for (const from of [standalone, base]) {
+    for (const flag of [ci.planner.planFlag, ci.planner.selectionFlag]) {
+      const result = select(fixture.root, [flag, from, removed])
+      expect(result.status, result.stderr).toBe(0)
+      expect(result.checks).not.toContain(name)
+    }
+  }
+}))
+
+it.effect("keeps a removed npm package in selection without requiring it in the current cache", () =>
+  withFixtureEffect(async fixture => {
+    const settings = ".github/scripts/config.json"
+    const graph = turboConfig(fixture.root)
+    const name = "prototype"
+    const directory = "docs/" + name
+    const input = directory + "/sample.ts"
+    const previous = {
+      ...ci, checks: { ...ci.checks, [name]: name },
+      root: { ...ci.root, [name]: directory, [name + "Steps"]: [["ci"], ["run", "build"]] },
+    }
+    fixture.write(settings, JSON.stringify(previous))
+    fixture.write(ci.planner.graph, JSON.stringify({ ...graph, tasks: { ...graph.tasks, ["//#check:" + name]: {} } }))
+    fixture.write(input, "export {}")
+    fixture.write(source, "export {}")
+    fixture.write(server, `import "../../../${input}"\nimport "../src/item.ts"\n` + probe)
+    const base = fixture.commit("consumer reads the npm sample and a local input")
+    fixture.write(settings, JSON.stringify(ci))
+    fixture.write(ci.planner.graph, JSON.stringify(graph))
+    fixture.git("rm", input, source)
+    fixture.write(server, probe)
+    const head = fixture.commit("retire the npm package and remove the local input")
+    const result = await selectAsync(fixture.root, base, head)
+    expect(result.status, result.stderr).toBe(0)
+    const plan = readSelection(result.stdout, result.checks, base, head)
+    const consumer = plan.files.find(entry => entry.file === server)
+    expect(consumer?.reasons).toEqual([input, server, source].sort())
+    expect(consumer?.historical).toEqual([input])
+  }))
+
 it.effect("uses the merge base browser inputs only for deleted files", () => withFixtureEffect(fixture => {
   const graph = turboConfig(fixture.root)
   // A .ts file would still belong to the colour literal scan.

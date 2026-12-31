@@ -43,7 +43,7 @@ function render(parameters: boolean) {
   row("test:quality", text.quality, text.none)
   row("typecheck", text.typecheck, text.compiler)
   row("lint", text.lint, text.eslint)
-  for (const check of ["root-typecheck", "root-lint", "quality", "ci-affected", "prototype", "skill-tests"]) {
+  for (const check of ["root-typecheck", "root-lint", "quality", "ci-affected", "skill-tests"]) {
     row("check:" + check, text.check, text.none)
   }
   row("help", text.help, ...options(help))

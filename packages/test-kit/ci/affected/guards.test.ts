@@ -1,5 +1,5 @@
 import { expect, it } from "@effect/vitest"
-import { command, count, delay, filePattern, fixed, folderName, list, matches, object, positive, prototypeStep } from "../../../../.github/scripts/config.ts"
+import { command, count, delay, filePattern, fixed, folderName, list, matches, object, positive, scriptName } from "../../../../.github/scripts/config.ts"
 import { isRootCheckId, rootCheckIds } from "../../../../.github/scripts/affected/root-checks.ts"
 import { isWorkspaceName } from "../../../../.github/scripts/affected/select.ts"
 import { isInputPath } from "../../../../.github/scripts/affected/test-files.ts"
@@ -75,13 +75,12 @@ it("bounds counts and delays and checks executable and script names", () => {
   expect(count(2 ** 31)).toBe(false)
   for (const value of [null, undefined, 1, [], [1], ["A"], ["test", "!"]]) {
     expect(command(value)).toBe(false)
-    expect(prototypeStep(value)).toBe(false)
   }
   expect(command(["test", "a"])).toBe(true)
-  expect(prototypeStep(["test"])).toBe(true)
-  expect(prototypeStep(["run", "a:b"])).toBe(true)
-  expect(prototypeStep(["run"])).toBe(false)
-  expect(prototypeStep(["run", "1"])).toBe(false)
+  for (const value of [null, undefined, 1, [], {}, "", "Build", "--help", "test/suite", "test.suite"]) {
+    expect(scriptName(value)).toBe(false)
+  }
+  for (const value of ["test", "build:web-2"]) expect(scriptName(value)).toBe(true)
 })
 
 it("accepts one segment as a folder name and a file pattern that ends in a suffix", () => {

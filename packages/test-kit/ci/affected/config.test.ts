@@ -48,12 +48,10 @@ it.effect.each(["config.json", "config.ts", "check/run.ts", "check/hosted.ts"])(
 it.effect.each([
   "{", "null", "[]", "{}", JSON.stringify({ ...ci, extra: true }),
   JSON.stringify({ ...ci, checks: { ...checks, quality: checks.lint } }),
-  JSON.stringify({ ...ci, root: { ...ci.root, prototypeSteps: [[]] } }),
   ...[
-    { compiler: ["--help"] }, { compiler: [".."] }, { prototypeSteps: [["--version"]] },
-    { prototypeSteps: [["run"]] }, { prototypeSteps: [["run", "--help"]] },
+    { compiler: ["--help"] }, { compiler: [".."] },
     { project: ci.root.fixtures }, { warningPolicy: ci.root.qualityDir },
-    { testKit: planner.manifest }, { prototype: planner.graph + "/nested" },
+    { testKit: planner.manifest }, { testKit: planner.graph + "/nested" },
   ].map((change) => JSON.stringify({ ...ci, root: { ...ci.root, ...change } })),
   ...[
     { testSuccessors: [null] }, { testSuccessors: [{ previous: "../before", current: "now" }] },
@@ -94,7 +92,7 @@ it.effect("freezes the decoded settings and preserves zero telemetry switches", 
     }))
     expect(value.planner).toMatchObject({ maxBrowserGroups: 1, maxBufferBytes: 1,
       telemetry: { TURBO_TELEMETRY_DISABLED: "0", DO_NOT_TRACK: "0" } })
-    for (const part of [value, value.checks, value.planner, value.root.prototypeSteps, ...value.root.prototypeSteps]) {
+    for (const part of [value, value.checks, value.planner, value.root.compiler, value.root.skillTests, value.root.skillTests.arguments]) {
       expect(Object.isFrozen(part)).toBe(true)
     }
   }))
@@ -207,16 +205,16 @@ it.effect("requires disjoint discovery folders and an owned planner subtree", ()
 
 it.effect("checks every audit field, and accepts neither a pattern nor an exception of another lockfile", () => Effect.sync(() => {
   const decode = (changes: Record<string, unknown>) => decodeConfig(JSON.stringify({ ...ci, audit: { ...ci.audit, ...changes } })).audit
-  const { exceptions, excludedLockFiles, npmLockFiles } = ci.audit
+  const { exceptions, npmLockFiles } = ci.audit
   expect(decode({})).toEqual(ci.audit)
   for (const key of Object.keys(ci.audit)) {
     for (const invalid of [undefined, null, false, "", -1, [""], {}]) expect(() => decode({ [key]: invalid }), key).toThrow()
   }
   for (const change of [
     { extra: true }, { registry: "http://registry.npmjs.org/" }, { registry: "https://registry.npmjs.org" },
-    ...["docs/*/package-lock.json", "docs/**", "docs/prototype/", "docs/{a,b}/bun.lock", "docs/prototype/package-lock.jso?", "../package-lock.json", "/package-lock.json"]
+    ...["docs/*/package-lock.json", "docs/**", "docs/sample/", "docs/{a,b}/bun.lock", "docs/sample/package-lock.jso?", "../package-lock.json", "/package-lock.json"]
       .map(path => ({ excludedLockFiles: [path] })),
-    { excludedLockFiles: [...excludedLockFiles, ...excludedLockFiles] }, { excludedLockFiles: [exceptions.lockFile] },
+    { excludedLockFiles: ["a/package-lock.json", "a/package-lock.json"] }, { excludedLockFiles: [exceptions.lockFile] },
     { npmLockFiles: [] }, { bunLockFiles: npmLockFiles }, { npmLockFiles: ["folder/package-lock.json"] },
     { toleratedSeverities: ["info", "low", "moderate", "high"] }, { auditLevel: "critical" },
     { vulnerablePackage: { name: "--help", version: "0.1.1" } }, { vulnerablePackage: { name: "tool", version: "latest" } },
@@ -224,12 +222,12 @@ it.effect("checks every audit field, and accepts neither a pattern nor an except
     ...["tar", "high", "GHSA-*", "CVE-2026-12345", "GHSA-25mm-r35j", "ghsa-25mm-r35j-6hgm", "1112918"]
       .map(advisory => ({ exceptions: { ...exceptions, advisories: [advisory] } })),
     { exceptions: { ...exceptions, advisories: [...exceptions.advisories, ...exceptions.advisories] } },
-    { exceptions: { ...exceptions, lockFile: "docs/extension/package-lock.json" } }, { exceptions: { ...exceptions, lockFile: "other-bun.lock" } },
+    { exceptions: { ...exceptions, lockFile: "docs/sideload/package-lock.json" } }, { exceptions: { ...exceptions, lockFile: "other-bun.lock" } },
   ]) expect(() => decode(change), JSON.stringify(change)).toThrow()
   const empty = { excludedLockFiles: [], exceptions: { lockFile: "folder/bun.lock", advisories: [] } }
   expect(decode(empty)).toMatchObject(empty)
 }))
 
-it.effect("excludes only the lockfile of the prototype", () => Effect.sync(() => {
-  expect(ci.audit.excludedLockFiles).toEqual(["docs/prototype/package-lock.json"])
+it.effect("audits every tracked lockfile", () => Effect.sync(() => {
+  expect(ci.audit.excludedLockFiles).toEqual([])
 }))

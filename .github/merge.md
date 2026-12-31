@@ -108,9 +108,8 @@ description of a PR before commitlint prints the title.
 
 ## A known problem in a package
 
-`bun-audit` checks every package of every lockfile that Git tracks, development tools included. It leaves
-out only `docs/prototype/package-lock.json` and names it in its output. It is red for a high or critical
-problem, and also when a lockfile could not be checked. When the package registry did not answer, run the
+`bun-audit` checks every package of every lockfile that Git tracks, development tools included. It
+fails on a high or critical problem or when it cannot check a lockfile. When the package registry did not answer, run the
 job again. The repair steps are in the [pull request rules](../.agents/skills/pull-requests/SKILL.md).
 Only the owner may allow an exception. Each one names a single advisory and is listed in
 [the exceptions of the package check](../docs/security/audit-exceptions.md).
