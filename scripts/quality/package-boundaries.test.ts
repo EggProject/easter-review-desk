@@ -54,6 +54,11 @@ try {
   check("apps/extension/src/view.ts", 'import("@desk/web/label")', /application to application/)
   check(entry, 'import "../test/setup.ts"', /production to test/)
   check(entry, 'import "@desk/test-kit/label"', /production to test/)
+  check(entry, 'import.meta.resolve("@desk/test-fixtures/label")', /production to test/)
+  check("packages/dialog/test/verify.test.ts", 'import.meta.resolve("@desk/test-fixtures/src/label")', /private module/)
+  check("packages/test-fixtures/src/helper.ts", 'import.meta.resolve("../../../apps/web/config.json")', /package to application/)
+  write("packages/dialog/test/verify.test.ts", 'import.meta.resolve("@desk/test-fixtures/label")')
+  verifyBoundaries(inspect(), [])
   for (const workspace of testWorkspaces) {
     check(entry, 'import "@desk/' + workspace + '/label"', /production to test/)
     check("packages/" + workspace + "/src/helper.ts", 'import "@desk/web/label"', /package to application/)

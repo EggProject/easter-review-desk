@@ -17,6 +17,10 @@ function references(file: string, text: string) {
   collect(text)
   // Generated test programs and URL-based entry points bypass the import graph.
   function visit(node: ts.Node) {
+    if (ts.isCallExpression(node) && node.expression.getText() === "import.meta.resolve") {
+      const [name] = node.arguments
+      if (name && ts.isStringLiteralLike(name)) names.add(name.text)
+    }
     if (ts.isStringLiteralLike(node) || ts.isTemplateHead(node) || ts.isTemplateMiddleOrTemplateTail(node)) {
       if (/^\s*(?:import|export)\b/mu.test(node.text)) {
         const call = ts.findAncestor(node, ts.isCallExpression)
