@@ -1,6 +1,6 @@
 import { expect, it } from "@effect/vitest"
-import { isNasKey, nasFields } from "../src/config/nas-fields.ts"
-import { hasProjects, isList } from "../src/dsm/projects.ts"
+import { isNasKey, nasFields } from "@easter-review-desk/deployment-settings/deployment-settings"
+import { hasProjects, isList } from "@easter-review-desk/upgrade-checks/upgrade-checks"
 
 it("recognizes declared NAS fields", () => {
   for (const key of Object.keys(nasFields)) expect(isNasKey(key)).toBe(true)

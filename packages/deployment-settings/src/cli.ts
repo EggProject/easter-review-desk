@@ -1,0 +1,6 @@
+export { secretArguments } from "./cli/arguments.ts"
+export { command } from "./cli/command.ts"
+export { errorText, exitCode } from "./cli/exit.ts"
+export { deploy } from "./deploy/run.ts"
+export { promptLayer } from "./terminal/prompt-layer.ts"
+export { reportError } from "./terminal/report.ts"

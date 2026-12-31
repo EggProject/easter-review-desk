@@ -1,3 +1,4 @@
+import { config, deploymentLayer, deployRoot, repositoryRoot } from "../../src/operations.ts"
 import { terminal } from "../support/terminal.ts"
 import { createHash } from "node:crypto"
 import { execFileSync } from "node:child_process"
@@ -6,9 +7,8 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Exit } from "effect"
-import { workFolder, WorkRoot } from "../../src/package/work.ts"
-import { deployRoot, repositoryRoot } from "../../src/paths.ts"
-import { config } from "../../src/settings.ts"
+import { imageBuild } from "@easter-review-desk/image-build/image-build"
+import { WorkRoot } from "@easter-review-desk/deployment-settings/deployment-settings"
 import { scenario, signIn } from "../support/deploy-run.ts"
 
 const firstInstall = [...signIn, "", ""]
@@ -24,12 +24,12 @@ describe("the work folder", () => {
   }))
 
   it.effect("rejects a temporary directory inside the checkout before removing anything", () => Effect.gen(function* () {
-    const error = yield* Effect.flip(Effect.scoped(workFolder).pipe(Effect.provide(terminal([]).layer), Effect.provideService(WorkRoot, repositoryRoot)))
+    const error = yield* Effect.flip(Effect.scoped(imageBuild.workFolder).pipe(Effect.provide(terminal([]).layer), Effect.provide(deploymentLayer), Effect.provideService(WorkRoot, repositoryRoot)))
     expect(error.folder).toBe(join(repositoryRoot, config.output.workFolder))
   }))
 
   it.effect("isolates concurrent packages, including their secrets and archives", () => Effect.gen(function* () {
-    const acquire = workFolder.pipe(Effect.provide(terminal([]).layer))
+    const acquire = imageBuild.workFolder.pipe(Effect.provide(terminal([]).layer), Effect.provide(deploymentLayer))
     const first = yield* acquire
     expect(statSync(first).mode & 0o777).toBe(config.output.directoryMode)
     writeFileSync(join(first, config.output.images), "first package")
@@ -64,14 +64,30 @@ describe("the work folder", () => {
   it("keeps the whole checkout intact during a complete installation, including ignored paths", () => {
     const sandbox = mkdtempSync(join(tmpdir(), "deploy-copy-"))
     try {
-      // Both dependency trees live outside the measured copy, just as a hoisted dependency would.
+      // Put third-party modules outside the measured checkout. All workspace imports
+      // must resolve to the copied sources, including imports between the packages.
       const parent = join(sandbox, "workspace")
       const checkout = join(parent, "checkout")
       const folder = join(checkout, "apps/deploy")
       mkdirSync(folder, { recursive: true })
       symlinkSync(join(repositoryRoot, "node_modules"), join(sandbox, "node_modules"), "dir")
-      symlinkSync(join(deployRoot, "node_modules"), join(parent, "node_modules"), "dir")
-      for (const path of ["package.json", "config.json", "locales", "src", "test/support", ...Object.values(config.sources)]) {
+      const modules = join(parent, "node_modules")
+      mkdirSync(modules)
+      symlinkSync(join(checkout, "packages"), join(modules, "@easter-review-desk"), "dir")
+      const packages = ["packages/deployment-settings", "packages/image-build", "packages/upgrade-checks"]
+      for (const workspace of packages) {
+        for (const file of ["package.json", "src"]) {
+          cpSync(join(repositoryRoot, workspace, file), join(checkout, workspace, file), { recursive: true })
+        }
+      }
+      for (const workspace of ["apps/deploy", ...packages]) {
+        const installed = join(repositoryRoot, workspace, "node_modules")
+        for (const name of readdirSync(installed)) {
+          if (name.startsWith(".") || existsSync(join(modules, name))) continue
+          symlinkSync(join(installed, name), join(modules, name), "dir")
+        }
+      }
+      for (const path of ["package.json", "config.json", "src", "test/support", ...Object.values(config.sources)]) {
         cpSync(join(deployRoot, path), join(folder, path), { recursive: true })
       }
       cpSync(join(repositoryRoot, ".gitignore"), join(checkout, ".gitignore"))

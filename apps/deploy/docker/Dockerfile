@@ -6,6 +6,7 @@
 #     -f apps/deploy/docker/Dockerfile --load -t <APP_IMAGE>:<tag> .
 ARG BUN_IMAGE
 
+# Both installs need the deployment workspace manifests. The deployment sources stay outside the context.
 # The web app and the frame bootstrap are platform independent, so they build on the build machine.
 # CI runs the same build:application script. Only the test bundles of the web package's build script are left out.
 FROM --platform=$BUILDPLATFORM ${BUN_IMAGE} AS build

@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs"
-import { parseEnvFile } from "../../src/config/env-file.ts"
+import { parseEnvFile } from "@easter-review-desk/deployment-settings/deployment-settings"
 
 const example = readFileSync(new URL("../../docker/nas.env.example", import.meta.url), "utf8")
 
