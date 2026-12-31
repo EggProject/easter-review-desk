@@ -3,8 +3,8 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Exit, Option } from "effect"
-import { createMissingSecrets } from "../../src/package/secrets.ts"
-import { config } from "../../src/settings.ts"
+import { imageBuild } from "@easter-review-desk/image-build/image-build"
+import { config } from "../../src/operations.ts"
 
 const folder = () => mkdtempSync(join(tmpdir(), "nas-secrets-"))
 const hex = new RegExp(`^[a-f0-9]{${String(config.output.passwordBytes * 2)}}$`)
@@ -13,7 +13,7 @@ const all = [config.output.authEnv, config.output.resticEnv, config.output.tails
 describe("the generated secrets", () => {
   it.effect("creates every secret the NAS lacks, with mode 600, and returns the restic password once", () => Effect.gen(function* () {
     const directory = folder()
-    const created = yield* createMissingSecrets(directory, [])
+    const created = yield* imageBuild.createMissingSecrets(config, directory, [])
     expect(created.files).toEqual(all.map((name) => join(directory, name)))
     for (const file of created.files) expect(statSync(file).mode & 0o777).toBe(config.output.secretMode)
     expect(readFileSync(join(directory, config.output.authEnv), "utf8")).toMatch(/^BETTER_AUTH_SECRET=[a-f0-9]+\n$/)
@@ -26,22 +26,22 @@ describe("the generated secrets", () => {
 
   it.effect("creates nothing the NAS already holds, and generates only missing files", () => Effect.gen(function* () {
     const directory = folder()
-    expect(yield* createMissingSecrets(directory, all)).toEqual({ files: [], resticPassword: Option.none() })
-    const partial = yield* createMissingSecrets(directory, [config.output.resticEnv, config.output.postgresPassword])
+    expect(yield* imageBuild.createMissingSecrets(config, directory, all)).toEqual({ files: [], resticPassword: Option.none() })
+    const partial = yield* imageBuild.createMissingSecrets(config, directory, [config.output.resticEnv, config.output.postgresPassword])
     expect(partial.files).toEqual([join(directory, config.output.authEnv), join(directory, config.output.tailscaleEnv)])
     expect(Option.isNone(partial.resticPassword)).toBe(true)
   }))
 
   it.effect("two runs generate different secrets", () => Effect.gen(function* () {
-    const one = yield* createMissingSecrets(folder(), [])
-    const two = yield* createMissingSecrets(folder(), [])
+    const one = yield* imageBuild.createMissingSecrets(config, folder(), [])
+    const two = yield* imageBuild.createMissingSecrets(config, folder(), [])
     expect(Option.getOrThrow(one.resticPassword)).not.toBe(Option.getOrThrow(two.resticPassword))
   }))
 
   it.effect("never writes over a file that is already in the work folder", () => Effect.gen(function* () {
     const directory = folder()
     writeFileSync(join(directory, config.output.resticEnv), "RESTIC_PASSWORD=earlier\n")
-    const exit = yield* Effect.exit(createMissingSecrets(directory, []))
+    const exit = yield* Effect.exit(imageBuild.createMissingSecrets(config, directory, []))
     expect(Exit.isFailure(exit)).toBe(true)
     expect(readFileSync(join(directory, config.output.resticEnv), "utf8")).toBe("RESTIC_PASSWORD=earlier\n")
   }))

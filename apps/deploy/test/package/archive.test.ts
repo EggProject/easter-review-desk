@@ -3,9 +3,8 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Exit } from "effect"
-import { errorText } from "../../src/cli/exit.ts"
-import { readArchive } from "../../src/package/archive.ts"
-import { verifyArchive } from "../../src/package/verify.ts"
+import { errorText } from "@easter-review-desk/deployment-settings/cli"
+import { readArchive, verifyArchive } from "@easter-review-desk/image-build/image-build"
 import { writeArchive } from "../support/package-fixture.ts"
 
 const archive = (images: { tag: string; platform: string }[]) => {

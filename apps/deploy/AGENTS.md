@@ -29,7 +29,7 @@ to `tailscale.env` directly on the NAS.
   with PostgreSQL, separate Desk and HTML hosts and persistent Tailscale state.
 - `docker/nas.env.example` documents the supported NAS settings. Keep the example free of secrets.
 - `src/`: the NAS command (TypeScript and Effect).
-- `build-images.ts`: the image build check behind `bun run build`.
+- `src/build-images.ts` runs the image build check behind `bun run build`.
 
 ## Does not own
 
@@ -40,26 +40,16 @@ to `tailscale.env` directly on the NAS.
 
 ## Layout
 
-- `src/main.ts` starts the command. `src/cli` defines the Commander interface, localized help and exit codes.
-  The root command directory (`bun run help --parameters`) reuses the installer options.
-- `src/i18n` and `locales/` support English output by default and Hungarian with `--lang hu`.
-  Preserve operator input, paths and other data when translating messages.
-- `src/config` holds the NAS settings: the keys and their checks (`nas-fields.ts`, `nas-config.ts`),
-  the file and the stored text (`env-file.ts`, `read.ts`, `stored.ts`), the refused secret keys
-  (`secret-keys.ts`), the defaults and explanations (`defaults.ts`, `help.ts`), the questions
-  (`ask.ts`, `complete.ts`) and the conflict with the stored settings (`conflict.ts`).
-- `src/compose` fills the templates and reads the filled compose model.
-- `src/package` makes the work folder (`work.ts`), generates the missing secrets, builds and saves
-  the images, reads the image archive and fills the files to upload.
-- `src/dsm` is the DSM Web API: the client, the sign-in, File Station, images and projects.
-- `src/deploy` runs `--check`, the install and the update: the project folder check, the settings
-  of the run, the Tailscale check, and the polling helper.
-- `src/guide` holds the numbered operator steps (DSM, File Station, Container Manager, Tailscale
-  admin) with the concrete values, and prints them; `src/tailnet` checks whether an address answers.
-- `src/terminal` handles Inquirer prompts, piped input and progress messages. Keep interactive
-  dependencies at the terminal boundary and exercise both languages with the fake terminal.
-  `src/process` runs local commands.
-- `test/` mirrors `src/`; `test/support` holds the fake DSM, the stub `docker` and `git`, the
+- `src/operations.ts` binds the deployment settings to this package's directory.
+- `src/main.ts` supplies image and DSM operations to the NAS command.
+- `src/build-images.ts` starts the CI image check. `src/local-compose.ts` starts the local stack.
+- [Deployment settings](../../packages/deployment-settings/AGENTS.md) owns settings, prompts,
+  translations, the Compose model, operator instructions and the installer flow.
+- [Image build](../../packages/image-build/AGENTS.md) builds and verifies the images,
+  prepares the files to upload and manages private builders and work folders.
+- [Upgrade checks](../../packages/upgrade-checks/AGENTS.md) handles DSM requests, polling
+  and network checks.
+- `test/` covers those packages through their public entries. `test/support` holds the fake DSM, the stub `docker` and `git`, the
   fixtures and the scripted terminal. `test/goldens` holds the recorded installer output; `vitest -u`
   writes it, CI only compares.
 - `test/docker` holds the real Docker checks (`*.docker.ts`) that only `test:docker` runs; CI does not
@@ -111,8 +101,8 @@ Report cleanup failures with exact resource names. Follow the [root cleanup rule
 
 ## Package settings
 
-Edit [config.json](config.json). [src/settings.ts](src/settings.ts) decodes it with Effect Schema;
-every field is required and unknown keys fail.
+Edit [config.json](config.json). [The deployment schema](../../packages/deployment-settings/src/settings.ts) decodes it with Effect Schema.
+Every field is required and unknown keys fail.
 
 - `version` is the CLI version. `configVariable` names the environment variable that gives the
   optional settings file when `--config` is missing.
@@ -151,6 +141,6 @@ Follow the root type assertion ban and unit test every exported type guard as sp
   Stop an update if an existing project has lost its app, restic or PostgreSQL secret.
 - Check that the operator prepared the data directory before installation. Its write permissions
   belong in the NAS preparation guide. Keep the actual credentials and host names out of evidence.
-- Every step the operator does by hand is a numbered guide in `src/guide` with the concrete values,
+- Every step the operator does by hand is a numbered guide in `packages/deployment-settings/src/guide` with the concrete values,
   checked afterwards where the DSM or the address check can tell.
 - Tests fake the DSM and stub `docker` and `git`; a wait is driven by the test clock.

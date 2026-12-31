@@ -5,8 +5,8 @@ import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { describe, expect, it } from "@effect/vitest"
 import { Option } from "effect"
-import { command } from "../../src/cli/command.ts"
-import { config } from "../../src/settings.ts"
+import { command } from "@easter-review-desk/deployment-settings/cli"
+import { config } from "../../src/operations.ts"
 
 const main = fileURLToPath(new URL("../../src/main.ts", import.meta.url))
 const run = (args: string[], env: NodeJS.ProcessEnv = {}) =>
@@ -15,15 +15,42 @@ const run = (args: string[], env: NodeJS.ProcessEnv = {}) =>
   })
 
 describe("the NAS command", () => {
+  it.each(["deployment-settings", "image-build", "upgrade-checks"])("loads %s without the CLI libraries", name => {
+    const result = spawnSync(process.execPath, ["--eval", String.raw`
+      Bun.plugin({
+        name: "unavailable CLI libraries",
+        setup(builder) {
+          builder.onResolve({ filter: /^(commander|@inquirer\/prompts)$/ }, ({ path }) => {
+            throw new Error("Interactive dependency imported: " + path)
+          })
+        },
+      })
+      await import(process.argv.at(-1))
+    `, `@easter-review-desk/${name}/${name}`], { encoding: "utf8" })
+    expect(result.status, result.stderr).toBe(0)
+  })
+
   it("only requests public access on an explicit Funnel switch", () => {
-    expect(command(["deploy:synology"], undefined)).toEqual({
+    expect(command(config, ["deploy:synology"], undefined)).toEqual({
       language: "en",
       operation: { kind: "deploy", options: { configFile: Option.none(), check: false, insecureTls: false, funnel: false } },
     })
-    expect(command(["deploy:synology", "--", "--lang=hu", "--funnel", "--insecure-tls"], "settings")).toEqual({
+    expect(command(config, ["deploy:synology", "--", "--lang=hu", "--funnel", "--insecure-tls"], "settings")).toEqual({
       language: "hu",
       operation: { kind: "deploy", options: { configFile: Option.some("settings"), check: false, insecureTls: true, funnel: true } },
     })
+  })
+
+  it("reports a missing prerequisite before asking for credentials", () => {
+    const empty = mkdtempSync(join(tmpdir(), "nas-missing-tools-"))
+    try {
+      const result = run(["--lang=hu"], { PATH: empty, [config.configVariable]: undefined })
+      expect(result.status, result.stderr).toBe(2)
+      expect(result.stderr).toContain("git parancs nem indítható")
+      expect(result.stdout).toBe("")
+    } finally {
+      rmSync(empty, { recursive: true, force: true })
+    }
   })
 
   it.each([

@@ -5,10 +5,10 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { Schema } from "effect"
-import { buildLabel, newBuilder } from "../../src/process/builder.ts"
+import { buildLabel, newBuilder } from "@easter-review-desk/image-build/image-build"
 import { removeTag, withBuilder } from "./builder.ts"
 import { recordResource } from "./records.ts"
-import { parseEnvFile } from "../../src/config/env-file.ts"
+import { parseEnvFile } from "@easter-review-desk/deployment-settings/deployment-settings"
 
 // One local Compose stack of the real images in a private project, data folder and backup folder.
 const docker = fileURLToPath(new URL("../../docker/", import.meta.url))
