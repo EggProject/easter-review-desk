@@ -1,4 +1,4 @@
-import { useTranslation } from "@easter-review-desk/i18n/runtime"
+import { useTranslation } from "@easter-review-desk/i18n/react"
 import { CircleAlert, CircleCheck, Save } from "lucide-react"
 import { useActionState, useEffect, useRef, useState } from "react"
 import { ReviewDeskLogo } from "@easter-review-desk/web/review-desk-logo"

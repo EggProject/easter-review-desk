@@ -1,4 +1,4 @@
-import { useTranslation } from "@easter-review-desk/i18n/runtime"
+import { useTranslation } from "@easter-review-desk/i18n/react"
 import { ExternalLink } from "lucide-react"
 import { Button } from "@/components/ui/button"
 

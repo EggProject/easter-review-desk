@@ -1,9 +1,9 @@
 import { Language } from "@easter-review-desk/domain-schemas/domain-schemas"
 import type { Preferences } from "@easter-review-desk/http-contract/preferences/preferences"
 import { resolvePreference } from "@easter-review-desk/http-contract/preferences/resolve"
-import { defaultLanguage, storageKey } from "@easter-review-desk/i18n/config"
-import { extensionTitles } from "@easter-review-desk/i18n/labels"
-import { createTranslations } from "@easter-review-desk/i18n/runtime"
+import { defaultLanguage, storageKey } from "@easter-review-desk/i18n/runtime"
+import { extensionTitles } from "@easter-review-desk/translations/labels"
+import { createTranslations } from "@easter-review-desk/i18n/react"
 import { Schema } from "effect"
 import { config } from "../config/settings.ts"
 

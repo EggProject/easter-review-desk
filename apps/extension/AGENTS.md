@@ -136,7 +136,7 @@ Dispose releases listeners and invalidates outstanding reads.
 
 ## Language
 
-The options tab and the panel use the shared i18n runtime and the same UI
+The options tab and the panel use `@easter-review-desk/i18n/react` and the same UI
 components as the web app. Both start with the last language in local Chrome
 storage, defaulting to Hungarian. The connected user controls the language
 from the web app. Keep the listener in `src/preferences/language.ts` active

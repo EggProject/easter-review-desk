@@ -1,8 +1,8 @@
 import { expect, type Page } from "@playwright/test"
-import englishCommon from "../../../i18n/locales/en/common.json" with { type: "json" }
-import englishWeb from "../../../i18n/locales/en/web.json" with { type: "json" }
-import hungarianCommon from "../../../i18n/locales/hu/common.json" with { type: "json" }
-import hungarianWeb from "../../../i18n/locales/hu/web.json" with { type: "json" }
+import englishCommon from "@easter-review-desk/translation-catalogues/locales/en/common.json" with { type: "json" }
+import englishWeb from "@easter-review-desk/translation-catalogues/locales/en/web.json" with { type: "json" }
+import hungarianCommon from "@easter-review-desk/translation-catalogues/locales/hu/common.json" with { type: "json" }
+import hungarianWeb from "@easter-review-desk/translation-catalogues/locales/hu/web.json" with { type: "json" }
 
 function messages(value: unknown): string[] {
   if (typeof value === "string") return [value]

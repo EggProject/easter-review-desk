@@ -1,4 +1,4 @@
-import { useTranslation } from "@easter-review-desk/i18n/runtime"
+import { useTranslation } from "@easter-review-desk/i18n/react"
 import { decisionLabel } from "@/lib/decision-labels"
 import { config } from "@/config"
 import { useCallback, useEffect, useState } from "react"

@@ -26,6 +26,9 @@ Review Desk is a review workspace for screenshots, HTML pages, text and video, w
 | `@easter-review-desk/deployment-settings` | `packages/deployment-settings` |
 | `@easter-review-desk/image-build` | `packages/image-build` |
 | `@easter-review-desk/upgrade-checks` | `packages/upgrade-checks` |
+| `@easter-review-desk/translation-catalogues` | `packages/translation-catalogues` |
+| `@easter-review-desk/translations` | `packages/translations` |
+| `@easter-review-desk/catalogue-checks` | `packages/catalogue-checks` |
 | `@hyper/core` | `vendor/hyper-core` |
 | `@hyper/effect` | `vendor/hyper-effect` |
 | `@hyper/openapi` | `vendor/hyper-openapi` |

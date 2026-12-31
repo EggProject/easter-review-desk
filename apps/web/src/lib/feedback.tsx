@@ -1,5 +1,6 @@
-import { useTranslation, type TFunction } from "@easter-review-desk/i18n/runtime"
-import { serverText } from "@easter-review-desk/i18n/server"
+import type { TFunction } from "@easter-review-desk/translations/translations"
+import { useTranslation } from "@easter-review-desk/i18n/react"
+import { serverText } from "@easter-review-desk/translations/server"
 import { captureReason } from "./capture-errors/reason"
 import { failureOf } from "./response-error"
 

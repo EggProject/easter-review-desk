@@ -1,5 +1,5 @@
 import type { Language } from "@easter-review-desk/domain-schemas/domain-schemas"
-import { createTranslations, getI18n, setI18n } from "@easter-review-desk/i18n/runtime"
+import { createTranslations, getI18n, setI18n } from "@easter-review-desk/i18n/react"
 import { onTestFinished } from "vitest"
 
 export function testTranslations(language: Language) {

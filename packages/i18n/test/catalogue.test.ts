@@ -1,19 +1,31 @@
 import { expect, it } from "@effect/vitest"
 import { readFileSync } from "node:fs"
 import { Language } from "@easter-review-desk/domain-schemas/domain-schemas"
-import { i18nConfig } from "../src/config.ts"
-import registry from "../../theme/config.json" with { type: "json" }
-import { catalogue, compareCatalogues } from "./catalogue.ts"
+import { i18nConfig } from "../src/runtime.ts"
+import registry from "@easter-review-desk/theme/config.json" with { type: "json" }
+import { catalogue, compareCatalogues } from "@easter-review-desk/catalogue-checks/catalogue-checks"
 
 function messages(language: Language) {
   const values = new Map<string, string>()
   for (const namespace of i18nConfig.namespaces) {
-    const file = new URL(`../locales/${language}/${namespace}.json`, import.meta.url)
+    const path = i18nConfig.extract.output.replace("{{language}}", language).replace("{{namespace}}", namespace)
+    const file = new URL("../" + path, import.meta.url)
     const raw: unknown = JSON.parse(readFileSync(file, "utf8"))
     for (const [key, text] of catalogue(namespace, raw)) values.set(key, text)
   }
   return values
 }
+
+it("reports the exact key for a missing translation or a changed placeholder", () => {
+  const source = messages("hu")
+  const translation = messages("en")
+  const identical = new Set(i18nConfig.identicalValues.map(({ key }) => key))
+  const key = "web:language"
+  translation.delete(key)
+  expect(() => { compareCatalogues(source, translation, identical) }).toThrow("Missing translation for " + key)
+  translation.set(key, "Language {{extra}}")
+  expect(() => { compareCatalogues(source, translation, identical) }).toThrow("Different placeholders for " + key)
+})
 
 it("checks every key including named exceptions in every language", () => {
   const identical = new Set(i18nConfig.identicalValues.map(({ key }) => key))

@@ -1,4 +1,4 @@
-import { useTranslation } from "@easter-review-desk/i18n/runtime"
+import { useTranslation } from "@easter-review-desk/i18n/react"
 import { MarkColorPicker } from "./mark-color-picker"
 import { MarkShapePicker } from "./mark-shape-picker"
 import type { MarkColor, MarkShape } from "@easter-review-desk/domain-schemas/mark"

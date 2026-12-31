@@ -1,5 +1,5 @@
 import { PixelWidth } from "../pixel-width"
-import { useTranslation } from "@easter-review-desk/i18n/runtime"
+import { useTranslation } from "@easter-review-desk/i18n/react"
 import { useId, useLayoutEffect, useRef } from "react"
 import { MarkColorPicker } from "@/components/review/marks/mark-color-picker"
 import { cancelNoteOnEscape } from "@/components/review/marks/note-escape"

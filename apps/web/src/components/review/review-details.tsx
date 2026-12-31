@@ -1,4 +1,4 @@
-import { useTranslation } from "@easter-review-desk/i18n/runtime"
+import { useTranslation } from "@easter-review-desk/i18n/react"
 import { errorText, toastTitle } from "@/lib/feedback"
 import { config } from "@/config"
 import { reviewsRoutes } from "@easter-review-desk/http-contract/reviews/group"

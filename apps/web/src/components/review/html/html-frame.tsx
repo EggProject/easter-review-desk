@@ -1,4 +1,4 @@
-import { useTranslation } from "@easter-review-desk/i18n/runtime"
+import { useTranslation } from "@easter-review-desk/i18n/react"
 import { bundlePath } from "@easter-review-desk/frame-messages/frame-messages"
 import { useImperativeHandle, type Ref } from "react"
 import { cn } from "cn"

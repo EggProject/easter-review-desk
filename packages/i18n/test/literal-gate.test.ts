@@ -5,7 +5,7 @@ import { tmpdir } from "node:os"
 import { dirname, join, resolve } from "node:path"
 import { aroundAll, expect, it } from "vitest"
 import configuration from "../i18next.config.ts"
-import { i18nConfig } from "../src/config.ts"
+import { i18nConfig } from "../src/runtime.ts"
 
 const customAttribute = {
   path: "apps/extension/src/empty-state.tsx",
@@ -62,6 +62,16 @@ const literals = [
   },
   {
     path: "packages/i18n/src/notification.ts",
+    source: 'export const notification = "Megérkezett a döntés"',
+    reported: 'notification = "Megérkezett a döntés"',
+  },
+  {
+    path: "packages/translations/src/notification.ts",
+    source: 'export const notification = "Megérkezett a döntés"',
+    reported: 'notification = "Megérkezett a döntés"',
+  },
+  {
+    path: "packages/translation-catalogues/src/notification.ts",
     source: 'export const notification = "Megérkezett a döntés"',
     reported: 'notification = "Megérkezett a döntés"',
   },
@@ -132,7 +142,7 @@ it("i18next-cli rejects a custom component attribute outside the default list", 
   const file = join(folder, customAttribute.path)
   const result = await runLinter({
     ...configuration,
-    extract: { ...configuration.extract, input: [file], output: join(folder, i18nConfig.extract.output) },
+    extract: { ...configuration.extract, input: [file], output: join(folder, "i18n", i18nConfig.extract.output) },
   })
   expect(result.success).toBe(false)
   expect(result.message).toBe("Linter found 1 potential issues.")

@@ -1,5 +1,5 @@
-import type { TFunction } from "@easter-review-desk/i18n/runtime"
-import { serverText } from "@easter-review-desk/i18n/server"
+import type { TFunction } from "@easter-review-desk/translations/translations"
+import { serverText } from "@easter-review-desk/translations/server"
 import type { DeskFailure } from "../../live/submit/failure.ts"
 
 export function deskFailureText(t: TFunction, failure: DeskFailure): string {

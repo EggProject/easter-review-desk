@@ -1,5 +1,5 @@
 import { preferencesPath } from "@easter-review-desk/http-contract/preferences/preferences"
-import { storageKey } from "@easter-review-desk/i18n/config"
+import { storageKey } from "@easter-review-desk/i18n/runtime"
 import { themeConfig } from "@easter-review-desk/theme/config"
 import { createThemePreference } from "@easter-review-desk/theme/runtime/theme-preference"
 import { afterEach, expect, it, vi } from "vitest"

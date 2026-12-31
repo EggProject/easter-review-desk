@@ -1,4 +1,4 @@
-import { useTranslation } from "@easter-review-desk/i18n/runtime"
+import { useTranslation } from "@easter-review-desk/i18n/react"
 import { Badge } from "@/components/ui/badge"
 import { useInboxFilter } from "@/components/inbox-filter-context"
 import { useDesk } from "@/lib/desk-context"
