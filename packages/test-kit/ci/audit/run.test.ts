@@ -68,7 +68,6 @@ function run({ bun = fakeBun("low"), git, npm = fakeNpm({}), version = ci.audit.
   readonly bun?: string, readonly git?: string, readonly npm?: string, readonly version?: string
 }) {
   const root = createCheckout({ [LOCK_FILE]: JSON.stringify({ lockfileVersion: 3, packages: { "": {} } }), "bun.lock": '{"packages":{}}' })
-  writeFiles(root, Object.fromEntries(ci.audit.excludedLockFiles.map((file) => [file, "{"])))
   runGit(root, "add", "--all")
   for (const part of ["config.json", "config.ts", "audit"]) cpSync(join(scripts, part), join(root, ".github/scripts", part), { recursive: true })
   const directory = temporaryDirectory()
@@ -100,7 +99,7 @@ it.each([
   const { left, output, status } = run(fakes)
   expect(status, output).toBe(expected)
   expect(left).toEqual([])
-  expect(output).toContain(`${String(ci.audit.excludedLockFiles[0])}: SKIPPED`)
+  expect(output).not.toContain(": SKIPPED")
 })
 
 it("npm and Bun read no settings, ask the registry of npm and install nothing", () => {

@@ -40,20 +40,3 @@ updates:
       prefix: build
       include: scope
     labels: []
-
-  - package-ecosystem: npm
-    # The standalone prototype has its own package-lock.json.
-    directories:
-      - /docs/prototype
-    schedule:
-      interval: daily
-    # No waiting time: the project always uses the newest release. Without this setting GitHub waits 3 days.
-    cooldown:
-      default-days: 0
-    groups:
-      npm:
-        patterns: ["*"]
-    commit-message:
-      prefix: build
-      include: scope
-    labels: []

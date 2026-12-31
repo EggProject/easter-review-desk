@@ -168,6 +168,10 @@ async function enlarge(page: Page, index: number, label: string) {
   await expect(panel.locator('[data-slot="dialog-title"]')).toHaveText(label)
   const frame = panel.locator("iframe")
   await expect(frame).toHaveAttribute("title", label)
+  // The dialog zoom changes the frame box without resizing its document.
+  await panel.evaluate(async (element) => {
+    await Promise.all(element.getAnimations().map((animation) => animation.finished))
+  })
   return { panel, frame }
 }
 

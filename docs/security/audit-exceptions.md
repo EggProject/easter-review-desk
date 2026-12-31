@@ -52,17 +52,3 @@ The check reads the exceptions from `audit.exceptions` in
    update to it.
 3. Remove the exception of a problem that is gone from `audit.exceptions` in the CI settings and its
    row from the table above.
-
-## The excluded folder
-
-The check leaves out one lockfile, `docs/prototype/package-lock.json`, which the setting
-`audit.excludedLockFiles` names by its exact path. The folder `docs/prototype` is an earlier reference
-and documentation, and its packages do not get into the product. The output of the check names the
-skipped file each time.
-
-A problem in a package of that folder therefore stops no pull request, although its packages run on a
-computer that installs them and in the CI when the folder changes. Check it by hand in that folder:
-
-```sh
-npm audit --package-lock-only
-```

@@ -217,7 +217,7 @@ async function select(plan = false, status = 0, detailed = false) {
 const cases = [
   { path: "packages/contract/src/index.ts", ids: contractTasks, checks: [checks.quality] },
   { path: "packages/test-kit/src/index.ts", ids: testKitTasks, checks: [checks.quality] },
-  { path: `${ci.root.prototype}/src/assets/samples/skeleton-load.mp4`, ids: sampleInputTasks, checks: [checks.prototype] },
+  { path: "packages/test-kit/fixtures/prototype/media/recording.mp4", ids: sampleInputTasks, checks: [checks.quality] },
   { path: ".releaserc.json", ids: tasks(build, kit) },
   { path: "docs/plan/page.md", ids: [], install: false },
   { path: "tsconfig.base.json", ids: toolchainTasks, checks: [checks.quality] },
@@ -375,9 +375,9 @@ function readTasks(output: string, checks: readonly RootCheckId[]): readonly str
 
 it.effect("serves ordered legacy checks and supplies file ownership only on request", () =>
   Effect.promise(async () => {
-    setup({ paths: [".github/workflows/ci.yml", ci.root.prototype + "/src/index.ts"], after: [] })
+    setup({ paths: [".github/workflows/ci.yml", ".agents/skills/sample/scripts/index.mjs"], after: [] })
     const plan = readPlan((await select(true)).output.join("\n"))
-    expect(plan.checks).toEqual([checks.affected, checks.prototype])
+    expect(plan.checks).toEqual([checks.affected, checks.skillTests])
     const legacy = (await select()).output.join("\n")
     expect(readTasks(legacy, plan.checks)).toEqual([])
     expect(() => readSelection(legacy, plan.checks, base, head)).toThrow("Missing test selection")

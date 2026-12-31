@@ -39,7 +39,6 @@
     "check:root-lint": "bun run .github/scripts/check/run.ts root-lint",
     "check:quality": "bun run .github/scripts/check/run.ts quality",
     "check:ci-affected": "bun run .github/scripts/check/run.ts ci-affected",
-    "check:prototype": "bun run .github/scripts/check/run.ts prototype",
     "check:skill-tests": "bun run .github/scripts/check/run.ts skill-tests"
   },
   "devDependencies": {
