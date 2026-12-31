@@ -1,4 +1,4 @@
-import { preferencesPath } from "@easter-review-desk/contract/http/preferences/preferences"
+import { preferencesPath } from "@easter-review-desk/http-contract/preferences/preferences"
 import { themeConfig } from "@easter-review-desk/theme/config"
 import { expect, test as base } from "@playwright/test"
 import { authenticate } from "../../src/browser/login.ts"

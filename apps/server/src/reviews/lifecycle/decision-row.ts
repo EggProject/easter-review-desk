@@ -1,5 +1,5 @@
-import { BatchSummary } from "@easter-review-desk/contract/domain/batch-summary"
-import { Decision } from "@easter-review-desk/contract/domain/decision"
+import { BatchSummary } from "@easter-review-desk/domain-schemas/batch-summary"
+import { Decision } from "@easter-review-desk/domain-schemas/decision"
 import { Schema } from "effect"
 
 export const storedBatch = Schema.NullOr(Schema.fromJsonString(BatchSummary))

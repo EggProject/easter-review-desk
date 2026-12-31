@@ -1,7 +1,7 @@
 export const main = `import { createRoot } from "react-dom/client"
 import { createTranslations } from "@easter-review-desk/i18n/runtime"
 import { Schema } from "effect"
-import { Batch } from "@easter-review-desk/contract/domain/review"
+import { Batch } from "@easter-review-desk/domain-schemas/review"
 import { AppProviders } from "@/components/app-providers"
 import { AppHeader } from "@/components/app-header"
 import { ThemeProvider } from "@/components/theme-provider"

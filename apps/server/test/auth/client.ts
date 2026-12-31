@@ -1,6 +1,6 @@
 import { Effect } from "effect"
 import { randomUUID } from "node:crypto"
-import { frameBindingPath, htmlPrefix } from "@easter-review-desk/contract/frame/messages"
+import { frameBindingPath, htmlPrefix } from "@easter-review-desk/frame-messages/frame-messages"
 import { openIdentity } from "../../src/auth/open.ts"
 import { htmlSession } from "../../src/auth/html.ts"
 import { isExtensionOrigin, config as settings } from "../../src/config.ts"

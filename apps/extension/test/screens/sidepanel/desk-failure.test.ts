@@ -1,4 +1,4 @@
-import { Language } from "@easter-review-desk/contract/domain/language"
+import { Language } from "@easter-review-desk/domain-schemas/domain-schemas"
 import { createTranslations, getI18n, setI18n } from "@easter-review-desk/i18n/runtime"
 import { afterEach, expect, it } from "@effect/vitest"
 import type { DeskFailure } from "@/live/submit/failure.ts"

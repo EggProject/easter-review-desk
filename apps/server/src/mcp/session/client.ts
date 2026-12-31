@@ -1,5 +1,5 @@
-import { SessionIdentity, SessionsGroup } from "@easter-review-desk/contract/http/sessions/group"
-import type { ToolError } from "@easter-review-desk/contract/mcp/errors"
+import { SessionIdentity, SessionsGroup } from "@easter-review-desk/http-contract/sessions/group"
+import type { ToolError } from "@easter-review-desk/mcp-contract/errors"
 import { Schema } from "effect"
 import type { ServerRequest } from "../config/server.ts"
 

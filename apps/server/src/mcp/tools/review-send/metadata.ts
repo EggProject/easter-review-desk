@@ -1,7 +1,7 @@
-import type { UploadMeta } from "@easter-review-desk/contract/http/reviews/requests"
-import { rawUploadLimit } from "@easter-review-desk/contract/http/reviews/upload-limit"
-import type { ReviewSendInput } from "@easter-review-desk/contract/mcp/review-send"
-import { toUploadImage } from "@easter-review-desk/contract/mcp/send-media"
+import type { UploadMeta } from "@easter-review-desk/http-contract/reviews/requests"
+import { rawUploadLimit } from "@easter-review-desk/http-contract/reviews/upload-limit"
+import type { ReviewSendInput } from "@easter-review-desk/mcp-contract/review-send"
+import { toUploadImage } from "@easter-review-desk/mcp-contract/send-media"
 import { uploadMarkers } from "./markers.ts"
 
 export async function uploadMetadata(input: ReviewSendInput, sessionId: string, file?: File): Promise<UploadMeta> {

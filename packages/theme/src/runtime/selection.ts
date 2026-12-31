@@ -1,5 +1,5 @@
-import type { Preferences } from "@easter-review-desk/contract/http/preferences/preferences"
-import type { resolvePreference } from "@easter-review-desk/contract/http/preferences/resolve"
+import type { Preferences } from "@easter-review-desk/http-contract/preferences/preferences"
+import type { resolvePreference } from "@easter-review-desk/http-contract/preferences/resolve"
 
 export type InitialMode = NonNullable<Preferences["mode"]>
 

@@ -1,7 +1,7 @@
 import { config } from "@/config/settings.ts"
 import { createLiveOverlay } from "@/live/capture/overlay.ts"
 import type { LiveMark } from "@/live/capture/messages.ts"
-import { MARK_ID_LIMIT } from "@easter-review-desk/contract/extension/mark-limits"
+import { MARK_ID_LIMIT } from "@easter-review-desk/extension-messages/mark-limits"
 import { pageMarks, type PageMarks } from "@easter-review-desk/mark-engine/page-marks"
 import { expect, it } from "@effect/vitest"
 import { afterEach, vi } from "vitest"

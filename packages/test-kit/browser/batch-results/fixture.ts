@@ -8,8 +8,8 @@ import { fileURLToPath } from "node:url"
 import { expect, type APIRequestContext, type Browser, type BrowserContext, type Page } from "@playwright/test"
 import { test as base } from "../../src/browser/pinned-theme.ts"
 import { Schema } from "effect"
-import { Decision } from "@easter-review-desk/contract/domain/decision"
-import { Batch } from "@easter-review-desk/contract/domain/review"
+import { Decision } from "@easter-review-desk/domain-schemas/decision"
+import { Batch } from "@easter-review-desk/domain-schemas/review"
 import { startService } from "../../src/browser/service.ts"
 
 const serviceUrl = Schema.decodeUnknownSync(

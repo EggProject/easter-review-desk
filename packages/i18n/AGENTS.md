@@ -2,7 +2,7 @@
 
 This source package owns the text shown by the web app and the Chrome extension.
 Import its modules through `@easter-review-desk/i18n/<path under src>`.
-The language codes come from `@easter-review-desk/contract/domain/language`.
+The language codes come from `@easter-review-desk/domain-schemas/domain-schemas`.
 Keep the default language, cache key, namespaces and checks in `config.json`.
 Both languages ship with the application. Changing language needs no catalogue request.
 Keep content supplied by the user or an agent intact.

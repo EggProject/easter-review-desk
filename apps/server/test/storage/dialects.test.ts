@@ -1,4 +1,4 @@
-import type { SaveMarkRequest } from "@easter-review-desk/contract/http/reviews/requests"
+import type { SaveMarkRequest } from "@easter-review-desk/http-contract/reviews/requests"
 import { readFile } from "node:fs/promises"
 import { assertGoldenJson } from "@easter-review-desk/test-kit/effect/golden-json"
 import { tempFolder } from "@easter-review-desk/test-kit/effect/temp-folder"

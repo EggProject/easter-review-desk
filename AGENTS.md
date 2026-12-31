@@ -11,6 +11,11 @@ Review Desk is a review workspace for screenshots, HTML pages, text and video, w
 | `@easter-review-desk/deploy` | `apps/deploy` |
 | `@easter-review-desk/extension` | `apps/extension` |
 | `@easter-review-desk/contract` | `packages/contract` |
+| `@easter-review-desk/domain-schemas` | `packages/domain-schemas` |
+| `@easter-review-desk/http-contract` | `packages/http-contract` |
+| `@easter-review-desk/frame-messages` | `packages/frame-messages` |
+| `@easter-review-desk/extension-messages` | `packages/extension-messages` |
+| `@easter-review-desk/mcp-contract` | `packages/mcp-contract` |
 | `@easter-review-desk/mark-engine` | `packages/mark-engine` |
 | `@easter-review-desk/test-kit` | `packages/test-kit` |
 | `@easter-review-desk/theme` | `packages/theme` |
@@ -28,8 +33,9 @@ The manifest records the original hashes of those two files and the installed SH
 of every source, package manifest and MIT license.
 Run the project checks on their consumers.
 
-The source packages `contract`, `mark-engine`, `test-kit`, `theme`, `i18n`, `deployment-settings`,
-`image-build` and `upgrade-checks` are imported as `@easter-review-desk/<package>/<path under src>`.
+Import the public paths declared in each package's `exports` map. The five contract packages and
+three deployment packages list these paths explicitly.
+`packages/contract` holds the contract tests and the OpenAPI document.
 
 `docs/prototype` and the root of `docs/extension` are npm reference packages, not workspaces.
 

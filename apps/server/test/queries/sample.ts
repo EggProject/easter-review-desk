@@ -1,5 +1,5 @@
-import type { UploadMeta } from "@easter-review-desk/contract/http/reviews/requests"
-import type { Decision } from "@easter-review-desk/contract/domain/decision"
+import type { UploadMeta } from "@easter-review-desk/http-contract/reviews/requests"
+import type { Decision } from "@easter-review-desk/domain-schemas/decision"
 
 export const at = "2026-01-03T12:00:00.000Z"
 export const earlier = "2026-01-02T12:00:00.000Z"

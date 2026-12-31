@@ -1,6 +1,6 @@
 import { markConfig } from "./config.ts"
-import { MARK_TEXT_LIMIT } from "@easter-review-desk/contract/extension/mark-limits"
-import type { Rect } from "@easter-review-desk/contract/frame/messages"
+import { MARK_TEXT_LIMIT } from "@easter-review-desk/extension-messages/mark-limits"
+import type { Rect } from "@easter-review-desk/frame-messages/frame-messages"
 import type { anchorCore, Box } from "./anchor.ts"
 import { isColor, palette } from "./palette.ts"
 import { afterPresentation } from "./presented.ts"

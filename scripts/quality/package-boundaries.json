@@ -3,7 +3,6 @@
   "testPackages": ["packages/test-kit"],
   "wildcards": {
     "apps/web": "./ui/*",
-    "packages/contract": "./*",
     "packages/mark-engine": "./*",
     "packages/i18n": "./*",
     "packages/test-kit": "./*",
@@ -500,9 +499,6 @@
     "package to application: packages/test-kit/test/docs/walkthrough.test.ts": [
       "../../../../apps/server/src/config.ts",
       "../../../../apps/server/test/mcp/integration/wire.ts"
-    ],
-    "private module: apps/server/test/config.test.ts": [
-      "../../../packages/contract/config.json"
     ],
     "private module: apps/server/test/decision-history/seed-rounds.ts": [
       "../../../../packages/test-kit/browser/decision-history/cases.ts"

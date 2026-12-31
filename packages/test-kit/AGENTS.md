@@ -23,7 +23,9 @@ Chrome tests. Its process launchers do not import a product package at runtime.
 - The behaviour the suites check. It belongs to the package that delivers it:
   `@easter-review-desk/server`, `@easter-review-desk/web`,
   `@easter-review-desk/extension`,
-  `@easter-review-desk/contract` or `@easter-review-desk/mark-engine`.
+  `@easter-review-desk/domain-schemas`, `@easter-review-desk/http-contract`,
+  `@easter-review-desk/frame-messages`, `@easter-review-desk/extension-messages`,
+  `@easter-review-desk/mcp-contract` or `@easter-review-desk/mark-engine`.
 - The product code that a launcher starts. It runs as a real process from its own package.
 
 ## Layout

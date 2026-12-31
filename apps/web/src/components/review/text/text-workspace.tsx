@@ -1,6 +1,6 @@
 import { useTranslation } from "@easter-review-desk/i18n/runtime"
 import { useRef, useState, type RefObject } from "react"
-import type { Passage } from "@easter-review-desk/contract/domain/mark"
+import type { Passage } from "@easter-review-desk/domain-schemas/mark"
 import {
   deleteReviewMark,
   editReviewMark,

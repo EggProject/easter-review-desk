@@ -1,6 +1,6 @@
-import { eventsRoutes } from "@easter-review-desk/contract/http/events/group"
+import { eventsRoutes } from "@easter-review-desk/http-contract/events/group"
 import { config } from "../../config/settings.ts"
-import { LiveEvent } from "@easter-review-desk/contract/http/events/events"
+import { LiveEvent } from "@easter-review-desk/http-contract/events/events"
 import { Effect, Schema } from "effect"
 import * as Sse from "effect/encoding/Sse"
 import type { ServerAddressStorage } from "../../config/server-address.ts"

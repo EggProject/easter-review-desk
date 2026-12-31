@@ -1,5 +1,5 @@
-import type { MarkPicture } from "@easter-review-desk/contract/domain/mark"
-import type { SaveMarkRequest, UploadMeta } from "@easter-review-desk/contract/http/reviews/requests"
+import type { MarkPicture } from "@easter-review-desk/domain-schemas/mark"
+import type { SaveMarkRequest, UploadMeta } from "@easter-review-desk/http-contract/reviews/requests"
 import { Effect } from "effect"
 import type { PixelArea } from "../../media/images/area.ts"
 import { MarkRefusal } from "./errors.ts"

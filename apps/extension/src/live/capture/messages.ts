@@ -1,5 +1,5 @@
-import { NormalizedCoordinate } from "@easter-review-desk/contract/domain/mark"
-import { MARK_ID_LIMIT, MARK_SELECTOR_LIMIT, MARK_TEXT_LIMIT } from "@easter-review-desk/contract/extension/mark-limits"
+import { NormalizedCoordinate } from "@easter-review-desk/domain-schemas/mark"
+import { MARK_ID_LIMIT, MARK_SELECTOR_LIMIT, MARK_TEXT_LIMIT } from "@easter-review-desk/extension-messages/mark-limits"
 import { Schema } from "effect"
 
 export const liveMessageId = Schema.String.pipe(Schema.check(Schema.isMaxLength(MARK_ID_LIMIT)))

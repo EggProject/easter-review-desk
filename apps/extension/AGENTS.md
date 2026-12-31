@@ -23,7 +23,7 @@ server. It is required for marking an HTML item, and only Chrome is supported.
 - The HTTP API, the store and the served application. They belong to
   `@easter-review-desk/server`.
 - The schemas, the HTTP group types and the browser message contracts. They belong to
-  `@easter-review-desk/contract`.
+  `@easter-review-desk/domain-schemas`, `@easter-review-desk/http-contract` and `@easter-review-desk/extension-messages`.
 - The HTML anchoring and drawing code. It belongs to `@easter-review-desk/mark-engine`.
 - Chrome installation checks, fixtures, golden inputs and test harnesses. They belong to `@easter-review-desk/test-kit`.
 
@@ -84,7 +84,7 @@ Follow the root type assertion ban and unit test every exported type guard as sp
 
 - [The root AGENTS.md](../../AGENTS.md) and [the root REVIEW.md](../../REVIEW.md) hold the
   common rules. Follow them first.
-- The messages between the extension and the Desk tab come from the contract package. This package
+- The messages between the extension and the Desk tab come from `@easter-review-desk/extension-messages`. This package
   adds no second copy of them.
 - The marking of a live page and the framed viewer share one anchoring and drawing code. It comes
   from the mark-engine package, and no copy of it is written here.
@@ -164,7 +164,7 @@ Keep mark numbering in sync with the live overlay when a card is removed.
 
 `content-scripts/content.js` runs in every frame of every matching page, so it stays
 independent of the Effect runtime. It checks the messages of the page and of the worker
-with the type guards of `@easter-review-desk/contract/extension/guard`, which accept
+with the type guards of `@easter-review-desk/extension-messages/guard`, which accept
 exactly what the schemas accept.
 
 ## Live content script

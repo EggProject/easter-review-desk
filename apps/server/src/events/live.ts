@@ -1,4 +1,4 @@
-import type { LiveEvent } from "@easter-review-desk/contract/http/events/events"
+import type { LiveEvent } from "@easter-review-desk/http-contract/events/events"
 import { Context, Effect, Layer, PubSub, Semaphore, Stream } from "effect"
 import type { SqlClient } from "effect/sql"
 import { readDeskSnapshot } from "../queries/desk-snapshot.ts"

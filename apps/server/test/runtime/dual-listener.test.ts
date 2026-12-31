@@ -1,5 +1,5 @@
-import { bundlePath, frameBindingPath } from "@easter-review-desk/contract/frame/messages"
-import { eventsRoutes } from "@easter-review-desk/contract/http/events/group"
+import { bundlePath, frameBindingPath } from "@easter-review-desk/frame-messages/frame-messages"
+import { eventsRoutes } from "@easter-review-desk/http-contract/events/group"
 import { bundle } from "../../src/runtime/static.ts"
 import { config as settings } from "../../src/config.ts"
 import { join } from "node:path"

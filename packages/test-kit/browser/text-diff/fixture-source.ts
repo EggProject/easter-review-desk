@@ -1,7 +1,7 @@
 import { mkdir, readFile, symlink, writeFile } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
 import { join } from "node:path"
-import { DeskSnapshot } from "@easter-review-desk/contract/http/events/events"
+import { DeskSnapshot } from "@easter-review-desk/http-contract/events/events"
 import { Schema } from "effect"
 import { uploadReview } from "../app-routes/api.ts"
 
@@ -95,7 +95,7 @@ import { DeskProvider } from "@/lib/desk-context"
 import { deskStateFromSnapshot } from "@/lib/desk-snapshot"
 import { readInitialSnapshot } from "@/lib/snapshot-stream"
 import type { DeskState } from "@/lib/types"
-import type { Marker } from "@easter-review-desk/contract/domain/mark"
+import type { Marker } from "@easter-review-desk/domain-schemas/mark"
 import { ReviewTextScreen } from "@/screens/review-text"
 
 function readString(value: Record<string, unknown>, key: string): string {

@@ -1,11 +1,11 @@
 import { expect, it } from "@effect/vitest"
 import { Effect, Schema, Struct } from "effect"
-import { Review, TextReview } from "../../src/domain/review.ts"
-import { DecisionRow } from "../../src/mcp/decision-row.ts"
-import { InputMark } from "../../src/mcp/markers.ts"
-import { FirstSide, SingleSide } from "../../src/mcp/send-media.ts"
-import { tools } from "../../src/mcp/tools.ts"
-import { LocalMediaPath } from "../../src/mcp/wire-values.ts"
+import { Review, TextReview } from "@easter-review-desk/domain-schemas/review"
+import { DecisionRow } from "@easter-review-desk/mcp-contract/decision-row"
+import { InputMark } from "@easter-review-desk/mcp-contract/markers"
+import { FirstSide, SingleSide } from "@easter-review-desk/mcp-contract/send-media"
+import { tools } from "@easter-review-desk/mcp-contract/mcp-contract"
+import { LocalMediaPath } from "@easter-review-desk/mcp-contract/wire-values"
 import { alter, roundTrip } from "./payload.ts"
 import records from "./records.json" with { type: "json" }
 import fixtures from "./tools.json" with { type: "json" }

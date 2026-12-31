@@ -1,4 +1,4 @@
-import type { Language } from "@easter-review-desk/contract/domain/language"
+import type { Language } from "@easter-review-desk/domain-schemas/domain-schemas"
 import { expect, mergeTests, type Page } from "@playwright/test"
 import settings from "../../../i18n/config.json" with { type: "json" }
 import { queue } from "../../fixtures/review-flows/shell-navigation/queue.ts"

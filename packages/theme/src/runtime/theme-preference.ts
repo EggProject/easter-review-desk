@@ -1,5 +1,5 @@
-import type { Preferences } from "@easter-review-desk/contract/http/preferences/preferences"
-import { resolvePreference } from "@easter-review-desk/contract/http/preferences/resolve"
+import type { Preferences } from "@easter-review-desk/http-contract/preferences/preferences"
+import { resolvePreference } from "@easter-review-desk/http-contract/preferences/resolve"
 import { themeConfig } from "../config.ts"
 import { followSystemMode } from "../mode.ts"
 import { readThemeCache, themeSelection, type InitialMode } from "./selection.ts"

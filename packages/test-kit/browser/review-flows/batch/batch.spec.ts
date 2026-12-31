@@ -1,6 +1,6 @@
 import { sessionLabels } from "../../../goldens/review-flows/labels.ts"
 import { checkLabels, compareLabels, rejectChangedLabel } from "../shared/labels.ts"
-import { reviewsRoutes } from "@easter-review-desk/contract/http/reviews/group"
+import { reviewsRoutes } from "@easter-review-desk/http-contract/reviews/group"
 import { rendered, matches as sameValue } from "../../../src/browser/rendered.ts"
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"

@@ -9,7 +9,7 @@ import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { chromium, expect, type Page } from "@playwright/test"
 import { pinChrome } from "../../src/browser/pinned-theme.ts"
-import { LiveEvent } from "@easter-review-desk/contract/http/events/events"
+import { LiveEvent } from "@easter-review-desk/http-contract/events/events"
 import { Schema } from "effect"
 import type { ChromeWithExtension } from "../../src/browser/extension-loader.ts"
 import {

@@ -1,5 +1,5 @@
-import { Decision } from "@easter-review-desk/contract/domain/decision"
-import { MarkerResponse, SnapshotResponse } from "@easter-review-desk/contract/http/reviews/responses"
+import { Decision } from "@easter-review-desk/domain-schemas/decision"
+import { MarkerResponse, SnapshotResponse } from "@easter-review-desk/http-contract/reviews/responses"
 import { expect, it } from "@effect/vitest"
 import { DateTime, Effect, Schema } from "effect"
 import { inBatchStore } from "../reviews/batch/store.ts"

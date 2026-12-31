@@ -1,4 +1,4 @@
-import { MarkColor } from "@easter-review-desk/contract/domain/mark"
+import { MarkColor } from "@easter-review-desk/domain-schemas/mark"
 import { expect, it } from "@effect/vitest"
 import input from "../config.json"
 import { decodePalette, isColor, isPalette, isTone, palette } from "../src/palette.ts"

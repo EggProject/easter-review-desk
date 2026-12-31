@@ -79,11 +79,17 @@ function snapshot(root: string, revision: string, historical: boolean) {
 
 // Vite resolves against a private tree containing only tracked module names.
 // No source from either commit needs to be evaluated to find its imports.
-async function resolver(directory: string, code: Map<string, string>, packages: Map<string, string>) {
-  for (const [file, text] of code) {
+async function resolver(
+  directory: string, code: Map<string, string>, packages: Map<string, string>, paths: ReadonlySet<string>,
+) {
+  const workspaces = new Set(packages.values())
+  for (const file of paths) {
+    // A public JSON export needs its tracked name on disk. Only manifests need their contents.
+    if (!code.has(file) && (!file.endsWith(".json") || file.endsWith("/package.json")
+      || !workspaces.has(file.split("/").slice(0, 2).join("/")))) continue
     const path = join(directory, file)
     mkdirSync(dirname(path), { recursive: true })
-    writeFileSync(path, file.endsWith("package.json") ? text : "")
+    writeFileSync(path, file.endsWith("/package.json") ? code.get(file) ?? "" : "")
   }
   for (const [name, folder] of packages) {
     const link = join(directory, "node_modules", name)
@@ -305,7 +311,7 @@ async function graph(root: string, revision: string, directory: string, current?
           add(direct)
           continue
         }
-        vite ??= await resolver(directory, code, packages)
+        vite ??= await resolver(directory, code, packages, paths)
         const resolved = await vite.resolve(target, file)
         if (!resolved || !paths.has(resolved)) throw new Error("Unresolved dependency " + path + " in " + file + " at " + revision)
         add(resolved)
@@ -314,7 +320,8 @@ async function graph(root: string, revision: string, directory: string, current?
   } finally {
     await vite?.close()
   }
-  return { tests, reverse, textReaders, declared, rules, dependencies, paths }
+  const workspaceNames = new Map([...packages].map(([name, folder]) => [folder, name]))
+  return { tests, reverse, textReaders, declared, rules, dependencies, paths, workspaceNames }
 }
 
 function otherInputs(root: string, ancestor: string, current: ReadonlySet<string>) {
@@ -354,6 +361,7 @@ export async function selectedFiles(root: string, range: CommitRange, changed: s
   }
   const reasons = new Map<string, Map<string, boolean>>()
   for (const path of changed) {
+    const workspace = base.workspaceNames.get(path.split("/").slice(0, 2).join("/"))
     const known = [head, base].some(tree => tree.tests.has(path) || tree.rules.discovery.optIn.includes(path) || tree.reverse.has(path) ||
       Object.values(tree.declared).some(patterns => patterns.some(pattern => matchesGlob(path, pattern))))
     // With --no-renames the deleted path still contributes historical edges.
@@ -375,10 +383,14 @@ export async function selectedFiles(root: string, range: CommitRange, changed: s
         const successor = head.tests.has(file) ? file : successors.get(file)
         if (!successor || !head.tests.has(successor)) throw new Error("Missing test successor for " + file)
         const inputs = reasons.get(successor) ?? new Map<string, boolean>()
-        // A shared input can reach the same test from both revisions.
-        // Its current reader always takes precedence over a historical one.
-        const currentOwner = tests.get(file) === head.tests.get(successor)
-        inputs.set(path, currentOwner || inputs.get(path) === true)
+        // A retained test can drop a workspace when its imports move. The
+        // old inputs still select it, but only a current reader needs them
+        // in its cache key. A remaining indirect import takes precedence.
+        const folder = file.split("/").slice(0, 2).join("/")
+        const dropped = workspace !== undefined && base.dependencies.get(folder)?.get(workspace)?.startsWith("workspace:") === true &&
+          !head.dependencies.get(folder)?.has(workspace)
+        const current = tests === head.tests || (!dropped && tests.get(file) === head.tests.get(successor))
+        inputs.set(path, current || inputs.get(path) === true)
         reasons.set(successor, inputs)
       }
     }

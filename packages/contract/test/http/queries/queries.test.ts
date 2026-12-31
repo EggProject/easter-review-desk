@@ -1,9 +1,9 @@
 import { expect, it } from "@effect/vitest"
 import { Schema } from "effect"
 import { OpenApi } from "effect/http-api"
-import { ReviewDeskApi } from "../../../src/http/api.ts"
-import { DecisionFilters, DecisionResults, SessionReviews } from "../../../src/http/queries/shapes.ts"
-import { ReviewNotFoundResponse } from "../../../src/http/reviews/responses.ts"
+import { ReviewDeskApi } from "@easter-review-desk/http-contract/http-contract"
+import { DecisionFilters, DecisionResults, SessionReviews } from "@easter-review-desk/http-contract/queries/shapes"
+import { ReviewNotFoundResponse } from "@easter-review-desk/http-contract/reviews/responses"
 
 it("declares both query routes and the six optional search parameters", () => {
   const { paths } = OpenApi.fromApi(ReviewDeskApi)

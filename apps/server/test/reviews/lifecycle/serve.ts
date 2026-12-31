@@ -1,7 +1,7 @@
 import { config as kit } from "@easter-review-desk/test-kit/config"
 import { runMain } from "../../../src/runtime/run-main.ts"
 import { config as settings, fixtureLogs } from "../../../src/config.ts"
-import { ReviewParams } from "@easter-review-desk/contract/http/reviews/requests"
+import { ReviewParams } from "@easter-review-desk/http-contract/reviews/requests"
 import { tempFolder } from "@easter-review-desk/test-kit/effect/temp-folder"
 import { BunHttpServer } from "@effect/platform-bun"
 import { Effect, Layer } from "effect"

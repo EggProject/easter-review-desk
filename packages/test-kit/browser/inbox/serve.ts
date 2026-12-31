@@ -1,5 +1,5 @@
-import { eventsRoutes } from "@easter-review-desk/contract/http/events/group"
-import { mediaPrefix } from "@easter-review-desk/contract/http/media/group"
+import { eventsRoutes } from "@easter-review-desk/http-contract/events/group"
+import { mediaPrefix } from "@easter-review-desk/http-contract/media/group"
 import { config } from "../../src/config.ts"
 import { readdir } from "node:fs/promises"
 import { join } from "node:path"

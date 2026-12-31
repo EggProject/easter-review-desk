@@ -1,4 +1,4 @@
-import { isPreferencesPatch, type Preferences } from "@easter-review-desk/contract/http/preferences/preferences"
+import { isPreferencesPatch, type Preferences } from "@easter-review-desk/http-contract/preferences/preferences"
 
 // These single-user fixtures have no auth database. Keep their choices local to each server.
 export function fixturePreferences() {

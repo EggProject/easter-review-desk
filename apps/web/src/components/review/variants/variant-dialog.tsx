@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/dialog"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
-import type { Option } from "@easter-review-desk/contract/domain/review"
+import type { Option } from "@easter-review-desk/domain-schemas/review"
 import type { OptionMarkDraft } from "./variant-marks"
 import type { VariantsReview } from "./variants-review"
 import { VariantPicture } from "./variant-picture"

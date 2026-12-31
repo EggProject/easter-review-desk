@@ -3,7 +3,7 @@ import { Fragment } from "react"
 import { Trans, useTranslation } from "@easter-review-desk/i18n/runtime"
 import { ScrollArea as ScrollAreaPrimitive } from "@base-ui/react/scroll-area"
 import { cn } from "cn"
-import type { Frame } from "@easter-review-desk/contract/domain/media"
+import type { Frame } from "@easter-review-desk/domain-schemas/media"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {

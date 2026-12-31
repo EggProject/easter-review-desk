@@ -3,9 +3,9 @@ import { Effect, Layer, Result, Schema } from "effect"
 import { HttpRouter, HttpServer } from "effect/http"
 import { HttpApi, HttpApiBuilder, HttpApiTest } from "effect/http-api"
 import { expect } from "vitest"
-import { Session } from "../../../src/domain/session.ts"
-import { LiveEvent } from "../../../src/http/events/events.ts"
-import { SessionsGroup } from "../../../src/http/sessions/group.ts"
+import { Session } from "@easter-review-desk/domain-schemas/session"
+import { LiveEvent } from "@easter-review-desk/http-contract/events/events"
+import { SessionsGroup } from "@easter-review-desk/http-contract/sessions/group"
 
 const identity = { id: "worker-27" }
 const snapshotSession = { ...identity, folder: "" }

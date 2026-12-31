@@ -10,7 +10,13 @@
 !packages/deployment-settings/package.json
 !packages/image-build/package.json
 !packages/upgrade-checks/package.json
-!packages/contract/**
+!packages/contract/package.json
+!packages/contract/openapi.json
+!packages/domain-schemas/**
+!packages/http-contract/**
+!packages/frame-messages/**
+!packages/extension-messages/**
+!packages/mcp-contract/**
 !packages/i18n/**
 !packages/mark-engine/**
 !packages/test-kit/package.json

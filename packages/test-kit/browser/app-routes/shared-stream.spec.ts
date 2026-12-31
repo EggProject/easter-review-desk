@@ -1,4 +1,4 @@
-import { eventsRoutes } from "@easter-review-desk/contract/http/events/group"
+import { eventsRoutes } from "@easter-review-desk/http-contract/events/group"
 import { expect, type BrowserContext, type Page, type Request } from "@playwright/test"
 import { deskConditions } from "../../src/config.ts"
 import { uploadReview } from "./api.ts"

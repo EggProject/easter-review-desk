@@ -1,6 +1,6 @@
 import { expect, it } from "@effect/vitest"
 import { Effect, Schema } from "effect"
-import { Language } from "../../src/domain/language.ts"
+import { Language } from "@easter-review-desk/domain-schemas/domain-schemas"
 
 it.effect("uses the same language codes for the catalogues and saved preferences", () =>
   Effect.sync(() => {

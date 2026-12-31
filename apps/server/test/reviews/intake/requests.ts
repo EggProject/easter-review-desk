@@ -1,7 +1,7 @@
 import { expect } from "@effect/vitest"
-import { Decision } from "@easter-review-desk/contract/domain/decision"
-import type { UploadMeta } from "@easter-review-desk/contract/http/reviews/requests"
-import { UploadResponse } from "@easter-review-desk/contract/http/reviews/responses"
+import { Decision } from "@easter-review-desk/domain-schemas/decision"
+import type { UploadMeta } from "@easter-review-desk/http-contract/reviews/requests"
+import { UploadResponse } from "@easter-review-desk/http-contract/reviews/responses"
 import { Effect, Schema } from "effect"
 import type { webIntake } from "./http.ts"
 

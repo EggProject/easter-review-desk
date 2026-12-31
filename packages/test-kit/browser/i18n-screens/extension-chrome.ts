@@ -1,5 +1,5 @@
-import { preferencesPath } from "@easter-review-desk/contract/http/preferences/preferences"
-import { submissionsRoutes } from "@easter-review-desk/contract/http/submissions/group"
+import { preferencesPath } from "@easter-review-desk/http-contract/preferences/preferences"
+import { submissionsRoutes } from "@easter-review-desk/http-contract/submissions/group"
 import { expect, type CDPSession } from "@playwright/test"
 import { Option, Schema } from "effect"
 import type { ChromeWithExtension } from "../../src/browser/extension-loader.ts"

@@ -1,6 +1,6 @@
-import { mediaPrefix } from "@easter-review-desk/contract/http/media/group"
-import { eventsRoutes } from "@easter-review-desk/contract/http/events/group"
-import { reviewsRoutes, uploadHeader } from "@easter-review-desk/contract/http/reviews/group"
+import { mediaPrefix } from "@easter-review-desk/http-contract/media/group"
+import { eventsRoutes } from "@easter-review-desk/http-contract/events/group"
+import { reviewsRoutes, uploadHeader } from "@easter-review-desk/http-contract/reviews/group"
 import { mkdir, symlink, writeFile } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
 import { join } from "node:path"
@@ -83,7 +83,7 @@ import { DeskProvider, useDesk } from "@/lib/desk-context"
 import type { ImageReview } from "@/lib/image-view"
 import { readInitialSnapshot } from "@/lib/snapshot-stream"
 import type { Review, Shot } from "@/lib/types"
-import type { Marker, MarkColor, MarkShape } from "@easter-review-desk/contract/domain/mark"
+import type { Marker, MarkColor, MarkShape } from "@easter-review-desk/domain-schemas/mark"
 import { ReviewImageScreen } from "@/screens/review-image"
 
 const markerPath = ${JSON.stringify(reviewsRoutes.marker)}

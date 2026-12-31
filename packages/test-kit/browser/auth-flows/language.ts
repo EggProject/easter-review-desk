@@ -1,4 +1,4 @@
-import type { Language } from "@easter-review-desk/contract/domain/language"
+import type { Language } from "@easter-review-desk/domain-schemas/domain-schemas"
 import { expect, type Page } from "@playwright/test"
 import settings from "../../../i18n/config.json" with { type: "json" }
 import { preferenceResponse } from "../../src/browser/preferences.ts"

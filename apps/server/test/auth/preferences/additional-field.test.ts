@@ -5,13 +5,13 @@ import { hasColumn } from "../../../src/storage/sql/columns.ts"
 import { inBatchStore } from "../../reviews/batch/store.ts"
 import { createAccount, openPreferencesServer, readPreferences } from "./server.ts"
 
-vi.mock(import("@easter-review-desk/contract/http/preferences/fields"), async (load) => {
+vi.mock(import("@easter-review-desk/http-contract/preferences/fields"), async (load) => {
   const original = await load()
   const { Schema } = await import("effect")
   return { ...original, preferenceFields: { ...original.preferenceFields, density: Schema.Literals(["compact", "comfortable"]) } }
 })
 
-afterAll(() => { vi.doUnmock("@easter-review-desk/contract/http/preferences/fields") })
+afterAll(() => { vi.doUnmock("@easter-review-desk/http-contract/preferences/fields") })
 
 it.live("derives storage and both read paths from an extra contract key and validates partial changes", () =>
   inBatchStore((folder) => Effect.gen(function* () {
