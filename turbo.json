@@ -2441,7 +2441,8 @@
         "$TURBO_ROOT$/packages/storage/src/tasks/migrations/{task-updated-at.ts,tasks.ts}",
         "$TURBO_ROOT$/packages/submission-access/package.json",
         "$TURBO_ROOT$/packages/submission-access/src/targets.ts",
-        "$TURBO_ROOT$/packages/identity/src/auth/principal.ts"
+        "$TURBO_ROOT$/packages/identity/src/auth/principal.ts",
+        "$TURBO_ROOT$/packages/review-operations/src/queries/shared-targets.ts"
       ]
     },
     "@easter-review-desk/test-kit#browser:app-routes": {
@@ -2649,7 +2650,8 @@
         "$TURBO_ROOT$/packages/storage/src/submissions/migrations/submissions.ts",
         "$TURBO_ROOT$/packages/storage/src/tasks/migrations/{task-updated-at.ts,tasks.ts}",
         "$TURBO_ROOT$/packages/submission-access/package.json",
-        "$TURBO_ROOT$/packages/submission-access/src/targets.ts"
+        "$TURBO_ROOT$/packages/submission-access/src/targets.ts",
+        "$TURBO_ROOT$/packages/review-operations/src/queries/shared-targets.ts"
       ]
     },
     "@easter-review-desk/test-kit#browser:app-shell": {
@@ -2961,7 +2963,8 @@
         "$TURBO_ROOT$/packages/storage/src/tasks/migrations/{task-updated-at.ts,tasks.ts}",
         "$TURBO_ROOT$/packages/submission-access/package.json",
         "$TURBO_ROOT$/packages/submission-access/src/targets.ts",
-        "$TURBO_ROOT$/packages/identity/src/auth/principal.ts"
+        "$TURBO_ROOT$/packages/identity/src/auth/principal.ts",
+        "$TURBO_ROOT$/packages/review-operations/src/queries/shared-targets.ts"
       ]
     },
     "@easter-review-desk/test-kit#browser:arrival-report": {
@@ -3052,7 +3055,8 @@
         "$TURBO_ROOT$/packages/storage/src/tasks/migrations/{task-updated-at.ts,tasks.ts}",
         "$TURBO_ROOT$/packages/submission-access/package.json",
         "$TURBO_ROOT$/packages/submission-access/src/targets.ts",
-        "$TURBO_ROOT$/packages/identity/src/auth/principal.ts"
+        "$TURBO_ROOT$/packages/identity/src/auth/principal.ts",
+        "$TURBO_ROOT$/packages/review-operations/src/queries/shared-targets.ts"
       ]
     },
     "@easter-review-desk/test-kit#browser:auth-flows": {
@@ -3335,7 +3339,8 @@
         "$TURBO_ROOT$/packages/storage/src/tasks/migrations/{task-updated-at.ts,tasks.ts}",
         "$TURBO_ROOT$/packages/submission-access/package.json",
         "$TURBO_ROOT$/packages/submission-access/src/targets.ts",
-        "$TURBO_ROOT$/packages/identity/src/auth/principal.ts"
+        "$TURBO_ROOT$/packages/identity/src/auth/principal.ts",
+        "$TURBO_ROOT$/packages/review-operations/src/queries/shared-targets.ts"
       ]
     },
     "@easter-review-desk/test-kit#browser:batch-editor": {
@@ -3577,13 +3582,11 @@
         "$TURBO_ROOT$/packages/identity/src/settings.ts",
         "$TURBO_ROOT$/packages/review-operations/package.json",
         "$TURBO_ROOT$/packages/review-operations/src/media/images/{area.ts,service.ts}",
-        "$TURBO_ROOT$/packages/review-operations/src/queries/{decision-detail.ts,decision-records.ts,desk-snapshot.ts,review-content.ts,review.ts,search-decisions.ts,session-reviews.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/review-operations.ts",
         "$TURBO_ROOT$/packages/review-operations/src/reviews/batch/{archive.ts,errors.ts,finish.ts,read-decision.ts,read.ts,results.ts,set-result.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/reviews/intake/{earlier-decisions.ts,media.ts,references.ts,save.ts,stage.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/reviews/lifecycle/{comment.ts,decide.ts,decision-id.ts,decision-row.ts,errors.ts,item.ts,open-round.ts,read.ts,withdraw.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/reviews/marks/{annotation.ts,appearance.ts,capture.ts,delete.ts,edit.ts,errors.ts,read.ts,rounds.ts,rows.ts,save.ts,target.ts,transaction.ts,writable.ts,write.ts}",
-        "$TURBO_ROOT$/packages/review-operations/src/submissions/{assign.ts,media.ts,read.ts,refusal.ts,rows.ts,save.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/tasks/{cancel.ts,follow.ts,immediate.ts,read.ts,task-row.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/uploads/archive/{entry-rules.ts,error.ts,extract.ts,index.ts,reader.ts,references.ts}",
         "$TURBO_ROOT$/packages/storage/package.json",
@@ -3604,7 +3607,9 @@
         "$TURBO_ROOT$/packages/storage/src/submissions/migrations/submissions.ts",
         "$TURBO_ROOT$/packages/storage/src/tasks/migrations/{task-updated-at.ts,tasks.ts}",
         "$TURBO_ROOT$/packages/submission-access/package.json",
-        "$TURBO_ROOT$/packages/submission-access/src/targets.ts"
+        "$TURBO_ROOT$/packages/submission-access/src/targets.ts",
+        "$TURBO_ROOT$/packages/review-operations/src/queries/{decision-detail.ts,decision-records.ts,review-content.ts,review.ts,search-decisions.ts,session-reviews.ts,shared-targets.ts}",
+        "$TURBO_ROOT$/packages/review-operations/src/submissions/{assign.ts,media.ts,refusal.ts,rows.ts,save.ts}"
       ]
     },
     "@easter-review-desk/test-kit#browser:batch-results": {
@@ -3744,13 +3749,11 @@
         "$TURBO_ROOT$/packages/identity/src/settings.ts",
         "$TURBO_ROOT$/packages/review-operations/package.json",
         "$TURBO_ROOT$/packages/review-operations/src/media/images/{area.ts,service.ts}",
-        "$TURBO_ROOT$/packages/review-operations/src/queries/{decision-detail.ts,decision-records.ts,desk-snapshot.ts,review-content.ts,review.ts,search-decisions.ts,session-reviews.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/review-operations.ts",
         "$TURBO_ROOT$/packages/review-operations/src/reviews/batch/{archive.ts,errors.ts,finish.ts,read-decision.ts,read.ts,results.ts,set-result.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/reviews/intake/{earlier-decisions.ts,media.ts,references.ts,save.ts,stage.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/reviews/lifecycle/{comment.ts,decide.ts,decision-id.ts,decision-row.ts,errors.ts,item.ts,open-round.ts,read.ts,withdraw.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/reviews/marks/{annotation.ts,appearance.ts,capture.ts,delete.ts,edit.ts,errors.ts,read.ts,rounds.ts,rows.ts,save.ts,target.ts,transaction.ts,writable.ts,write.ts}",
-        "$TURBO_ROOT$/packages/review-operations/src/submissions/{assign.ts,media.ts,read.ts,refusal.ts,rows.ts,save.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/tasks/{cancel.ts,follow.ts,immediate.ts,read.ts,task-row.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/uploads/archive/{entry-rules.ts,error.ts,extract.ts,index.ts,reader.ts,references.ts}",
         "$TURBO_ROOT$/packages/storage/package.json",
@@ -3771,7 +3774,9 @@
         "$TURBO_ROOT$/packages/storage/src/submissions/migrations/submissions.ts",
         "$TURBO_ROOT$/packages/storage/src/tasks/migrations/{task-updated-at.ts,tasks.ts}",
         "$TURBO_ROOT$/packages/submission-access/package.json",
-        "$TURBO_ROOT$/packages/submission-access/src/targets.ts"
+        "$TURBO_ROOT$/packages/submission-access/src/targets.ts",
+        "$TURBO_ROOT$/packages/review-operations/src/queries/{decision-detail.ts,decision-records.ts,review-content.ts,review.ts,search-decisions.ts,session-reviews.ts,shared-targets.ts}",
+        "$TURBO_ROOT$/packages/review-operations/src/submissions/{assign.ts,media.ts,refusal.ts,rows.ts,save.ts}"
       ]
     },
     "@easter-review-desk/test-kit#browser:batch-storage": {
@@ -3819,8 +3824,6 @@
         "$TURBO_ROOT$/packages/test-fixtures/src/server/serve.ts",
         "$TURBO_ROOT$/packages/browser-harness/config/shared.json",
         "$TURBO_ROOT$/apps/server/src/runtime/store.ts",
-        "$TURBO_ROOT$/packages/domain-schemas/src/domain/{decision-query.ts,review-list.ts,session.ts,submission.ts,timestamp.ts}",
-        "$TURBO_ROOT$/packages/http-contract/src/http/events/events.ts",
         "$TURBO_ROOT$/packages/http-contract/src/http/queries/shapes.ts",
         "$TURBO_ROOT$/packages/http-contract/src/http/sessions/group.ts",
         "$TURBO_ROOT$/packages/http-contract/src/http/submissions/requests.ts",
@@ -3829,13 +3832,11 @@
         "$TURBO_ROOT$/packages/identity/src/settings.ts",
         "$TURBO_ROOT$/packages/review-operations/package.json",
         "$TURBO_ROOT$/packages/review-operations/src/media/images/{area.ts,service.ts}",
-        "$TURBO_ROOT$/packages/review-operations/src/queries/{decision-detail.ts,decision-records.ts,desk-snapshot.ts,review-content.ts,review.ts,search-decisions.ts,session-reviews.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/review-operations.ts",
         "$TURBO_ROOT$/packages/review-operations/src/reviews/batch/{archive.ts,errors.ts,finish.ts,read-decision.ts,read.ts,results.ts,set-result.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/reviews/intake/{earlier-decisions.ts,media.ts,references.ts,save.ts,stage.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/reviews/lifecycle/{comment.ts,decide.ts,decision-id.ts,decision-row.ts,errors.ts,item.ts,open-round.ts,read.ts,withdraw.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/reviews/marks/{annotation.ts,appearance.ts,capture.ts,delete.ts,edit.ts,errors.ts,read.ts,rounds.ts,rows.ts,save.ts,target.ts,transaction.ts,writable.ts,write.ts}",
-        "$TURBO_ROOT$/packages/review-operations/src/submissions/{assign.ts,media.ts,read.ts,refusal.ts,rows.ts,save.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/tasks/{cancel.ts,follow.ts,immediate.ts,read.ts,task-row.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/uploads/archive/{entry-rules.ts,error.ts,extract.ts,index.ts,reader.ts,references.ts}",
         "$TURBO_ROOT$/packages/storage/package.json",
@@ -3856,7 +3857,10 @@
         "$TURBO_ROOT$/packages/storage/src/submissions/migrations/submissions.ts",
         "$TURBO_ROOT$/packages/storage/src/tasks/migrations/{task-updated-at.ts,tasks.ts}",
         "$TURBO_ROOT$/packages/submission-access/package.json",
-        "$TURBO_ROOT$/packages/submission-access/src/targets.ts"
+        "$TURBO_ROOT$/packages/submission-access/src/targets.ts",
+        "$TURBO_ROOT$/packages/domain-schemas/src/domain/{decision-query.ts,review-list.ts,submission.ts,timestamp.ts}",
+        "$TURBO_ROOT$/packages/review-operations/src/queries/{decision-detail.ts,decision-records.ts,review-content.ts,review.ts,search-decisions.ts,session-reviews.ts,shared-targets.ts}",
+        "$TURBO_ROOT$/packages/review-operations/src/submissions/{assign.ts,media.ts,refusal.ts,rows.ts,save.ts}"
       ]
     },
     "@easter-review-desk/test-kit#browser:chrome-driver": {
@@ -4183,7 +4187,8 @@
         "$TURBO_ROOT$/packages/storage/src/submissions/migrations/submissions.ts",
         "$TURBO_ROOT$/packages/storage/src/tasks/migrations/{task-updated-at.ts,tasks.ts}",
         "$TURBO_ROOT$/packages/submission-access/package.json",
-        "$TURBO_ROOT$/packages/submission-access/src/targets.ts"
+        "$TURBO_ROOT$/packages/submission-access/src/targets.ts",
+        "$TURBO_ROOT$/packages/review-operations/src/queries/shared-targets.ts"
       ]
     },
     "@easter-review-desk/test-kit#browser:decision-panel": {
@@ -4316,13 +4321,11 @@
         "$TURBO_ROOT$/packages/identity/src/settings.ts",
         "$TURBO_ROOT$/packages/review-operations/package.json",
         "$TURBO_ROOT$/packages/review-operations/src/media/images/{area.ts,service.ts}",
-        "$TURBO_ROOT$/packages/review-operations/src/queries/{decision-detail.ts,decision-records.ts,desk-snapshot.ts,review-content.ts,review.ts,search-decisions.ts,session-reviews.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/review-operations.ts",
         "$TURBO_ROOT$/packages/review-operations/src/reviews/batch/{archive.ts,errors.ts,finish.ts,read-decision.ts,read.ts,results.ts,set-result.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/reviews/intake/{earlier-decisions.ts,media.ts,references.ts,save.ts,stage.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/reviews/lifecycle/{comment.ts,decide.ts,decision-id.ts,decision-row.ts,errors.ts,item.ts,open-round.ts,read.ts,withdraw.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/reviews/marks/{annotation.ts,appearance.ts,capture.ts,delete.ts,edit.ts,errors.ts,read.ts,rounds.ts,rows.ts,save.ts,target.ts,transaction.ts,writable.ts,write.ts}",
-        "$TURBO_ROOT$/packages/review-operations/src/submissions/{assign.ts,media.ts,read.ts,refusal.ts,rows.ts,save.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/tasks/{cancel.ts,follow.ts,immediate.ts,read.ts,task-row.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/uploads/archive/{entry-rules.ts,error.ts,extract.ts,index.ts,reader.ts,references.ts}",
         "$TURBO_ROOT$/packages/storage/package.json",
@@ -4343,7 +4346,9 @@
         "$TURBO_ROOT$/packages/storage/src/submissions/migrations/submissions.ts",
         "$TURBO_ROOT$/packages/storage/src/tasks/migrations/{task-updated-at.ts,tasks.ts}",
         "$TURBO_ROOT$/packages/submission-access/package.json",
-        "$TURBO_ROOT$/packages/submission-access/src/targets.ts"
+        "$TURBO_ROOT$/packages/submission-access/src/targets.ts",
+        "$TURBO_ROOT$/packages/review-operations/src/queries/{decision-detail.ts,decision-records.ts,review-content.ts,review.ts,search-decisions.ts,session-reviews.ts,shared-targets.ts}",
+        "$TURBO_ROOT$/packages/review-operations/src/submissions/{assign.ts,media.ts,refusal.ts,rows.ts,save.ts}"
       ]
     },
     "@easter-review-desk/test-kit#browser:docker-deploy": {
@@ -4808,7 +4813,8 @@
         "$TURBO_ROOT$/packages/storage/src/tasks/migrations/{task-updated-at.ts,tasks.ts}",
         "$TURBO_ROOT$/packages/submission-access/package.json",
         "$TURBO_ROOT$/packages/submission-access/src/targets.ts",
-        "$TURBO_ROOT$/packages/identity/src/auth/principal.ts"
+        "$TURBO_ROOT$/packages/identity/src/auth/principal.ts",
+        "$TURBO_ROOT$/packages/review-operations/src/queries/shared-targets.ts"
       ]
     },
     "@easter-review-desk/test-kit#browser:extension-capture": {
@@ -5224,7 +5230,8 @@
         "$TURBO_ROOT$/packages/storage/src/tasks/migrations/{task-updated-at.ts,tasks.ts}",
         "$TURBO_ROOT$/packages/submission-access/package.json",
         "$TURBO_ROOT$/packages/submission-access/src/targets.ts",
-        "$TURBO_ROOT$/packages/identity/src/auth/principal.ts"
+        "$TURBO_ROOT$/packages/identity/src/auth/principal.ts",
+        "$TURBO_ROOT$/packages/review-operations/src/queries/shared-targets.ts"
       ]
     },
     "@easter-review-desk/test-kit#browser:frame-messages": {
@@ -5379,13 +5386,11 @@
         "$TURBO_ROOT$/packages/identity/src/settings.ts",
         "$TURBO_ROOT$/packages/review-operations/package.json",
         "$TURBO_ROOT$/packages/review-operations/src/media/images/{area.ts,service.ts}",
-        "$TURBO_ROOT$/packages/review-operations/src/queries/{decision-detail.ts,decision-records.ts,desk-snapshot.ts,review-content.ts,review.ts,search-decisions.ts,session-reviews.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/review-operations.ts",
         "$TURBO_ROOT$/packages/review-operations/src/reviews/batch/{archive.ts,errors.ts,finish.ts,read-decision.ts,read.ts,results.ts,set-result.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/reviews/intake/{earlier-decisions.ts,media.ts,references.ts,save.ts,stage.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/reviews/lifecycle/{comment.ts,decide.ts,decision-id.ts,decision-row.ts,errors.ts,item.ts,open-round.ts,read.ts,withdraw.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/reviews/marks/{annotation.ts,appearance.ts,capture.ts,delete.ts,edit.ts,errors.ts,read.ts,rounds.ts,rows.ts,save.ts,target.ts,transaction.ts,writable.ts,write.ts}",
-        "$TURBO_ROOT$/packages/review-operations/src/submissions/{assign.ts,media.ts,read.ts,refusal.ts,rows.ts,save.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/tasks/{cancel.ts,follow.ts,immediate.ts,read.ts,task-row.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/uploads/archive/{entry-rules.ts,error.ts,extract.ts,index.ts,reader.ts,references.ts}",
         "$TURBO_ROOT$/packages/storage/package.json",
@@ -5406,7 +5411,9 @@
         "$TURBO_ROOT$/packages/storage/src/submissions/migrations/submissions.ts",
         "$TURBO_ROOT$/packages/storage/src/tasks/migrations/{task-updated-at.ts,tasks.ts}",
         "$TURBO_ROOT$/packages/submission-access/package.json",
-        "$TURBO_ROOT$/packages/submission-access/src/targets.ts"
+        "$TURBO_ROOT$/packages/submission-access/src/targets.ts",
+        "$TURBO_ROOT$/packages/review-operations/src/queries/{decision-detail.ts,decision-records.ts,review-content.ts,review.ts,search-decisions.ts,session-reviews.ts,shared-targets.ts}",
+        "$TURBO_ROOT$/packages/review-operations/src/submissions/{assign.ts,media.ts,refusal.ts,rows.ts,save.ts}"
       ]
     },
     "@easter-review-desk/test-kit#browser:html-anchor": {
@@ -5658,7 +5665,8 @@
         "$TURBO_ROOT$/packages/storage/src/submissions/migrations/submissions.ts",
         "$TURBO_ROOT$/packages/storage/src/tasks/migrations/{task-updated-at.ts,tasks.ts}",
         "$TURBO_ROOT$/packages/submission-access/package.json",
-        "$TURBO_ROOT$/packages/submission-access/src/targets.ts"
+        "$TURBO_ROOT$/packages/submission-access/src/targets.ts",
+        "$TURBO_ROOT$/packages/review-operations/src/queries/shared-targets.ts"
       ]
     },
     "@easter-review-desk/test-kit#browser:html-mark-capture": {
@@ -5869,7 +5877,8 @@
         "$TURBO_ROOT$/packages/storage/src/submissions/migrations/submissions.ts",
         "$TURBO_ROOT$/packages/storage/src/tasks/migrations/{task-updated-at.ts,tasks.ts}",
         "$TURBO_ROOT$/packages/submission-access/package.json",
-        "$TURBO_ROOT$/packages/submission-access/src/targets.ts"
+        "$TURBO_ROOT$/packages/submission-access/src/targets.ts",
+        "$TURBO_ROOT$/packages/review-operations/src/queries/shared-targets.ts"
       ]
     },
     "@easter-review-desk/test-kit#browser:html-serving": {
@@ -5934,8 +5943,6 @@
         "$TURBO_ROOT$/packages/mark-target/package.json",
         "$TURBO_ROOT$/packages/mark-target/src/{config.ts,frame-marks.ts,mark-target.ts,page-marks.ts}",
         "$TURBO_ROOT$/apps/server/src/runtime/store.ts",
-        "$TURBO_ROOT$/packages/domain-schemas/src/domain/{decision-query.ts,review-list.ts,session.ts,submission.ts,timestamp.ts}",
-        "$TURBO_ROOT$/packages/http-contract/src/http/events/events.ts",
         "$TURBO_ROOT$/packages/http-contract/src/http/queries/shapes.ts",
         "$TURBO_ROOT$/packages/http-contract/src/http/sessions/group.ts",
         "$TURBO_ROOT$/packages/http-contract/src/http/submissions/requests.ts",
@@ -5944,13 +5951,11 @@
         "$TURBO_ROOT$/packages/identity/src/settings.ts",
         "$TURBO_ROOT$/packages/review-operations/package.json",
         "$TURBO_ROOT$/packages/review-operations/src/media/images/{area.ts,service.ts}",
-        "$TURBO_ROOT$/packages/review-operations/src/queries/{decision-detail.ts,decision-records.ts,desk-snapshot.ts,review-content.ts,review.ts,search-decisions.ts,session-reviews.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/review-operations.ts",
         "$TURBO_ROOT$/packages/review-operations/src/reviews/batch/{archive.ts,errors.ts,finish.ts,read-decision.ts,read.ts,results.ts,set-result.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/reviews/intake/{earlier-decisions.ts,media.ts,references.ts,save.ts,stage.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/reviews/lifecycle/{comment.ts,decide.ts,decision-id.ts,decision-row.ts,errors.ts,item.ts,open-round.ts,read.ts,withdraw.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/reviews/marks/{annotation.ts,appearance.ts,capture.ts,delete.ts,edit.ts,errors.ts,read.ts,rounds.ts,rows.ts,save.ts,target.ts,transaction.ts,writable.ts,write.ts}",
-        "$TURBO_ROOT$/packages/review-operations/src/submissions/{assign.ts,media.ts,read.ts,refusal.ts,rows.ts,save.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/tasks/{cancel.ts,follow.ts,immediate.ts,read.ts,task-row.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/uploads/archive/{entry-rules.ts,error.ts,extract.ts,index.ts,reader.ts,references.ts}",
         "$TURBO_ROOT$/packages/storage/package.json",
@@ -5971,7 +5976,10 @@
         "$TURBO_ROOT$/packages/storage/src/submissions/migrations/submissions.ts",
         "$TURBO_ROOT$/packages/storage/src/tasks/migrations/{task-updated-at.ts,tasks.ts}",
         "$TURBO_ROOT$/packages/submission-access/package.json",
-        "$TURBO_ROOT$/packages/submission-access/src/targets.ts"
+        "$TURBO_ROOT$/packages/submission-access/src/targets.ts",
+        "$TURBO_ROOT$/packages/domain-schemas/src/domain/{decision-query.ts,review-list.ts,submission.ts,timestamp.ts}",
+        "$TURBO_ROOT$/packages/review-operations/src/queries/{decision-detail.ts,decision-records.ts,review-content.ts,review.ts,search-decisions.ts,session-reviews.ts,shared-targets.ts}",
+        "$TURBO_ROOT$/packages/review-operations/src/submissions/{assign.ts,media.ts,refusal.ts,rows.ts,save.ts}"
       ]
     },
     "@easter-review-desk/test-kit#browser:html-variants": {
@@ -6166,7 +6174,8 @@
         "$TURBO_ROOT$/packages/storage/src/submissions/migrations/submissions.ts",
         "$TURBO_ROOT$/packages/storage/src/tasks/migrations/{task-updated-at.ts,tasks.ts}",
         "$TURBO_ROOT$/packages/submission-access/package.json",
-        "$TURBO_ROOT$/packages/submission-access/src/targets.ts"
+        "$TURBO_ROOT$/packages/submission-access/src/targets.ts",
+        "$TURBO_ROOT$/packages/review-operations/src/queries/shared-targets.ts"
       ]
     },
     "@easter-review-desk/test-kit#browser:html-viewer": {
@@ -6321,13 +6330,11 @@
         "$TURBO_ROOT$/packages/identity/src/settings.ts",
         "$TURBO_ROOT$/packages/review-operations/package.json",
         "$TURBO_ROOT$/packages/review-operations/src/media/images/{area.ts,service.ts}",
-        "$TURBO_ROOT$/packages/review-operations/src/queries/{decision-detail.ts,decision-records.ts,desk-snapshot.ts,review-content.ts,review.ts,search-decisions.ts,session-reviews.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/review-operations.ts",
         "$TURBO_ROOT$/packages/review-operations/src/reviews/batch/{archive.ts,errors.ts,finish.ts,read-decision.ts,read.ts,results.ts,set-result.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/reviews/intake/{earlier-decisions.ts,media.ts,references.ts,save.ts,stage.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/reviews/lifecycle/{comment.ts,decide.ts,decision-id.ts,decision-row.ts,errors.ts,item.ts,open-round.ts,read.ts,withdraw.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/reviews/marks/{annotation.ts,appearance.ts,capture.ts,delete.ts,edit.ts,errors.ts,read.ts,rounds.ts,rows.ts,save.ts,target.ts,transaction.ts,writable.ts,write.ts}",
-        "$TURBO_ROOT$/packages/review-operations/src/submissions/{assign.ts,media.ts,read.ts,refusal.ts,rows.ts,save.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/tasks/{cancel.ts,follow.ts,immediate.ts,read.ts,task-row.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/uploads/archive/{entry-rules.ts,error.ts,extract.ts,index.ts,reader.ts,references.ts}",
         "$TURBO_ROOT$/packages/storage/package.json",
@@ -6348,7 +6355,9 @@
         "$TURBO_ROOT$/packages/storage/src/submissions/migrations/submissions.ts",
         "$TURBO_ROOT$/packages/storage/src/tasks/migrations/{task-updated-at.ts,tasks.ts}",
         "$TURBO_ROOT$/packages/submission-access/package.json",
-        "$TURBO_ROOT$/packages/submission-access/src/targets.ts"
+        "$TURBO_ROOT$/packages/submission-access/src/targets.ts",
+        "$TURBO_ROOT$/packages/review-operations/src/queries/{decision-detail.ts,decision-records.ts,review-content.ts,review.ts,search-decisions.ts,session-reviews.ts,shared-targets.ts}",
+        "$TURBO_ROOT$/packages/review-operations/src/submissions/{assign.ts,media.ts,refusal.ts,rows.ts,save.ts}"
       ]
     },
     "@easter-review-desk/test-kit#browser:i18n-screens": {
@@ -6638,7 +6647,8 @@
         "$TURBO_ROOT$/packages/storage/src/tasks/migrations/{task-updated-at.ts,tasks.ts}",
         "$TURBO_ROOT$/packages/submission-access/package.json",
         "$TURBO_ROOT$/packages/submission-access/src/targets.ts",
-        "$TURBO_ROOT$/packages/identity/src/auth/principal.ts"
+        "$TURBO_ROOT$/packages/identity/src/auth/principal.ts",
+        "$TURBO_ROOT$/packages/review-operations/src/queries/shared-targets.ts"
       ]
     },
     "@easter-review-desk/test-kit#browser:image-crops": {
@@ -6804,13 +6814,11 @@
         "$TURBO_ROOT$/packages/identity/src/settings.ts",
         "$TURBO_ROOT$/packages/review-operations/package.json",
         "$TURBO_ROOT$/packages/review-operations/src/media/images/{area.ts,service.ts}",
-        "$TURBO_ROOT$/packages/review-operations/src/queries/{decision-detail.ts,decision-records.ts,desk-snapshot.ts,review-content.ts,review.ts,search-decisions.ts,session-reviews.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/review-operations.ts",
         "$TURBO_ROOT$/packages/review-operations/src/reviews/batch/{archive.ts,errors.ts,finish.ts,read-decision.ts,read.ts,results.ts,set-result.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/reviews/intake/{earlier-decisions.ts,media.ts,references.ts,save.ts,stage.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/reviews/lifecycle/{comment.ts,decide.ts,decision-id.ts,decision-row.ts,errors.ts,item.ts,open-round.ts,read.ts,withdraw.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/reviews/marks/{annotation.ts,appearance.ts,capture.ts,delete.ts,edit.ts,errors.ts,read.ts,rounds.ts,rows.ts,save.ts,target.ts,transaction.ts,writable.ts,write.ts}",
-        "$TURBO_ROOT$/packages/review-operations/src/submissions/{assign.ts,media.ts,read.ts,refusal.ts,rows.ts,save.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/tasks/{cancel.ts,follow.ts,immediate.ts,read.ts,task-row.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/uploads/archive/{entry-rules.ts,error.ts,extract.ts,index.ts,reader.ts,references.ts}",
         "$TURBO_ROOT$/packages/storage/package.json",
@@ -6831,7 +6839,9 @@
         "$TURBO_ROOT$/packages/storage/src/submissions/migrations/submissions.ts",
         "$TURBO_ROOT$/packages/storage/src/tasks/migrations/{task-updated-at.ts,tasks.ts}",
         "$TURBO_ROOT$/packages/submission-access/package.json",
-        "$TURBO_ROOT$/packages/submission-access/src/targets.ts"
+        "$TURBO_ROOT$/packages/submission-access/src/targets.ts",
+        "$TURBO_ROOT$/packages/review-operations/src/queries/{decision-detail.ts,decision-records.ts,review-content.ts,review.ts,search-decisions.ts,session-reviews.ts,shared-targets.ts}",
+        "$TURBO_ROOT$/packages/review-operations/src/submissions/{assign.ts,media.ts,refusal.ts,rows.ts,save.ts}"
       ]
     },
     "@easter-review-desk/test-kit#browser:image-pair": {
@@ -6962,13 +6972,11 @@
         "$TURBO_ROOT$/packages/identity/src/settings.ts",
         "$TURBO_ROOT$/packages/review-operations/package.json",
         "$TURBO_ROOT$/packages/review-operations/src/media/images/{area.ts,service.ts}",
-        "$TURBO_ROOT$/packages/review-operations/src/queries/{decision-detail.ts,decision-records.ts,desk-snapshot.ts,review-content.ts,review.ts,search-decisions.ts,session-reviews.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/review-operations.ts",
         "$TURBO_ROOT$/packages/review-operations/src/reviews/batch/{archive.ts,errors.ts,finish.ts,read-decision.ts,read.ts,results.ts,set-result.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/reviews/intake/{earlier-decisions.ts,media.ts,references.ts,save.ts,stage.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/reviews/lifecycle/{comment.ts,decide.ts,decision-id.ts,decision-row.ts,errors.ts,item.ts,open-round.ts,read.ts,withdraw.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/reviews/marks/{annotation.ts,appearance.ts,capture.ts,delete.ts,edit.ts,errors.ts,read.ts,rounds.ts,rows.ts,save.ts,target.ts,transaction.ts,writable.ts,write.ts}",
-        "$TURBO_ROOT$/packages/review-operations/src/submissions/{assign.ts,media.ts,read.ts,refusal.ts,rows.ts,save.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/tasks/{cancel.ts,follow.ts,immediate.ts,read.ts,task-row.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/uploads/archive/{entry-rules.ts,error.ts,extract.ts,index.ts,reader.ts,references.ts}",
         "$TURBO_ROOT$/packages/storage/package.json",
@@ -6989,7 +6997,9 @@
         "$TURBO_ROOT$/packages/storage/src/submissions/migrations/submissions.ts",
         "$TURBO_ROOT$/packages/storage/src/tasks/migrations/{task-updated-at.ts,tasks.ts}",
         "$TURBO_ROOT$/packages/submission-access/package.json",
-        "$TURBO_ROOT$/packages/submission-access/src/targets.ts"
+        "$TURBO_ROOT$/packages/submission-access/src/targets.ts",
+        "$TURBO_ROOT$/packages/review-operations/src/queries/{decision-detail.ts,decision-records.ts,review-content.ts,review.ts,search-decisions.ts,session-reviews.ts,shared-targets.ts}",
+        "$TURBO_ROOT$/packages/review-operations/src/submissions/{assign.ts,media.ts,refusal.ts,rows.ts,save.ts}"
       ]
     },
     "@easter-review-desk/test-kit#browser:image-variants": {
@@ -7128,13 +7138,11 @@
         "$TURBO_ROOT$/packages/identity/src/settings.ts",
         "$TURBO_ROOT$/packages/review-operations/package.json",
         "$TURBO_ROOT$/packages/review-operations/src/media/images/{area.ts,service.ts}",
-        "$TURBO_ROOT$/packages/review-operations/src/queries/{decision-detail.ts,decision-records.ts,desk-snapshot.ts,review-content.ts,review.ts,search-decisions.ts,session-reviews.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/review-operations.ts",
         "$TURBO_ROOT$/packages/review-operations/src/reviews/batch/{archive.ts,errors.ts,finish.ts,read-decision.ts,read.ts,results.ts,set-result.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/reviews/intake/{earlier-decisions.ts,media.ts,references.ts,save.ts,stage.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/reviews/lifecycle/{comment.ts,decide.ts,decision-id.ts,decision-row.ts,errors.ts,item.ts,open-round.ts,read.ts,withdraw.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/reviews/marks/{annotation.ts,appearance.ts,capture.ts,delete.ts,edit.ts,errors.ts,read.ts,rounds.ts,rows.ts,save.ts,target.ts,transaction.ts,writable.ts,write.ts}",
-        "$TURBO_ROOT$/packages/review-operations/src/submissions/{assign.ts,media.ts,read.ts,refusal.ts,rows.ts,save.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/tasks/{cancel.ts,follow.ts,immediate.ts,read.ts,task-row.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/uploads/archive/{entry-rules.ts,error.ts,extract.ts,index.ts,reader.ts,references.ts}",
         "$TURBO_ROOT$/packages/storage/package.json",
@@ -7155,7 +7163,9 @@
         "$TURBO_ROOT$/packages/storage/src/submissions/migrations/submissions.ts",
         "$TURBO_ROOT$/packages/storage/src/tasks/migrations/{task-updated-at.ts,tasks.ts}",
         "$TURBO_ROOT$/packages/submission-access/package.json",
-        "$TURBO_ROOT$/packages/submission-access/src/targets.ts"
+        "$TURBO_ROOT$/packages/submission-access/src/targets.ts",
+        "$TURBO_ROOT$/packages/review-operations/src/queries/{decision-detail.ts,decision-records.ts,review-content.ts,review.ts,search-decisions.ts,session-reviews.ts,shared-targets.ts}",
+        "$TURBO_ROOT$/packages/review-operations/src/submissions/{assign.ts,media.ts,refusal.ts,rows.ts,save.ts}"
       ]
     },
     "@easter-review-desk/test-kit#browser:inbox": {
@@ -7338,8 +7348,6 @@
         "$TURBO_ROOT$/packages/test-fixtures/src/server/serve.ts",
         "$TURBO_ROOT$/packages/browser-harness/config/shared.json",
         "$TURBO_ROOT$/apps/server/src/runtime/store.ts",
-        "$TURBO_ROOT$/packages/domain-schemas/src/domain/{decision-query.ts,review-list.ts,session.ts,submission.ts,timestamp.ts}",
-        "$TURBO_ROOT$/packages/http-contract/src/http/events/events.ts",
         "$TURBO_ROOT$/packages/http-contract/src/http/queries/shapes.ts",
         "$TURBO_ROOT$/packages/http-contract/src/http/sessions/group.ts",
         "$TURBO_ROOT$/packages/http-contract/src/http/submissions/requests.ts",
@@ -7348,13 +7356,11 @@
         "$TURBO_ROOT$/packages/identity/src/settings.ts",
         "$TURBO_ROOT$/packages/review-operations/package.json",
         "$TURBO_ROOT$/packages/review-operations/src/media/images/{area.ts,service.ts}",
-        "$TURBO_ROOT$/packages/review-operations/src/queries/{decision-detail.ts,decision-records.ts,desk-snapshot.ts,review-content.ts,review.ts,search-decisions.ts,session-reviews.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/review-operations.ts",
         "$TURBO_ROOT$/packages/review-operations/src/reviews/batch/{archive.ts,errors.ts,finish.ts,read-decision.ts,read.ts,results.ts,set-result.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/reviews/intake/{earlier-decisions.ts,media.ts,references.ts,save.ts,stage.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/reviews/lifecycle/{comment.ts,decide.ts,decision-id.ts,decision-row.ts,errors.ts,item.ts,open-round.ts,read.ts,withdraw.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/reviews/marks/{annotation.ts,appearance.ts,capture.ts,delete.ts,edit.ts,errors.ts,read.ts,rounds.ts,rows.ts,save.ts,target.ts,transaction.ts,writable.ts,write.ts}",
-        "$TURBO_ROOT$/packages/review-operations/src/submissions/{assign.ts,media.ts,read.ts,refusal.ts,rows.ts,save.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/tasks/{cancel.ts,follow.ts,immediate.ts,read.ts,task-row.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/uploads/archive/{entry-rules.ts,error.ts,extract.ts,index.ts,reader.ts,references.ts}",
         "$TURBO_ROOT$/packages/storage/package.json",
@@ -7375,7 +7381,10 @@
         "$TURBO_ROOT$/packages/storage/src/submissions/migrations/submissions.ts",
         "$TURBO_ROOT$/packages/storage/src/tasks/migrations/{task-updated-at.ts,tasks.ts}",
         "$TURBO_ROOT$/packages/submission-access/package.json",
-        "$TURBO_ROOT$/packages/submission-access/src/targets.ts"
+        "$TURBO_ROOT$/packages/submission-access/src/targets.ts",
+        "$TURBO_ROOT$/packages/domain-schemas/src/domain/{decision-query.ts,review-list.ts,submission.ts,timestamp.ts}",
+        "$TURBO_ROOT$/packages/review-operations/src/queries/{decision-detail.ts,decision-records.ts,review-content.ts,review.ts,search-decisions.ts,session-reviews.ts,shared-targets.ts}",
+        "$TURBO_ROOT$/packages/review-operations/src/submissions/{assign.ts,media.ts,refusal.ts,rows.ts,save.ts}"
       ]
     },
     "@easter-review-desk/test-kit#browser:lifecycle-observation": {
@@ -7419,8 +7428,6 @@
         "$TURBO_ROOT$/packages/test-fixtures/src/server/serve.ts",
         "$TURBO_ROOT$/packages/browser-harness/config/shared.json",
         "$TURBO_ROOT$/apps/server/src/runtime/store.ts",
-        "$TURBO_ROOT$/packages/domain-schemas/src/domain/{decision-query.ts,review-list.ts,session.ts,submission.ts,timestamp.ts}",
-        "$TURBO_ROOT$/packages/http-contract/src/http/events/events.ts",
         "$TURBO_ROOT$/packages/http-contract/src/http/queries/shapes.ts",
         "$TURBO_ROOT$/packages/http-contract/src/http/sessions/group.ts",
         "$TURBO_ROOT$/packages/http-contract/src/http/submissions/requests.ts",
@@ -7429,13 +7436,11 @@
         "$TURBO_ROOT$/packages/identity/src/settings.ts",
         "$TURBO_ROOT$/packages/review-operations/package.json",
         "$TURBO_ROOT$/packages/review-operations/src/media/images/{area.ts,service.ts}",
-        "$TURBO_ROOT$/packages/review-operations/src/queries/{decision-detail.ts,decision-records.ts,desk-snapshot.ts,review-content.ts,review.ts,search-decisions.ts,session-reviews.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/review-operations.ts",
         "$TURBO_ROOT$/packages/review-operations/src/reviews/batch/{archive.ts,errors.ts,finish.ts,read-decision.ts,read.ts,results.ts,set-result.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/reviews/intake/{earlier-decisions.ts,media.ts,references.ts,save.ts,stage.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/reviews/lifecycle/{comment.ts,decide.ts,decision-id.ts,decision-row.ts,errors.ts,item.ts,open-round.ts,read.ts,withdraw.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/reviews/marks/{annotation.ts,appearance.ts,capture.ts,delete.ts,edit.ts,errors.ts,read.ts,rounds.ts,rows.ts,save.ts,target.ts,transaction.ts,writable.ts,write.ts}",
-        "$TURBO_ROOT$/packages/review-operations/src/submissions/{assign.ts,media.ts,read.ts,refusal.ts,rows.ts,save.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/tasks/{cancel.ts,follow.ts,immediate.ts,read.ts,task-row.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/uploads/archive/{entry-rules.ts,error.ts,extract.ts,index.ts,reader.ts,references.ts}",
         "$TURBO_ROOT$/packages/storage/package.json",
@@ -7456,7 +7461,10 @@
         "$TURBO_ROOT$/packages/storage/src/submissions/migrations/submissions.ts",
         "$TURBO_ROOT$/packages/storage/src/tasks/migrations/{task-updated-at.ts,tasks.ts}",
         "$TURBO_ROOT$/packages/submission-access/package.json",
-        "$TURBO_ROOT$/packages/submission-access/src/targets.ts"
+        "$TURBO_ROOT$/packages/submission-access/src/targets.ts",
+        "$TURBO_ROOT$/packages/domain-schemas/src/domain/{decision-query.ts,review-list.ts,submission.ts,timestamp.ts}",
+        "$TURBO_ROOT$/packages/review-operations/src/queries/{decision-detail.ts,decision-records.ts,review-content.ts,review.ts,search-decisions.ts,session-reviews.ts,shared-targets.ts}",
+        "$TURBO_ROOT$/packages/review-operations/src/submissions/{assign.ts,media.ts,refusal.ts,rows.ts,save.ts}"
       ]
     },
     "@easter-review-desk/test-kit#browser:live-page-marks": {
@@ -7917,7 +7925,8 @@
         "$TURBO_ROOT$/packages/storage/src/tasks/migrations/{task-updated-at.ts,tasks.ts}",
         "$TURBO_ROOT$/packages/submission-access/package.json",
         "$TURBO_ROOT$/packages/submission-access/src/targets.ts",
-        "$TURBO_ROOT$/packages/identity/src/auth/principal.ts"
+        "$TURBO_ROOT$/packages/identity/src/auth/principal.ts",
+        "$TURBO_ROOT$/packages/review-operations/src/queries/shared-targets.ts"
       ]
     },
     "@easter-review-desk/test-kit#browser:live-state": {
@@ -8065,7 +8074,8 @@
         "$TURBO_ROOT$/packages/storage/src/tasks/migrations/{task-updated-at.ts,tasks.ts}",
         "$TURBO_ROOT$/packages/submission-access/package.json",
         "$TURBO_ROOT$/packages/submission-access/src/targets.ts",
-        "$TURBO_ROOT$/packages/identity/src/auth/principal.ts"
+        "$TURBO_ROOT$/packages/identity/src/auth/principal.ts",
+        "$TURBO_ROOT$/packages/review-operations/src/queries/shared-targets.ts"
       ]
     },
     "@easter-review-desk/test-kit#browser:mark-storage": {
@@ -8112,8 +8122,6 @@
         "$TURBO_ROOT$/packages/test-fixtures/src/server/serve.ts",
         "$TURBO_ROOT$/packages/browser-harness/config/shared.json",
         "$TURBO_ROOT$/apps/server/src/runtime/store.ts",
-        "$TURBO_ROOT$/packages/domain-schemas/src/domain/{decision-query.ts,review-list.ts,session.ts,submission.ts,timestamp.ts}",
-        "$TURBO_ROOT$/packages/http-contract/src/http/events/events.ts",
         "$TURBO_ROOT$/packages/http-contract/src/http/queries/shapes.ts",
         "$TURBO_ROOT$/packages/http-contract/src/http/sessions/group.ts",
         "$TURBO_ROOT$/packages/http-contract/src/http/submissions/requests.ts",
@@ -8122,13 +8130,11 @@
         "$TURBO_ROOT$/packages/identity/src/settings.ts",
         "$TURBO_ROOT$/packages/review-operations/package.json",
         "$TURBO_ROOT$/packages/review-operations/src/media/images/{area.ts,service.ts}",
-        "$TURBO_ROOT$/packages/review-operations/src/queries/{decision-detail.ts,decision-records.ts,desk-snapshot.ts,review-content.ts,review.ts,search-decisions.ts,session-reviews.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/review-operations.ts",
         "$TURBO_ROOT$/packages/review-operations/src/reviews/batch/{archive.ts,errors.ts,finish.ts,read-decision.ts,read.ts,results.ts,set-result.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/reviews/intake/{earlier-decisions.ts,media.ts,references.ts,save.ts,stage.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/reviews/lifecycle/{comment.ts,decide.ts,decision-id.ts,decision-row.ts,errors.ts,item.ts,open-round.ts,read.ts,withdraw.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/reviews/marks/{annotation.ts,appearance.ts,capture.ts,delete.ts,edit.ts,errors.ts,read.ts,rounds.ts,rows.ts,save.ts,target.ts,transaction.ts,writable.ts,write.ts}",
-        "$TURBO_ROOT$/packages/review-operations/src/submissions/{assign.ts,media.ts,read.ts,refusal.ts,rows.ts,save.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/tasks/{cancel.ts,follow.ts,immediate.ts,read.ts,task-row.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/uploads/archive/{entry-rules.ts,error.ts,extract.ts,index.ts,reader.ts,references.ts}",
         "$TURBO_ROOT$/packages/storage/package.json",
@@ -8149,7 +8155,10 @@
         "$TURBO_ROOT$/packages/storage/src/submissions/migrations/submissions.ts",
         "$TURBO_ROOT$/packages/storage/src/tasks/migrations/{task-updated-at.ts,tasks.ts}",
         "$TURBO_ROOT$/packages/submission-access/package.json",
-        "$TURBO_ROOT$/packages/submission-access/src/targets.ts"
+        "$TURBO_ROOT$/packages/submission-access/src/targets.ts",
+        "$TURBO_ROOT$/packages/domain-schemas/src/domain/{decision-query.ts,review-list.ts,submission.ts,timestamp.ts}",
+        "$TURBO_ROOT$/packages/review-operations/src/queries/{decision-detail.ts,decision-records.ts,review-content.ts,review.ts,search-decisions.ts,session-reviews.ts,shared-targets.ts}",
+        "$TURBO_ROOT$/packages/review-operations/src/submissions/{assign.ts,media.ts,refusal.ts,rows.ts,save.ts}"
       ]
     },
     "@easter-review-desk/test-kit#browser:media-http": {
@@ -8294,7 +8303,8 @@
         "$TURBO_ROOT$/packages/storage/src/submissions/migrations/submissions.ts",
         "$TURBO_ROOT$/packages/storage/src/tasks/migrations/{task-updated-at.ts,tasks.ts}",
         "$TURBO_ROOT$/packages/submission-access/package.json",
-        "$TURBO_ROOT$/packages/submission-access/src/targets.ts"
+        "$TURBO_ROOT$/packages/submission-access/src/targets.ts",
+        "$TURBO_ROOT$/packages/review-operations/src/queries/shared-targets.ts"
       ]
     },
     "@easter-review-desk/test-kit#browser:review-changes": {
@@ -8478,7 +8488,8 @@
         "$TURBO_ROOT$/packages/storage/src/submissions/migrations/submissions.ts",
         "$TURBO_ROOT$/packages/storage/src/tasks/migrations/{task-updated-at.ts,tasks.ts}",
         "$TURBO_ROOT$/packages/submission-access/package.json",
-        "$TURBO_ROOT$/packages/submission-access/src/targets.ts"
+        "$TURBO_ROOT$/packages/submission-access/src/targets.ts",
+        "$TURBO_ROOT$/packages/review-operations/src/queries/shared-targets.ts"
       ]
     },
     "@easter-review-desk/test-kit#browser:review-flows": {
@@ -8709,7 +8720,8 @@
         "$TURBO_ROOT$/packages/storage/src/submissions/migrations/submissions.ts",
         "$TURBO_ROOT$/packages/storage/src/tasks/migrations/{task-updated-at.ts,tasks.ts}",
         "$TURBO_ROOT$/packages/submission-access/package.json",
-        "$TURBO_ROOT$/packages/submission-access/src/targets.ts"
+        "$TURBO_ROOT$/packages/submission-access/src/targets.ts",
+        "$TURBO_ROOT$/packages/review-operations/src/queries/shared-targets.ts"
       ]
     },
     "@easter-review-desk/test-kit#browser:review-frame": {
@@ -9041,7 +9053,8 @@
         "$TURBO_ROOT$/packages/storage/src/submissions/migrations/submissions.ts",
         "$TURBO_ROOT$/packages/storage/src/tasks/migrations/{task-updated-at.ts,tasks.ts}",
         "$TURBO_ROOT$/packages/submission-access/package.json",
-        "$TURBO_ROOT$/packages/submission-access/src/targets.ts"
+        "$TURBO_ROOT$/packages/submission-access/src/targets.ts",
+        "$TURBO_ROOT$/packages/review-operations/src/queries/shared-targets.ts"
       ]
     },
     "@easter-review-desk/test-kit#browser:server-mark-reload": {
@@ -9248,7 +9261,8 @@
         "$TURBO_ROOT$/packages/storage/src/submissions/migrations/submissions.ts",
         "$TURBO_ROOT$/packages/storage/src/tasks/migrations/{task-updated-at.ts,tasks.ts}",
         "$TURBO_ROOT$/packages/submission-access/package.json",
-        "$TURBO_ROOT$/packages/submission-access/src/targets.ts"
+        "$TURBO_ROOT$/packages/submission-access/src/targets.ts",
+        "$TURBO_ROOT$/packages/review-operations/src/queries/shared-targets.ts"
       ]
     },
     "@easter-review-desk/test-kit#browser:server-restart": {
@@ -9511,7 +9525,8 @@
         "$TURBO_ROOT$/packages/storage/src/tasks/migrations/{task-updated-at.ts,tasks.ts}",
         "$TURBO_ROOT$/packages/submission-access/package.json",
         "$TURBO_ROOT$/packages/submission-access/src/targets.ts",
-        "$TURBO_ROOT$/packages/identity/src/auth/principal.ts"
+        "$TURBO_ROOT$/packages/identity/src/auth/principal.ts",
+        "$TURBO_ROOT$/packages/review-operations/src/queries/shared-targets.ts"
       ]
     },
     "@easter-review-desk/test-kit#browser:session-announcement": {
@@ -9717,7 +9732,8 @@
         "$TURBO_ROOT$/packages/storage/src/submissions/migrations/submissions.ts",
         "$TURBO_ROOT$/packages/storage/src/tasks/migrations/{task-updated-at.ts,tasks.ts}",
         "$TURBO_ROOT$/packages/submission-access/package.json",
-        "$TURBO_ROOT$/packages/submission-access/src/targets.ts"
+        "$TURBO_ROOT$/packages/submission-access/src/targets.ts",
+        "$TURBO_ROOT$/packages/review-operations/src/queries/shared-targets.ts"
       ]
     },
     "@easter-review-desk/test-kit#browser:sse-reconnect": {
@@ -9810,7 +9826,8 @@
         "$TURBO_ROOT$/packages/storage/src/tasks/migrations/{task-updated-at.ts,tasks.ts}",
         "$TURBO_ROOT$/packages/submission-access/package.json",
         "$TURBO_ROOT$/packages/submission-access/src/targets.ts",
-        "$TURBO_ROOT$/packages/identity/src/auth/principal.ts"
+        "$TURBO_ROOT$/packages/identity/src/auth/principal.ts",
+        "$TURBO_ROOT$/packages/review-operations/src/queries/shared-targets.ts"
       ]
     },
     "@easter-review-desk/test-kit#browser:submission-storage": {
@@ -9948,7 +9965,8 @@
         "$TURBO_ROOT$/packages/storage/src/submissions/migrations/submissions.ts",
         "$TURBO_ROOT$/packages/storage/src/tasks/migrations/{task-updated-at.ts,tasks.ts}",
         "$TURBO_ROOT$/packages/submission-access/package.json",
-        "$TURBO_ROOT$/packages/submission-access/src/targets.ts"
+        "$TURBO_ROOT$/packages/submission-access/src/targets.ts",
+        "$TURBO_ROOT$/packages/review-operations/src/queries/shared-targets.ts"
       ]
     },
     "@easter-review-desk/test-kit#browser:submission-tools": {
@@ -10133,7 +10151,8 @@
         "$TURBO_ROOT$/packages/storage/src/submissions/migrations/submissions.ts",
         "$TURBO_ROOT$/packages/storage/src/tasks/migrations/{task-updated-at.ts,tasks.ts}",
         "$TURBO_ROOT$/packages/submission-access/package.json",
-        "$TURBO_ROOT$/packages/submission-access/src/targets.ts"
+        "$TURBO_ROOT$/packages/submission-access/src/targets.ts",
+        "$TURBO_ROOT$/packages/review-operations/src/queries/shared-targets.ts"
       ]
     },
     "@easter-review-desk/test-kit#browser:submissions": {
@@ -10480,7 +10499,8 @@
         "browser/live-page-submit/config.ts",
         "browser/live-page-submit/service.ts",
         "config/live-page-submit.json",
-        "$TURBO_ROOT$/packages/identity/src/auth/principal.ts"
+        "$TURBO_ROOT$/packages/identity/src/auth/principal.ts",
+        "$TURBO_ROOT$/packages/review-operations/src/queries/shared-targets.ts"
       ]
     },
     "@easter-review-desk/test-kit#browser:text-diff": {
@@ -10692,7 +10712,8 @@
         "$TURBO_ROOT$/packages/storage/src/submissions/migrations/submissions.ts",
         "$TURBO_ROOT$/packages/storage/src/tasks/migrations/{task-updated-at.ts,tasks.ts}",
         "$TURBO_ROOT$/packages/submission-access/package.json",
-        "$TURBO_ROOT$/packages/submission-access/src/targets.ts"
+        "$TURBO_ROOT$/packages/submission-access/src/targets.ts",
+        "$TURBO_ROOT$/packages/review-operations/src/queries/shared-targets.ts"
       ]
     },
     "@easter-review-desk/test-kit#browser:theme-screens": {
@@ -11012,7 +11033,8 @@
         "$TURBO_ROOT$/packages/storage/src/tasks/migrations/{task-updated-at.ts,tasks.ts}",
         "$TURBO_ROOT$/packages/submission-access/package.json",
         "$TURBO_ROOT$/packages/submission-access/src/targets.ts",
-        "$TURBO_ROOT$/packages/identity/src/auth/principal.ts"
+        "$TURBO_ROOT$/packages/identity/src/auth/principal.ts",
+        "$TURBO_ROOT$/packages/review-operations/src/queries/shared-targets.ts"
       ]
     },
     "@easter-review-desk/test-kit#browser:video-marks": {
@@ -11139,13 +11161,11 @@
         "$TURBO_ROOT$/packages/identity/src/settings.ts",
         "$TURBO_ROOT$/packages/review-operations/package.json",
         "$TURBO_ROOT$/packages/review-operations/src/media/images/{area.ts,service.ts}",
-        "$TURBO_ROOT$/packages/review-operations/src/queries/{decision-detail.ts,decision-records.ts,desk-snapshot.ts,review-content.ts,review.ts,search-decisions.ts,session-reviews.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/review-operations.ts",
         "$TURBO_ROOT$/packages/review-operations/src/reviews/batch/{archive.ts,errors.ts,finish.ts,read-decision.ts,read.ts,results.ts,set-result.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/reviews/intake/{earlier-decisions.ts,media.ts,references.ts,save.ts,stage.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/reviews/lifecycle/{comment.ts,decide.ts,decision-id.ts,decision-row.ts,errors.ts,item.ts,open-round.ts,read.ts,withdraw.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/reviews/marks/{annotation.ts,appearance.ts,capture.ts,delete.ts,edit.ts,errors.ts,read.ts,rounds.ts,rows.ts,save.ts,target.ts,transaction.ts,writable.ts,write.ts}",
-        "$TURBO_ROOT$/packages/review-operations/src/submissions/{assign.ts,media.ts,read.ts,refusal.ts,rows.ts,save.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/tasks/{cancel.ts,follow.ts,immediate.ts,read.ts,task-row.ts}",
         "$TURBO_ROOT$/packages/review-operations/src/uploads/archive/{entry-rules.ts,error.ts,extract.ts,index.ts,reader.ts,references.ts}",
         "$TURBO_ROOT$/packages/storage/package.json",
@@ -11166,7 +11186,9 @@
         "$TURBO_ROOT$/packages/storage/src/submissions/migrations/submissions.ts",
         "$TURBO_ROOT$/packages/storage/src/tasks/migrations/{task-updated-at.ts,tasks.ts}",
         "$TURBO_ROOT$/packages/submission-access/package.json",
-        "$TURBO_ROOT$/packages/submission-access/src/targets.ts"
+        "$TURBO_ROOT$/packages/submission-access/src/targets.ts",
+        "$TURBO_ROOT$/packages/review-operations/src/queries/{decision-detail.ts,decision-records.ts,review-content.ts,review.ts,search-decisions.ts,session-reviews.ts,shared-targets.ts}",
+        "$TURBO_ROOT$/packages/review-operations/src/submissions/{assign.ts,media.ts,refusal.ts,rows.ts,save.ts}"
       ]
     }
   }

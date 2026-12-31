@@ -20,13 +20,12 @@ export function sharedTargets(records: ReadonlyArray<TargetSource>) {
   }
 }
 
-type Access = "desk" | "assignment" | ReturnType<typeof sharedTargets>
+type Access = "desk" | ReturnType<typeof sharedTargets>
 
 export function checkTargets({ sessionId, issueKey }: Selection, access: Access) {
   if ((sessionId !== undefined && !isKnownValue(sessionId)) ||
     (issueKey !== undefined && !isKnownValue(issueKey))) return "invalid"
-  if (sessionId === undefined && issueKey === undefined) return access === "assignment" ? "invalid" : "allowed"
-  if (access === "desk" || access === "assignment") return "allowed"
+  if (access === "desk") return "allowed"
   if (sessionId !== undefined && !access.sessions.some(({ id }) => id === sessionId)) return "forbidden"
   if (issueKey !== undefined && !access.issues.some(({ key }) => key === issueKey)) return "forbidden"
   return "allowed"

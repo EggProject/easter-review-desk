@@ -37,12 +37,11 @@ it("refuses the whole selection when either target is unavailable", () => {
   expect(checkTargets({ issueKey: "TASK-2", sessionId: "foreign" }, available)).toBe("forbidden")
 })
 
-it("preserves the Desk's ability to introduce labels and requires a target for reassignment", () => {
+it("preserves the Desk's ability to introduce labels and refuses empty values", () => {
   expect(checkTargets({}, "desk")).toBe("allowed")
-  expect(checkTargets({}, "assignment")).toBe("invalid")
   expect(checkTargets({ sessionId: "new" }, "desk")).toBe("allowed")
-  expect(checkTargets({ issueKey: "new" }, "assignment")).toBe("allowed")
-  for (const access of [available, "desk", "assignment"] as const) {
+  expect(checkTargets({ issueKey: "new" }, "desk")).toBe("allowed")
+  for (const access of [available, "desk"] as const) {
     expect(checkTargets({ issueKey: "" }, access)).toBe("invalid")
     expect(checkTargets({ sessionId: "", issueKey: "TASK-2" }, access)).toBe("invalid")
   }

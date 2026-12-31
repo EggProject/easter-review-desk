@@ -1,6 +1,7 @@
 import { readdir } from "node:fs/promises"
 import { join } from "node:path"
 import { storage } from "../../src/config.ts"
+import { form, textItem, upload } from "@easter-review-desk/test-fixtures/server/reviews/intake/requests"
 import { openFrames } from "../events/frames.ts"
 import { cartSubmission, cartTargets } from "../submissions/cart.ts"
 import { savedRecord, write } from "../submissions/requests.ts"
@@ -103,4 +104,29 @@ it.live("commits an extension submission only when every selected target still b
       expect({ sessionId: saved.sessionId, issueKey: saved.issueKey }).toEqual(targets)
       expect(yield* next).toStrictEqual({ kind: "submission", submission: saved })
     }
+  })))
+
+it.live("reads shared targets and serves the original text when a review contains JSON escapes", () =>
+  Effect.scoped(Effect.gen(function* () {
+    const { request } = yield* openProcess(yield* tempFolder)
+    const before = { label: "Before", text: "Old\u0000text" }
+    const after = { label: "After", text: "New\ud800text" }
+    const { reviewId } = yield* upload(request, form({ ...textItem, before, after }), "Escaped review")
+    const sample = yield* Effect.promise(cartSubmission)
+    const response = yield* request(submissionPath, {
+      method: "POST",
+      headers: { origin: `chrome-extension://${"a".repeat(32)}`, "content-type": "application/json" },
+      body: JSON.stringify({ ...sample, sessionId: textItem.sessionId, issueKey: textItem.issueKey }),
+    })
+    expect(response.status).toBe(200)
+    const saved = yield* savedRecord(response)
+    const next = yield* openFrames(request)
+    expect(yield* next).toMatchObject({
+      kind: "snapshot",
+      state: {
+        reviews: [{ id: reviewId, before, after }],
+        sessions: [{ id: textItem.sessionId }], issues: [{ key: textItem.issueKey }],
+        submissions: [saved],
+      },
+    })
   })))

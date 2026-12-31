@@ -43,14 +43,24 @@ it.live("uses the current round and persisted submissions, and rechecks targets 
     )
     const { reviewId } = yield* first
     yield* decide(reviewId, { outcome: "accepted-with-changes", note: "Update" })
-    const next = yield* prepareSave({ ...text, reviewId, sessionId: "current", issueKey: "TASK-2" }, []).pipe(
+    const before = { label: "Before", text: "Old\u0000text" }
+    const after = { label: "After", text: "New\ud800text" }
+    const next = yield* prepareSave({ ...text, before, after, reviewId, sessionId: "current", issueKey: "TASK-2" }, []).pipe(
       Effect.provideService(IntakeFolder, folder),
     )
     yield* next
     yield* sql`INSERT INTO submission (id, page_url, page_title, sent_at, marks, issue_key)
       VALUES ('before', '', '', '', '[]', 'TASK-1')`
+    yield* sql`INSERT INTO review_identity (id) VALUES ('not-on-desk')`
+    yield* sql`
+      INSERT INTO review_lifecycle (review_id, status, kind, title, issue_key, session_id, options)
+      VALUES ('not-on-desk', 'waiting-user', 'text', 'Title', 'hidden', 'private', '[]')
+    `
+    for (const invalid of [{}, { issueKey: "" }, { sessionId: "", issueKey: "TASK-2" }]) {
+      expect(yield* Effect.flip(assignSubmission("before", invalid))).toMatchObject({ reason: "empty-assignment-target" })
+    }
     const available = yield* readSharedTargets
-    expect(yield* readDeskSnapshot).toMatchObject(available)
+    expect(yield* readDeskSnapshot).toMatchObject({ ...available, reviews: [{ id: reviewId, before, after }] })
     expect(available).toStrictEqual({
       sessions: [{ id: "current", folder: "" }],
       issues: [{ key: "TASK-1", title: "" }, { key: "TASK-2", title: "" }],

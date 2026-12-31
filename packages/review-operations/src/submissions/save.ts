@@ -4,7 +4,7 @@ import type { SubmitRequest } from "@easter-review-desk/http-contract/submission
 import { DateTime, Effect } from "effect"
 import { SqlClient } from "effect/sql"
 import { checkTargets } from "@easter-review-desk/submission-access/targets"
-import { readSharedTargets } from "../queries/desk-snapshot.ts"
+import { readSharedTargets } from "../queries/shared-targets.ts"
 import { MediaFinalizer } from "@easter-review-desk/storage/media"
 import { stagePictures } from "./media.ts"
 import { SubmissionRefusal, SubmissionTargetDenied } from "./refusal.ts"
@@ -25,8 +25,8 @@ export const prepareSubmission = Effect.fnUntraced(function* (
   const saved: Submission = { ...input, id, sentAt, marks: pictures.marks }
   return sql.withTransaction(Effect.gen(function* () {
     if (principal === "extension" && (input.sessionId !== undefined || input.issueKey !== undefined)) {
-      // Wait for earlier changes and keep both sources stable through publication and commit.
-      yield* sql`LOCK TABLE review_intake, submission IN SHARE ROW EXCLUSIVE MODE`
+      // Lock in intake order and keep all target sources stable until commit.
+      yield* sql`LOCK TABLE review_intake, review_lifecycle, submission IN SHARE ROW EXCLUSIVE MODE`
       if (checkTargets(input, yield* readSharedTargets) !== "allowed") return yield* new SubmissionTargetDenied()
     }
     yield* sql`
