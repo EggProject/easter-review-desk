@@ -18,20 +18,20 @@ const dockerfile = `FROM ${browserImage}
 ARG TARGETARCH
 RUN set -eu; \\
     case "$TARGETARCH" in \\
-      amd64) archive=bun-linux-x64.zip; digest=94559b3b528995a49452f9f2404cec74f2efd7d06e0a000a8cd214b02c3666eb ;; \\
-      arm64) archive=bun-linux-aarch64.zip; digest=18656a3bf0ea5641f5796ae4213b75255579a70a0fded2f337933785568cdf84 ;; \\
+      amd64) archive=bun-linux-x64.zip; digest=a88270d43012c3dd0bf41f1977af753851c383b179c889ae1dba822c43533b8e ;; \\
+      arm64) archive=bun-linux-aarch64.zip; digest=24f0230bcb70747cf48920197a22ba4e057d67636381a3a764b6a77f7062f159 ;; \\
       *) printf 'Unsupported Bun architecture: %s\\n' "$TARGETARCH" >&2; exit 1 ;; \\
     esac; \\
     tmp=$(mktemp -d); \\
     cd "$tmp"; \\
-    curl -fsSL -o "$archive" "https://github.com/oven-sh/bun/releases/download/bun-v1.4.5/$archive"; \\
+    curl -fsSL -o "$archive" "https://github.com/oven-sh/bun/releases/download/bun-v1.5.0/$archive"; \\
     printf '%s  %s\\n' "$digest" "$archive" | sha256sum --check; \\
     perl '-MIO::Uncompress::Unzip=unzip,$UnzipError' \\
       -e 'unzip $ARGV[0] => $ARGV[2], Name => $ARGV[1], Strict => 1 or die "$UnzipError\\n"' \\
       "$archive" "\${archive%.zip}/bun" bun; \\
     install -m 0755 bun /usr/local/bin/bun; \\
     version=$(/usr/local/bin/bun --version); \\
-    test "$version" = 1.4.5; \\
+    test "$version" = 1.5.0; \\
     rm -rf "$tmp"
 `
 

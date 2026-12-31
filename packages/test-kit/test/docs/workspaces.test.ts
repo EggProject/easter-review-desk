@@ -29,7 +29,10 @@ it("keeps the workspace table and package guides aligned with the installed work
     workspaces.map((folder, index) => [folder, names[index]]).sort(),
   )
   const guides = globSync(["apps/*/AGENTS.md", "packages/*/AGENTS.md"], { cwd: root })
-  expect(guides.sort()).toEqual(workspaces.map(folder => folder + "/AGENTS.md").sort())
+  const external = ["vendor/hyper-core", "vendor/hyper-effect", "vendor/hyper-openapi"]
+  expect(workspaces.filter(folder => folder.startsWith("vendor/")).sort()).toEqual(external)
+  const project = workspaces.filter(folder => !external.includes(folder))
+  expect(guides.sort()).toEqual(project.map(folder => folder + "/AGENTS.md").sort())
   for (const file of guides) {
     for (const name of workspaceReferences(read(file))) expect(names, file).toContain(name)
   }

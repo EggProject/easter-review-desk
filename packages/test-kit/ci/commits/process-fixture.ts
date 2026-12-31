@@ -392,7 +392,7 @@ if (command === "gh") {
   if (command === "docker" && is("image", "ls")) out(imageId)
   if (command === "docker" && is("image", "inspect")) out(imageId + (process.arch === "arm64" ? " linux/arm64" : " linux/amd64"))
   if (command === "docker" && is("info")) out("linux\\n")
-  if (command === "bun" && is("--version")) out("1.4.5\\n")
+  if (command === "bun" && is("--version")) out("1.5.0\\n")
   if (command === "node" && is("--version")) out("v26.13.1\\n")
   if (command === "node" && !is("--version") && ["commit-failed", "older", "hosted"].includes(scenario)) process.exit(1)
   if (command === "node" && !is("--version") && scenario === "missing-tool") process.exit(127)

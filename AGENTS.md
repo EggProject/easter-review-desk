@@ -15,6 +15,13 @@ Review Desk is a review workspace for screenshots, HTML pages, text and video, w
 | `@easter-review-desk/test-kit` | `packages/test-kit` |
 | `@easter-review-desk/theme` | `packages/theme` |
 | `@easter-review-desk/i18n` | `packages/i18n` |
+| `@hyper/core` | `vendor/hyper-core` |
+| `@hyper/effect` | `vendor/hyper-effect` |
+| `@hyper/openapi` | `vendor/hyper-openapi` |
+
+Keep the three private Hyper workspaces unchanged from the revision in `vendor/hyper.json`.
+The manifest lists the SHA-256 of every source, package manifest and MIT license.
+Run the project checks on their consumers.
 
 The source packages `contract`, `mark-engine`, `test-kit`, `theme` and `i18n` are imported as `@easter-review-desk/<package>/<path under src>`.
 
@@ -90,11 +97,11 @@ reports `pull request title` again after every rename without a new CI run.
 
 ### Command reference
 
-- Outside Docker every command of the project runs through [mise](https://mise.jdx.dev/): `mise exec -- <command>`, or a shell with `mise activate`. The root `mise.toml` pins Node 26.13.1 and Bun 1.4.5. A new checkout or worktree runs `mise trust` and `mise install` first. A document may show a host command without the `mise exec --` prefix; it still runs through mise. Inside a Docker container mise is not used, and the container's own Bun and Node run.
+- Outside Docker every command of the project runs through [mise](https://mise.jdx.dev/): `mise exec -- <command>`, or a shell with `mise activate`. The root `mise.toml` pins Node 26.13.1 and Bun 1.5.0. A new checkout or worktree runs `mise trust` and `mise install` first. A document may show a host command without the `mise exec --` prefix; it still runs through mise. Inside a Docker container mise is not used, and the container's own Bun and Node run.
 - `bun install --frozen-lockfile` installs every workspace from the root lockfile.
 - `bun run build` runs the `build` script of every package through Turborepo. The `deploy` package builds both released images and needs a Docker engine; leave it out with `--filter='!./apps/deploy'`. The product web build is the `build:application` script of `apps/web`; CI and the app image both run it, and lint rejects a Vite loader override.
 - `bun run build:extension` builds only the Chrome extension, with what it depends on, into `apps/extension/.output/chrome-mv3`. `bun run zip:extension` also packs it into `apps/extension/.output/review-desk-chrome-extension.zip`, and the [Release workflow](.github/merge.md#releases) runs the same command.
-- `bun run test` runs the tests of every package through Turborepo in parallel.
+- `bun run test` runs the tests of every Review Desk package through Turborepo in parallel.
 - `bun run test:sessions` runs the session tests through Turborepo.
 - A package's focused test script runs from the package folder, for example `cd apps/server && bun run test:storage`. The script names are in the package's `package.json`.
 - `bun run browser <feature>` runs, from the root, the Playwright suite in `packages/test-kit/browser/<feature>/` in a real Chrome browser. The runner and each suite are added by the issue that owns them.

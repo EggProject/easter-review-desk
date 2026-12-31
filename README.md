@@ -4,7 +4,7 @@ A Review Deskben képeket, mentett HTML-oldalakat, szövegeket és videókat né
 
 ## Indítás
 
-A tároló gyökerében, Bun 1.4.5-tel futtasd a következő parancsokat. A példához használd az [útmutatóban leírt Docker-környezetet](docs/product/quickstart.md#összeállítás).
+A tároló gyökerében, Bun 1.5.0-val futtasd a következő parancsokat. A példához használd az [útmutatóban leírt Docker-környezetet](docs/product/quickstart.md#összeállítás).
 
 ```sh
 bun install --frozen-lockfile

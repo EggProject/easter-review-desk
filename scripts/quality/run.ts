@@ -43,7 +43,8 @@ check("good.ts lint", ["x", "eslint", `${fixtures}/good.ts`])
 const project = mkdtempSync(join(tmpdir(), "quality-"))
 try {
   const files = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard",
-    "--", "apps", "packages", "scripts", ".github", ":(top,glob)*", "docs/prototype/src", ":(glob)docs/evidence/**/*.json"],
+    "--", "apps", "packages", "vendor/hyper-core", "vendor/hyper-effect", "vendor/hyper-openapi",
+    "scripts", ".github", ":(top,glob)*", "docs/prototype/src", ":(glob)docs/evidence/**/*.json"],
     { cwd: root, encoding: "utf8" })
   for (const name of files.split("\0").filter(Boolean)) {
     const source = join(root, name)

@@ -38,7 +38,7 @@ it.effect("the audit workflow is exactly the reviewed one", () => Effect.sync(()
         if: notADraft, "runs-on": "ubuntu-24.04", "timeout-minutes": 5, permissions: { contents: "read" },
         steps: [
           checkout,
-          { uses: "oven-sh/setup-bun@SHA", with: { "bun-version": "1.4.5", "no-cache": true } },
+          { uses: "oven-sh/setup-bun@SHA", with: { "bun-version": "1.5.0", "no-cache": true } },
           { uses: "actions/setup-node@SHA", with: { "node-version": "26.13.1", "package-manager-cache": false } },
           { name: "Check the packages of every lockfile", run: "node .github/scripts/audit/run.mts" },
         ],

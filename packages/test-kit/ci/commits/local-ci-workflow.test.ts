@@ -29,7 +29,7 @@ const entry = (path: string, mode = "100644 blob") => [mode + " " + oid, path].j
 
 it.effect("matches the reviewed hosted workflow and its script paths", () => Effect.sync(() => {
   expect(Buffer.from(contents)).toEqual(bytes)
-  expect(createHash("sha256").update(bytes).digest("hex")).toBe("827d76965ef27c8b3edb70a6c5866d79d526b8f414ab5b8b87fdf4833663745a")
+  expect(createHash("sha256").update(bytes).digest("hex")).toBe("510c92e55626c2b6e86cc8b6e310516d286b2d126a73bd422d1220c3f4b456f1")
   expect(contents).toContain("bun .github/scripts/check/hosted.ts")
   expect(contents).not.toContain("_github/scripts/")
   expect(verifyWorkflow(selectWorkflow(entry(reviewedWorkflow.path)), contents)).toEqual(reviewedWorkflow)
@@ -220,7 +220,7 @@ class FakeExecution extends Execution {
     }
     if (command === "git" && args[0] === "rev-parse") return `${head}\n${main}\n${"9".repeat(40)}\n`
     if (command === "git" && args[0] === "status") return "## HEAD (no branch)\n"
-    if (command === "bun" && args[0] === "--version") return "1.4.5\n"
+    if (command === "bun" && args[0] === "--version") return "1.5.0\n"
     if (command === "node" && args[0] === "--version") return "v26.13.1\n"
     if (command === "bun" && args[0] === "install") {
       mkdirSync(join(cwd, "node_modules/tool"), { recursive: true })

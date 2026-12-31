@@ -10,6 +10,7 @@ import { isRootCheckId, type RootCheckId, rootChecks } from "../../../../.github
 import { main } from "../../../../.github/scripts/affected/select.ts"
 import { affectedTasks, selectedTasks } from "../../../../.github/scripts/affected/turbo-tasks.ts"
 import { affected } from "../browser/mock-tasks.ts"
+import { selectAsync, withFixtureEffect } from "./fixture.ts"
 import { workspaceRoot } from "./workspace.ts"
 
 const contract = "@easter-review-desk/contract"
@@ -117,11 +118,35 @@ vi.mock("../../../../.github/scripts/affected/test-plan.ts", () => ({
   }),
 }))
 const spawn = vi.hoisted(() => vi.fn())
-vi.mock("node:child_process", () => ({ spawnSync: spawn }))
+vi.mock("node:child_process", async original => {
+  const actual = await original<typeof import("node:child_process")>()
+  return { ...actual, get spawnSync() { return spawn.getMockImplementation() ? spawn : actual.spawnSync } }
+})
 afterEach(() => {
+  spawn.mockReset()
   vi.unstubAllEnvs()
   vi.restoreAllMocks()
 })
+
+it.effect("selects the server and its consumers for one Hyper source without running upstream tasks", () =>
+  withFixtureEffect(async fixture => {
+    const manifest = "vendor/hyper-effect/package.json"
+    const entry = "vendor/hyper-effect/src/index.ts"
+    const consumer = "apps/server/test/hyper.test.ts"
+    fixture.write(manifest, readFileSync(join(workspaceRoot, manifest), "utf8"))
+    fixture.write(consumer, 'import "@hyper/effect"\n')
+    const previous = fixture.commit("server consumes Hyper")
+    fixture.append(entry, "export const version = 2\n")
+    const selection = await selectAsync(fixture.root, previous, fixture.commit("change only Hyper"))
+    expect(selection.status, selection.stderr).toBe(0)
+    expect(selection.tasks).toContain(`${server}#test`)
+    expect(selection.tasks).toContain(`${server}#build`)
+    expect(selection.tasks).toContain(`${server}#typecheck`)
+    expect(selection.tasks).toContain(`${deploy}#build`)
+    expect(selection.tasks).not.toContain("@hyper/effect#typecheck")
+    expect(selection.tasks.filter(id => id.startsWith("@hyper/"))).toEqual([])
+    expect(selection.tasks).not.toContain(`${extension}#test`)
+  }))
 
 function node(taskId: string, dependencies: string[] = [], inputs: Record<string, string> = {}) {
   return { taskId, dependencies, inputs, command: "run", directory: "pkg", resolvedTaskDefinition: { cache: true, inputs: [] } }

@@ -21,6 +21,11 @@ export function declaredInput(path: string) {
 const ciRoot = dirname(ci.controller.scripts) + "/"
 const legacyRoot = dirname(dirname(ci.controller.legacyWorkflow)) + "/"
 const ledger = ci.controller.scripts + "/test-inputs.json"
+export const hyperWorkspaces = new Map([
+  ["@hyper/core", "vendor/hyper-core"],
+  ["@hyper/effect", "vendor/hyper-effect"],
+  ["@hyper/openapi", "vendor/hyper-openapi"],
+])
 
 export function isInputPath(file: unknown): file is string {
   return typeof file === "string" && !!file && !file.includes("..")
@@ -52,8 +57,8 @@ function snapshot(root: string, revision: string, historical: boolean) {
   const settings = tracked(ci.controller.scripts + "/config.json")
   const inputPath = tracked(ledger)
   const sources = [...paths].filter(path => path === settings || path === inputPath
-    || /^(apps|packages|scripts|[._]github|docs\/prototype)\/.*\.[cm]?[jt]sx?$/.test(path)
-    || /^(apps|packages)\/[^/]+\/package.json$/.test(path))
+    || /^(apps|packages|vendor|scripts|[._]github|docs\/prototype)\/.*\.[cm]?[jt]sx?$/.test(path)
+    || /^(apps|packages|vendor)\/[^/]+\/package\.json$/.test(path))
   const bytes = git(["cat-file", "--batch"], sources.map(path => revision + ":" + path + "\n").join(""))
   const code = new Map<string, string>()
   let offset = 0
@@ -160,7 +165,10 @@ async function graph(root: string, revision: string, directory: string, current?
       throw new Error("Invalid workspace " + file)
     }
     // An older revision is read as it was, so only the current revision has to use the current scope.
-    if (!historical && !/^@easter-review-desk\/[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(manifest.name)) throw new Error("Invalid workspace " + manifest.name)
+    const external = file.startsWith("vendor/")
+    const valid = external ? hyperWorkspaces.get(manifest.name) === dirname(file)
+      : /^@easter-review-desk\/[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(manifest.name)
+    if (!historical && !valid) throw new Error("Invalid workspace " + manifest.name)
     packages.set(manifest.name, dirname(file))
     dependencies.set(dirname(file), dependenciesOf(manifest))
   }
@@ -168,6 +176,7 @@ async function graph(root: string, revision: string, directory: string, current?
   const scopes = new Set([...packages.keys()].map(name => name.split("/")[0]))
   const pending = new Set<string>()
   for (const [name, folder] of packages) {
+    if (hyperWorkspaces.has(name)) continue
     const config = ["vitest.config.ts", "vite.config.ts"].map(path => join(folder, path)).find(path => paths.has(path))
     for (const file of code.keys()) {
       if (!file.startsWith(folder + "/") || !/\.(test|spec)\.[cm]?[jt]sx?$/.test(file)) continue
