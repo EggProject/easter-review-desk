@@ -3,7 +3,6 @@
   "testPackages": ["packages/browser-harness", "packages/browser-inputs", "packages/planner-tests", "packages/test-fixtures", "packages/test-kit"],
   "wildcards": {
     "apps/web": "./ui/*",
-    "packages/mark-engine": "./*",
     "packages/i18n": "./*",
     "packages/theme": "./*"
   },
@@ -493,12 +492,6 @@
     "private module: packages/test-kit/browser/i18n-screens/shell.spec.ts": [
       "../../../i18n/locales/en/common.json",
       "../../../i18n/locales/hu/common.json"
-    ],
-    "private module: packages/test-kit/browser/theme-screens/probes/extra-extension.ts": [
-      "../../../../mark-engine/config.json"
-    ],
-    "private module: packages/test-kit/browser/theme-screens/probes/marks.ts": [
-      "../../../../mark-engine/config.json"
     ]
   }
 }

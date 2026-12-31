@@ -18,7 +18,10 @@
 !packages/extension-messages/**
 !packages/mcp-contract/**
 !packages/i18n/**
-!packages/mark-engine/**
+!packages/mark-engine/package.json
+!packages/mark-anchor/**
+!packages/mark-drawing/**
+!packages/mark-target/**
 !packages/browser-harness/package.json
 !packages/browser-inputs/package.json
 !packages/planner-tests/package.json

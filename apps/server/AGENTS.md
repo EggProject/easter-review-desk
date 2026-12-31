@@ -28,7 +28,8 @@ build, and sends live updates to the open window.
 - The views of the application. They belong to `@easter-review-desk/web`.
 - The picture capture and the live-page submission of the browser. They belong to
   `@easter-review-desk/extension`.
-- The HTML anchoring and drawing code. It belongs to `@easter-review-desk/mark-engine`.
+- The HTML anchoring and drawing code. It belongs to `@easter-review-desk/mark-target`, `@easter-review-desk/mark-anchor`
+  and `@easter-review-desk/mark-drawing`.
 - The shared test data in `@easter-review-desk/test-fixtures` and the launchers in
   `@easter-review-desk/browser-harness`. The test kit owns browser suites and golden inputs.
 

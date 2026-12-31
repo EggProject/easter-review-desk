@@ -94,7 +94,7 @@ it.effect("restores selected outputs, reruns uncached tasks and invalidates tran
       const summary = readSummary(readFileSync(join(reports, created[0] ?? ""), "utf8"), expected)
       return new Map(summary.tasks.map(task => [task.taskId, task.cache]))
     }
-    const outputs = ["packages/mark-engine/dist/label", "packages/theme/dist/label",
+    const outputs = ["packages/mark-drawing/dist/label", "packages/theme/dist/label",
       "apps/web/dist/label", "apps/extension/dist/label", "apps/web/dist/test", "apps/extension/dist/test"]
     fixture.write(".turbo/runs/.keep", "")
     const cold = execute()

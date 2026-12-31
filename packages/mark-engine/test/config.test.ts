@@ -1,7 +1,7 @@
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { afterEach, vi } from "vitest"
-import { decodeConfig, markConfig } from "../src/config.ts"
+import { decodeConfig, markConfig } from "@easter-review-desk/mark-target/config"
 import { pageWithoutFrames, StubNode } from "./frame-test-page.ts"
 
 it.effect("requires exactly the documented fields at both levels", () =>
@@ -81,14 +81,14 @@ it.effect("accepts zero and freezes all configuration groups", () =>
 afterEach(() => {
   vi.useRealTimers()
   vi.unstubAllGlobals()
-  vi.doUnmock("../config.json")
-  vi.doUnmock("../src/config.ts")
+  vi.doUnmock("@easter-review-desk/mark-drawing/config.json")
+  vi.doUnmock("@easter-review-desk/mark-target/config")
   vi.resetModules()
 })
 
 it("applies an alternate JSON file to the frame, geometry and redraw deadline", async () => {
   vi.resetModules()
-  vi.doMock("../config.json", () => ({ default: {
+  vi.doMock("@easter-review-desk/mark-drawing/config.json", () => ({ default: {
     timing: { redrawMs: 7 },
     geometry: { dragPx: 3, widthTolerancePx: 2, edgeTolerancePx: 0 },
     overlay: { visible: false, picking: true, shadowMode: "open", zIndex: 0, revealBlock: "end" },
@@ -102,10 +102,10 @@ it("applies an alternate JSON file to the frame, geometry and redraw deadline", 
     },
     test: { scrollOffsetPx: 0, offeredWidthsPx: [90, 150, 92], unmatchedWidthPx: 100 },
   } }))
-  const { anchorCore } = await import("../src/anchor.ts")
-  const { frameMarks } = await import("../src/frame-marks.ts")
-  const { offeredWidth } = await import("../src/width.ts")
-  const { markConfig: alternate } = await import("../src/config.ts")
+  const { anchorCore } = await import("@easter-review-desk/mark-anchor/anchor")
+  const { frameMarks } = await import("@easter-review-desk/mark-target/frame-marks")
+  const { offeredWidth } = await import("@easter-review-desk/mark-drawing/width")
+  const { markConfig: alternate } = await import("@easter-review-desk/mark-target/config")
   expect(offeredWidth(92, alternate.test.offeredWidthsPx)).toBe(90)
   expect(offeredWidth(88, alternate.test.offeredWidthsPx)).toBe(90)
   expect(offeredWidth(87, alternate.test.offeredWidthsPx)).toBeUndefined()
@@ -158,11 +158,11 @@ it("applies an alternate JSON file to the frame, geometry and redraw deadline", 
 it("reads initial visibility while the list is empty", async () => {
   vi.resetModules()
   const visible = vi.fn(() => false)
-  vi.doMock("../src/config.ts", () => ({ markConfig: {
+  vi.doMock("@easter-review-desk/mark-target/config", () => ({ markConfig: {
     ...markConfig, overlay: { ...markConfig.overlay, get visible() { return visible() } },
   } }))
-  const { anchorCore } = await import("../src/anchor.ts")
-  const { frameMarks } = await import("../src/frame-marks.ts")
+  const { anchorCore } = await import("@easter-review-desk/mark-anchor/anchor")
+  const { frameMarks } = await import("@easter-review-desk/mark-target/frame-marks")
   const page = pageWithoutFrames()
   frameMarks(anchorCore(), "token", "https://desk.example")
   expect(visible).toHaveBeenCalled()
@@ -172,14 +172,14 @@ it("reads initial visibility while the list is empty", async () => {
 
 it("keeps a stationary click and schedules a zero-delay redraw asynchronously", async () => {
   vi.resetModules()
-  vi.doMock("../config.json", () => ({ default: {
+  vi.doMock("@easter-review-desk/mark-drawing/config.json", () => ({ default: {
     ...markConfig,
     timing: { redrawMs: 0 },
     geometry: { dragPx: 0, edgeTolerancePx: 0, widthTolerancePx: 0 },
   } }))
-  const { anchorCore } = await import("../src/anchor.ts")
-  const { pageMarks } = await import("../src/page-marks.ts")
-  const { sameWidth } = await import("../src/width.ts")
+  const { anchorCore } = await import("@easter-review-desk/mark-anchor/anchor")
+  const { pageMarks } = await import("@easter-review-desk/mark-target/page-marks")
+  const { sameWidth } = await import("@easter-review-desk/mark-drawing/width")
   expect(sameWidth(10, 10)).toBe(true)
   expect(sameWidth(10, 11)).toBe(false)
   const page = pageWithoutFrames()
@@ -214,7 +214,7 @@ it.effect("validates the fixture offset as a nonnegative safe integer", () =>
 
 it.each([markConfig.test.scrollOffsetPx, 0, 37])("renders the row scroll subtraction at %i px", async (scrollOffsetPx) => {
   vi.resetModules()
-  vi.doMock("../config.json", () => ({ default: {
+  vi.doMock("@easter-review-desk/mark-drawing/config.json", () => ({ default: {
     ...markConfig, test: { ...markConfig.test, scrollOffsetPx },
   } }))
   const { renderPage } = await import("./html-anchor/serve.ts")

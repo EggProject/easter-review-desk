@@ -1,4 +1,4 @@
-import { palette } from "@easter-review-desk/mark-engine/palette"
+import { palette } from "@easter-review-desk/mark-drawing/palette"
 import plugin from "tailwindcss/plugin"
 
 export default plugin((api) => {

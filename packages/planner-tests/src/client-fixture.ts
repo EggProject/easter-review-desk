@@ -10,7 +10,7 @@ export const webScreen = "apps/web/src/screens/inbox.ts"
 export const controlTest = "apps/deploy/test/control.test.ts"
 export const webBuild = "@easter-review-desk/web#build"
 export const themeBuild = "@easter-review-desk/theme#build"
-export const buttonBuild = "@easter-review-desk/mark-engine#build"
+export const buttonBuild = "@easter-review-desk/mark-drawing#build"
 export const webTask = "@easter-review-desk/web#test"
 export const extensionTask = "@easter-review-desk/extension#test"
 const prefix = "@easter-review-desk/test-kit#browser:"
@@ -18,7 +18,7 @@ const prefix = "@easter-review-desk/test-kit#browser:"
 // Reuse registered workspaces in an isolated repository. The dialog keeps
 // the same public contract as its button moves into a separate dependency.
 export function clientFixture(fixture: Fixture, separate: boolean) {
-  const folder = separate ? "packages/mark-engine" : "packages/theme"
+  const folder = separate ? "packages/mark-drawing" : "packages/theme"
   const button = folder + "/src/button.ts"
   const style = folder + "/src/tokens.css"
   const catalogue = folder + "/locales/hu/common.json"
@@ -36,7 +36,7 @@ export function clientFixture(fixture: Fixture, separate: boolean) {
   fixture.write(extensionTest, 'import "../../../../' + dialog + '"')
   fixture.write(controlTest, "export {}")
   fixture.append(".gitignore", "dist/\n")
-  for (const client of ["apps/web", "apps/extension", "packages/theme", "packages/mark-engine"]) {
+  for (const client of ["apps/web", "apps/extension", "packages/theme", "packages/mark-drawing"]) {
     const file = client + "/package.json"
     const manifest: unknown = JSON.parse(readFileSync(join(fixture.root, file), "utf8"))
     if (!manifest || typeof manifest !== "object" || !("scripts" in manifest) ||
@@ -46,7 +46,7 @@ export function clientFixture(fixture: Fixture, separate: boolean) {
       scripts: { ...manifest.scripts, build: "bun build.ts", test: "bun check.ts" },
     }))
     const input = client === folder ? "locales/hu/common.json"
-      : client === "packages/theme" ? "../mark-engine/dist/label" : "../../packages/theme/dist/label"
+      : client === "packages/theme" ? "../mark-drawing/dist/label" : "../../packages/theme/dist/label"
     fixture.write(client + "/build.ts", `await Bun.write("dist/label", Bun.file("${input}"))`)
     fixture.write(client + "/check.ts", 'await Bun.write("dist/test", Bun.file("dist/label"))')
   }
