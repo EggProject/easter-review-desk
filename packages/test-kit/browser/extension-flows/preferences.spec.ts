@@ -1,6 +1,7 @@
 import { createReader } from "../../../../scripts/browser/accounts.mts"
 import { preferencesPath } from "@easter-review-desk/http-contract/preferences/preferences"
-import { modes } from "@easter-review-desk/theme-registry/theme-registry"
+import language from "@easter-review-desk/i18n/config.json" with { type: "json" }
+import { modes, themeConfig } from "@easter-review-desk/theme-registry/theme-registry"
 import { expect, type Page } from "@playwright/test"
 import {
   chooseMode, preferenceResponse, saveRegisteredTheme, userWithKey, waitForTheme,
@@ -9,6 +10,40 @@ import { withRelease } from "@easter-review-desk/browser-harness/browser/rendere
 import { cacheKeys, connect, expectAppearance, panelUrl, test } from "./preferences-fixture.ts"
 import { dockedPanel, expectLive } from "./preferences-live.ts"
 import { missNotification, reopenBeforeMain } from "./preferences-network.ts"
+
+declare const chrome: { storage: { local: { set(values: Record<string, string>): Promise<void> } } }
+
+test("a retired theme preserves the saved light mode and English from the first extension content", async ({ loaded, options }) => {
+  const { storageKey, modeStorageKey } = themeConfig
+  await options.evaluate(async ({ storageKey, modeStorageKey, languageKey }) => {
+    localStorage.setItem(storageKey, "klasszikus")
+    localStorage.setItem(modeStorageKey, "light")
+    await chrome.storage.local.set({ [languageKey]: "en" })
+  }, { storageKey, modeStorageKey, languageKey: language.storageKey })
+  for (const [url, label] of [[options.url(), "Connect to Review Desk"], [panelUrl(loaded), "Draw a mark"]] as const) {
+    const page = await loaded.context.newPage()
+    await withRelease(async () => {
+      await page.addInitScript(label => {
+        const observer = new MutationObserver(() => {
+          const root = document.documentElement
+          const text = document.getElementById("root")?.innerText.trim()
+          if (!text) return
+          observer.disconnect()
+          performance.mark("first-content", { detail: {
+            theme: root.dataset.theme, mode: root.dataset.mode, language: root.lang, translated: text.includes(label),
+          } })
+        })
+        observer.observe(document, { childList: true, subtree: true, characterData: true })
+      }, label)
+      await page.goto(url)
+      await expect(page.getByText(label, { exact: true })).toBeVisible()
+      const first = await page.evaluate(() => performance.getEntriesByName("first-content", "mark")
+        .map((entry): unknown => entry instanceof PerformanceMark ? entry.detail : null))
+      expect(first).toEqual([{ theme: "eggproject", mode: "light", language: "en", translated: true }])
+      await expectAppearance(page, "eggproject", "light", ["klasszikus", "light"])
+    }, () => page.close())
+  }
+})
 
 test("the docked panel and options connect in place, then follow Desk edits without panel interaction",
   async ({ service, loaded, desk, options }) => {
