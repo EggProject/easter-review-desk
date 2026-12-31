@@ -30,15 +30,17 @@ export const openReleaseServer = Effect.fnUntraced(function* (folder: string) {
   })
 })
 
+// The v0.61.0 fixture was issued with these synthetic inputs under the reserved .invalid domain.
+const credential = (name: string) => `v0.61.0/${name}@example.invalid`
+
 export const releaseResponses = Effect.fnUntraced(function* (
   server: Effect.Success<ReturnType<typeof openPreferencesServer>>,
-  password: string,
-  keys: ReadonlyMap<string, string>,
   reviewId: string,
   submissionId: string,
   mediaPath: string,
 ) {
   const { auth, url } = server
+  const password = credential("account")
   const email = "classic@example.invalid"
   const login = yield* Effect.promise(() => auth.api.signInEmail({ body: { email, password }, asResponse: true }))
   const cookie = Schema.decodeUnknownSync(Schema.NonEmptyString)(login.headers.get("set-cookie")?.split(";")[0])
@@ -70,7 +72,7 @@ export const releaseResponses = Effect.fnUntraced(function* (
   const responses = yield* Effect.forEach(Object.entries(requests), ([name, entry]) => Effect.gen(function* () {
     const { method, path, body } = entry
     const headers = new Headers()
-    if (entry.key) headers.set("x-api-key", Schema.decodeUnknownSync(Schema.NonEmptyString)(keys.get(entry.key)))
+    if (entry.key) headers.set("x-api-key", credential(entry.key))
     if (entry.session) headers.set("cookie", cookie)
     if (body) headers.set("content-type", "application/json")
     const loginAttempt = path === "/api/auth/sign-in/email"

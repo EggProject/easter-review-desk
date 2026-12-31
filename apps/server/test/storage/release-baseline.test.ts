@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto"
 import { readFile } from "node:fs/promises"
 import { join } from "node:path"
 import { assertGoldenJson } from "@easter-review-desk/test-kit/effect/golden-json"
@@ -13,7 +12,7 @@ import { IntakeFolder } from "../../src/reviews/intake/save.ts"
 import { migrations } from "../../src/runtime/migrations.ts"
 import { MediaFinalizer } from "../../src/storage/media.ts"
 import { migrate } from "../../src/storage/migrator.ts"
-import { Records, issueCredentials, releaseRecords, restoreRecords } from "./release-records.ts"
+import { Records, releasePermissions, releaseRecords, restoreRecords } from "./release-records.ts"
 import { openReleaseServer, releaseResponses } from "./release-responses.ts"
 import { pgliteTestStore, testDialect } from "./test-store.ts"
 
@@ -47,6 +46,7 @@ const compare = (folder: string) => Effect.gen(function* () {
   yield* filesystem.writeFile(join(destination, media.name), Buffer.from(media.base64, "base64"))
   yield* restoreRecords(records)
   const actual = yield* releaseRecords
+  expect(actual.rows.apikey.map(({ name }) => name), "keys before migration").toEqual(["classic", "current", "unset"])
   // Compare the unmodified release before starting any current application or identity migrations.
   assertGoldenJson(JSON.parse(JSON.stringify(actual)), {
     schema: records.schema, history: records.history, rows: records.rows,
@@ -55,10 +55,8 @@ const compare = (folder: string) => Effect.gen(function* () {
   const clock = yield* TestClock.make()
   yield* clock.setTime(Date.UTC(2026, 11, 23, 12))
   const server = yield* openReleaseServer(folder).pipe(Effect.provideService(Clock.Clock, clock))
-  const password = randomUUID()
-  const { keys, grants } = yield* issueCredentials(server.auth, password, records)
-  assertGoldenJson(grants, records.permissions)
-  const results = yield* releaseResponses(server, password, keys, review, media.submission, media.src)
+  assertGoldenJson(yield* releasePermissions, records.permissions)
+  const results = yield* releaseResponses(server, review, media.submission, media.src)
   for (const name of ["anonymousReview", "anonymousMedia", "anonymousAssignment", "keyReview"]) {
     expect(results.responses[name]?.status, name).toBe(401)
   }

@@ -1,7 +1,6 @@
 import { createHash } from "node:crypto"
 import { Effect, Schema } from "effect"
 import { SqlClient } from "effect/sql"
-import type { Identity } from "../../src/auth/identity.ts"
 
 const rows = Schema.NonEmptyArray(Schema.Record(Schema.String, Schema.Json))
 const permission = Schema.Struct({
@@ -20,12 +19,10 @@ export const Records = Schema.Struct({
   })),
   permissions: Schema.NonEmptyArray(permission),
   rows: Schema.Struct({
-    user: rows, account: rows, desk_attempt: rows, review_identity: rows, review_round: rows,
+    user: rows, account: rows, apikey: rows, desk_attempt: rows, review_identity: rows, review_round: rows,
     review_lifecycle: rows, review_decision: rows, review_intake: rows, review_mark: rows, submission: rows,
   }),
 })
-
-const decodePermissions = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Record(Schema.String, Schema.mutable(Schema.Array(Schema.String)))))
 
 // Only execute the DDL measured on the tagged PostgreSQL fixture, inside a fresh test database.
 export const restoreRecords = Effect.fnUntraced(function* (records: typeof Records.Type) {
@@ -41,19 +38,9 @@ export const restoreRecords = Effect.fnUntraced(function* (records: typeof Recor
   }
 })
 
-// The stored account bindings and permissions survive. Passwords, keys and sessions are ephemeral.
-export const issueCredentials = Effect.fnUntraced(function* (auth: Identity, password: string, records: typeof Records.Type) {
+export const releasePermissions = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient
-  const hash = yield* Effect.promise(async () => (await auth.$context).password.hash(password))
-  yield* sql`UPDATE account SET password = ${hash} WHERE "providerId" = 'credential'`
-  const keys = new Map<string, string>()
-  for (const { name, referenceId, permissions } of records.permissions) {
-    const body = { name, userId: referenceId, ...(permissions && { permissions: decodePermissions(permissions) }) }
-    const { key } = yield* Effect.promise(() => auth.api.createApiKey({ body }))
-    keys.set(name, key)
-  }
-  const grants = yield* sql`SELECT "referenceId", name, enabled, "rateLimitEnabled", permissions FROM apikey ORDER BY name`
-  return { keys, grants }
+  return yield* sql`SELECT "referenceId", name, enabled, "rateLimitEnabled", permissions FROM apikey ORDER BY name`
 })
 
 const releaseSchema = Effect.gen(function* () {
@@ -89,7 +76,8 @@ export const releaseRecords = Effect.gen(function* () {
     SELECT migration_id, name, created_at::text FROM effect_sql_migrations ORDER BY migration_id`
   const rows = {
     user: yield* sql`SELECT * FROM "user" ORDER BY email`,
-    account: yield* sql`SELECT id, "accountId", "providerId", "userId", "createdAt", "updatedAt" FROM account ORDER BY id`,
+    account: yield* sql`SELECT * FROM account ORDER BY id`,
+    apikey: yield* sql<{ name: string }>`SELECT * FROM apikey ORDER BY name`,
     desk_attempt: yield* sql`SELECT * FROM desk_attempt ORDER BY email`,
     review_identity: yield* sql`SELECT * FROM review_identity ORDER BY id`,
     review_round: yield* sql`SELECT * FROM review_round ORDER BY review_id, n`,
