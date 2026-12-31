@@ -275,6 +275,7 @@ export interface TestFile {
   readonly file: string
   readonly owner: string
   readonly reasons: readonly string[]
+  readonly historical?: readonly string[]
 }
 
 export function readSelection(output: string, initial: readonly RootCheckId[], base: string, head: string) {
@@ -293,7 +294,12 @@ export function readSelection(output: string, initial: readonly RootCheckId[], b
         : !isTaskId(item.owner) || item.owner.split("/").at(-1) !== item.file.split("/")[1] + "#test")) {
       throw new Error("Invalid test selection entry")
     }
-    return { file: item.file, owner: item.owner, reasons: item.reasons }
+    const { reasons, historical } = item
+    if (historical !== undefined && (!strings(historical) || !historical.length ||
+      !unique(historical) || historical.some(path => !reasons.includes(path)))) {
+      throw new Error("Invalid historical test inputs")
+    }
+    return { file: item.file, owner: item.owner, reasons, ...(historical ? { historical } : {}) }
   })
   const owners = new Set(files.map(item => item.owner))
   const checks: RootCheckId[] = initial.filter(check => check !== ids.affected)

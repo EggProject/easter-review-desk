@@ -127,6 +127,12 @@ The planner resolves modules with Vite under a physical temporary root for each 
 The extension and test-kit use the disjoint directory lists in `planner.discovery`.
 The `optIn` list names manual runs that require an explicit request outside CI.
 Its `affected` directory belongs to test-kit and has a separate CI owner.
+When a test is rewritten or merged into another test and Git cannot identify
+the move, declare its `previous` and `current` paths in `planner.testSuccessors`.
+The successor must run in the current revision. Keep the mapping for longer
+comparison ranges. When a successor moves again, point the old names at the
+runnable test. The selection retains inputs inherited only from a former
+owner as `historical`, outside the receiving task's cache key.
 List a reviewed path without consumers in `planner.noTestInputs` by exact name.
 Unclassified changes fail planning. Check Turbo browser inputs before exempting documentation.
 Declare additional runtime inputs in `.github/scripts/test-inputs.json`, keyed by consumer path or glob.
@@ -135,7 +141,7 @@ Only `ci-affected` runs the selected planner files. Other test-kit files run in 
 for the logical browser groups and `bun .github/scripts/check/run.ts <check> [check...]` for named checks.
 
 Edit [the CI settings](.github/scripts/config.json) beside the decoder. All keys are
-required. Unknown keys fail. Lists must be nonempty. Only `audit.excludedLockFiles` and
+required. Unknown keys fail. Lists must be nonempty. Only `planner.testSuccessors`, `audit.excludedLockFiles` and
 `audit.exceptions.advisories` may be empty. Paths are relative, with no empty,
 dot or parent segments. Use letters, digits, underscores, dots and hyphens in
 each segment. Paths cannot start with a hyphen. A file cannot also serve as a
@@ -169,8 +175,9 @@ check names using its own checkout's settings. Keep secrets out of this file.
   always detaches HEAD.
 - `checks` gives distinct CLI names for `typecheck`, `lint`, `quality`, `affected`,
   `prototype` and `skillTests`, in execution order. In `root`, `scripts` selects typecheck and
-  lint. Its `qualityDir` subtree, the manifest and the distinct `qualityFiles`
-  select quality. The distinct `ciDirs`, graph and `warningPolicy` under `scripts`
+  lint. Its `qualityDir` subtree, the manifest, the distinct `qualityFiles`
+  and every workspace change select quality. Each changed file still needs
+  a known consumer or an explicit exemption. The distinct `ciDirs`, graph and `warningPolicy` under `scripts`
   select affected tests. The `prototype` subtree selects its own checks.
 - `bunx` runs `root.compiler` with `project` under the quality directory and
   `root.linter` on the scripts tree with ESLint's `excludeFlag` for the quality
@@ -269,6 +276,7 @@ Keep the GitHub evidence and independent code review required below.
 - One TypeScript file has exactly one well defined responsibility.
 - The inner structure of each package is logical and maintainable. Code is grouped by responsibility, and not everything goes into one folder.
 - YAGNI, and the shortest solution that works. Every new piece of code is justified by the behaviour it delivers, and needless code is cut back to what the behaviour needs.
+- Register each completed package by its exact path. List its public entry points in `exports`. The quality check rejects new private imports, forbidden dependency directions and cycles. Remove each resolved dependency from `scripts/quality/package-boundaries.json` in the same change.
 - Every package has its own `AGENTS.md` that describes its purpose, responsibility, content, structure and development rules.
 - Agents follow this file, `REVIEW.md` and the `AGENTS.md` and `REVIEW.md` of every package they touch. A package's own documents are binding where they exist.
 

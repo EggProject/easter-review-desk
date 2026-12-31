@@ -30,7 +30,9 @@ function isSkillScript(path: string): boolean {
   return under(path, skillTests.folder) && path.slice(skillTests.folder.length + 1).split("/")[1] === skillTests.scripts
 }
 
-export function rootChecks(changedFiles: readonly string[]): RootCheckId[] {
+// A workspace change requires the boundary check. Only specific root inputs
+// classify a changed path, independently of this general quality requirement.
+export function rootChecks(changedFiles: readonly string[], workspaces: readonly string[] = []): RootCheckId[] {
   const selected = new Set<RootCheckId>()
 
   for (const file of changedFiles) {
@@ -41,7 +43,7 @@ export function rootChecks(changedFiles: readonly string[]): RootCheckId[] {
     }
     // The root manifest holds the entry points the quality probe exercises, and a
     // task input change of it selects no package task at all.
-    if (under(file, qualityPath) || isFile(file, [planner.manifest, ...qualityFiles])) {
+    if (under(file, qualityPath) || isFile(file, [planner.manifest, ...qualityFiles]) || workspaces.some(folder => under(file, folder))) {
       selected.add(checks.quality)
     }
     // The selection tests read the real task graph, so a graph change must rerun them.

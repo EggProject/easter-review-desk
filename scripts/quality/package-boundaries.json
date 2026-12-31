@@ -1,0 +1,613 @@
+{
+  "fixtureAliases": { "packages/test-kit/browser": "apps/web", "docs/prototype/src": "apps/web" },
+  "testPackages": ["packages/test-kit"],
+  "wildcards": {
+    "apps/web": "./ui/*",
+    "packages/contract": "./*",
+    "packages/mark-engine": "./*",
+    "packages/i18n": "./*",
+    "packages/test-kit": "./*",
+    "packages/theme": "./*"
+  },
+  "legacyCycles": [["apps/server", "packages/test-kit", "apps/server"]],
+  "legacy": {
+    "application to application: apps/deploy/test/compose/nas-model.test.ts": [
+      "../../../server/config.json"
+    ],
+    "application to application: apps/extension/package.json": [
+      "dependencies/@easter-review-desk/web"
+    ],
+    "application to application: apps/extension/src/screens/options/options.tsx": [
+      "@easter-review-desk/web/review-desk-logo",
+      "@easter-review-desk/web/ui/alert",
+      "@easter-review-desk/web/ui/button",
+      "@easter-review-desk/web/ui/card",
+      "@easter-review-desk/web/ui/field",
+      "@easter-review-desk/web/ui/input",
+      "@easter-review-desk/web/ui/spinner"
+    ],
+    "application to application: apps/extension/src/screens/sidepanel/mark-card.tsx": [
+      "@easter-review-desk/web/ui/button",
+      "@easter-review-desk/web/ui/card",
+      "@easter-review-desk/web/ui/field",
+      "@easter-review-desk/web/ui/select",
+      "@easter-review-desk/web/ui/textarea"
+    ],
+    "application to application: apps/extension/src/screens/sidepanel/panel.tsx": [
+      "@easter-review-desk/web/review-desk-logo",
+      "@easter-review-desk/web/ui/alert",
+      "@easter-review-desk/web/ui/button",
+      "@easter-review-desk/web/ui/empty",
+      "@easter-review-desk/web/ui/field",
+      "@easter-review-desk/web/ui/kbd",
+      "@easter-review-desk/web/ui/scroll-area",
+      "@easter-review-desk/web/ui/separator"
+    ],
+    "application to application: apps/extension/src/screens/sidepanel/submit-feedback.tsx": [
+      "@easter-review-desk/web/ui/alert",
+      "@easter-review-desk/web/ui/button",
+      "@easter-review-desk/web/ui/spinner"
+    ],
+    "application to application: apps/extension/src/screens/sidepanel/target-select.tsx": [
+      "@easter-review-desk/web/ui/field",
+      "@easter-review-desk/web/ui/select"
+    ],
+    "application to application: apps/server/package.json": [
+      "devDependencies/@easter-review-desk/web"
+    ],
+    "package to application: packages/test-kit/browser/app-routes/zip.ts": [
+      "../../../../apps/server/test/app-routes/zip.ts"
+    ],
+    "package to application: packages/test-kit/browser/arrival-notification/bundle.ts": [
+      "../../../../apps/web/build-options.ts"
+    ],
+    "package to application: packages/test-kit/browser/arrival-notification/probe.jsx": [
+      "@/components/app-header",
+      "@/components/app-sidebar",
+      "@/components/inbox-filter-context",
+      "@/components/notifications/arrival-notifier",
+      "@/components/review/leave-guard",
+      "@/components/review/review-frame",
+      "@/components/theme-provider",
+      "@/components/ui/field",
+      "@/components/ui/scroll-area",
+      "@/components/ui/sidebar",
+      "@/components/ui/textarea",
+      "@/components/ui/toast",
+      "@/components/ui/tooltip",
+      "@/lib/desk-context",
+      "@/lib/desk-snapshot",
+      "@/lib/snapshot-stream",
+      "@/screens/inbox"
+    ],
+    "package to application: packages/test-kit/browser/assembled-mcp/assembled-mcp.spec.ts": [
+      "../../../../apps/server/test/mcp/integration/wire.ts"
+    ],
+    "package to application: packages/test-kit/browser/assembled-mcp/client.ts": [
+      "../../../../apps/server/test/auth/browser-user.ts",
+      "../../../../apps/server/test/mcp/integration/http.ts"
+    ],
+    "package to application: packages/test-kit/browser/auth-flows/consent.spec.ts": [
+      "../../../../apps/server/test/auth/browser-user.ts"
+    ],
+    "package to application: packages/test-kit/browser/batch-editor/fixture-source.ts": [
+      "../../../../apps/web/build-options.ts",
+      "@/components/app-header",
+      "@/components/app-sidebar",
+      "@/components/inbox-filter-context",
+      "@/components/review/batch/batch-parts",
+      "@/components/review/batch/frame-picture",
+      "@/components/review/leave-guard",
+      "@/components/review/marks/mark-editor",
+      "@/components/review/marks/picture-mark-form",
+      "@/components/review/marks/picture-mark-overlay",
+      "@/components/review/review-maximized",
+      "@/components/theme-provider",
+      "@/components/ui/button",
+      "@/components/ui/field",
+      "@/components/ui/scroll-area",
+      "@/components/ui/separator",
+      "@/components/ui/sidebar",
+      "@/components/ui/textarea",
+      "@/components/ui/tooltip",
+      "@/lib/batch-view",
+      "@/lib/desk-context",
+      "@/lib/desk-snapshot",
+      "@/lib/mark-colors",
+      "@/lib/snapshot-stream",
+      "@/lib/types",
+      "@/screens/batch"
+    ],
+    "package to application: packages/test-kit/browser/batch-marking/fixture-entry.ts": [
+      "@/components/app-header",
+      "@/components/app-providers",
+      "@/components/review/leave-guard",
+      "@/components/theme-provider",
+      "@/components/ui/sidebar",
+      "@/lib/desk-context",
+      "@/screens/batch"
+    ],
+    "package to application: packages/test-kit/browser/batch-marking/fixture.ts": [
+      "../../../../apps/server/./test/reviews/intake/assets.ts",
+      "../../../../apps/server/./test/uploads/archive/zip-writer.ts"
+    ],
+    "package to application: packages/test-kit/browser/batch-results/fixture-entry.ts": [
+      "@/components/app-header",
+      "@/components/app-providers",
+      "@/components/app-sidebar",
+      "@/components/review/leave-guard",
+      "@/components/theme-provider",
+      "@/components/ui/scroll-area",
+      "@/components/ui/sidebar",
+      "@/lib/batch-view",
+      "@/lib/desk-context",
+      "@/screens/batch",
+      "@/screens/inbox"
+    ],
+    "package to application: packages/test-kit/browser/batch-results/fixture.ts": [
+      "../../../../apps/server/./test/reviews/intake/assets.ts",
+      "../../../../apps/server/./test/uploads/archive/zip-writer.ts"
+    ],
+    "package to application: packages/test-kit/browser/command-palette/fixture-source.ts": [
+      "../../../../apps/web/build-options.ts",
+      "@/components/app-header",
+      "@/components/app-providers",
+      "@/components/app-sidebar",
+      "@/components/command-palette",
+      "@/components/review/leave-guard",
+      "@/components/review/review-frame",
+      "@/components/theme-provider",
+      "@/components/ui/button",
+      "@/components/ui/field",
+      "@/components/ui/scroll-area",
+      "@/components/ui/sidebar",
+      "@/components/ui/textarea",
+      "@/lib/desk-context",
+      "@/lib/desk-snapshot",
+      "@/lib/snapshot-stream",
+      "@/screens/decisions",
+      "@/screens/inbox",
+      "@/screens/submissions"
+    ],
+    "package to application: packages/test-kit/browser/decision-history/bundle.ts": [
+      "../../../../apps/web/build-options.ts",
+      "@/components/app-header",
+      "@/components/app-providers",
+      "@/components/app-sidebar",
+      "@/components/review/leave-guard",
+      "@/components/theme-provider",
+      "@/components/ui/scroll-area",
+      "@/components/ui/sidebar",
+      "@/lib/desk-context",
+      "@/lib/desk-snapshot",
+      "@/lib/snapshot-stream",
+      "@/lib/types",
+      "@/screens/decisions",
+      "@/screens/inbox"
+    ],
+    "package to application: packages/test-kit/browser/decision-panel/fixture-source.ts": [
+      "../../../../apps/web/build-options.ts",
+      "@/components/app-header",
+      "@/components/app-providers",
+      "@/components/app-sidebar",
+      "@/components/review/leave-guard",
+      "@/components/review/review-frame",
+      "@/components/review/review-side-panel",
+      "@/components/theme-provider",
+      "@/components/ui/button",
+      "@/components/ui/scroll-area",
+      "@/components/ui/separator",
+      "@/components/ui/sidebar",
+      "@/lib/desk-context",
+      "@/lib/desk-snapshot",
+      "@/lib/snapshot-stream",
+      "@/lib/types"
+    ],
+    "package to application: packages/test-kit/browser/frame-messages/fixture-view.ts": [
+      "@/components/review/html/use-html-marks",
+      "@/components/review/leave-guard",
+      "@/components/ui/toast",
+      "@/components/ui/tooltip",
+      "@/lib/desk-context",
+      "@/lib/desk-snapshot",
+      "@/lib/snapshot-stream",
+      "@/lib/types",
+      "@/screens/review-html"
+    ],
+    "package to application: packages/test-kit/browser/frame-messages/frame-messages.spec.ts": [
+      "../../../../apps/web/config.json"
+    ],
+    "package to application: packages/test-kit/browser/frame-messages/serve.ts": [
+      "../../../../apps/server/test/reviews/intake/assets.ts",
+      "../../../../apps/server/test/uploads/archive/fixtures.ts",
+      "../../../../apps/server/test/uploads/archive/zip-writer.ts"
+    ],
+    "package to application: packages/test-kit/browser/html-mark-capture/bundles.ts": [
+      "../../../../apps/server/test/uploads/archive/fixtures.ts",
+      "../../../../apps/server/test/uploads/archive/zip-writer.ts"
+    ],
+    "package to application: packages/test-kit/browser/html-mark-capture/fixture-app.ts": [
+      "@/components/app-providers",
+      "@/components/review/leave-guard",
+      "@/components/review/review-frame",
+      "@/components/review/review-side-panel",
+      "@/components/review/variants/variants-viewer",
+      "@/lib/desk-context",
+      "@/lib/desk-snapshot",
+      "@/lib/snapshot-stream",
+      "@/lib/types",
+      "@/screens/review-html"
+    ],
+    "package to application: packages/test-kit/browser/html-mark-capture/serve.ts": [
+      "../../../../apps/server/src/http/html/routes.ts",
+      "../../../../apps/server/test/queries/http.ts",
+      "../../../../apps/server/test/reviews/batch/store.ts"
+    ],
+    "package to application: packages/test-kit/browser/html-variants/fixture-source.ts": [
+      "@/components/review/html/variant-html",
+      "@/components/review/review-frame",
+      "@/components/review/review-side-panel",
+      "@/components/review/variants/variants-viewer"
+    ],
+    "package to application: packages/test-kit/browser/html-variants/marks-serve.ts": [
+      "../../../../apps/server/src/http/html/routes.ts",
+      "../../../../apps/server/test/queries/http.ts",
+      "../../../../apps/server/test/reviews/batch/store.ts"
+    ],
+    "package to application: packages/test-kit/browser/html-viewer/fixture-source.ts": [
+      "@/components/app-header",
+      "@/components/app-sidebar",
+      "@/components/inbox-filter-context",
+      "@/components/review/leave-guard",
+      "@/components/ui/button",
+      "@/components/ui/scroll-area",
+      "@/components/ui/sidebar",
+      "@/components/ui/toast",
+      "@/components/ui/tooltip",
+      "@/lib/desk-context",
+      "@/lib/desk-snapshot",
+      "@/lib/snapshot-stream",
+      "@/lib/types",
+      "@/screens/review-html"
+    ],
+    "package to application: packages/test-kit/browser/html-viewer/project.ts": [
+      "../../../../apps/web/build-options.ts",
+      "@/components/theme-provider"
+    ],
+    "package to application: packages/test-kit/browser/html-viewer/serve.ts": [
+      "../../../../apps/server/test/uploads/archive/fixtures.ts",
+      "../../../../apps/server/test/uploads/archive/zip-writer.ts"
+    ],
+    "package to application: packages/test-kit/browser/i18n-screens/check.ts": [
+      "../../../../apps/web/config.json"
+    ],
+    "package to application: packages/test-kit/browser/i18n-screens/viewers-video.ts": [
+      "../../../../apps/web/config.json"
+    ],
+    "package to application: packages/test-kit/browser/image-marks/fixture-source.ts": [
+      "../../../../apps/web/build-options.ts",
+      "@/components/review/leave-guard",
+      "@/components/review/marks/mark-actions",
+      "@/components/review/marks/picture-mark-form",
+      "@/components/review/marks/picture-mark-list",
+      "@/components/review/marks/picture-mark-overlay",
+      "@/components/theme-provider",
+      "@/components/ui/card",
+      "@/components/ui/field",
+      "@/components/ui/switch",
+      "@/components/ui/toggle",
+      "@/components/ui/tooltip",
+      "@/hooks/use-screen-keys",
+      "@/lib/desk-context",
+      "@/lib/mark-colors",
+      "@/lib/mark-view",
+      "@/lib/mark-view-drag"
+    ],
+    "package to application: packages/test-kit/browser/image-pair/fixture-source.ts": [
+      "../../../../apps/web/build-options.ts",
+      "@/components/review/leave-guard",
+      "@/components/review/marks/mark-actions",
+      "@/components/theme-provider",
+      "@/components/ui/scroll-area",
+      "@/components/ui/toast",
+      "@/components/ui/tooltip",
+      "@/hooks/use-min-width",
+      "@/lib/desk-context",
+      "@/lib/image-view",
+      "@/lib/snapshot-stream",
+      "@/lib/types",
+      "@/screens/review-image"
+    ],
+    "package to application: packages/test-kit/browser/image-variants/fixture-source.ts": [
+      "../../../../apps/web/build-options.ts",
+      "@/components/review/leave-guard",
+      "@/components/review/variants/variants-review",
+      "@/components/theme-provider",
+      "@/components/ui/toast",
+      "@/components/ui/tooltip",
+      "@/lib/desk-context",
+      "@/lib/snapshot-stream",
+      "@/screens/review-variants"
+    ],
+    "package to application: packages/test-kit/browser/live-page-submit/inventory.ts": [
+      "../../../../apps/server/src/config.ts"
+    ],
+    "package to application: packages/test-kit/browser/live-state/bundle.ts": [
+      "../../../../apps/web/build-options.ts"
+    ],
+    "package to application: packages/test-kit/browser/live-state/probe.jsx": [
+      "@/components/ui/button",
+      "@/components/ui/field",
+      "@/components/ui/textarea",
+      "@/components/ui/toast",
+      "@/lib/desk-context",
+      "@/lib/desk-snapshot",
+      "@/lib/snapshot-stream"
+    ],
+    "package to application: packages/test-kit/browser/review-changes/bundle.ts": [
+      "../../../../apps/web/build-options.ts",
+      "@/components/app-header",
+      "@/components/app-providers",
+      "@/components/app-sidebar",
+      "@/components/review/leave-guard",
+      "@/components/review/marks/mark-actions",
+      "@/components/theme-provider",
+      "@/components/ui/scroll-area",
+      "@/components/ui/sidebar",
+      "@/lib/desk-context",
+      "@/lib/desk-snapshot",
+      "@/lib/image-view",
+      "@/lib/snapshot-stream",
+      "@/lib/types",
+      "@/screens/decisions",
+      "@/screens/inbox",
+      "@/screens/review-image"
+    ],
+    "package to application: packages/test-kit/browser/review-changes/review-changes.spec.ts": [
+      "../../../../apps/server/src/mcp/tools/review-annotate/register.ts",
+      "../../../../apps/server/src/mcp/tools/review-withdraw/register.ts",
+      "../../../../apps/server/test/mcp/tools/handler.ts"
+    ],
+    "package to application: packages/test-kit/browser/review-changes/serve.ts": [
+      "../../../../apps/server/test/mcp/tools/changes/http.ts",
+      "../../../../apps/server/test/reviews/batch/store.ts",
+      "../../../../apps/server/test/reviews/intake/assets.ts",
+      "../../../../apps/server/test/reviews/intake/requests.ts"
+    ],
+    "package to application: packages/test-kit/browser/review-flows/shared/service.ts": [
+      "../../../../../apps/server/test/reviews/intake/assets.ts",
+      "../../../../../apps/server/test/uploads/archive/zip-writer.ts"
+    ],
+    "package to application: packages/test-kit/browser/review-frame/fixture-source.ts": [
+      "../../../../apps/web/build-options.ts",
+      "@/components/app-header",
+      "@/components/app-sidebar",
+      "@/components/inbox-filter-context",
+      "@/components/review/leave-guard",
+      "@/components/review/review-frame",
+      "@/components/review/review-maximized",
+      "@/components/theme-provider",
+      "@/components/ui/badge",
+      "@/components/ui/button",
+      "@/components/ui/field",
+      "@/components/ui/input",
+      "@/components/ui/radio-group",
+      "@/components/ui/scroll-area",
+      "@/components/ui/separator",
+      "@/components/ui/sidebar",
+      "@/components/ui/tabs",
+      "@/components/ui/textarea",
+      "@/components/ui/toggle",
+      "@/components/ui/tooltip",
+      "@/hooks/use-screen-keys",
+      "@/lib/desk-context",
+      "@/lib/desk-snapshot",
+      "@/lib/leave-guard",
+      "@/lib/snapshot-stream",
+      "@/lib/types"
+    ],
+    "package to application: packages/test-kit/browser/review-send/desk.ts": [
+      "../../../../apps/server/src/mcp/media/transfers.ts",
+      "../../../../apps/server/src/mcp/tools/review-send/register.ts",
+      "../../../../apps/server/test/mcp/tools/handler.ts"
+    ],
+    "package to application: packages/test-kit/browser/review-send/html-marks.spec.ts": [
+      "../../../../apps/server/test/mcp/tools/review-send/samples.ts"
+    ],
+    "package to application: packages/test-kit/browser/review-send/notification.spec.ts": [
+      "../../../../apps/server/test/mcp/tools/review-send/samples.ts"
+    ],
+    "package to application: packages/test-kit/browser/review-send/review-send.spec.ts": [
+      "../../../../apps/server/test/mcp/tools/review-send/samples.ts"
+    ],
+    "package to application: packages/test-kit/browser/server-restart/clients.ts": [
+      "../../../../apps/server/test/mcp/integration/wire.ts",
+      "../../../../apps/server/test/mcp/tools/review-send/samples.ts"
+    ],
+    "package to application: packages/test-kit/browser/submission-storage/bundle.ts": [
+      "../../../../apps/web/build-options.ts"
+    ],
+    "package to application: packages/test-kit/browser/submission-storage/screen.jsx": [
+      "@/components/ui/badge",
+      "@/components/ui/card",
+      "@/components/ui/empty",
+      "@/lib/mark-colors",
+      "@/lib/snapshot-stream"
+    ],
+    "package to application: packages/test-kit/browser/submission-tools/submissions.spec.ts": [
+      "../../../../apps/server/test/mcp/tools/submissions/serve.ts",
+      "../../../../apps/server/test/mcp/tools/submissions/wire.ts"
+    ],
+    "package to application: packages/test-kit/browser/submissions/fixture-entry.jsx": [
+      "@/components/app-header",
+      "@/components/app-providers",
+      "@/components/app-sidebar",
+      "@/components/review/leave-guard",
+      "@/components/theme-provider",
+      "@/components/ui/scroll-area",
+      "@/components/ui/sidebar",
+      "@/lib/desk-context",
+      "@/lib/desk-snapshot",
+      "@/lib/snapshot-stream",
+      "@/screens/submissions"
+    ],
+    "package to application: packages/test-kit/browser/submissions/fixture.ts": [
+      "../../../../apps/server/test/submissions/serve.ts"
+    ],
+    "package to application: packages/test-kit/browser/text-diff/fixture-source.ts": [
+      "../../../../apps/web/build-options.ts",
+      "@/components/review/leave-guard",
+      "@/components/review/text/text-review",
+      "@/components/theme-provider",
+      "@/components/ui/toast",
+      "@/components/ui/tooltip",
+      "@/lib/desk-context",
+      "@/lib/desk-snapshot",
+      "@/lib/snapshot-stream",
+      "@/lib/types",
+      "@/screens/review-text"
+    ],
+    "package to application: packages/test-kit/browser/theme-screens/scenes/auth.ts": [
+      "../../../../../apps/server/test/auth/browser-user.ts"
+    ],
+    "package to application: packages/test-kit/browser/video-marks/fixture-source.ts": [
+      "../../../../apps/web/build-options.ts",
+      "@/components/review/leave-guard",
+      "@/components/theme-provider",
+      "@/components/ui/toast",
+      "@/components/ui/tooltip",
+      "@/lib/desk-context",
+      "@/lib/desk-snapshot",
+      "@/lib/snapshot-stream",
+      "@/lib/types",
+      "@/lib/video-view",
+      "@/screens/review-video"
+    ],
+    "package to application: packages/test-kit/browser/video-marks/video-marks.spec.ts": [
+      "../../../../apps/web/src/config.ts"
+    ],
+    "package to application: packages/test-kit/ci/browser/fixture-assets.ts": [
+      "../../../../apps/web/src/lib/image-view.ts",
+      "../../../../apps/web/src/lib/review-logic.ts",
+      "../../../../apps/web/src/lib/review-view.ts"
+    ],
+    "package to application: packages/test-kit/ci/browser/inputs.ts": [
+      "../../../../apps/server/src/config.ts"
+    ],
+    "package to application: packages/test-kit/src/browser/login.ts": [
+      "../../../../apps/server/test/auth/browser-user.ts"
+    ],
+    "package to application: packages/test-kit/test/docs/walkthrough.test.ts": [
+      "../../../../apps/server/src/config.ts",
+      "../../../../apps/server/test/mcp/integration/wire.ts"
+    ],
+    "private module: apps/deploy/vitest.config.ts": [
+      "../../packages/test-kit/src/config.ts"
+    ],
+    "private module: apps/server/test/config.test.ts": [
+      "../../../packages/contract/config.json"
+    ],
+    "private module: apps/server/test/decision-history/seed-rounds.ts": [
+      "../../../../packages/test-kit/browser/decision-history/cases.ts"
+    ],
+    "private module: apps/server/test/decision-history/seed.ts": [
+      "../../../../packages/test-kit/browser/decision-history/cases.ts",
+      "../../../../packages/test-kit/fixtures/decision-accent-search.ts"
+    ],
+    "private module: apps/server/test/decision-history/serve.ts": [
+      "../../../../packages/test-kit/browser/decision-history/bundle.ts",
+      "../../../../packages/test-kit/browser/decision-history/cases.ts"
+    ],
+    "private module: apps/server/test/events/arrival.test.ts": [
+      "../../../../packages/contract/test/http/tasks/samples.json"
+    ],
+    "private module: apps/server/test/events/post-commit.test.ts": [
+      "../../../../packages/contract/test/http/events/samples.json",
+      "../../../../packages/contract/test/http/submissions/samples.json",
+      "../../../../packages/contract/test/http/tasks/samples.json"
+    ],
+    "private module: apps/server/test/mcp/integration/calls.ts": [
+      "../../../../../packages/contract/test/mcp/tasks.json"
+    ],
+    "private module: apps/server/test/mcp/integration/crop.test.ts": [
+      "../../../../../packages/test-kit/browser/assembled-mcp/pictures.ts",
+      "../../../../../packages/test-kit/fixtures/assembled-mcp/pair.json",
+      "../../../../../packages/test-kit/goldens/assembled-mcp/decision.json"
+    ],
+    "private module: apps/server/test/mcp/integration/discovery.test.ts": [
+      "../../../../../packages/contract/test/mcp/matrix.json"
+    ],
+    "private module: apps/server/test/mcp/integration/operations.test.ts": [
+      "../../../../../packages/contract/test/mcp/tools.json"
+    ],
+    "private module: apps/server/test/mcp/tools/decisions-search/search.test.ts": [
+      "../../../../../../packages/test-kit/fixtures/decision-accent-search.ts"
+    ],
+    "private module: apps/server/test/mcp/tools/follow/wire.ts": [
+      "../../../../../../packages/contract/test/mcp/tasks.json"
+    ],
+    "private module: apps/server/test/mcp/tools/review-send/samples.ts": [
+      "../../../../../../packages/test-kit/browser/app-routes/zip.ts"
+    ],
+    "private module: apps/server/test/queries/decisions.test.ts": [
+      "../../../../packages/test-kit/fixtures/decision-accent-search.ts"
+    ],
+    "private module: apps/server/vitest.config.ts": [
+      "../../packages/test-kit/src/config.ts"
+    ],
+    "private module: packages/i18n/test/catalogue.test.ts": [
+      "../../theme/config.json"
+    ],
+    "private module: packages/test-kit/browser/app-routes/decision-language.ts": [
+      "../../../i18n/locales/en/web.json",
+      "../../../i18n/locales/hu/web.json"
+    ],
+    "private module: packages/test-kit/browser/assembled-mcp/assembled-mcp.spec.ts": [
+      "../../../contract/test/mcp/tasks.json"
+    ],
+    "private module: packages/test-kit/browser/auth-flows/language-startup.ts": [
+      "../../../i18n/locales/en/common.json",
+      "../../../i18n/locales/en/web.json",
+      "../../../i18n/locales/hu/common.json",
+      "../../../i18n/locales/hu/web.json"
+    ],
+    "private module: packages/test-kit/browser/auth-flows/language.spec.ts": [
+      "../../../i18n/config.json"
+    ],
+    "private module: packages/test-kit/browser/auth-flows/language.ts": [
+      "../../../i18n/config.json"
+    ],
+    "private module: packages/test-kit/browser/html-mark-capture/bundles.ts": [
+      "../../../mark-engine/test/html-anchor/serve.ts"
+    ],
+    "private module: packages/test-kit/browser/i18n-screens/auth.spec.ts": [
+      "../../../i18n/config.json"
+    ],
+    "private module: packages/test-kit/browser/i18n-screens/check.ts": [
+      "../../../i18n/config.json",
+      "../../../i18n/locales/en/common.json",
+      "../../../i18n/locales/en/extension.json",
+      "../../../i18n/locales/hu/common.json",
+      "../../../i18n/locales/hu/extension.json"
+    ],
+    "private module: packages/test-kit/browser/i18n-screens/extension-panel.ts": [
+      "../../../i18n/locales/en/common.json",
+      "../../../i18n/locales/hu/common.json"
+    ],
+    "private module: packages/test-kit/browser/i18n-screens/extension-preferences.ts": [
+      "../../../i18n/config.json",
+      "../../../i18n/locales/en/extension.json",
+      "../../../i18n/locales/hu/extension.json"
+    ],
+    "private module: packages/test-kit/browser/i18n-screens/shell.spec.ts": [
+      "../../../i18n/locales/en/common.json",
+      "../../../i18n/locales/hu/common.json"
+    ],
+    "private module: packages/test-kit/browser/theme-screens/probes/extra-extension.ts": [
+      "../../../../mark-engine/config.json"
+    ],
+    "private module: packages/test-kit/browser/theme-screens/probes/marks.ts": [
+      "../../../../mark-engine/config.json"
+    ]
+  }
+}

@@ -109,6 +109,7 @@ const valid = settings({
     noTags: fixed("--no-tags"),
   }),
   planner: settings({
+    testSuccessors: listOrEmpty(settings({ previous: path, current: path })),
     noTestInputs: list(path),
     discovery: validDiscovery,
     maxBrowserGroups: positive, maxHostedBrowserGroups: positive, maxHostedVerificationGroups: positive,
@@ -212,6 +213,12 @@ export function decodeConfig(source: string) {
     throw new Error("Conflicting CI file and directory paths")
   }
   checkDiscovery(p.discovery, root.testKit)
+  distinct(p.testSuccessors.map(entry => entry.previous))
+  for (const { previous, current } of p.testSuccessors) {
+    if (previous === current || ![previous, current].every(file => /\.(test|spec)\.[cm]?[jt]sx?$/u.test(file))) {
+      throw new Error("Invalid test successor for " + previous)
+    }
+  }
   distinct(p.noTestInputs)
   distinct(root.skillTests.inputs)
   distinct(p.cloneFlags)

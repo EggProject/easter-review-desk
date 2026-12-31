@@ -1,3 +1,4 @@
+import ledger from "../../../../.github/scripts/test-inputs.json" with { type: "json" }
 import { checks, ci, planner, telemetry } from "../../../../.github/scripts/config.ts"
 import { readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
@@ -10,6 +11,7 @@ import { isRootCheckId, type RootCheckId, rootChecks } from "../../../../.github
 import { main } from "../../../../.github/scripts/affected/select.ts"
 import { affectedTasks, selectedTasks } from "../../../../.github/scripts/affected/turbo-tasks.ts"
 import { affected } from "../browser/mock-tasks.ts"
+import { compareCoverage } from "./coverage.ts"
 import { selectAsync, withFixtureEffect } from "./fixture.ts"
 import { workspaceRoot } from "./workspace.ts"
 
@@ -209,8 +211,8 @@ async function select(plan = false, status = 0, detailed = false) {
 }
 
 const cases = [
-  { path: "packages/contract/src/index.ts", ids: contractTasks },
-  { path: "packages/test-kit/src/index.ts", ids: testKitTasks },
+  { path: "packages/contract/src/index.ts", ids: contractTasks, checks: [checks.quality] },
+  { path: "packages/test-kit/src/index.ts", ids: testKitTasks, checks: [checks.quality] },
   { path: `${ci.root.prototype}/src/assets/samples/skeleton-load.mp4`, ids: sampleInputTasks, checks: [checks.prototype] },
   { path: ".releaserc.json", ids: tasks(build, kit) },
   { path: "docs/plan/page.md", ids: [], install: false },
@@ -220,7 +222,7 @@ const cases = [
   { path: `${ci.root.scripts}/browser/index.ts`, ids: [], checks: [checks.typecheck, checks.lint] },
   { path: `${ci.root.scripts}/${ci.root.qualityDir}/run.ts`, ids: [], checks: [checks.typecheck, checks.lint, checks.quality] },
   { path: planner.manifest, ids: [], checks: [checks.quality] },
-  { path: "packages/contract/src/index.ts", second: "packages/mark-engine/src/index.ts", ids: contractTasks },
+  { path: "packages/contract/src/index.ts", second: "packages/mark-engine/src/index.ts", ids: contractTasks, checks: [checks.quality] },
 ]
 
 it.effect.each(cases)("plans the complete SHA range for $path", ({ path, second, ids, checks = [], install = true }) =>
@@ -378,4 +380,52 @@ it.effect("serves ordered legacy checks and supplies file ownership only on requ
     expect(() => readSelection("selection {}", plan.checks, base, head)).toThrow("Invalid test selection")
     const detailed = (await select(false, 0, true)).output.join("\n")
     expect(readSelection(detailed, plan.checks, base, head).tasks).toEqual([])
+  }))
+
+it.effect("retains migration, save, bundled smoke, dialect golden and backup readers together", () =>
+  withFixtureEffect(async fixture => {
+    const migration = "apps/server/src/storage/migrations/review.ts"
+    const save = "apps/server/src/reviews/intake/save.ts"
+    const settings = "apps/server/config.json"
+    const bundle = "apps/server/test/runtime/bundle-assets.test.ts"
+    const backup = "apps/deploy/test/compose/nas-model.test.ts"
+    const readers = ["storage/migrations", "storage/dialects", "runtime/migrations", "reviews/intake/video"]
+    fixture.write(migration, "export const version = 1")
+    fixture.write(save, "export const media = 'review'")
+    fixture.write(settings, '{"media":"media"}')
+    fixture.write("apps/server/src/main.ts", 'import "./storage/migrations/review.ts"\nimport "./reviews/intake/save.ts"')
+    fixture.write("apps/server/vitest.config.ts", 'import "./config.json"')
+    fixture.write(".github/scripts/test-inputs.json", JSON.stringify(ledger))
+    for (const reader of readers) {
+      const path = reader === "reviews/intake/video" ? save : migration
+      fixture.write("apps/server/test/" + reader + ".test.ts", 'import "' + (reader.startsWith("reviews/") ? "../../../" : "../../")
+        + path.slice("apps/server/".length) + '"')
+    }
+    fixture.write(bundle, "export {}")
+    fixture.write(backup, 'import "../../../server/config.json"')
+    fixture.write("apps/deploy/test/compose/local-model.test.ts", "export {}")
+    const base = fixture.commit("consumer controls for the review store")
+    for (const input of [migration, save, settings]) fixture.append(input, "\n")
+    const head = fixture.commit("migrate and save to the configured storage")
+    const result = await selectAsync(fixture.root, base, head)
+    expect(result.status, result.stderr).toBe(0)
+    const selection = readSelection(result.stdout, [checks.quality], base, head)
+    const required = [
+      { file: backup, owner: deploy + "#test" },
+      { file: bundle, owner: server + "#test" },
+      ...readers.map(reader => ({ file: "apps/server/test/" + reader + ".test.ts", owner: server + "#test" })),
+    ]
+    expect(selection.files.map(({ file, owner }) => ({ file, owner }))).toEqual(required.sort((a, b) => a.file.localeCompare(b.file)))
+    expect(selection.files.find(item => item.file === bundle)?.reasons).toEqual([migration, save, settings].sort())
+    expect(selection.files.find(item => item.file === backup)?.reasons).toEqual([settings])
+    const missing = selection.files.filter(item => item.file !== backup)
+    expect(() => { compareCoverage(required, missing, missing) }).toThrow("plan missing " + deploy + "#test " + backup)
+  }))
+
+it.effect.each([null, "before", [], [42], ["unknown"], ["before", "before"]])(
+  "rejects malformed or unselected historical causes %#", historical => Effect.sync(() => {
+    const owner = server + "#test"
+    const file = { file: "apps/server/test/upgrade.test.ts", owner, reasons: ["before", "after"], historical }
+    const selection = "selection " + JSON.stringify({ base, head, files: [file] }) + "\ntask " + owner
+    expect(() => readSelection(selection, [], base, head)).toThrow("Invalid historical test inputs")
   }))

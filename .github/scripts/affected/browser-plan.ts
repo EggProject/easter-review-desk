@@ -1,10 +1,26 @@
-import { planner } from "../config.ts"
+import { ci, planner } from "../config.ts"
 import { readFileSync } from "node:fs"
-import { join } from "node:path"
+import { join, matchesGlob } from "node:path"
+import { browserInputs, type turboConfig } from "./turbo-inputs.ts"
 import { validateRange } from "./git-range.mts"
 import { affectedTasks, taskGraph } from "./turbo-tasks.ts"
 
 export const taskPrefix = "@easter-review-desk/test-kit#browser:"
+
+// The selection log keeps the owner and the inputs for both cached and
+// sharded suites without changing the matrix passed between Actions jobs.
+export function browserReasons(owner: string, changed: readonly string[], current: ReturnType<typeof turboConfig>, prior = current) {
+  const inputs = [...new Set([current, prior])].flatMap(graph =>
+    [...browserInputs(graph, owner), ...graph.globalDependencies ?? []])
+  const reasons = changed.filter(path => inputs.some(pattern => matchesGlob(path, pattern)))
+  const configuration = [planner.manifest, planner.lockfile, ci.root.testKit + "/" + planner.manifest, ...planner.additionalGlobals]
+  for (const path of changed) {
+    if (configuration.includes(path) && !reasons.includes(path)) reasons.push(path)
+  }
+  if (!reasons.length && changed.includes(planner.graph)) reasons.push(planner.graph)
+  if (!reasons.length) throw new Error("Missing browser input for " + owner)
+  return reasons.sort()
+}
 
 interface BrowserGroup {
   readonly id: number

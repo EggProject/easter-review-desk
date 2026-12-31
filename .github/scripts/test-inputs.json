@@ -31,6 +31,14 @@
   "apps/server/test/queries/{decision-detail,decisions}.test.ts": ["apps/server/test/reviews/batch/store.ts", "apps/server/test/queries/http.ts"],
   "apps/server/test/reviews/lifecycle/restart.test.ts": ["apps/server/test/reviews/lifecycle/restart-entry.ts"],
   "apps/server/test/reviews/lifecycle/transitions.test.ts": ["apps/server/test/reviews/lifecycle/goldens/*.json"],
+  "apps/server/test/runtime/bundle-assets.test.ts": [
+    "apps/server/test/runtime/prebuild.ts",
+    "apps/server/src/main.ts",
+    "apps/server/src/html/frame-bootstrap.ts",
+    "apps/server/test/runtime/clock-entry.ts",
+    "apps/server/test/mcp/integration/observed-clock.ts",
+    "apps/server/test/mcp/tools/follow/server-entry.ts"
+  ],
   "apps/server/test/runtime/database.test.ts": ["apps/server/src/main.ts", "apps/server/test/runtime/prebuild.ts"],
   "apps/server/test/runtime/bundled-entry.ts": ["apps/server/src/main.ts", "apps/server/test/runtime/prebuild.ts"],
   "apps/server/test/runtime/process.ts": ["apps/server/src/main.ts", "apps/server/test/runtime/prebuild.ts"],
@@ -89,7 +97,7 @@
     "packages/mark-engine/src/palette.ts",
     "packages/mark-engine/config.json"
   ],
-  "packages/test-kit/ci/affected/config.test.ts": [".github/scripts/check/run.ts", ".github/scripts/affected/browser-plan.ts", ".github/scripts/config.json"],
+  "packages/test-kit/ci/affected/config.test.ts": [".github/scripts/check/run.ts", ".github/scripts/affected/select.ts", ".github/scripts/config.json"],
   "packages/test-kit/ci/affected/files.test.ts": [".github/scripts/test-inputs.json"],
   "packages/test-kit/ci/affected/runtime-versions.test.ts": [
     "vendor/hyper.json", "vendor/hyper-*/**", "mise.toml", "bun.lock", "package.json", "apps/*/package.json", "packages/*/package.json",
@@ -108,13 +116,16 @@
   "packages/test-kit/ci/audit/*.test.ts": [".github/scripts/audit/**", "docs/security/audit-exceptions.md"],
   "packages/test-kit/ci/browser/fixture-assets.test.ts": ["packages/test-kit/fixtures/prototype/snapshot.json"],
   "packages/test-kit/ci/browser/fixture-assets.ts": ["packages/test-kit/fixtures/prototype/snapshot.json", "packages/test-kit/browser/{inbox/fixtures/snapshot.json,batch-marking/fixture.ts,image-variants/fixture-source.ts}"],
+  "scripts/quality/package-inputs.ts": [
+    "package.json", "tsconfig.base.json", "{apps,packages}/*/{package,tsconfig}.json"
+  ],
   "packages/test-kit/ci/browser/inputs.ts": [
     "packages/test-kit/browser/**",
     "packages/test-kit/fixtures/prototype/snapshot.json",
     "packages/test-kit/fixtures/theme-screens/probe.css",
     "scripts/browser/theme-build.ts"
   ],
-  "packages/test-kit/ci/browser/registration.test.ts": ["apps/*/test/**/serve.ts", "packages/test-kit/package.json", "packages/test-kit/browser/**", "packages/test-kit/fixtures/prototype/snapshot.json"],
+  "packages/test-kit/ci/browser/registration.test.ts": ["apps/*/test/**/serve.ts", "apps/deploy/docker/Dockerfile", "apps/deploy/docker/Dockerfile.dockerignore", "packages/test-kit/package.json", "packages/test-kit/browser/**", "packages/test-kit/fixtures/prototype/snapshot.json"],
   "packages/test-kit/ci/browser/warnings.test.ts": ["scripts/browser/prebuild.ts"],
   "packages/test-kit/ci/browser/workflow.test.ts": [".github/workflows/ci.yml", "packages/test-kit/browser/**", "packages/test-kit/playwright.config.ts"],
   "packages/test-kit/ci/browser/{mock-tasks.ts,registration.test.ts}": ["turbo.json"],
