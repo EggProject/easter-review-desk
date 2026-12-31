@@ -383,6 +383,24 @@ it.effect("serves ordered legacy checks and supplies file ownership only on requ
     expect(readSelection(detailed, plan.checks, base, head).tasks).toEqual([])
   }))
 
+it.effect("selects the local Compose command test when only its entry point changes", () =>
+  withFixtureEffect(async fixture => {
+    const entry = "apps/deploy/src/local-compose.ts"
+    const command = "apps/deploy/test/process/local-compose.test.ts"
+    const work = "apps/deploy/test/package/work.test.ts"
+    fixture.write(".github/scripts/test-inputs.json", JSON.stringify(ledger))
+    for (const path of [entry, command, work, "apps/deploy/test/package/build.test.ts"]) fixture.write(path, "export {}")
+    const base = fixture.commit("register the deployment commands")
+    fixture.append(entry, "\n")
+    const head = fixture.commit("change the local Compose command")
+    const result = await selectAsync(fixture.root, base, head)
+    expect(result.status, result.stderr).toBe(0)
+    expect(readSelection(result.stdout, [checks.quality], base, head).files).toEqual([
+      { file: work, owner: deploy + "#test", reasons: [entry] },
+      { file: command, owner: deploy + "#test", reasons: [entry] },
+    ])
+  }))
+
 it.effect("retains migration, save, bundled smoke, dialect golden and backup readers together", () =>
   withFixtureEffect(async fixture => {
     const migration = "apps/server/src/storage/migrations/review.ts"
