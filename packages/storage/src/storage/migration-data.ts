@@ -1,0 +1,75 @@
+import { BatchSummary } from "@easter-review-desk/domain-schemas/batch-summary"
+import { UploadMeta } from "@easter-review-desk/http-contract/reviews/requests"
+import { FollowResult } from "@easter-review-desk/http-contract/tasks/results"
+import { Effect, Schema } from "effect"
+import { SqlClient } from "effect/sql"
+import { invalidHistory } from "./history.ts"
+import type { ReleasedMigration } from "./release.ts"
+
+const readContent = Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.Struct({
+  kind: Schema.optional(Schema.String),
+  markers: Schema.optional(Schema.Array(Schema.Struct({
+    x: Schema.Number, y: Schema.Number, w: Schema.Number, h: Schema.Number, anchor: Schema.optional(Schema.Unknown),
+  }))),
+})))
+const readBatch = Schema.decodeUnknownEffect(Schema.Struct({
+  id: Schema.String, review: Schema.String, n: Schema.Int, content: Schema.fromJsonString(UploadMeta),
+  batch: Schema.fromJsonString(BatchSummary), label: Schema.Literal(""), note: Schema.Literal(""), round: Schema.Literal(""),
+}))
+const readResult = Schema.decodeUnknownEffect(Schema.fromJsonString(FollowResult))
+const sameBatch = Schema.toEquivalence(BatchSummary)
+const oldLabel = "Egyik sem"
+
+// Read JSON text with the same decoder as the migrations. PostgreSQL's JSON operators
+// reject escaped NUL and unpaired surrogates even in unrelated fields of a valid document.
+const validateRounds = Effect.fnUntraced(function* (step: ReleasedMigration, checkMarks: boolean) {
+  const invalid = () => invalidHistory("Invalid batch summary after migration 11")
+  if (!step.restore) return yield* invalid()
+  const sql = yield* SqlClient.SqlClient
+  const summaries = new Map<string, BatchSummary>()
+  const rows = yield* sql`SELECT d.id, i.review_id AS review, i.n, i.content, d.batch,
+      d.option_label AS label, d.note, r.note AS round
+    FROM review_intake i LEFT JOIN review_decision d ON i.decision_id = d.id
+    JOIN review_round r ON r.review_id = i.review_id AND r.n = i.n`
+  for (const row of rows) {
+    const { kind, markers } = yield* readContent(row.content).pipe(
+      Effect.mapError(() => invalidHistory("Malformed review content")),
+    )
+    if (checkMarks && markers?.some(mark =>
+      mark.anchor !== undefined && mark.x === 0 && mark.y === 0 && mark.w === 0 && mark.h === 0)) {
+      return yield* invalidHistory("Unconverted element mark after migration 12")
+    }
+    if (row.id === null || (kind !== "batch" && row.batch === null)) continue
+    const { id, review, n, content, batch } = yield* readBatch(row).pipe(Effect.mapError(invalid))
+    const expected = yield* step.restore(id, review, n, content).pipe(
+      Effect.mapError(invalid), Effect.catchDefect(() => Effect.fail(invalid())),
+    )
+    if (!sameBatch(batch, expected)) return yield* invalid()
+    summaries.set(id, batch)
+  }
+  return summaries
+})
+
+export const validateData = Effect.fnUntraced(function* (completed: readonly ReleasedMigration[]) {
+  const sql = yield* SqlClient.SqlClient
+  if (completed.length >= 8 && (yield* sql`SELECT 1 FROM follow_task
+      WHERE last_updated_at IS NULL OR last_updated_at = '' LIMIT 1`).length) {
+    return yield* invalidHistory("Missing task update time after migration 8")
+  }
+  if (completed.length < 10) return
+  const stale = () => invalidHistory("Unconverted rejection label after migration 10")
+  if ((yield* sql`SELECT 1 FROM review_decision WHERE outcome = 'rejected'
+      AND option_id IS NULL AND option_label = ${oldLabel} LIMIT 1`).length) return yield* stale()
+  const step = completed[10]
+  const summaries = step ? yield* validateRounds(step, completed.length >= 12) : undefined
+  for (const row of yield* sql`SELECT result FROM follow_task WHERE result IS NOT NULL`) {
+    const result = yield* readResult(row.result).pipe(Effect.mapError(() => invalidHistory("Malformed task result")))
+    if (result.status !== "decided") continue
+    const { id, outcome, optionId, optionLabel, note, batch } = result.decision
+    if (outcome === "rejected" && optionId === undefined && optionLabel === oldLabel) return yield* stale()
+    const expected = summaries?.get(id)
+    if (expected && (!batch || !sameBatch(batch, expected) || optionLabel !== "" || note !== "")) {
+      return yield* invalidHistory("Invalid task batch summary after migration 11")
+    }
+  }
+})

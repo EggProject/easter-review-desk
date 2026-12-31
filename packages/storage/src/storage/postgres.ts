@@ -1,11 +1,12 @@
 import { storageSettings } from "../settings.ts"
 import { BunServices } from "@effect/platform-bun"
-import { PgClient, PgMigrator } from "@effect/sql-pg"
-import { Effect, FileSystem, Layer, Path, Redacted, Schema } from "effect"
-import type { ChildProcessSpawner } from "effect/process"
-import type { SqlError } from "effect/sql"
+import { PgClient } from "@effect/sql-pg"
+import { Effect, FileSystem, Layer, Redacted, Schema } from "effect"
+import { SqlClient, type SqlError } from "effect/sql"
 import { requireCollation } from "./collation.ts"
 import { databaseFlags, type DatabaseConfig } from "./database.ts"
+import { adoptHistory, applyMigration, readHistory, recordDigest } from "./migration-history.ts"
+import { validateRows, validateSchema } from "./validation.ts"
 import { StoreMigrator } from "./migrator.ts"
 import { postgresTypes } from "./postgres-types.ts"
 
@@ -42,9 +43,21 @@ export const readPassword = Effect.fnUntraced(function* (path: string) {
 
 const isConnectionError = (error: SqlError.SqlError) => error.reason._tag === "ConnectionError"
 
-const migrator = Layer.effect(StoreMigrator, Effect.gen(function* () {
-  const context = yield* Effect.context<PgClient.PgClient | FileSystem.FileSystem | Path.Path | ChildProcessSpawner.ChildProcessSpawner>()
-  return StoreMigrator.of({ run: (options) => PgMigrator.run(options).pipe(Effect.provide(context)) })
+export const postgresMigrator = Layer.effect(StoreMigrator, Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient
+  const onConnection = Effect.provideService(SqlClient.SqlClient, sql)
+  return StoreMigrator.of({
+    transaction: program => sql.withTransaction(program).pipe(
+      Effect.provideService(SqlClient.BeginTransaction, "BEGIN ISOLATION LEVEL READ COMMITTED"),
+    ),
+    lock: sql`SELECT pg_advisory_xact_lock(hashtextextended('review_desk.migrations', 0))`.pipe(Effect.asVoid),
+    read: readHistory.pipe(onConnection),
+    validateSchema: version => validateSchema(version).pipe(onConnection),
+    validateRows: completed => validateRows(completed).pipe(onConnection),
+    adopt: (schema, entries) => adoptHistory(schema, entries).pipe(onConnection),
+    apply: migration => applyMigration(migration).pipe(onConnection),
+    record: digest => recordDigest(digest).pipe(onConnection),
+  })
 }))
 
 export const postgresStore = (database: DatabaseConfig) => Layer.unwrap(Effect.gen(function* () {
@@ -63,5 +76,5 @@ export const postgresStore = (database: DatabaseConfig) => Layer.unwrap(Effect.g
     (error) => error._tag === "SqlError" && isConnectionError(error),
     (cause) => Effect.fail(new DatabaseUnavailable({ host: database.host, port: database.port, cause })),
   )))
-  return Layer.mergeAll(checked, migrator).pipe(Layer.provideMerge(client))
+  return Layer.mergeAll(checked, postgresMigrator).pipe(Layer.provideMerge(client))
 })).pipe(Layer.provide(BunServices.layer))

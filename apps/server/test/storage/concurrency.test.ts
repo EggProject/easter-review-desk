@@ -2,7 +2,10 @@ import { config, storage } from "../../src/config.ts"
 import { join } from "node:path"
 import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
 import { expect, it } from "@effect/vitest"
-import { Effect, FileSystem } from "effect"
+import { Effect, Fiber, FileSystem } from "effect"
+import { migrate } from "@easter-review-desk/storage/storage"
+import { migrations } from "../../src/runtime/store.ts"
+import { migrationConnections } from "./migration-layer.ts"
 import { SqlClient } from "effect/sql"
 import { saveMedia } from "@easter-review-desk/storage/media"
 import { bytes, prepare, withStore } from "./fixtures.ts"
@@ -31,3 +34,54 @@ it.effect("keeps parallel transaction IDs and equal media paths distinct after r
     for (const result of results) expect(Array.from(yield* fs.readFile(join(folder, storage.media, result.media)))).toEqual(Array.from(bytes))
   }))
 })))
+
+const twelfth = [[12, "whole-element-marks"]]
+const errors = {
+  history: "Unexpected migration at position 12",
+  checksum: "Invalid checksum for migration 12 (whole-element-marks)",
+  schema: "Changed schema",
+  data: "Changed data",
+}
+
+it.effect.each(["commit", "rollback", "history", "checksum", "schema", "data"] as const)(
+  "makes the second startup wait through the first transaction and recheck after %s", outcome =>
+    Effect.gen(function* () {
+      const pair = yield* migrationConnections(outcome)
+      const first = yield* Effect.forkScoped(migrate(migrations).pipe(Effect.provide(pair.first.layer)))
+      expect(yield* pair.finishing).toBe(outcome === "rollback" ? "rollback" : "commit")
+      const second = yield* Effect.forkScoped(migrate(migrations).pipe(Effect.provide(pair.second.layer)))
+      yield* pair.waiting
+      yield* Effect.yieldNow
+      expect(pair.second.events).toStrictEqual(["begin", "waiting"])
+      expect(pair.commits).toStrictEqual([])
+      expect(pair.state().entries).toHaveLength(11)
+      expect(pair.state().schema).toBe("legacy")
+      yield* pair.finish
+      if (outcome === "rollback") {
+        expect(yield* Effect.flip(Fiber.join(first))).toMatchObject({ message: "Cancelled before commit" })
+        expect(yield* Fiber.join(second)).toEqual(twelfth)
+        expect(pair.second.events).toStrictEqual([
+          "begin", "waiting", "locked", "read 11", "schema 11", "data 11", "adopt", "apply 12", "record",
+          "read 12", "schema 12", "data 12", "start commit", "commit",
+        ])
+      } else {
+        expect(yield* Fiber.join(first)).toEqual(twelfth)
+        const read = ["begin", "waiting", "locked", "read 12"]
+        if (outcome === "commit") {
+          expect(yield* Fiber.join(second)).toEqual([])
+          expect(pair.second.events).toStrictEqual([...read, "schema 12", "data 12", "start commit", "commit"])
+        } else {
+          expect(yield* Effect.flip(Fiber.join(second))).toMatchObject({ kind: "BadState", message: errors[outcome] })
+          const checks = outcome === "schema" ? ["schema 12"] : outcome === "data" ? ["schema 12", "data 12"] : []
+          expect(pair.second.events).toStrictEqual([...read, ...checks, "start rollback", "rollback"])
+        }
+      }
+      expect(pair.commits).toStrictEqual([12])
+      expect(pair.state()).toMatchObject({ schema: "current", metadata: { version: 1, adopted: 11 } })
+      expect(pair.state().entries.map(row => row.id)).toStrictEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])
+      expect(pair.state().entries.at(-1)).toMatchObject({
+        name: outcome === "history" ? "changed" : "whole-element-marks",
+        checksum: outcome === "checksum" ? "changed" : migrations.at(11)?.checksum,
+      })
+    }),
+)

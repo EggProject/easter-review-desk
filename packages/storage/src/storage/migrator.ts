@@ -1,5 +1,7 @@
 import { Context, Effect } from "effect"
-import { Migrator, SqlClient, type SqlError } from "effect/sql"
+import { Migrator, type SqlClient, type SqlError } from "effect/sql"
+import { checkHistory, historyDigest, invalidHistory, type History, type HistoryEntry } from "./history.ts"
+import { matchesRelease, releasedCount, type ReleasedMigration } from "./release.ts"
 
 export interface Migration {
   readonly id: number
@@ -7,26 +9,60 @@ export interface Migration {
   readonly run: Effect.Effect<void, unknown, SqlClient.SqlClient>
 }
 
+type Operation<A> = Effect.Effect<A, Migrator.MigrationError | SqlError.SqlError>
+
 export class StoreMigrator extends Context.Service<StoreMigrator, {
-  readonly run: (options: Migrator.MigratorOptions) => Effect.Effect<
-    ReadonlyArray<readonly [id: number, name: string]>,
-    Migrator.MigrationError | SqlError.SqlError,
-    SqlClient.SqlClient
-  >
+  readonly transaction: <A>(program: Operation<A>) => Operation<A>
+  readonly lock: Operation<void>
+  readonly read: Operation<History>
+  readonly validateSchema: (version: number) => Operation<void>
+  readonly validateRows: (completed: readonly ReleasedMigration[]) => Operation<void>
+  readonly adopt: (schema: "legacy" | "empty", entries: readonly HistoryEntry[]) => Operation<void>
+  readonly apply: (migration: ReleasedMigration) => Effect.Effect<HistoryEntry, unknown>
+  readonly record: (digest: string) => Operation<void>
 }>()("server/storage/StoreMigrator") {}
 
-export const migrate = (migrations: ReadonlyArray<Migration>) => {
-  for (let index = 0; index < migrations.length; index++) {
-    const migration = migrations[index]
-    const previous = migrations[index - 1]
-    if (migration === undefined || !Number.isSafeInteger(migration.id) || migration.id <= 0 || !migration.name || (previous !== undefined && migration.id <= previous.id)) {
-      return Effect.fail(new Migrator.MigrationError({ kind: "BadState", message: "Migrations must have names and strictly increasing positive ids" }))
-    }
+export const migrate = Effect.fn("migrate")(function* (
+  requested: readonly ReleasedMigration[], target: "prefix" | "startup" = "prefix",
+) {
+  const migrations = [...requested]
+  for (const [position, step] of migrations.entries()) {
+    if (!matchesRelease(step, position)) return yield* invalidHistory(`Invalid release at migration ${String(position + 1)}`)
   }
-  return Effect.gen(function* () {
-    const migrator = yield* StoreMigrator
-    return yield* migrator.run({
-      loader: Effect.succeed(migrations.map((migration): Migrator.ResolvedMigration => [migration.id, migration.name, Effect.succeed(migration.run)])),
-    })
-  })
-}
+  if (migrations.length === 0 || (target === "startup" && migrations.length !== releasedCount)) {
+    return yield* invalidHistory("Incomplete migration release")
+  }
+  const store = yield* StoreMigrator
+  return yield* store.transaction(Effect.gen(function* () {
+    yield* store.lock
+    const history = yield* store.read
+    const adopted = checkHistory(history, migrations)
+    if (typeof adopted !== "number") return yield* adopted
+    const completed = history.entries.length
+    yield* store.validateSchema(completed)
+    yield* store.validateRows(migrations.slice(0, completed))
+    if (history.schema !== "current") yield* store.adopt(history.schema, history.entries)
+    const entries = [...history.entries]
+    const pending = migrations.slice(completed)
+    for (const migration of pending) {
+      const failed = (cause: unknown) => new Migrator.MigrationError({
+        kind: "Failed", message: `Migration ${String(migration.id)} (${migration.name}) failed`, cause,
+      })
+      const entry = yield* store.apply(migration).pipe(
+        Effect.mapError(failed), Effect.catchDefect(cause => Effect.fail(failed(cause))),
+      )
+      entries.push(entry)
+    }
+    if (pending.length) yield* store.record(historyDigest(adopted, entries))
+    if (history.schema !== "current" || pending.length) {
+      const current = yield* store.read
+      if (current.schema !== "current" || current.entries.length !== migrations.length ||
+        checkHistory(current, migrations) !== adopted || current.metadata.digest !== historyDigest(adopted, entries)) {
+        return yield* invalidHistory("Incomplete migration history before commit")
+      }
+      yield* store.validateSchema(migrations.length)
+      yield* store.validateRows(migrations)
+    }
+    return pending.map(({ id, name }) => [id, name] as const)
+  }))
+})

@@ -1,10 +1,10 @@
 import { config, storageLayer } from "../../src/config.ts"
 import { join } from "node:path"
-import { PgliteClient, PgliteMigrator } from "@effect/sql-pglite"
+import { PgliteClient } from "@effect/sql-pglite"
 import { PGlite } from "@electric-sql/pglite"
 import { dataDir as initializedCluster } from "@electric-sql/pglite-prepopulatedfs"
 import { Effect, Layer } from "effect"
-import { StoreMigrator, openStore, requireCollation } from "@easter-review-desk/storage/storage"
+import { openStore, postgresMigrator, requireCollation } from "@easter-review-desk/storage/storage"
 
 const { pgliteDirectory } = config.tests
 
@@ -37,7 +37,7 @@ const archive = (folder: string) => Layer.unwrap(Effect.map(openCluster(folder),
 
 const pglite = (layer: ReturnType<typeof client>) => Layer.mergeAll(
   Layer.effectDiscard(requireCollation),
-  Layer.succeed(StoreMigrator, StoreMigrator.of({ run: PgliteMigrator.run })),
+  postgresMigrator,
 ).pipe(Layer.provideMerge(layer))
 
 export const testStore = (folder: string) => openStore(folder, pglite(archive(folder))).pipe(Layer.provideMerge(storageLayer))

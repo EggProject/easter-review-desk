@@ -1,29 +1,10 @@
 import { BunFileSystem } from "@effect/platform-bun"
 import { Effect } from "effect"
 import { SqlClient } from "effect/sql"
-import { reviewMigration } from "@easter-review-desk/storage/review"
+import { migrations } from "../../src/runtime/store.ts"
 import { migrate } from "@easter-review-desk/storage/storage"
 import { MediaFinalizer } from "@easter-review-desk/storage/media"
 import { testStore } from "./test-store.ts"
-
-const first = Effect.gen(function* () {
-  const sql = yield* SqlClient.SqlClient
-  yield* sql`CREATE TABLE migration_order (name TEXT NOT NULL)`
-  yield* sql`INSERT INTO migration_order VALUES ('first')`
-  yield* sql`CREATE TABLE fixture_items (id TEXT PRIMARY KEY, body TEXT NOT NULL, media TEXT NOT NULL)`
-})
-
-const second = Effect.gen(function* () {
-  const sql = yield* SqlClient.SqlClient
-  yield* sql`INSERT INTO migration_order VALUES ('second')`
-  yield* sql`CREATE TABLE fixture_decisions (id TEXT PRIMARY KEY, body TEXT NOT NULL)`
-})
-
-export const migrations = [
-  { id: 1, name: "first", run: first },
-  { id: 2, name: "second", run: second },
-  { id: 3, name: "review", run: reviewMigration },
-] as const
 
 export const withStore = <A, E, R>(folder: string, program: Effect.Effect<A, E, R>) =>
   program.pipe(
@@ -32,7 +13,12 @@ export const withStore = <A, E, R>(folder: string, program: Effect.Effect<A, E, 
     Effect.provide(BunFileSystem.layer),
   )
 
-export const prepare = migrate(migrations)
+export const prepare = Effect.gen(function* () {
+  yield* migrate(migrations)
+  const sql = yield* SqlClient.SqlClient
+  yield* sql`CREATE TABLE fixture_items (id TEXT PRIMARY KEY, body TEXT NOT NULL, media TEXT NOT NULL)`
+  yield* sql`CREATE TABLE fixture_decisions (id TEXT PRIMARY KEY, body TEXT NOT NULL)`
+})
 
 export const item = {
   id: "old-item", title: "Sample", question: "Ready?", issueKey: "sample", sessionId: "session",

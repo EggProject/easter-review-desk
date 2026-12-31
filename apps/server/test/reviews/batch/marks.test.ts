@@ -3,7 +3,8 @@ import { Effect } from "effect"
 import { SqlClient } from "effect/sql"
 import { readMarks } from "@easter-review-desk/review-operations/review-operations"
 import { encodeMark } from "@easter-review-desk/review-operations/marks"
-import { migrate, tasksMigration } from "@easter-review-desk/storage/storage"
+import { migrations } from "../../../src/runtime/store.ts"
+import { migrate } from "@easter-review-desk/storage/storage"
 import { upload } from "@easter-review-desk/test-fixtures/server/reviews/intake/requests"
 import { changeMark, getCapture } from "../marks/requests.ts"
 import { webBatch } from "./http.ts"
@@ -32,7 +33,7 @@ it.effect("changes the approval trigger at migration six so only owner marks reo
     yield* insert(1, agentMark)
     expect(yield* results).toStrictEqual([])
     yield* approve
-    expect(yield* migrate([tasksMigration])).toStrictEqual([[6, "tasks"]])
+    expect(yield* migrate(migrations.slice(0, 6))).toStrictEqual([[6, "tasks"]])
     yield* insert(2, agentMark)
     expect(yield* results).toStrictEqual([{ verdict: "ok" }])
     yield* insert(3, ownMark)

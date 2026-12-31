@@ -37,6 +37,7 @@ const sources = [
 ]
 const exceptions = new Set([
   "packages/storage/src/reviews/lifecycle/migrations/no-option-label.ts",
+  "packages/storage/src/storage/migration-data.ts",
   "packages/storage/src/reviews/batch/migrations/batch-summary.ts",
   "apps/server/src/mcp/tools/decision-labels.ts",
 ].map(file => join(root, file)))
@@ -48,7 +49,7 @@ function embeddedLabels(folder: string) {
   })
 }
 
-it.effect("allows historic wording only in the two migrations and the MCP adapter", () =>
+it.effect("allows historic wording only in migrations, their data checks and the MCP adapter", () =>
   Effect.scoped(Effect.gen(function* () {
     for (const source of sources) expect(embeddedLabels(join(root, source)), source).toStrictEqual([])
     const folder = yield* tempFolder

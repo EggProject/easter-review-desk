@@ -5,6 +5,9 @@ import { Effect } from "effect"
 import { SqlClient } from "effect/sql"
 import { migrations } from "../../src/runtime/store.ts"
 import { services } from "../../src/runtime/services.ts"
+import { archiveOriginal, migrateThroughTen, originalBatch } from "../reviews/batch/archived.ts"
+import { withStore } from "../storage/fixtures.ts"
+import { expectRefusal } from "../storage/migration-fixtures.ts"
 import { testStore } from "../storage/test-store.ts"
 import { migrate, storeLayer } from "@easter-review-desk/storage/storage"
 import { releaseSchema } from "../storage/release-records.ts"
@@ -91,3 +94,30 @@ it.live.each([7, 8])("upgrades production schema %i and reopens without replay o
     expect(upgraded.reviews).toStrictEqual([{ id: "retained-review" }])
     expect(yield* afterStartup(folder)).toStrictEqual(upgraded)
   })))
+
+it.live("rolls back step ten when eleven fails and reports no private rows, readiness or listener", () =>
+  expectRefusal(Effect.gen(function* () {
+    yield* migrate(migrations.slice(0, 9))
+    yield* archiveOriginal
+    const sql = yield* SqlClient.SqlClient
+    yield* sql`DELETE FROM review_frame_result WHERE frame_id = 'frame-01'`
+  }), "Migration 11 (batch-summary) failed", migrations, ["no-option-label", "batch-summary"]))
+
+it.live("restores the original batch with the bundled eleventh migration and verifies its checksum on restart", () =>
+  Effect.gen(function* () {
+    const folder = yield* tempFolder
+    yield* withStore(folder, migrateThroughTen.pipe(Effect.andThen(archiveOriginal)))
+    const upgraded = yield* afterStartup(folder)
+    const archived = Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient
+      return yield* sql`SELECT d.batch, d.option_label, d.note, h.checksum
+        FROM review_decision d CROSS JOIN effect_sql_migrations h
+        WHERE d.id = 'D-0001' AND h.migration_id = 11`
+    })
+    const expected = [{
+      batch: JSON.stringify(originalBatch), option_label: "", note: "", checksum: migrations.at(10)?.checksum,
+    }]
+    expect(yield* withStore(folder, archived)).toStrictEqual(expected)
+    expect(yield* afterStartup(folder)).toStrictEqual(upgraded)
+    expect(yield* withStore(folder, archived)).toStrictEqual(expected)
+  }))

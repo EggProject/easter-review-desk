@@ -39,6 +39,7 @@
     "./submission-pictures": "./src/submissions/media.ts",
     "./submission-rows": "./src/submissions/rows.ts",
     "./queries": "./src/queries/desk-snapshot.ts",
-    "./batch-archive": "./src/reviews/batch/archive.ts"
+    "./batch-archive": "./src/reviews/batch/archive.ts",
+    "./batch-archive-checksum": "./src/reviews/batch/archive-checksum.ts"
   }
 }
