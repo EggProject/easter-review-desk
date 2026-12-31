@@ -79,11 +79,17 @@ function snapshot(root: string, revision: string, historical: boolean) {
 
 // Vite resolves against a private tree containing only tracked module names.
 // No source from either commit needs to be evaluated to find its imports.
-async function resolver(directory: string, code: Map<string, string>, packages: Map<string, string>) {
-  for (const [file, text] of code) {
+async function resolver(
+  directory: string, code: Map<string, string>, packages: Map<string, string>, paths: ReadonlySet<string>,
+) {
+  const workspaces = new Set(packages.values())
+  for (const file of paths) {
+    // A public JSON export needs its tracked name on disk. Only manifests need their contents.
+    if (!code.has(file) && (!file.endsWith(".json") || file.endsWith("/package.json")
+      || !workspaces.has(file.split("/").slice(0, 2).join("/")))) continue
     const path = join(directory, file)
     mkdirSync(dirname(path), { recursive: true })
-    writeFileSync(path, file.endsWith("package.json") ? text : "")
+    writeFileSync(path, file.endsWith("/package.json") ? code.get(file) ?? "" : "")
   }
   for (const [name, folder] of packages) {
     const link = join(directory, "node_modules", name)
@@ -305,7 +311,7 @@ async function graph(root: string, revision: string, directory: string, current?
           add(direct)
           continue
         }
-        vite ??= await resolver(directory, code, packages)
+        vite ??= await resolver(directory, code, packages, paths)
         const resolved = await vite.resolve(target, file)
         if (!resolved || !paths.has(resolved)) throw new Error("Unresolved dependency " + path + " in " + file + " at " + revision)
         add(resolved)

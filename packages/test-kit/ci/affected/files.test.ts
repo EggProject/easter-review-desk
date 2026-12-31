@@ -519,6 +519,33 @@ it.effect("rejects an unresolved import", () => withFixtureEffect(fixture => {
   expect(result.stderr).toContain("Unresolved dependency ../missing.ts")
 }))
 
+it.effect("resolves a public JSON subpath only from the tracked workspace", () => withFixtureEffect(fixture => {
+  const pkg = "packages/domain-schemas"
+  const input = pkg + "/settings/limits.json"
+  const manifest = (target: string) => JSON.stringify({
+    name: "@easter-review-desk/domain-schemas", exports: { "./config.json": target },
+    scripts: { build: "echo build", test: "echo test" },
+  })
+  fixture.write(pkg + "/package.json", manifest("./settings/limits.json"))
+  fixture.write(input, '{"limit":1}')
+  fixture.write(server, 'import settings from "@easter-review-desk/domain-schemas/config.json" with { type: "json" }')
+  const base = fixture.commit("workspace JSON export")
+  fixture.write(input, '{"limit":2}')
+  const head = fixture.commit("change JSON data")
+  const result = select(fixture.root, [ci.planner.selectionFlag, base, head])
+  expect(result.status, result.stderr).toBe(0)
+  expect(readSelection(result.stdout, [ci.checks.quality], base, head).files).toEqual([
+    { file: server, owner: "@easter-review-desk/server#test", reasons: [input] },
+  ])
+
+  fixture.write(pkg + "/package.json", manifest("./settings/untracked.json"))
+  const broken = fixture.commit("missing exported JSON")
+  fixture.write(pkg + "/settings/untracked.json", "{}")
+  const missing = select(fixture.root, [ci.planner.selectionFlag, head, broken])
+  expect(missing.status).toBe(2)
+  expect(missing.stderr).toContain("Unresolved dependency @easter-review-desk/domain-schemas/config.json")
+}))
+
 it.effect("uses the same workspace graph through a symlinked temporary root", () => withFixtureEffect(fixture => {
   const pkg = "packages/domain-schemas"
   const input = pkg + "/src/config.ts"
