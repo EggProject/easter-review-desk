@@ -31,6 +31,7 @@ const packages = [
   "@easter-review-desk/extension-messages", "@easter-review-desk/mcp-contract",
   "@easter-review-desk/deployment-settings", "@easter-review-desk/image-build", "@easter-review-desk/upgrade-checks",
   "@easter-review-desk/translation-catalogues", "@easter-review-desk/translations", "@easter-review-desk/catalogue-checks",
+  "@easter-review-desk/mark-anchor", "@easter-review-desk/mark-drawing", "@easter-review-desk/mark-target",
 ]
 
 function tasks(...entries: readonly string[]): string[] {

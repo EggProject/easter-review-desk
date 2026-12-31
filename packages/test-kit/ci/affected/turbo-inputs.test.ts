@@ -97,7 +97,7 @@ it.effect("restores selected outputs, reruns uncached tasks and invalidates tran
     expect(expected).toEqual([extensionTask, webTask])
     expect(selection.tasks.filter(id => id.endsWith("#test")).sort()).toEqual(expected)
     const execute = () => cachedTasks(fixture.root, expected, environment)
-    const outputs = ["packages/mark-engine/dist/label", "packages/theme/dist/label",
+    const outputs = ["packages/mark-drawing/dist/label", "packages/theme/dist/label",
       "apps/web/dist/label", "apps/extension/dist/label", "apps/web/dist/test", "apps/extension/dist/test"]
     fixture.write(".turbo/runs/.keep", "")
     const cold = execute()

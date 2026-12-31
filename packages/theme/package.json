@@ -10,7 +10,7 @@
   },
   "dependencies": {
     "@easter-review-desk/http-contract": "workspace:*",
-    "@easter-review-desk/mark-engine": "workspace:*",
+    "@easter-review-desk/mark-drawing": "workspace:*",
     "tailwindcss": "4.3.5"
   },
   "devDependencies": {

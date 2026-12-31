@@ -3,7 +3,6 @@
   "testPackages": ["packages/test-kit"],
   "wildcards": {
     "apps/web": "./ui/*",
-    "packages/mark-engine": "./*",
     "packages/test-kit": "./*",
     "packages/theme": "./*"
   },
@@ -552,12 +551,6 @@
     ],
     "private module: packages/test-kit/browser/html-mark-capture/bundles.ts": [
       "../../../mark-engine/test/html-anchor/serve.ts"
-    ],
-    "private module: packages/test-kit/browser/theme-screens/probes/extra-extension.ts": [
-      "../../../../mark-engine/config.json"
-    ],
-    "private module: packages/test-kit/browser/theme-screens/probes/marks.ts": [
-      "../../../../mark-engine/config.json"
     ]
   }
 }

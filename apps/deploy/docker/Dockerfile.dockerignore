@@ -21,7 +21,10 @@
 !packages/translation-catalogues/**
 !packages/translations/**
 !packages/catalogue-checks/package.json
-!packages/mark-engine/**
+!packages/mark-engine/package.json
+!packages/mark-anchor/**
+!packages/mark-drawing/**
+!packages/mark-target/**
 !packages/test-kit/package.json
 !packages/theme/**
 !vendor/hyper-core/**

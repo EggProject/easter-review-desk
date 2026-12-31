@@ -28,7 +28,7 @@ keys the chosen theme and mode are kept.
 - `config.json` holds the registry. `src/config.ts` exports the decoder and its guards.
 - `src/base.css` maps Tailwind utilities to theme tokens and defines the dark variant and base styles.
 - `src/themes/` holds the values for each theme.
-- `src/marks-plugin.ts` emits the mark-engine palette as `--mark-*` properties on `:root`.
+- `src/marks-plugin.ts` emits the mark-drawing palette as `--mark-*` properties on `:root`.
 - `src/vite/themes-file.ts` writes the ordered CSS imports in Vite's cache directory.
 - `src/vite/boot.ts` generates the synchronous script that selects the initial theme and mode.
 - `src/vite/plugin.ts` registers the CSS alias and inserts the script before the page module.

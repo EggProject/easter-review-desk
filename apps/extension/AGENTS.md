@@ -24,7 +24,8 @@ server. It is required for marking an HTML item, and only Chrome is supported.
   `@easter-review-desk/server`.
 - The schemas, the HTTP group types and the browser message contracts. They belong to
   `@easter-review-desk/domain-schemas`, `@easter-review-desk/http-contract` and `@easter-review-desk/extension-messages`.
-- The HTML anchoring and drawing code. It belongs to `@easter-review-desk/mark-engine`.
+- The HTML anchoring and drawing code. It belongs to `@easter-review-desk/mark-target`, `@easter-review-desk/mark-anchor`
+  and `@easter-review-desk/mark-drawing`.
 - Chrome installation checks, fixtures, golden inputs and test harnesses. They belong to `@easter-review-desk/test-kit`.
 
 ## Layout
@@ -87,7 +88,7 @@ Follow the root type assertion ban and unit test every exported type guard as sp
 - The messages between the extension and the Desk tab come from `@easter-review-desk/extension-messages`. This package
   adds no second copy of them.
 - The marking of a live page and the framed viewer share one anchoring and drawing code. It comes
-  from the mark-engine package, and no copy of it is written here.
+  from the three marking packages listed above.
 - A Desk view is not written here, even when the extension opens it. It belongs to the web package.
 
 ## Client migration
@@ -176,7 +177,7 @@ boolean through Vite's `define` during the build.
 The internal panel-to-page commands use one Zod Mini schema in
 `src/live/capture/panel-message.ts`. Senders use the inferred type. The receiver checks the
 sender and decodes each command before acting on it. Use the contract's ID limit and the
-mark-engine palette for validation. Other live messages retain their Effect schemas.
+mark-drawing palette for validation. Other live messages retain their Effect schemas.
 
 ## Public extension settings
 
@@ -204,7 +205,7 @@ keeps one export, `config`: a runtime module cannot import anything else from it
 | `openPanelOnActionClick` | Boolean enabling the toolbar action to open the side panel. |
 | `allFrames`, `matchOriginAsFallback` | Booleans for bridge injection into matching subframes and matching the initiating origin for related frames. |
 | `noScriptStartedPostMessage` | Boolean suppressing WXT's bridge startup message when true. |
-| `holdInputWhileDraft` | Boolean passed to mark-engine to hold page input during a live draft. |
+| `holdInputWhileDraft` | Boolean passed to mark-target to hold page input during a live draft. |
 
 Keep compiler settings in `tsconfig.json`. It extends `../../tsconfig.base.json`,
 loads vite/client, chrome and node types, includes `../../scripts/quality/empty.ts`
