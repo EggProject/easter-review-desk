@@ -1,6 +1,6 @@
 import type { Decision } from "@easter-review-desk/domain-schemas/decision"
 import type { Round } from "@easter-review-desk/domain-schemas/review"
-import { useTranslation } from "@easter-review-desk/i18n/runtime"
+import { useTranslation } from "@easter-review-desk/i18n/react"
 import { decisionLabel, decisionNoteParts } from "@/lib/decision-labels"
 
 export function DecisionLabel({ decision }: { decision: Decision }) {

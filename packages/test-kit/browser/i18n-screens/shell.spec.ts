@@ -1,7 +1,7 @@
 import type { Language } from "@easter-review-desk/domain-schemas/domain-schemas"
 import { expect, type Page } from "@playwright/test"
-import en from "../../../i18n/locales/en/common.json" with { type: "json" }
-import hu from "../../../i18n/locales/hu/common.json" with { type: "json" }
+import en from "@easter-review-desk/translation-catalogues/locales/en/common.json" with { type: "json" }
+import hu from "@easter-review-desk/translation-catalogues/locales/hu/common.json" with { type: "json" }
 import { seedDesk } from "../../fixtures/review-flows/shell-navigation/decisions.ts"
 import { queue } from "../../fixtures/review-flows/shell-navigation/queue.ts"
 import { decisions, leave, search } from "../../goldens/review-flows/shell-navigation/shell.ts"

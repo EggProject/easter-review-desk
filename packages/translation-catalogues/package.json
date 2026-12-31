@@ -1,0 +1,29 @@
+{
+  "name": "@easter-review-desk/translation-catalogues",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun -e \"import './package.json'\"",
+    "test": "if [ \"$CI\" = true ] && [ -z \"$REVIEW_DESK_TEST_CONFIGS\" ]; then REVIEW_DESK_TEST_CONFIGS=../../.turbo/selection; fi; if [ -n \"$REVIEW_DESK_TEST_CONFIGS\" ]; then vitest run --pool=threads --config \"$REVIEW_DESK_TEST_CONFIGS/translation-catalogues.mjs\"; else vitest run --pool=threads; fi",
+    "typecheck": "tsc --project tsconfig.json",
+    "lint": "eslint \"**/*.{ts,tsx,mts,cts}\" --no-error-on-unmatched-pattern"
+  },
+  "dependencies": {
+    "@easter-review-desk/domain-schemas": "workspace:*",
+    "i18next": "27.2.16"
+  },
+  "devDependencies": {
+    "@effect/vitest": "4.2.3",
+    "@types/node": "26.6.12",
+    "vitest": "5.1.2"
+  },
+  "exports": {
+    "./translation-catalogues": "./src/translation-catalogues.ts",
+    "./locales/en/common.json": "./src/locales/en/common.json",
+    "./locales/en/extension.json": "./src/locales/en/extension.json",
+    "./locales/en/web.json": "./src/locales/en/web.json",
+    "./locales/hu/common.json": "./src/locales/hu/common.json",
+    "./locales/hu/extension.json": "./src/locales/hu/extension.json",
+    "./locales/hu/web.json": "./src/locales/hu/web.json"
+  }
+}

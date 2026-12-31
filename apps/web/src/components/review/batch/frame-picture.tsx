@@ -1,4 +1,4 @@
-import { useTranslation } from "@easter-review-desk/i18n/runtime"
+import { useTranslation } from "@easter-review-desk/i18n/react"
 import { useState, type ReactNode } from "react"
 import type { Frame } from "@easter-review-desk/domain-schemas/media"
 import type { useMarkEditing } from "@/components/review/marks/mark-editor"

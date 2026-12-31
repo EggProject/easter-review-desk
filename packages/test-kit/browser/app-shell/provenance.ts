@@ -306,7 +306,7 @@ function themedSource(path: string, source: string): string {
   }
 }
 
-const translationImport = 'import { useTranslation } from "@easter-review-desk/i18n/runtime"'
+const translationImport = 'import { useTranslation } from "@easter-review-desk/i18n/react"'
 const translationHook = '  const { t } = useTranslation("web")'
 
 // Apply the translation hook only to the named components in the reference.

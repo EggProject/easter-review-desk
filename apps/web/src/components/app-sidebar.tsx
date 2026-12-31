@@ -1,5 +1,5 @@
 import { Fragment } from "react"
-import { Trans, useTranslation } from "@easter-review-desk/i18n/runtime"
+import { Trans, useTranslation } from "@easter-review-desk/i18n/react"
 import { ReviewDeskLogo } from "@/components/review-desk-logo"
 import { EnableNotifications } from "@/components/notifications/enable-notifications"
 import { useDesk } from "@/lib/desk-context"

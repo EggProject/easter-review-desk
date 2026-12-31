@@ -1,6 +1,6 @@
 import { PixelWidth } from "../pixel-width"
 import { Fragment } from "react"
-import { Trans, useTranslation } from "@easter-review-desk/i18n/runtime"
+import { Trans, useTranslation } from "@easter-review-desk/i18n/react"
 import { ScrollArea as ScrollAreaPrimitive } from "@base-ui/react/scroll-area"
 import { cn } from "cn"
 import type { Frame } from "@easter-review-desk/domain-schemas/media"

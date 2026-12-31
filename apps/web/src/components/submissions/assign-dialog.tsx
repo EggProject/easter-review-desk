@@ -1,4 +1,4 @@
-import { useTranslation } from "@easter-review-desk/i18n/runtime"
+import { useTranslation } from "@easter-review-desk/i18n/react"
 import { config } from "@/config"
 import { useId, useRef, useState, type RefObject } from "react"
 import type { Submission } from "@easter-review-desk/domain-schemas/submission"

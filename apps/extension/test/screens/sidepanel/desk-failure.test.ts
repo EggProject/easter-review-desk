@@ -1,5 +1,5 @@
 import { Language } from "@easter-review-desk/domain-schemas/domain-schemas"
-import { createTranslations, getI18n, setI18n } from "@easter-review-desk/i18n/runtime"
+import { createTranslations, getI18n, setI18n } from "@easter-review-desk/i18n/react"
 import { afterEach, expect, it } from "@effect/vitest"
 import type { DeskFailure } from "@/live/submit/failure.ts"
 import { deskFailureText } from "@/screens/sidepanel/desk-failure.ts"

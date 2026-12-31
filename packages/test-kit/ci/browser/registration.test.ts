@@ -501,13 +501,16 @@ it.effect.each(["events", "submissions", "tasks"])(
 )
 
 const sampleTasks = [
-  ...contractPackages.map(name => ({
+  ...[...contractPackages, "translations", "catalogue-checks"].map(name => ({
     directory: "packages/" + name, kind: "test", paths: ["test/" + name + ".test.ts", "src/" + name + ".ts"],
     outputs: [".turbo/vitest-report*.json"],
   })),
+  { directory: "packages/translation-catalogues", kind: "test",
+    paths: ["test/translation-catalogues.test.ts", "src/translation-catalogues.ts", "src/locales/hu/common.json"],
+    outputs: [".turbo/vitest-report*.json"] },
   { directory: "packages/theme", kind: "test", paths: ["test/themes-file.test.ts", "src/base.css"],
     outputs: [".turbo/vitest-report*.json"] },
-  { directory: "packages/i18n", kind: "test", paths: ["test/catalogue.test.ts", "locales/hu/common.json"],
+  { directory: "packages/i18n", kind: "test", paths: ["test/catalogue.test.ts", "src/runtime.ts", "src/react.ts", "config.json"],
     outputs: [".turbo/vitest-report*.json"] },
   { directory: "apps/web", kind: "build", paths: ["src/main.tsx", "index.html", "vite.config.ts"],
     outputs: ["dist/**", "test/dist/**"] },
@@ -551,6 +554,7 @@ it.effect("ships registered build sources and the production server's workspace 
   const instructions = readFileSync(file, "utf8").split("\n")
   const contracts = contractPackages.map(name => "packages/" + name)
   for (const path of ["bun.lock", "package.json", "tsconfig.base.json", "apps/web/**", "apps/server/**",
+    "packages/translation-catalogues/**", "packages/translations/**", "packages/catalogue-checks/package.json",
     "packages/i18n/**", "packages/theme/**", "packages/contract/package.json", "packages/contract/openapi.json",
     "packages/mark-engine/**", ...contracts.map(directory => directory + "/**")]) {
     expect(included).toContain("!" + path)

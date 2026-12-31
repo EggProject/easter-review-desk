@@ -1,4 +1,4 @@
-import { useTranslation } from "@easter-review-desk/i18n/runtime"
+import { useTranslation } from "@easter-review-desk/i18n/react"
 import {
   BlendIcon, CheckIcon, Columns2Icon, ContrastIcon, EyeIcon, EyeOffIcon, PencilLineIcon,
   Rows2Icon, SlidersHorizontalIcon, SmartphoneIcon, SplitSquareHorizontalIcon, ZoomInIcon,

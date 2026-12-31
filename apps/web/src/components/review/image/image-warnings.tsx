@@ -1,5 +1,5 @@
 import { Fragment } from "react"
-import { Trans, useTranslation } from "@easter-review-desk/i18n/runtime"
+import { Trans, useTranslation } from "@easter-review-desk/i18n/react"
 import { TriangleAlertIcon } from "lucide-react"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { shotAt } from "@/lib/image-view"

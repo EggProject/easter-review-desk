@@ -1,6 +1,6 @@
 import type { Refused, ReviewNotFound } from "@easter-review-desk/http-contract/reviews/responses"
 import type { SubmissionInputRefused } from "@easter-review-desk/http-contract/submissions/responses"
-import type { TFunction } from "./runtime.ts"
+import type { TFunction } from "./translations.ts"
 
 const refused = {
   kind: (t) => t("server.refused.kind"),

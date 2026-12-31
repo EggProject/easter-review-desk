@@ -1,9 +1,9 @@
 import { expect, it } from "@effect/vitest"
 import inventory from "../../../docs/evidence/issue-527/ui-literals.json" with { type: "json" }
-import common from "../locales/hu/common.json" with { type: "json" }
-import extension from "../locales/hu/extension.json" with { type: "json" }
-import web from "../locales/hu/web.json" with { type: "json" }
-import { catalogue } from "./catalogue.ts"
+import common from "@easter-review-desk/translation-catalogues/locales/hu/common.json" with { type: "json" }
+import extension from "@easter-review-desk/translation-catalogues/locales/hu/extension.json" with { type: "json" }
+import web from "@easter-review-desk/translation-catalogues/locales/hu/web.json" with { type: "json" }
+import { catalogue } from "@easter-review-desk/catalogue-checks/catalogue-checks"
 
 const messages = new Map([
   ...catalogue("common", common),

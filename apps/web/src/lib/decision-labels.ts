@@ -1,7 +1,7 @@
 import type { BatchSummary } from "@easter-review-desk/domain-schemas/batch-summary"
 import { isNoOptionRejection, type Decision } from "@easter-review-desk/domain-schemas/decision"
 import { DecisionLabels } from "@easter-review-desk/domain-schemas/decision-labels"
-import type { i18n, TFunction } from "@easter-review-desk/i18n/runtime"
+import type { i18n, TFunction } from "@easter-review-desk/translations/translations"
 import { Schema } from "effect"
 
 export function decisionLabel(decision: Decision, t: TFunction<"web">) {

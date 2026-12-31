@@ -1,6 +1,6 @@
 import { Refused, ReviewNotFound } from "@easter-review-desk/http-contract/reviews/responses"
 import { SubmissionInputRefused } from "@easter-review-desk/http-contract/submissions/responses"
-import type { ServerFailure } from "@easter-review-desk/i18n/server"
+import type { ServerFailure } from "@easter-review-desk/translations/server"
 import { Schema } from "effect"
 import { renderToStaticMarkup } from "react-dom/server"
 import { expect, it } from "vitest"

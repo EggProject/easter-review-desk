@@ -19,8 +19,8 @@ const resolvedModule = {
 }
 
 const literalGate = {
-  files: ["apps/{web,extension}/src/**/*.{ts,tsx}", "packages/i18n/src/**/*.{ts,tsx}"],
-  ignores: ["**/*.test.{ts,tsx}", "packages/i18n/src/{i18next,resources}.d.ts"],
+  files: ["apps/{web,extension}/src/**/*.{ts,tsx}", "packages/{i18n,translations,translation-catalogues}/src/**/*.{ts,tsx}"],
+  ignores: ["**/*.test.{ts,tsx}", "packages/translation-catalogues/src/{i18next,resources}.d.ts"],
   languageOptions: {
     parser: tseslint.parser,
     parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
@@ -50,7 +50,7 @@ export default defineConfig(
     files: [
       "apps/{web,server,mcp,deploy}/**/*.{ts,tsx,mts,cts}",
       "apps/extension/**/*.{ts,tsx,mts,cts}",
-      "packages/{contract,i18n,mark-engine,test-kit,theme}/**/*.{ts,tsx,mts,cts}",
+      "packages/{catalogue-checks,contract,i18n,mark-engine,test-kit,theme,translation-catalogues,translations}/**/*.{ts,tsx,mts,cts}",
       "packages/{domain-schemas,extension-messages,frame-messages,http-contract,mcp-contract}/**/*.{ts,tsx,mts,cts}",
       "scripts/**/*.{ts,tsx,mts,cts}",
     ],

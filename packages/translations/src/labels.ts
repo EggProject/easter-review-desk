@@ -1,6 +1,5 @@
 import type { Language } from "@easter-review-desk/domain-schemas/domain-schemas"
-import type { TFunction } from "i18next"
-import type {} from "./i18next.d.ts"
+import type { TFunction } from "./translations.ts"
 
 export function applicationLabels(t: TFunction) {
   return {

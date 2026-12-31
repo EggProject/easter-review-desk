@@ -6,6 +6,7 @@ import { Effect } from "effect"
 import { needsDependencies } from "../../../../.github/scripts/affected/select.ts"
 import { expect, it } from "@effect/vitest"
 import { isTurboRootInput, turboRootInputs } from "../../../../.github/scripts/affected/turbo-inputs.ts"
+import { isRecord } from "../../src/guards.ts"
 import { workspaceRoot } from "./workspace.ts"
 import { readBrowserMatrix, readSelection, readSummary } from "../../../../.github/scripts/commits/local-ci-plan.ts"
 import { planConsumers, run, select, turboBin, withFixtureEffect } from "./fixture.ts"
@@ -70,6 +71,17 @@ it.effect.each([false, true])("tracks the same client inputs across the button s
     }
   }))
 
+function cachedTasks(root: string, expected: string[], environment: NodeJS.ProcessEnv) {
+  const reports = join(root, ".turbo/runs")
+  const previous = new Set(readdirSync(reports))
+  const result = run(turboBin, ["run", ...expected, "--summarize", "--cache=local:rw"], root, environment)
+  expect(result.status, result.stderr).toBe(0)
+  const created = readdirSync(reports).filter(file => !previous.has(file) && file.endsWith(".json"))
+  expect(created).toHaveLength(1)
+  const summary = readSummary(readFileSync(join(reports, created[0] ?? ""), "utf8"), expected)
+  return new Map(summary.tasks.map(task => [task.taskId, task.cache]))
+}
+
 it.effect("restores selected outputs, reruns uncached tasks and invalidates transitive catalogue readers", () =>
   withFixtureEffect(fixture => {
     const { catalogue } = clientFixture(fixture, true)
@@ -78,22 +90,13 @@ it.effect("restores selected outputs, reruns uncached tasks and invalidates tran
     const head = fixture.commit("select the catalogue")
     const environment = { ...process.env, [planner.baseVariable]: base, [planner.headVariable]: head }
     delete environment.TURBO_FORCE
-    const reports = join(fixture.root, ".turbo/runs")
     const selected = select(fixture.root, [planner.selectionFlag, base, head])
     expect(selected.status, selected.stderr).toBe(0)
     const selection = readSelection(selected.stdout, [ci.checks.quality], base, head)
     const expected = [...new Set(selection.files.map(file => file.owner))].sort()
     expect(expected).toEqual([extensionTask, webTask])
     expect(selection.tasks.filter(id => id.endsWith("#test")).sort()).toEqual(expected)
-    const execute = () => {
-      const previous = new Set(readdirSync(reports))
-      const result = run(turboBin, ["run", ...expected, "--summarize", "--cache=local:rw"], fixture.root, environment)
-      expect(result.status, result.stderr).toBe(0)
-      const created = readdirSync(reports).filter(file => !previous.has(file) && file.endsWith(".json"))
-      expect(created).toHaveLength(1)
-      const summary = readSummary(readFileSync(join(reports, created[0] ?? ""), "utf8"), expected)
-      return new Map(summary.tasks.map(task => [task.taskId, task.cache]))
-    }
+    const execute = () => cachedTasks(fixture.root, expected, environment)
     const outputs = ["packages/mark-engine/dist/label", "packages/theme/dist/label",
       "apps/web/dist/label", "apps/extension/dist/label", "apps/web/dist/test", "apps/extension/dist/test"]
     fixture.write(".turbo/runs/.keep", "")
@@ -116,5 +119,57 @@ it.effect("restores selected outputs, reruns uncached tasks and invalidates tran
     for (const file of outputs) expect(readFileSync(join(fixture.root, file), "utf8")).toBe('{"label":"Save"}')
     for (const result of [cold, warm, updated]) {
       expect([...result.keys()].some(task => task.includes("/deploy#"))).toBe(false)
+    }
+  }))
+
+it.effect("restores each translation report and invalidates only readers of the changed input", () =>
+  withFixtureEffect(fixture => {
+    const catalogue = "translation-catalogues/src/locales/hu/common.json"
+    const core = "translations/src/runtime.ts"
+    const checks = "catalogue-checks/src/catalogue-checks.ts"
+    const readers = [
+      { name: "translation-catalogues", inputs: [catalogue] },
+      { name: "translations", inputs: [catalogue, core] },
+      { name: "catalogue-checks", inputs: [checks] },
+      { name: "i18n", inputs: [catalogue, core, checks] },
+    ]
+    const report = ".turbo/vitest-report.json"
+    const expected = readers.map(({ name }) => "@easter-review-desk/" + name + "#test")
+    const environment = { ...process.env }
+    delete environment.TURBO_FORCE
+    const execute = () => cachedTasks(fixture.root, expected, environment)
+    fixture.write(".turbo/runs/.keep", "")
+    for (const { name, inputs } of readers) {
+      const file = "packages/" + name + "/package.json"
+      const manifest: unknown = JSON.parse(readFileSync(join(fixture.root, file), "utf8"))
+      if (!isRecord(manifest) || !isRecord(manifest.scripts)) throw new Error("Missing scripts in " + file)
+      fixture.write(file, JSON.stringify({ ...manifest, scripts: { ...manifest.scripts, test: "bun check.ts" } }))
+      fixture.write("packages/" + name + "/check.ts",
+        `const files = ${JSON.stringify(inputs)}
+await Bun.write("${report}", JSON.stringify(await Promise.all(files.map(file => Bun.file("../" + file).text()))))`)
+    }
+    const changed = [catalogue, core, checks]
+    for (const input of changed) fixture.write("packages/" + input, "{}")
+    fixture.commit("translation reports")
+    const cold = execute()
+    for (const task of expected) expect(cold.get(task), task).toBe("MISS")
+    for (const { name } of readers) rmSync(join(fixture.root, "packages", name, report))
+    function verifyReports() {
+      for (const { name, inputs } of readers) {
+        const values = inputs.map(file => readFileSync(join(fixture.root, "packages", file), "utf8"))
+        expect(readFileSync(join(fixture.root, "packages", name, report), "utf8"), name).toBe(JSON.stringify(values))
+      }
+    }
+    const warm = execute()
+    for (const task of expected) expect(warm.get(task), task).toBe("HIT")
+    verifyReports()
+    for (const input of changed) {
+      fixture.append("packages/" + input, "\n")
+      const result = execute()
+      for (const { name, inputs } of readers) {
+        const task = "@easter-review-desk/" + name + "#test"
+        expect(result.get(task), task + " for " + input).toBe(inputs.includes(input) ? "MISS" : "HIT")
+      }
+      verifyReports()
     }
   }))

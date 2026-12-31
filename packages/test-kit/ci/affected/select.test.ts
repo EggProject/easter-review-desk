@@ -29,6 +29,7 @@ const packages = [
   contract, internationalization, markEngine, testKit, web, server, extension, deploy, theme,
   "@easter-review-desk/domain-schemas", "@easter-review-desk/http-contract", "@easter-review-desk/frame-messages",
   "@easter-review-desk/extension-messages", "@easter-review-desk/mcp-contract",
+  "@easter-review-desk/translation-catalogues", "@easter-review-desk/translations", "@easter-review-desk/catalogue-checks",
 ]
 
 function tasks(...entries: readonly string[]): string[] {

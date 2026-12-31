@@ -22,7 +22,7 @@ const indexHtml = `<!doctype html>
 // and the item holds the one half-written mark that the leave guard asks about.
 const mainTsx = `import { useEffect, useState } from "react"
 import { createRoot } from "react-dom/client"
-import { createTranslations } from "@easter-review-desk/i18n/runtime"
+import { createTranslations } from "@easter-review-desk/i18n/react"
 import { AppProviders } from "@/components/app-providers"
 import { AppHeader } from "@/components/app-header"
 import { AppSidebar } from "@/components/app-sidebar"
