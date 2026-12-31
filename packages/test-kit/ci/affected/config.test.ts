@@ -101,9 +101,9 @@ it.effect("freezes the decoded settings and preserves zero telemetry switches", 
 
 it.effect("loads the bootstrap configuration beside the scripts before install and runs the configured check", () =>
   withFixtureEffect((fixture) => {
-    const folder = "isolated"
+    const folder = "isolated/scripts"
     for (const script of ["config.ts", "test-inputs.json", "affected/test-files.ts", "affected/test-plan.ts", "affected/browser-plan.ts", "affected/root-checks.ts", "affected/git-range.mts",
-      "affected/select.ts", "affected/vitest-plan.ts", "affected/turbo-inputs.ts", "affected/turbo-tasks.ts", "check/run.ts"]) {
+      "affected/select.ts", "affected/style-inputs.ts", "affected/vitest-plan.ts", "affected/turbo-inputs.ts", "affected/turbo-tasks.ts", "check/run.ts"]) {
       fixture.write(`${folder}/${script}`, readFileSync(join(workspaceRoot, ".github/scripts", script), "utf8"))
     }
     fixture.write(`${folder}/config.json`, JSON.stringify({
@@ -114,7 +114,7 @@ it.effect("loads the bootstrap configuration beside the scripts before install a
     const head = fixture.commit("alternate configuration")
     const plan = run("bun", [`${folder}/affected/select.ts`, planner.planFlag, fixture.head, head], fixture.root)
     expect(plan.status, plan.stderr).toBe(0)
-    expect(plan.stdout).toBe("install true\ncheck alternate\n")
+    expect(plan.stdout).toBe("install true\ncheck quality\ncheck alternate\n")
     const result = run("bun", [`${folder}/check/run.ts`, "alternate"], fixture.root)
     expect(result.status, result.stderr).toBe(0)
     expect(result.stdout).toContain("ran-probe")
