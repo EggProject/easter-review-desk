@@ -100,7 +100,7 @@ export function boundaryViolations(root: string, folders: readonly string[], fil
 }
 
 export function verifyBoundaries(problems: readonly string[], legacy: readonly string[]) {
-  const unexpected = problems.filter(problem => !legacy.includes(problem))
+  const unexpected = problems.filter(problem => problem.startsWith("cycle: ") || !legacy.includes(problem))
   const obsolete = legacy.filter(problem => !problems.includes(problem)).map(problem => "obsolete: " + problem)
   if (unexpected.length || obsolete.length) throw new Error([...unexpected, ...obsolete].join("\n"))
 }
@@ -109,6 +109,5 @@ if (import.meta.main) {
   const files = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard",
     "--", "apps", "packages"], { encoding: "utf8" }).split("\0").filter(Boolean)
   const recorded = Object.entries(policy.legacy).flatMap(([file, entries]) => entries.map(entry => file + " -> " + entry))
-  for (const cycle of policy.legacyCycles) recorded.push("cycle: " + cycle.join(" -> "))
   verifyBoundaries(boundaryViolations(process.cwd(), manifest.workspaces, files), recorded)
 }

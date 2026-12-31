@@ -1,6 +1,6 @@
-import { isRecord, isServeLine } from "../../src/guards.ts"
-import { matches, rendered } from "../../src/browser/rendered.ts"
-import { config as shared } from "../../src/config.ts"
+import { isRecord, isServeLine } from "@easter-review-desk/browser-harness/guards"
+import { matches, rendered } from "@easter-review-desk/browser-harness/browser/rendered"
+import { config as shared } from "@easter-review-desk/browser-harness/config"
 import { eventsRoutes } from "@easter-review-desk/http-contract/events/group"
 import { reviewsRoutes } from "@easter-review-desk/http-contract/reviews/group"
 import { evidencePath, suite } from "./config.ts"
@@ -10,9 +10,9 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { expect, type APIResponse, type Locator, type Page } from "@playwright/test"
-import { test } from "../../src/browser/pinned-theme.ts"
+import { test } from "@easter-review-desk/browser-harness/browser/pinned-theme"
 import type { Refused } from "@easter-review-desk/http-contract/reviews/responses"
-import { startService, type StartedService } from "../../src/browser/service.ts"
+import { startService, type StartedService } from "@easter-review-desk/browser-harness/browser-harness"
 
 const evidenceFolder = evidencePath(suite.evidence)
 

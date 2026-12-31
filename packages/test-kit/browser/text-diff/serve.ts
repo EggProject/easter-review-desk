@@ -1,8 +1,8 @@
-import { isServeLine } from "../../src/guards.ts"
+import { isServeLine } from "@easter-review-desk/browser-harness/guards"
 import { staticRoutes } from "../../../../scripts/browser/assets.ts"
 import { eventsRoutes } from "@easter-review-desk/http-contract/events/group"
-import { config } from "../../src/config.ts"
-import { startService } from "../../src/browser/service.ts"
+import { config } from "@easter-review-desk/browser-harness/config"
+import { startService } from "@easter-review-desk/browser-harness/browser-harness"
 
 const snapshot = await Bun.file(
   new URL("../../fixtures/prototype/snapshot.json", import.meta.url)
@@ -30,7 +30,7 @@ function terminate() {
 process.on("SIGTERM", terminate)
 process.on("SIGINT", terminate)
 
-const marks = await startService("apps/server/test/reviews/marks/serve.ts")
+const marks = await startService("apps/server/test/reviews/marks/browser.ts")
 try {
   if (!isServeLine(marks.line)) throw new Error("unexpected mark service line")
   const marksUrl = marks.line.url

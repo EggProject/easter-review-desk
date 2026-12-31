@@ -3,12 +3,12 @@ import * as smoke from "../../browser/ci-browser-smoke/config.ts"
 import * as capture from "../../browser/extension-capture/config.ts"
 import * as frame from "../../browser/frame-messages/config.ts"
 import * as errors from "../../browser/html-capture-errors/config.ts"
-import { decodeProbeConfig } from "../../src/browser/extension-install/settings.ts"
-import probe from "../../config/extension-install.json" with { type: "json" }
+import { decodeProbeConfig } from "@easter-review-desk/browser-harness/browser/extension-install/settings"
+import probe from "@easter-review-desk/browser-harness/config/extension-install.json" with { type: "json" }
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { vi } from "vitest"
-import { config } from "../../src/config.ts"
+import { config } from "@easter-review-desk/browser-harness/config"
 
 it.effect("requires complete capture settings and rejects malformed fields", () => Effect.sync(() => {
   for (const { config, decodeConfig } of [driver, smoke, capture, frame, errors]) {
@@ -40,12 +40,12 @@ it.effect("requires complete capture settings and rejects malformed fields", () 
 it.effect("applies alternate caret behavior to Playwright screenshot expectations", () => Effect.promise(async () => {
   const caret = config.caret === "hide" ? "initial" : "hide"
   vi.resetModules()
-  vi.doMock("../../config/shared.json", () => ({ default: { ...config, caret } }))
+  vi.doMock("@easter-review-desk/browser-harness/config/shared.json", () => ({ default: { ...config, caret } }))
   try {
     const alternate = (await import("../../playwright.config.ts")).default
     expect(alternate.expect?.toHaveScreenshot).toMatchObject({ caret, maxDiffPixels: 0, threshold: 0 })
   } finally {
-    vi.doUnmock("../../config/shared.json")
+    vi.doUnmock("@easter-review-desk/browser-harness/config/shared.json")
     vi.resetModules()
   }
 }))

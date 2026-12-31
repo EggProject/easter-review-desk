@@ -7,9 +7,9 @@ import { turboConfig } from "../../../../.github/scripts/affected/turbo-inputs.t
 import { browserPlan, browserReasons, taskPrefix } from "../../../../.github/scripts/affected/browser-plan.ts"
 import { changedFiles } from "../../../../.github/scripts/affected/git-range.mts"
 import { affectedTasks, taskGraph } from "../../../../.github/scripts/affected/turbo-tasks.ts"
-import { affected, graph } from "./mock-tasks.ts"
-import { run, select, turboBin, withFixtureEffect, workspaceRoot } from "../affected/fixture.ts"
-import { browserSuites } from "./suites.ts"
+import { affected, graph } from "@easter-review-desk/browser-inputs/mock-tasks"
+import { run, select, turboBin, withFixtureEffect, workspaceRoot } from "@easter-review-desk/planner-tests/fixture"
+import { browserSuites } from "@easter-review-desk/browser-inputs/suites"
 
 const planner = join(workspaceRoot, ".github/scripts/affected/browser-plan.ts")
 const suiteRoot = "packages/test-kit/browser"
@@ -39,7 +39,7 @@ const cases = [
   { path: "apps/web/src/components/ui/button.tsx", expected: styled.filter(suite => suite !== "submission-storage") },
   ...["packages/theme/src/base.css", "packages/theme/src/themes/eggproject/mapping.css", "packages/i18n/locales/hu/common.json"]
     .map(path => ({ path, expected: styled })),
-  { path: "packages/test-kit/config/extension-flows.json", expected: ["extension-flows", "i18n-screens", "theme-screens"] },
+  { path: "packages/test-fixtures/config/extension-flows.json", expected: ["extension-flows", "i18n-screens", "theme-screens"] },
   { path: "apps/web/src/screens/review.tsx", expected: [
     "app-routes", "app-shell", "assembled-mcp", "auth-flows", "docker-deploy", "extension-flows", "i18n-screens",
     "inbox", "live-page-marks", "live-page-submit", "review-flows", "review-send", "server-mark-reload",
@@ -75,7 +75,7 @@ const cases = [
   { path: "scripts/quality/empty.ts", expected: [] },
   { path: `${suiteRoot}/image-pair/image-pair.spec.ts`, expected: ["image-pair"] },
   { path: "packages/test-kit/goldens/image-pair/prototype.json", expected: ["image-pair"] },
-  { path: "apps/server/test/reviews/intake/serve.ts", expected: ["decision-panel", "intake-observation"] },
+  { path: "apps/server/test/reviews/intake/browser.ts", expected: ["decision-panel", "intake-observation"] },
   { path: "packages/test-kit/fixtures/cart-bundle.ts", expected: [
     "chrome-driver", "ci-browser-smoke", "extension-flows", "html-capture-errors", "html-mark-capture", "html-variants",
   ] },
@@ -90,7 +90,7 @@ const cases = [
     "review-changes", "review-flows", "review-send", "server-mark-reload", "server-restart", "session-announcement",
     "text-diff", "theme-screens",
   ] },
-  { path: "packages/test-kit/src/browser/extension-loader.ts", expected: [
+  { path: "packages/browser-harness/src/browser/extension-loader.ts", expected: [
     "auth-flows", "chrome-driver", "ci-browser-smoke", "docker-deploy", "extension-capture", "extension-flows", "html-anchor", "html-capture-errors",
     "html-mark-capture", "i18n-screens", "live-page-marks", "live-page-submit", "theme-screens",
   ] },
@@ -111,8 +111,8 @@ const cases = [
     "text-diff", "theme-screens", "video-marks",
   ] },
   { path: "packages/mark-engine/src/index.ts", expected: [] },
-  ...["packages/theme/config.json", "packages/theme/src/config.ts", "packages/test-kit/src/browser/theme.ts",
-    "packages/test-kit/src/browser/pinned-theme.ts"].map((path) => ({ path, expected: [
+  ...["packages/theme/config.json", "packages/theme/src/config.ts", "packages/browser-harness/src/browser/theme.ts",
+    "packages/browser-harness/src/browser/pinned-theme.ts"].map((path) => ({ path, expected: [
     "app-routes", "app-shell", "arrival-notification", "assembled-mcp", "auth-flows", "batch-editor", "batch-marking",
     "batch-results", "command-palette", "decision-history", "decision-panel", "docker-deploy",
     ...(path.startsWith("packages/theme/") ? ["extension-capture"] : []), "extension-flows", "frame-messages",
@@ -132,8 +132,8 @@ const cases = [
     "i18n-screens", "live-state", "query-observation", "review-changes", "review-flows", "review-send", "server-mark-reload",
     "sse-reconnect", "text-diff", "theme-screens",
   ] },
-  { path: "apps/server/test/reviews/intake/assets.ts", expected: [
-    "app-routes", "assembled-mcp", "auth-flows", "batch-marking", "decision-history", "decision-panel", "docker-deploy", "extension-flows", "frame-messages",
+  { path: "packages/test-fixtures/src/server/reviews/intake/assets.ts", expected: [
+    "app-routes", "assembled-mcp", "auth-flows", "batch-marking", "batch-results", "decision-history", "decision-panel", "docker-deploy", "extension-flows", "frame-messages",
     "html-serving", "html-variants", "html-viewer", "i18n-screens", "review-changes",
     "review-flows", "review-send", "server-mark-reload", "server-restart", "text-diff", "theme-screens",
   ] },
@@ -182,7 +182,7 @@ const cases = [
   ] },
   { path: "apps/server/test/queries/seed.ts", expected: ["decision-history", "query-observation"] },
   { path: "apps/server/test/storage/fixtures.ts", expected: ["media-http"] },
-  { path: "apps/server/test/app-routes/serve.ts", expected: [
+  { path: "apps/server/test/app-routes/browser.ts", expected: [
     "app-routes", "extension-flows", "i18n-screens", "review-flows", "review-send", "server-mark-reload", "text-diff", "theme-screens",
   ] },
   { path: "apps/server/test/submissions/cart.ts", expected: [

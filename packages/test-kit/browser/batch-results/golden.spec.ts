@@ -1,5 +1,5 @@
 import { suite as scenario } from "./config.ts"
-import { config } from "../../src/config.ts"
+import { config } from "@easter-review-desk/browser-harness/config"
 import { readFile } from "node:fs/promises"
 import { expect, type Locator } from "@playwright/test"
 import {

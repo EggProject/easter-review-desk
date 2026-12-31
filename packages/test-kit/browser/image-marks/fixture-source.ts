@@ -67,7 +67,7 @@ createRoot(rootElement).render(
 
 function fixtureAppTsx(): string {
   return `import { useCallback, useEffect, useId, useRef, useState } from "react"
-import { isRecord } from ${JSON.stringify(fileURLToPath(new URL("../../src/guards.ts", import.meta.url)))}
+import { isRecord } from ${JSON.stringify(fileURLToPath(import.meta.resolve("@easter-review-desk/browser-harness/guards")))}
 import { DeskProvider } from "@/lib/desk-context"
 import { LeaveGuardProvider, useReportDraft } from "@/components/review/leave-guard"
 import { PictureMarkForm } from "@/components/review/marks/picture-mark-form"

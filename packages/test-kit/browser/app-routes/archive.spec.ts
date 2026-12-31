@@ -1,6 +1,6 @@
-import { matches, rendered } from "../../src/browser/rendered.ts"
-import { deskConditions } from "../../src/config.ts"
-import { config as defaults } from "../../src/config.ts"
+import { matches, rendered } from "@easter-review-desk/browser-harness/browser/rendered"
+import { deskConditions } from "@easter-review-desk/browser-harness/config"
+import { config as defaults } from "@easter-review-desk/browser-harness/config"
 import { noOptionLabel } from "@easter-review-desk/domain-schemas/decision"
 import { queriesRoutes } from "@easter-review-desk/http-contract/queries/group"
 import { evidenceUrl, suite } from "./config.ts"
@@ -15,7 +15,7 @@ import {
   uploadFiles,
   uploadReview,
   type SavedDecision,
-} from "./api.ts"
+} from "@easter-review-desk/test-fixtures/browser/app-routes/api"
 import { archiveHtmlItem, archivePairItem, type FixtureItem } from "./fixtures.ts"
 import { expectSearchLabels } from "./decision-language.ts"
 import { deskTest } from "./harness.ts"

@@ -1,9 +1,9 @@
 import { prebuiltExtension } from "../../../../scripts/browser/extension.ts"
-import { config as shared } from "../../src/config.ts"
+import { config as shared } from "@easter-review-desk/browser-harness/config"
 import { readFile } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
 import { expect, test } from "@playwright/test"
-import { launchChromeWithExtension } from "../../src/browser/extension-loader.ts"
+import { launchChromeWithExtension } from "@easter-review-desk/browser-harness/browser/extension-loader"
 
 const productUrl = new URL("../../../../apps/extension/", import.meta.url)
 const product = fileURLToPath(productUrl)

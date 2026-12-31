@@ -1,14 +1,14 @@
 import { expect, type APIRequestContext } from "@playwright/test"
-import { test as base } from "../../src/browser/pinned-theme.ts"
+import { test as base } from "@easter-review-desk/browser-harness/browser/pinned-theme"
 import { Schema } from "effect"
-import { startService } from "../../src/browser/service.ts"
-import type { FixtureCase } from "./cases.ts"
+import { startService } from "@easter-review-desk/browser-harness/browser-harness"
+import type { FixtureCase } from "@easter-review-desk/test-fixtures/browser/decision-history/cases"
 
 const decodeLine = Schema.decodeUnknownSync(Schema.Struct({ url: Schema.String }))
 
 export const test = base.extend<{ deskUrl: string }>({
   deskUrl: async ({}, use) => {
-    const service = await startService("apps/server/test/decision-history/serve.ts")
+    const service = await startService("apps/server/test/decision-history/browser.ts")
     try {
       await use(decodeLine(service.line).url)
     } finally {

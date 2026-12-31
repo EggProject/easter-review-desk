@@ -1,11 +1,11 @@
-import { matches, rendered } from "../../src/browser/rendered.ts"
+import { matches, rendered } from "@easter-review-desk/browser-harness/browser/rendered"
 import { queriesRoutes } from "@easter-review-desk/http-contract/queries/group"
 import { createHash } from "node:crypto"
 import { readFile } from "node:fs/promises"
 import { expect, type APIRequestContext } from "@playwright/test"
 import { Schema } from "effect"
 import { seed, test } from "./browser-fixture.ts"
-import { prototypePictures } from "./cases.ts"
+import { prototypePictures } from "@easter-review-desk/test-fixtures/browser/decision-history/cases"
 import { archive } from "./read-fixture.ts"
 
 const ArchivedMedia = Schema.Struct({

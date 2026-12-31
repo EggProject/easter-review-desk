@@ -1,6 +1,6 @@
 import { preferencesPath } from "@easter-review-desk/http-contract/preferences/preferences"
 import { expect, type Page } from "@playwright/test"
-import { observe } from "../../src/browser/i18n/collect.ts"
+import { observe } from "@easter-review-desk/browser-harness/browser/i18n/collect"
 import { expectLanguage, saveLanguage } from "../auth-flows/language.ts"
 import type { Mode } from "./check.ts"
 

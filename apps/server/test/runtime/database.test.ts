@@ -2,7 +2,7 @@ import { config } from "../../src/config.ts"
 import { writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
-import { tempFolder } from "@easter-review-desk/test-kit/effect/temp-folder"
+import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 

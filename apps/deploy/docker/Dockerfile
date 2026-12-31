@@ -15,6 +15,7 @@ RUN bun install --frozen-lockfile --ignore-scripts \
  && bun run --cwd apps/web build:application \
  && bun run --cwd apps/server build-frame.ts
 
+# Both install stages need every workspace manifest. Keep test sources out of the runtime image.
 # The dependencies of the target platform (sharp ships one native package per CPU).
 FROM --platform=$BUILDPLATFORM ${BUN_IMAGE} AS deps
 ARG TARGETARCH

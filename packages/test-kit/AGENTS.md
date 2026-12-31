@@ -5,13 +5,15 @@ The test support package of Review Desk. It lives in `packages/test-kit`, and it
 
 ## Purpose
 
-The package holds the fixtures, the golden inputs and the harnesses of the real service, HTTP MCP and
-Chrome tests. Its process launchers do not import a product package at runtime.
+The test kit owns the Chrome and integration suites and their recorded inputs.
+Use [browser-harness](../browser-harness/AGENTS.md) to start a real process or Chrome,
+[test-fixtures](../test-fixtures/AGENTS.md) for shared samples and listeners,
+[browser-inputs](../browser-inputs/AGENTS.md) to trace runtime files and
+[planner-tests](../planner-tests/AGENTS.md) to verify CI selection.
 
 ## Owns
 
-- The Effect test helpers.
-- The browser test helpers and the Chrome installation check.
+- The probes for the Chrome installation check.
 - The release verification helpers.
 - The fixtures and the golden inputs.
 - The Playwright suites under `browser/<feature>`, one folder per feature.
@@ -30,22 +32,19 @@ Chrome tests. Its process launchers do not import a product package at runtime.
 
 ## Layout
 
-- `src/effect` and `src/browser`
 - `fixtures/` and `goldens/`
 - `browser/<feature>/`, one folder per suite, configured by `playwright.config.ts`
-- `ci/` (`affected`, `audit`, `browser`, `commits`, `release`). The affected fixtures exercise file selection and execution verification.
+- `ci/` holds browser, audit, commit and release checks and the CI comparison document.
 - `test/`
-
-`src/release-verification` and `integration/` do not exist yet.
 
 ## Chrome installation check
 
 Run `bun run build` then `bun run extension:install-check` from `apps/extension`
-on macOS. The product script starts `src/browser/extension-install/cli/index.ts`.
+on macOS. The product script starts `packages/browser-harness/src/browser/extension-install/cli/index.ts`.
 The check uses the unpacked build in `.output/chrome-mv3` and removes its temporary
 profile on success, failure and termination signals.
 
-Under `src/browser/extension-install/`:
+Under `packages/browser-harness/src/browser/extension-install/`:
 
 - `cli/` starts and coordinates the check, resolves configuration and reports errors.
 - `chrome/` validates the build and manages Chrome for Testing, profiles and waits.
@@ -89,8 +88,7 @@ keyboard and pointer to that single controller until it exits.
 
 ## Entry points
 
-- The package is entered through the export map of `package.json`:
-  `@easter-review-desk/test-kit/<path under src>` resolves to `src/<path>.ts`.
+- Import shared helpers through the owning package’s explicit exports.
 - `playwright.config.ts` configures the browser suites, and each suite stands in `browser/<feature>/`.
 - `bun run browser <feature>` starts a suite from the repository root.
 
@@ -102,7 +100,7 @@ The package commands below use `packages/test-kit` as the working directory.
 - The whole test suite: `bun run test`.
 - Single test scripts:
   - `bun run test:harness`
-  - `bun run test:ci-affected` selects the planner tests. The directory comes from `planner.discovery.affected` in `.github/scripts/config.json`. The hosted runner passes `REVIEW_DESK_TEST_CONFIGS` to Turbo and the root check. Each run uses a generated Vitest config outside the checkout with the package settings and its own file list. `REVIEW_DESK_TEST_SELECTION` holds the digest of these configs, so Turbo reuses a test result only for the same file list. The report goes to `.turbo/vitest-report.json` in the package and comes back with a cached result. The package task excludes planner tests in CI.
+  - Run `bun run test:ci-affected` from `packages/planner-tests`. The root check and this package each use a generated Vitest config and a distinct `.turbo/vitest-report.json`. The digest in `REVIEW_DESK_TEST_SELECTION` binds each cached report to the selected files.
   - `bun .github/scripts/check/task-inputs.ts` from the root compares the files that `tsc` reads with the inputs in `turbo.json`, for every lint and typecheck task that the summaries in `.turbo/runs` show as executed. For a test task the hosted runner itself fails when a changed file that selected a test is not one of the inputs.
   - `bun run test:commits`
   - `bun run test:ci-browser`
@@ -127,7 +125,7 @@ A golden changes only through an explicit update run from the repository root, f
 
 - `scripts/browser/update-snapshots.ts` refuses every mode other than `none` when `CI=true` or
   `REVIEW_DESK_VERIFIED_INSTALL` is set. It stops before the prebuild and Docker start.
-- An update run adds `--grep-invert` with `goldenReaderTag` from `config/shared.json`, so the specs
+- An update run adds `--grep-invert` with `goldenReaderTag` from `packages/browser-harness/config/shared.json`, so the specs
   with that tag, which read goldens as their inputs, do not run while goldens are written. The run
   refuses a `--grep-invert` of its own.
 - The run writes into its private checkout. Whatever its exit code, `scripts/browser/keep-goldens.ts` then copies
@@ -176,8 +174,8 @@ Keep the required files and remove those private copies following
 ### Theme of the browser suites
 
 A suite whose goldens, prototype references, colour checks or evidence screenshots show a product page
-selects the theme they were recorded in, `pinnedTheme` from `config/shared.json`, before its first navigation.
-`src/browser/pinned-theme.ts` provides the means:
+selects the theme they were recorded in, `pinnedTheme` from `packages/browser-harness/config/shared.json`, before its first navigation.
+`packages/browser-harness/src/browser/pinned-theme.ts` provides the means:
 
 - `test` overrides the Playwright `context` fixture, so every page of the test starts with the theme. Import it
   instead of the `test` of `@playwright/test` and extend it in the suite fixtures.
@@ -200,15 +198,15 @@ Pass typed values into reusable helpers so importing another suite's helpers
 does not load its settings. Register any unavoidable cross-suite decoder and
 JSON reads in Turbo and the browser registration tests before sharing them.
 
-T2 owns `config/extension-install.json` and the checker under
-`src/browser/extension-install/`. It also coordinates installation fixture
+T2 owns `packages/browser-harness/config/extension-install.json` and the checker under
+`packages/browser-harness/src/browser/extension-install/`. It also coordinates installation fixture
 settings with T6. Installation runs separately from Playwright. T3 through T12
 own their allocated suites. Keep product settings in the owning application.
 
 ### Shared command settings
 
-Edit `packages/test-kit/config/shared.json`. The package decodes all sections through
-`src/config.ts` at startup. All fields except `playwright.workers` are required. Unknown fields fail validation.
+Edit `packages/browser-harness/config/shared.json`. The package decodes all sections through
+`packages/browser-harness/src/config.ts` at startup. All fields except `playwright.workers` are required. Unknown fields fail validation.
 Positive integers below are limited to 2,147,483,647.
 
 - `vitestWorkers` sets the worker limit for each of MCP, server and test-kit.
@@ -227,7 +225,7 @@ Positive integers below are limited to 2,147,483,647.
   `reporter` defaults to `list` and also accepts `line` or `dot`. CLI overrides still apply.
   `updateSnapshots` must be `none`, so only an explicit update run writes a golden.
 - `pinnedTheme` (`klasszikus`) is the theme that the look-pinning suites select. It is a lowercase
-  theme id; `src/browser/theme.ts` refuses an id the theme registry does not list.
+  theme id; `packages/browser-harness/src/browser/theme.ts` refuses an id the theme registry does not list.
 - `goldenReaderTag` (`@golden-reader`) tags the specs that read goldens. An update run leaves
   them out. It is `@` and a lowercase letter, followed by lowercase letters, digits and hyphens.
 - `browser.viewport.width` and `height` are positive integer CSS pixels (1440 by 900).
@@ -312,8 +310,8 @@ Follow the root type assertion ban and unit test every exported type guard as sp
   import a product package at runtime.
 - The browser container holds Bun, so a browser suite can start the real server of a product
   package: the suite launches the owner package's fixture entry
-  (`<package>/test/<feature>/serve.ts`) with `startService` from
-  `src/browser/service.ts`, and such an entry prints one JSON line and runs until the suite
+  (`apps/server/test/<feature>/browser.ts`) with `startService` from
+  `@easter-review-desk/browser-harness/browser-harness`, and such an entry prints one JSON line and runs until the suite
   stops it.
 - `playwright.config.ts` sets a device scale factor of 2. Suite owners T6, T7 and T10
   retain explicit scale overrides of 1. The `browser/html-viewer` suite runs at
@@ -333,7 +331,7 @@ Integer settings range from 1 through 2147483647. Tolerances are exclusive
 CSS pixel bounds greater than zero and at most one.
 
 - `config/chrome-driver.json` sets `evidenceDirectory` for issue 18.
-- `config/shared.json` sets `caret` (hide or initial, initially hide)
+- `packages/browser-harness/config/shared.json` sets `caret` (hide or initial, initially hide)
   for Playwright screenshot expectations and direct cart screenshots.
   In `config/ci-browser-smoke.json`, `evidenceFile` names the issue 81 PNG with a basename of letters, digits,
   underscores or hyphens.
@@ -586,7 +584,7 @@ frame (`selectedMinDb`, 40 dB) and maximum for both neighbors
 must exceed the maximum. `seekDigits` sets decimal precision for the seek
 time in seconds (integer from 0 to 100, default 3). The query suite inherits
 the shared viewport and scale. The app-shell server uses the shared fixture
-host and port. Its required `config/prototype.json` field `webBuild` defaults
+host and port. Its required `packages/test-fixtures/config/prototype.json` field `webBuild` defaults
 to `../../../../apps/web/dist/` relative to the fixture module. Use a directory
 under `../../../../apps/web/` with a trailing slash and the same segment
 characters as the evidence paths.
@@ -636,7 +634,7 @@ ACCESSIBILITY_ENABLED=1 GTK_MODULES=gail:atk-bridge REVIEW_DESK_DOCS_RUN=1 dbus-
 
 ### Extension installation settings
 
-Edit the required `installation` section in `config/extension-install.json`.
+Edit the required `installation` section in `packages/browser-harness/config/extension-install.json`.
 The checker rejects extra keys. Counts, dimensions and times are signed 32-bit
 integers with the bounds below. The built manifest supplies name and version.
 Chrome installation requires Manifest V3.
@@ -730,10 +728,10 @@ remain independent of the product. The `theme-screens` suite checks the approved
 appearance of each screen.
 
 - `review-flows` covers navigation, viewers and batch decisions.
-  `config/review-flows.json` sets the rendering options, stacked and mobile
+  `packages/test-fixtures/config/review-flows.json` sets the rendering options, stacked and mobile
   viewports, gesture steps, pixel distances, hit counts and scrollbar tolerance.
 - `extension-flows` covers the HTML viewer, captures, histories, submissions
-  and the side panel. `config/extension-flows.json` sets the rendering options,
+  and the side panel. `packages/test-fixtures/config/extension-flows.json` sets the rendering options,
   Chrome launch flags, viewports, scroll parameters, geometry bounds and
   the panel digest. The shared Geist digests live in `config/theme-screens.json`.
   Use a positive integer for the ancestor
@@ -745,7 +743,7 @@ appearance of each screen.
 
 ### Shared rendering and batch fixtures
 
-In `config/shared.json`, `rendering` selects the locale, time zone and color
+In `packages/browser-harness/config/shared.json`, `rendering` selects the locale, time zone and color
 scheme. The screenshot contract requires headed Chromium, disabled animations,
 device or CSS scale according to the capture, and zero pixel and threshold
 tolerance for both `toHaveScreenshot` and `toMatchSnapshot`. `scenarios` holds positive signed 32-bit viewport dimensions,
@@ -781,9 +779,9 @@ related screens in Review Desk and record the decisions in the issue.
 
 The `auth-flows` and `extension-flows` preference tests use the production
 Desk fixture. Start their user contexts with empty storage so the tests can
-observe the real initial mode. The shared helpers in `src/browser/preferences.ts`
+observe the real initial mode. The shared helpers in `packages/browser-harness/src/browser/preferences.ts`
 wait for the PATCH response and observe the two document attributes. The
-screenshots go to the `preferencesEvidence` directory in `config/shared.json`.
+screenshots go to the `preferencesEvidence` directory in `packages/browser-harness/config/shared.json`.
 The isolated app-routes and prototype servers each keep their own preference
 values. When a scenario reuses the same user for successive emulated system
 schemes, restore system mode after testing an explicit mode.

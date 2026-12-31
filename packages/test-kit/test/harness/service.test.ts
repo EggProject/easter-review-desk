@@ -2,7 +2,7 @@ import { readFileSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { expect, it } from "@effect/vitest"
-import { startService } from "../../src/browser/service.ts"
+import { startService } from "@easter-review-desk/browser-harness/browser-harness"
 
 const nonJsonPidFile = join(tmpdir(), "review-desk-service-non-json.pid")
 

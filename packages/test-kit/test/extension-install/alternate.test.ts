@@ -1,10 +1,10 @@
-import raw from "../../config/extension-install.json" with { type: "json" }
+import raw from "@easter-review-desk/browser-harness/config/extension-install.json" with { type: "json" }
 import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { expect, it } from "@effect/vitest"
 import { vi } from "vitest"
-import { installation as defaults } from "../../src/browser/extension-install/settings.ts"
+import { installation as defaults } from "@easter-review-desk/browser-harness/browser/extension-install/settings"
 
 it("uses alternate launch, profile and desktop settings across process boundaries", async () => {
   const folder = await mkdtemp(join(tmpdir(), "installation-tools-"))
@@ -17,10 +17,10 @@ it("uses alternate launch, profile and desktop settings across process boundarie
   const mac = { ...defaults.driver, swift, layer: 2, maxElements: 7, includeScreenshot: true, maxImageDimension: Math.max(chrome.width, chrome.height) }
   const installation = { ...defaults, chrome, profile, linux, driver: mac }
   vi.resetModules()
-  vi.doMock("../../config/extension-install.json", () => ({ default: { ...raw, installation } }))
+  vi.doMock("@easter-review-desk/browser-harness/config/extension-install.json", () => ({ default: { ...raw, installation } }))
   try {
-    const { chromeArguments } = await import("../../src/browser/extension-install/chrome/chrome-process.ts")
-    const { createProfile, readProfileState, removeProfile } = await import("../../src/browser/extension-install/chrome/profile.ts")
+    const { chromeArguments } = await import("@easter-review-desk/browser-harness/browser/extension-install/chrome/chrome-process")
+    const { createProfile, readProfileState, removeProfile } = await import("@easter-review-desk/browser-harness/browser/extension-install/chrome/profile")
     const path = await createProfile()
     try {
       expect(path).toContain(profile.prefix)
@@ -42,7 +42,7 @@ it("uses alternate launch, profile and desktop settings across process boundarie
     await expect(readdir(path)).rejects.toMatchObject({ code: "ENOENT" })
 
     await writeFile(python, '#!/bin/sh\nprintf "%s\\0" "$@" > "$0.args"\n', { mode: 0o700 })
-    const { desktopClick, chooseLinuxFolder } = await import("../../src/browser/extension-install/linux/linux.ts")
+    const { desktopClick, chooseLinuxFolder } = await import("@easter-review-desk/browser-harness/browser/extension-install/linux/linux")
     for (const action of [desktopClick, chooseLinuxFolder]) {
       await action(folder, new AbortController().signal)
       const [flag, script, ...args] = (await readFile(python + ".args", "utf8")).split("\0")
@@ -62,7 +62,7 @@ if [ "$2" = bring_to_front ]; then
 fi
 echo '{"windows":[{"window_id":1,"title":"visible","layer":2,"is_on_screen":true},{"window_id":2,"title":"hidden","layer":2,"is_on_screen":false},{"window_id":3,"title":"other","layer":1,"is_on_screen":true}],"elements":[],"screenshot_width":42,"screenshot_height":24}'
 `, { mode: 0o700 })
-    const { createCuaDriver } = await import("../../src/browser/extension-install/macos/cua-driver.ts")
+    const { createCuaDriver } = await import("@easter-review-desk/browser-harness/browser/extension-install/macos/cua-driver")
     const cua = createCuaDriver(driver)
     expect(await cua.windows(1)).toEqual([{ id: 1, title: "visible" }])
     await writeFile(swift, `#!/bin/sh
@@ -86,7 +86,7 @@ echo unsupported
     await cua.screenshot(1, 1, "shot.png")
     expect(JSON.parse(await readFile(driver + ".args", "utf8"))).toMatchObject({ max_image_dimension: mac.maxImageDimension, screenshot_out_file: "shot.png" })
   } finally {
-    vi.doUnmock("../../config/extension-install.json")
+    vi.doUnmock("@easter-review-desk/browser-harness/config/extension-install.json")
     vi.resetModules()
     await rm(folder, { recursive: true, force: true })
   }

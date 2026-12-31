@@ -1,12 +1,12 @@
-import { isServeLine } from "../../src/guards.ts"
-import { rendered } from "../../src/browser/rendered.ts"
+import { isServeLine } from "@easter-review-desk/browser-harness/guards"
+import { rendered } from "@easter-review-desk/browser-harness/browser/rendered"
 import { assetUrl } from "../../../../scripts/browser/assets.ts"
 import { mediaPrefix } from "@easter-review-desk/http-contract/media/group"
 import { resolveEvidence, settings } from "./config.ts"
 import { createHash } from "node:crypto"
 import { expect, test } from "@playwright/test"
 import type { Locator, Page } from "@playwright/test"
-import { startService } from "../../src/browser/service.ts"
+import { startService } from "@easter-review-desk/browser-harness/browser-harness"
 
 const evidenceScreenshot = resolveEvidence(settings.evidence)
 
@@ -141,7 +141,7 @@ function sampleRow(page: Page, sampleKey: string, author: "agent" | "user"): Loc
 }
 
 test("saves, edits, reloads and deletes own marks through the real mark handlers on a disk store", async ({ page }) => {
-  const service = await startService("apps/server/test/reviews/marks/serve.ts")
+  const service = await startService("apps/server/test/reviews/marks/browser.ts")
   try {
     if (!isServeLine(service.line)) throw new Error(`unexpected serve line: ${JSON.stringify(service.line)}`)
     const { url } = service.line

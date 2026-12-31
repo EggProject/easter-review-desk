@@ -13,7 +13,8 @@ function write(file: string, value: string) {
   writeFileSync(join(root, file), value)
 }
 
-const folders = ["apps/web", "apps/extension", "packages/button", "packages/dialog", "packages/test-kit"]
+const testWorkspaces = ["browser-harness", "browser-inputs", "planner-tests", "test-fixtures"]
+const folders = [...testWorkspaces.map(name => "packages/" + name), "apps/web", "apps/extension", "packages/button", "packages/dialog", "packages/test-kit"]
 const entry = "packages/dialog/src/index.ts"
 const source = 'export type { Label } from "@desk/button/label"'
 const inspect = () => boundaryViolations(root, folders, [...files])
@@ -53,6 +54,12 @@ try {
   check("apps/extension/src/view.ts", 'import("@desk/web/label")', /application to application/)
   check(entry, 'import "../test/setup.ts"', /production to test/)
   check(entry, 'import "@desk/test-kit/label"', /production to test/)
+  for (const workspace of testWorkspaces) {
+    check(entry, 'import "@desk/' + workspace + '/label"', /production to test/)
+    check("packages/" + workspace + "/src/helper.ts", 'import "@desk/web/label"', /package to application/)
+    write("packages/dialog/test/verify.test.ts", 'import "@desk/' + workspace + '/label"')
+    verifyBoundaries(inspect(), [])
+  }
   check("packages/dialog/test/entry.ts", 'const script = `import "@desk/web/label"`', /package to application/)
   check("packages/dialog/test/entry.ts", 'const script = new URL("../../../apps/web/src/label.ts", import.meta.url)', /package to application/)
   check("packages/dialog/test/entry.ts",
@@ -92,13 +99,13 @@ try {
   write("apps/web/src/view.ts", 'import "@desk/dialog/label"')
   assert.throws(() => { verifyBoundaries(inspect(), recorded) }, /cycle: apps\/web -> packages\/dialog -> apps\/web/)
   const known = [...recorded, "cycle: apps/web -> packages/dialog -> apps/web"]
-  verifyBoundaries(inspect(), known)
+  assert.throws(() => { verifyBoundaries(inspect(), known) }, /cycle: apps\/web -> packages\/dialog -> apps\/web/)
   write("packages/test-kit/src/label.ts", 'import "@desk/dialog/label"')
   write("apps/web/test/second.test.ts", 'import "@desk/test-kit/label"')
   assert.throws(() => { verifyBoundaries(inspect(), known) },
     /cycle: apps\/web -> packages\/test-kit -> packages\/dialog -> apps\/web/)
   write("apps/web/test/second.test.ts", "")
-  verifyBoundaries(inspect(), known)
+  assert.throws(() => { verifyBoundaries(inspect(), known) }, /cycle: apps\/web -> packages\/dialog -> apps\/web/)
   write("apps/web/src/view.ts", "")
   write(entry, source)
   assert.throws(() => { verifyBoundaries(inspect(), recorded) }, /obsolete/)

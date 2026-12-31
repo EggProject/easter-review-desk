@@ -1,4 +1,4 @@
-import { config } from "../../packages/test-kit/src/config.ts"
+import { config } from "@easter-review-desk/browser-harness/config"
 import { configDefaults, defineConfig } from "vitest/config"
 import settings from "./config.json" with { type: "json" }
 

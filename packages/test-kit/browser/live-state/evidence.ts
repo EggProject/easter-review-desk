@@ -1,4 +1,4 @@
-import { config as defaults } from "../../src/config.ts"
+import { config as defaults } from "@easter-review-desk/browser-harness/config"
 import { suite } from "./config.ts"
 import { mkdir } from "node:fs/promises"
 import { join } from "node:path"

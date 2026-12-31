@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, expect, it } from "@effect/vitest"
 import { themeConfig } from "@easter-review-desk/theme/config"
 import { vi } from "vitest"
-import { config } from "../../src/config.ts"
-import { pinChrome, pinTheme } from "../../src/browser/pinned-theme.ts"
+import { config } from "@easter-review-desk/browser-harness/config"
+import { pinChrome, pinTheme } from "@easter-review-desk/browser-harness/browser/pinned-theme"
 
 const playwright = vi.hoisted(() => ({ fixtures: new Array<unknown>() }))
 

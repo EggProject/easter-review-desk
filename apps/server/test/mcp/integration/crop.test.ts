@@ -1,14 +1,13 @@
-import { connect } from "./http.ts"
-import { tempFolder } from "@easter-review-desk/test-kit/effect/temp-folder"
+import { connect } from "@easter-review-desk/test-fixtures/server/mcp/integration/http"
+import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
 import { beforeAll, expect, it } from "@effect/vitest"
 import { Effect, Predicate } from "effect"
-import { expected, pictures } from "../../../../../packages/test-kit/browser/assembled-mcp/pictures.ts"
-import pair from "../../../../../packages/test-kit/fixtures/assembled-mcp/pair.json" with { type: "json" }
-import golden from "../../../../../packages/test-kit/goldens/assembled-mcp/decision.json" with { type: "json" }
+import { pair, golden } from "@easter-review-desk/test-fixtures/test-fixtures"
+import { expected, pictures } from "@easter-review-desk/test-fixtures/browser/assembled-mcp/pictures"
 import { instant, note, stimuli } from "../tools/follow/stimuli.ts"
 import { afterSend, call, check, follow, send } from "./calls.ts"
 import { start } from "./runtime.ts"
-import { body } from "./wire.ts"
+import { body } from "@easter-review-desk/test-fixtures/server/mcp/integration/wire"
 import { bundleEntries } from "./bundle.ts"
 
 let server: URL

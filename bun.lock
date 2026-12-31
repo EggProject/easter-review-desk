@@ -4,6 +4,8 @@
   "workspaces": {
     "": {
       "devDependencies": {
+        "@easter-review-desk/browser-harness": "workspace:*",
+        "@easter-review-desk/test-fixtures": "workspace:*",
         "@types/bun": "1.5.0",
         "@types/node": "26.6.12",
         "effect": "4.2.3",
@@ -24,7 +26,7 @@
         "ora": "10.0.0",
       },
       "devDependencies": {
-        "@easter-review-desk/test-kit": "workspace:*",
+        "@easter-review-desk/browser-harness": "workspace:*",
         "@effect/vitest": "4.2.3",
         "@types/bun": "1.5.0",
         "@types/node": "26.6.12",
@@ -50,6 +52,7 @@
         "zod": "4.6.7",
       },
       "devDependencies": {
+        "@easter-review-desk/browser-harness": "workspace:*",
         "@effect/vitest": "4.2.3",
         "@tailwindcss/vite": "4.3.5",
         "@types/chrome": "0.3.10",
@@ -90,7 +93,8 @@
         "yauzl": "3.4.0",
       },
       "devDependencies": {
-        "@easter-review-desk/test-kit": "workspace:*",
+        "@easter-review-desk/browser-harness": "workspace:*",
+        "@easter-review-desk/test-fixtures": "workspace:*",
         "@easter-review-desk/web": "workspace:*",
         "@effect/sql-pglite": "4.2.3",
         "@effect/vitest": "4.2.3",
@@ -140,6 +144,33 @@
         "@types/react-dom": "19.3.0",
         "@vitejs/plugin-react": "6.4.0",
         "vite": "8.4.6",
+        "vitest": "5.1.2",
+      },
+    },
+    "packages/browser-harness": {
+      "name": "@easter-review-desk/browser-harness",
+      "devDependencies": {
+        "@easter-review-desk/http-contract": "workspace:*",
+        "@easter-review-desk/theme": "workspace:*",
+        "@effect/vitest": "4.2.3",
+        "@playwright/test": "1.66.1",
+        "@types/bun": "1.5.0",
+        "@types/node": "26.6.12",
+        "effect": "4.2.3",
+        "vitest": "5.1.2",
+      },
+    },
+    "packages/browser-inputs": {
+      "name": "@easter-review-desk/browser-inputs",
+      "devDependencies": {
+        "@easter-review-desk/domain-schemas": "workspace:*",
+        "@easter-review-desk/test-fixtures": "workspace:*",
+        "@easter-review-desk/theme": "workspace:*",
+        "@effect/vitest": "4.2.3",
+        "@types/bun": "1.5.0",
+        "@types/node": "26.6.12",
+        "effect": "4.2.3",
+        "typescript": "6.0.3",
         "vitest": "5.1.2",
       },
     },
@@ -248,15 +279,50 @@
         "vitest": "5.1.2",
       },
     },
+    "packages/planner-tests": {
+      "name": "@easter-review-desk/planner-tests",
+      "devDependencies": {
+        "@easter-review-desk/browser-harness": "workspace:*",
+        "@easter-review-desk/browser-inputs": "workspace:*",
+        "@effect/vitest": "4.2.3",
+        "@types/bun": "1.5.0",
+        "@types/node": "26.6.12",
+        "effect": "4.2.3",
+        "vitest": "5.1.2",
+      },
+    },
+    "packages/test-fixtures": {
+      "name": "@easter-review-desk/test-fixtures",
+      "devDependencies": {
+        "@easter-review-desk/browser-harness": "workspace:*",
+        "@easter-review-desk/domain-schemas": "workspace:*",
+        "@easter-review-desk/frame-messages": "workspace:*",
+        "@easter-review-desk/http-contract": "workspace:*",
+        "@easter-review-desk/mcp-contract": "workspace:*",
+        "@effect/platform-bun": "4.2.3",
+        "@effect/vitest": "4.2.3",
+        "@modelcontextprotocol/server": "2.6.0",
+        "@playwright/test": "1.66.1",
+        "@types/bun": "1.5.0",
+        "@types/node": "26.6.12",
+        "effect": "4.2.3",
+        "sharp": "0.35.6",
+        "vitest": "5.1.2",
+      },
+    },
     "packages/test-kit": {
       "name": "@easter-review-desk/test-kit",
       "devDependencies": {
         "@commitlint/cli": "21.3.0",
         "@commitlint/config-conventional": "21.3.0",
+        "@easter-review-desk/browser-harness": "workspace:*",
+        "@easter-review-desk/browser-inputs": "workspace:*",
         "@easter-review-desk/domain-schemas": "workspace:*",
         "@easter-review-desk/extension-messages": "workspace:*",
         "@easter-review-desk/http-contract": "workspace:*",
         "@easter-review-desk/mcp-contract": "workspace:*",
+        "@easter-review-desk/planner-tests": "workspace:*",
+        "@easter-review-desk/test-fixtures": "workspace:*",
         "@easter-review-desk/theme": "workspace:*",
         "@effect/vitest": "4.2.3",
         "@modelcontextprotocol/client": "2.6.0",
@@ -474,6 +540,10 @@
 
     "@dotenvx/primitives": ["@dotenvx/primitives@0.8.0", "", {}, "sha512-VYJy0uhFm9zTJ1TxBaW/pA8bjbOM/OttaNMwZ1RHG4JKyRG7DhSdiqD1ipQoAyoD22olUtxbP78W9xY3Wd11bg=="],
 
+    "@easter-review-desk/browser-harness": ["@easter-review-desk/browser-harness@workspace:packages/browser-harness"],
+
+    "@easter-review-desk/browser-inputs": ["@easter-review-desk/browser-inputs@workspace:packages/browser-inputs"],
+
     "@easter-review-desk/contract": ["@easter-review-desk/contract@workspace:packages/contract"],
 
     "@easter-review-desk/deploy": ["@easter-review-desk/deploy@workspace:apps/deploy"],
@@ -494,7 +564,11 @@
 
     "@easter-review-desk/mcp-contract": ["@easter-review-desk/mcp-contract@workspace:packages/mcp-contract"],
 
+    "@easter-review-desk/planner-tests": ["@easter-review-desk/planner-tests@workspace:packages/planner-tests"],
+
     "@easter-review-desk/server": ["@easter-review-desk/server@workspace:apps/server"],
+
+    "@easter-review-desk/test-fixtures": ["@easter-review-desk/test-fixtures@workspace:packages/test-fixtures"],
 
     "@easter-review-desk/test-kit": ["@easter-review-desk/test-kit@workspace:packages/test-kit"],
 

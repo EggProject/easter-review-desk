@@ -1,7 +1,7 @@
 import { mkdir, symlink, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
-import { compilerRuntimeAliasSource } from "../../src/browser/compiler-runtime-alias.ts"
+import { compilerRuntimeAliasSource } from "@easter-review-desk/browser-harness/browser/compiler-runtime-alias"
 
 function indexHtml(title: string): string {
   return `<!doctype html>

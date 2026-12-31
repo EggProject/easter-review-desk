@@ -3,8 +3,8 @@ import { modes } from "@easter-review-desk/theme/config"
 import { expect, type Page } from "@playwright/test"
 import {
   chooseMode, chooseTheme, preferenceResponse, userWithKey, waitForTheme,
-} from "../../src/browser/preferences.ts"
-import { withRelease } from "../../src/browser/rendered.ts"
+} from "@easter-review-desk/browser-harness/browser/preferences"
+import { withRelease } from "@easter-review-desk/browser-harness/browser/rendered"
 import { cacheKeys, connect, expectAppearance, panelUrl, test } from "./preferences-fixture.ts"
 import { dockedPanel, expectLive } from "./preferences-live.ts"
 import { missNotification, reopenBeforeMain } from "./preferences-network.ts"

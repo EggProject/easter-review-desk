@@ -1,6 +1,6 @@
-import { desktop, flows as extension, pngSize, viewport } from "../extension-flows/config.ts"
+import { desktop, flows as extension, pngSize, viewport } from "@easter-review-desk/test-fixtures/browser/extension-flows/config"
 import { suite as live } from "../live-page-marks/config.ts"
-import { flows } from "../review-flows/config.ts"
+import { flows } from "@easter-review-desk/test-fixtures/browser/review-flows/config"
 
 // Keep the list independent of the drivers. Removing a scene must not shorten the expected set.
 const groups = [

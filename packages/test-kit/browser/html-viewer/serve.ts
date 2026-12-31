@@ -3,15 +3,15 @@ import { mediaPrefix } from "@easter-review-desk/http-contract/media/group"
 import { receivePage } from "../../../../scripts/browser/receive-page.mts"
 import { reviewsRoutes, uploadHeader } from "@easter-review-desk/http-contract/reviews/group"
 import { eventsRoutes } from "@easter-review-desk/http-contract/events/group"
-import { config as shared } from "../../src/config.ts"
+import { config as shared } from "@easter-review-desk/browser-harness/config"
 import { Effect, Schema } from "effect"
 import { rmSync } from "node:fs"
 import { mkdtemp } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { member, withArchiveFolder } from "../../../../apps/server/test/uploads/archive/fixtures.ts"
-import { writeZip } from "../../../../apps/server/test/uploads/archive/zip-writer.ts"
-import { startService, type StartedService } from "../../src/browser/service.ts"
+import { member, withArchiveFolder } from "@easter-review-desk/test-fixtures/server/uploads/archive/fixtures"
+import { writeZip } from "@easter-review-desk/test-fixtures/server/uploads/archive/zip-writer"
+import { startService, type StartedService } from "@easter-review-desk/browser-harness/browser-harness"
 import { fileRoutes } from "./assets.ts"
 import { SAMPLE_SPECS, type SampleBundleSpec } from "./samples.ts"
 
@@ -196,7 +196,7 @@ export async function startFixture(
   try {
     const outDir = await receivePage(name, tmpRoot)
 
-    htmlService = await startService("apps/server/test/html/serve.ts")
+    htmlService = await startService("apps/server/test/html/browser.ts")
     if (!isHtmlServiceLine(htmlService.line)) {
       throw new Error(`Unexpected HTML service line: ${JSON.stringify(htmlService.line)}`)
     }

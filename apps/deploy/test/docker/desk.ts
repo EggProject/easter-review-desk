@@ -1,6 +1,6 @@
 import { mkdirSync } from "node:fs"
 import type { Stack } from "./stack.ts"
-import { createReader, deskFetch } from "@easter-review-desk/test-kit/browser/login"
+import { createReader, deskFetch } from "@easter-review-desk/browser-harness/browser/login"
 import { Schema } from "effect"
 
 // A text item with an agent mark, its decision and the read back state, through the real HTTP API.

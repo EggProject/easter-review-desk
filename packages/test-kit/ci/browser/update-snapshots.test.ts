@@ -1,7 +1,7 @@
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { snapshotRun } from "../../../../scripts/browser/update-snapshots.ts"
-import { config } from "../../src/config.ts"
+import { config } from "@easter-review-desk/browser-harness/config"
 
 const suite = "browser/chrome-driver/"
 const tag = config.goldenReaderTag

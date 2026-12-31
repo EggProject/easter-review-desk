@@ -1,6 +1,6 @@
 import { expect, test as raw } from "@playwright/test"
-import { batch } from "../../fixtures/review-flows/batch/batch.ts"
-import { batchUpload, seedBatch } from "../../fixtures/review-flows/batch/seed.ts"
+import { batch } from "@easter-review-desk/test-fixtures/review-flows/batch/batch"
+import { batchUpload, seedBatch } from "@easter-review-desk/test-fixtures/review-flows/batch/seed"
 import { parts, play, scenes } from "../review-flows/batch/scenes.ts"
 import { seededTest } from "../review-flows/shared/service.ts"
 import { checkScreen, screenPairs, prepare, screenLaunch } from "./config.ts"

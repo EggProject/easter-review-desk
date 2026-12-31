@@ -1,5 +1,5 @@
 import { probeBase } from "./config.ts"
-import { config } from "../../src/config.ts"
+import { config } from "@easter-review-desk/browser-harness/config"
 import { readFile } from "node:fs/promises"
 import { createServer, request } from "node:http"
 import { basename, extname, join } from "node:path"

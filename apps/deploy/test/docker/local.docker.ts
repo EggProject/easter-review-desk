@@ -1,4 +1,4 @@
-import { login } from "@easter-review-desk/test-kit/browser/login"
+import { login } from "@easter-review-desk/browser-harness/browser/login"
 import { execFileSync } from "node:child_process"
 import { existsSync, readFileSync, writeFileSync } from "node:fs"
 import { describe, expect, it } from "@effect/vitest"

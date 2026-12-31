@@ -1,4 +1,4 @@
-import { matches, rendered } from "../../src/browser/rendered.ts"
+import { matches, rendered } from "@easter-review-desk/browser-harness/browser/rendered"
 import { reviewsRoutes } from "@easter-review-desk/http-contract/reviews/group"
 import { options } from "./config.ts"
 import { expect, type Locator, type Page } from "@playwright/test"

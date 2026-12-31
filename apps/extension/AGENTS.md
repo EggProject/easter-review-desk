@@ -25,7 +25,8 @@ server. It is required for marking an HTML item, and only Chrome is supported.
 - The schemas, the HTTP group types and the browser message contracts. They belong to
   `@easter-review-desk/domain-schemas`, `@easter-review-desk/http-contract` and `@easter-review-desk/extension-messages`.
 - The HTML anchoring and drawing code. It belongs to `@easter-review-desk/mark-engine`.
-- Chrome installation checks, fixtures, golden inputs and test harnesses. They belong to `@easter-review-desk/test-kit`.
+- The shared test data in `@easter-review-desk/test-fixtures` and the launchers in
+  `@easter-review-desk/browser-harness`. The test kit owns browser suites and golden inputs.
 
 ## Layout
 
@@ -58,8 +59,8 @@ The package commands below use `apps/extension` as the working directory.
 
 - The whole test suite: `bun run test`.
 - After building, run `bun run extension:install-check` on macOS. It launches
-  [the test-kit CLI](../../packages/test-kit/src/browser/extension-install/cli/index.ts)
-  to load `.output/chrome-mv3` in Chrome for Testing with cua-driver. Keep test-kit
+  [the browser harness CLI](../../packages/browser-harness/src/browser/extension-install/cli/index.ts)
+  to load `.output/chrome-mv3` in Chrome for Testing with cua-driver. Keep test-only
   imports out of the extension runtime. Select the U.S. keyboard layout first and
   leave the test window in focus. For permission, focus and folder selection, see
   [the macOS picker procedure](../../packages/test-kit/AGENTS.md#macos-folder-picker).

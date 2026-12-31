@@ -1,9 +1,9 @@
 import type { Language } from "@easter-review-desk/domain-schemas/domain-schemas"
 import { catalogues } from "../../app-routes/decision-language.ts"
-import { withRelease } from "../../../src/browser/rendered.ts"
-import { flows } from "../config.ts"
+import { withRelease } from "@easter-review-desk/browser-harness/browser/rendered"
+import { flows } from "@easter-review-desk/test-fixtures/browser/review-flows/config"
 import { expect, type Page } from "@playwright/test"
-import { readDeskReviews } from "../../app-routes/api.ts"
+import { readDeskReviews } from "@easter-review-desk/test-fixtures/browser/app-routes/api"
 import { ready } from "./scene.ts"
 
 export const title = (page: Page) => page.getByRole("heading", { level: 1 })

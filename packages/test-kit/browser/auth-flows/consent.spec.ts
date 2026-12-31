@@ -1,13 +1,11 @@
 import { reviewThroughMcp } from "./mcp-review.ts"
 import { expect } from "@playwright/test"
-import { test } from "../../src/browser/pinned-theme.ts"
-import { execFileSync } from "node:child_process"
+import { test } from "@easter-review-desk/browser-harness/browser/pinned-theme"
+import { seedBrowserUser } from "@easter-review-desk/browser-harness/browser/login"
 import { createHash, randomBytes, randomUUID } from "node:crypto"
-import { fileURLToPath } from "node:url"
 import { Schema } from "effect"
 import { startProductionDesk } from "../live-page-submit/service.ts"
 
-const seed = fileURLToPath(new URL("../../../../apps/server/test/auth/browser-user.ts", import.meta.url))
 const callback = "https://client.invalid/callback"
 const token = Schema.decodeUnknownSync(Schema.Struct({
   access_token: Schema.NonEmptyString, refresh_token: Schema.NonEmptyString, expires_in: Schema.Int,
@@ -18,10 +16,7 @@ test("MCP consent: denial returns no code, approval issues and refreshes a token
   try {
     const email = randomUUID() + "@example.invalid"
     const password = randomUUID()
-    const client = execFileSync("bun", [seed], {
-      input: JSON.stringify({ dataFolder: desk.store, origin: desk.url, email, password, redirect: callback }),
-      encoding: "utf8",
-    }).trim()
+    const client = seedBrowserUser(JSON.stringify({ dataFolder: desk.store, origin: desk.url, email, password, redirect: callback }))
     const verifier = randomBytes(32).toString("base64url")
     const params = new URLSearchParams({
       client_id: client, redirect_uri: callback, response_type: "code", scope: "desk offline_access",

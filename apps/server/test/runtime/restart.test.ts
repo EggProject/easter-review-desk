@@ -2,11 +2,11 @@ import { createHash } from "node:crypto"
 import { ArrivalOutcome } from "@easter-review-desk/http-contract/events/arrival"
 import { DecisionDetail } from "@easter-review-desk/http-contract/queries/shapes"
 import { SnapshotResponse } from "@easter-review-desk/http-contract/reviews/responses"
-import { tempFolder } from "@easter-review-desk/test-kit/effect/temp-folder"
+import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
 import { expect, it } from "@effect/vitest"
 import { DateTime, Effect, Schema } from "effect"
 import { arrivalRetentionMs } from "../../src/events/arrival.ts"
-import { base, decide, form, json, textItem, upload } from "../reviews/intake/requests.ts"
+import { base, decide, form, json, textItem, upload } from "@easter-review-desk/test-fixtures/server/reviews/intake/requests"
 import { openProcess, start } from "./process.ts"
 
 const entry = new URL("../../dist/runtime/clock-entry.js", import.meta.url)

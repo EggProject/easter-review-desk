@@ -1,5 +1,5 @@
-import { rendered, matches as sameValue } from "../../../src/browser/rendered.ts"
-import { flows } from "../config.ts"
+import { rendered, matches as sameValue } from "@easter-review-desk/browser-harness/browser/rendered"
+import { flows } from "@easter-review-desk/test-fixtures/browser/review-flows/config"
 import { expect, type Locator, type Page } from "@playwright/test"
 
 export interface Point {

@@ -3,7 +3,7 @@ import { expect } from "@effect/vitest"
 import { Effect, Schema } from "effect"
 import { patchFrame } from "../../../reviews/batch/requests.ts"
 import { batchUpload, firstNote, frames, ownMark, secondNote } from "../../../reviews/batch/samples.ts"
-import { upload } from "../../../reviews/intake/requests.ts"
+import { upload } from "@easter-review-desk/test-fixtures/server/reviews/intake/requests"
 import { saveMark } from "./seed.ts"
 import type { RequestFixture } from "./server.ts"
 

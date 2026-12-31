@@ -65,7 +65,9 @@ function declares(graph: ReturnType<typeof turboConfig>, task: TaskEntry, file: 
   const listed = (graph.tasks[task.taskId] ?? graph.tasks[taskKind(task.taskId)])?.inputs
   // Turbo takes every file of the package when a task names no inputs.
   const inputs = listed?.length ? listed : [ownFiles]
-  const matches = (pattern: string) => pattern === ownFiles ? file.startsWith(task.directory + "/")
+  // Turbo reports an empty directory for a root check. Its default input set covers the repository.
+  const local = task.directory === "" ? task.taskId.startsWith("//#") : file.startsWith(task.directory + "/")
+  const matches = (pattern: string) => pattern === ownFiles ? local
     : matchesGlob(file, pattern.startsWith(shared) ? pattern.slice(shared.length) : join(task.directory, pattern))
   return inputs.some(input => !input.startsWith("!") && matches(input)) && !inputs.some(input => input.startsWith("!") && matches(input.slice(1)))
 }

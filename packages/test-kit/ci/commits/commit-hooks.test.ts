@@ -2,8 +2,8 @@ import { cpSync, existsSync, mkdirSync, rmSync, symlinkSync, writeFileSync } fro
 import { dirname, join } from "node:path"
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
-import { tempFolder } from "../../src/effect/temp-folder.ts"
-import { workspaceRoot } from "../affected/workspace.ts"
+import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
+import { workspaceRoot } from "@easter-review-desk/planner-tests/planner-tests"
 import { run } from "./process-fixture.ts"
 
 const environment = { ...process.env, GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: "/dev/null" }
@@ -134,7 +134,8 @@ it.live("commits the removal of a home folder, although the editor shows the rem
   writeFileSync(join(root, "notes.txt"), "clean\n")
   git("add", "notes.txt")
   // The editor writes the title above the comments and the diff that Git puts into the file.
-  const result = run("git", ["commit", "--verbose"], root, { ...environment, GIT_EDITOR: "sed -i '1s/^/fix: keep the zoom/'" })
+  const editor = `node -e 'const file = process.argv[1]; const fs = require("node:fs"); fs.writeFileSync(file, "fix: keep the zoom" + fs.readFileSync(file, "utf8"))'`
+  const result = run("git", ["commit", "--verbose"], root, { ...environment, GIT_EDITOR: editor })
   expect(result.status, result.stdout + result.stderr).toBe(0)
   expect(git("log", "-1", "--format=%B")).toBe("fix: keep the zoom")
 }))

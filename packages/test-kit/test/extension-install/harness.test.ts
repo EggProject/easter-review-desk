@@ -1,4 +1,4 @@
-import { config } from "../../src/config.ts"
+import { config } from "@easter-review-desk/browser-harness/config"
 import { spawn } from "node:child_process"
 import { createInterface } from "node:readline"
 import { fileURLToPath } from "node:url"

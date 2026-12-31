@@ -5,7 +5,7 @@ import { Effect, FileSystem } from "effect"
 import { SqlClient } from "effect/sql"
 import { openFrames } from "../../events/frames.ts"
 import { openEventHttp } from "../../events/http.ts"
-import { base, form, upload, uploadHeaders } from "./requests.ts"
+import { base, form, upload, uploadHeaders } from "@easter-review-desk/test-fixtures/server/reviews/intake/requests"
 import { inBatchStore } from "../batch/store.ts"
 
 it.effect("requires multipart and X-Review-Desk: 1 before storing upload items or files or publishing events", () =>

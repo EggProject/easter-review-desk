@@ -29,7 +29,8 @@ build, and sends live updates to the open window.
 - The picture capture and the live-page submission of the browser. They belong to
   `@easter-review-desk/extension`.
 - The HTML anchoring and drawing code. It belongs to `@easter-review-desk/mark-engine`.
-- Fixtures, golden inputs and test harnesses. They belong to `@easter-review-desk/test-kit`.
+- The shared test data in `@easter-review-desk/test-fixtures` and the launchers in
+  `@easter-review-desk/browser-harness`. The test kit owns browser suites and golden inputs.
 
 ## Layout
 
@@ -55,6 +56,11 @@ build, and sends live updates to the open window.
 - `--database postgres` selects PostgreSQL; [Database selection](#database-selection) lists its flags.
 
 ## Commands
+
+The `test/**/browser.ts` entries assemble the server layers for Chrome suites.
+Keep reusable requests and fixture responses in `@easter-review-desk/test-fixtures`.
+The browser harness runs `test:seed-browser-user` to seed a test account and
+read its credentials and the server protocol version.
 
 GitHub Actions runs [CI](../../AGENTS.md#installation-and-ci). Only run a local check when needed to diagnose a specific problem.
 The package commands below use `apps/server` as the working directory.

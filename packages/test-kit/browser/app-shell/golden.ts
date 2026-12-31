@@ -1,5 +1,5 @@
-import { isNumber, isRecord, isString, isStringArray } from "../../src/guards.ts"
-export { isRecord } from "../../src/guards.ts"
+import { isNumber, isRecord, isString, isStringArray } from "@easter-review-desk/browser-harness/guards"
+export { isRecord } from "@easter-review-desk/browser-harness/guards"
 import { themeTokenNames, type CollapsedSidebar, type PreviewText, type ScrollGeometry, type SelectedRow, type ThemeTokens, type ViewportOverflow } from "./measure.ts"
 
 export interface PrototypeGolden {

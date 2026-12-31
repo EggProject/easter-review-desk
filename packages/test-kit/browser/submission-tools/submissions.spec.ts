@@ -6,16 +6,16 @@ import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { mcpParseOptions, tools } from "@easter-review-desk/mcp-contract/mcp-contract"
 import { expect, type Page } from "@playwright/test"
-import { test } from "../../src/browser/pinned-theme.ts"
+import { test } from "@easter-review-desk/browser-harness/browser/pinned-theme"
 import { Schema } from "effect"
 import { toolBody, withWire } from "../../../../apps/server/test/mcp/tools/submissions/wire.ts"
-import { startService } from "../../src/browser/service.ts"
+import { startService } from "@easter-review-desk/browser-harness/browser-harness"
 import { buildScreen, openScreen } from "../submissions/fixture.ts"
 
 test.use({ viewport, colorScheme: screenSettings.colorScheme })
 
 const evidence = fileURLToPath(evidenceUrl)
-const entry = fileURLToPath(new URL("../../../../apps/server/test/mcp/tools/submissions/serve.ts", import.meta.url))
+const entry = "apps/server/test/mcp/tools/submissions/browser.ts"
 const decodeService = Schema.decodeUnknownSync(Schema.Struct({ url: Schema.String }))
 const decodeList = Schema.decodeUnknownSync(tools.submissions_list.result, mcpParseOptions)
 const filters = { session_id: "worker-27", issue: "SHOP-101" }

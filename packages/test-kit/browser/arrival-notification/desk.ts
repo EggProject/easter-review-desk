@@ -1,5 +1,5 @@
-import { matches, rendered } from "../../src/browser/rendered.ts"
-import { config } from "../../src/config.ts"
+import { matches, rendered } from "@easter-review-desk/browser-harness/browser/rendered"
+import { config } from "@easter-review-desk/browser-harness/config"
 import { mkdir } from "node:fs/promises"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"

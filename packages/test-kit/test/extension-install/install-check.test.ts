@@ -4,7 +4,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { expect, it } from "@effect/vitest"
-import { installation } from "../../src/browser/extension-install/settings.ts"
+import { installation } from "@easter-review-desk/browser-harness/browser/extension-install/settings"
 
 const product = fileURLToPath(new URL("../../../../apps/extension/", import.meta.url))
 

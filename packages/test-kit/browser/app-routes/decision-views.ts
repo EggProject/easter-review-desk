@@ -2,7 +2,7 @@ import type { Decision } from "@easter-review-desk/domain-schemas/decision"
 import type { Language } from "@easter-review-desk/domain-schemas/domain-schemas"
 import { queriesRoutes } from "@easter-review-desk/http-contract/queries/group"
 import { expect, type Locator, type Page, type Route } from "@playwright/test"
-import { withRelease } from "../../src/browser/rendered.ts"
+import { withRelease } from "@easter-review-desk/browser-harness/browser/rendered"
 import { catalogues, expectedDecision, expectSearchResult } from "./decision-language.ts"
 import { expectScreen } from "./reads.ts"
 

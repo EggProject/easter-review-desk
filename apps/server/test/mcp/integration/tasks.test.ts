@@ -1,5 +1,5 @@
-import { connect } from "./http.ts"
-import { tempFolder } from "@easter-review-desk/test-kit/effect/temp-folder"
+import { connect } from "@easter-review-desk/test-fixtures/server/mcp/integration/http"
+import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
 import { beforeAll, expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { rows } from "../../tasks/database.ts"

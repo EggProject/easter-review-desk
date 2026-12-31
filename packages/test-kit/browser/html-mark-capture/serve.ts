@@ -1,7 +1,7 @@
 import { staticRoutes } from "../../../../scripts/browser/assets.ts"
 import { reviewsPrefix } from "@easter-review-desk/http-contract/reviews/group"
 import { options } from "./config.ts"
-import { config as shared } from "../../src/config.ts"
+import { config as shared } from "@easter-review-desk/browser-harness/config"
 import { Effect, FileSystem, Layer, Schema } from "effect"
 import { HttpRouter, HttpServer } from "effect/http"
 import { SqlClient } from "effect/sql"

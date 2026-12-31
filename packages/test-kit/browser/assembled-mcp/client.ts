@@ -1,13 +1,12 @@
-import { execFileSync } from "node:child_process"
+import { seedBrowserUser } from "@easter-review-desk/browser-harness/browser/login"
 import { randomUUID } from "node:crypto"
-import { fileURLToPath } from "node:url"
-import { connect } from "../../../../apps/server/test/mcp/integration/http.ts"
+import { decodeBrowserAccess } from "@easter-review-desk/test-fixtures/server/auth/browser-user"
+import { connect } from "@easter-review-desk/test-fixtures/server/mcp/integration/http"
 
 export function client(dataFolder: string, origin: string) {
-  const seed = fileURLToPath(new URL("../../../../apps/server/test/auth/browser-user.ts", import.meta.url))
   const input = JSON.stringify({ dataFolder, origin, mcp: true, email: randomUUID() + "@example.invalid", password: randomUUID() })
-  const access = execFileSync("bun", [seed], { input, encoding: "utf8" }).trim()
+  const { token: access, protocolVersion } = decodeBrowserAccess(seedBrowserUser(input))
   const token = () => Promise.resolve(access)
   return (name: string, run: Parameters<typeof connect>[2], sessionId?: string) =>
-    connect({ origin, token, sessionId }, name, run)
+    connect({ origin, protocolVersion, token, ...(sessionId === undefined ? {} : { sessionId }) }, name, run)
 }

@@ -1,4 +1,4 @@
-import { desktop, flows, pngSize, viewport } from "../../browser/extension-flows/config.ts"
+import { desktop, flows, pngSize, viewport } from "@easter-review-desk/test-fixtures/browser/extension-flows/config"
 export const scene = {
   clock: "2026-12-11T21:30:00+01:00",
   colorScheme: flows.colorScheme,

@@ -1,4 +1,4 @@
-import { config as kit } from "@easter-review-desk/test-kit/config"
+import { config as kit } from "@easter-review-desk/browser-harness/config"
 import { eventsPrefix } from "@easter-review-desk/http-contract/events/group"
 import { mediaPrefix } from "@easter-review-desk/http-contract/media/group"
 import { reviewsPrefix } from "@easter-review-desk/http-contract/reviews/group"

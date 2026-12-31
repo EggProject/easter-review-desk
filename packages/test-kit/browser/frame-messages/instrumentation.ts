@@ -1,4 +1,4 @@
-import { rendered } from "../../src/browser/rendered.ts"
+import { rendered } from "@easter-review-desk/browser-harness/browser/rendered"
 import { expect, type Locator, type Page } from "@playwright/test"
 
 type FrameTrace = {

@@ -1,6 +1,6 @@
 import { config } from "../../src/config.ts"
 import { join } from "node:path"
-import { tempFolder } from "@easter-review-desk/test-kit/effect/temp-folder"
+import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
 import { BunFileSystem } from "@effect/platform-bun"
 import { expect, it } from "@effect/vitest"
 import { Effect, FileSystem, Layer, Result } from "effect"

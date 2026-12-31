@@ -1,4 +1,4 @@
-import { config, fixtureAddress } from "../../src/config.ts"
+import { config, fixtureAddress } from "@easter-review-desk/browser-harness/config"
 import { Schema } from "effect"
 import settings from "../../config/arrival-notification.json" with { type: "json" }
 

@@ -43,7 +43,8 @@ and MCP access intact.
 - The MCP transport and tool handlers belong to `@easter-review-desk/server`.
 - The picture capture and the live-page submission of the extension. They belong to
   `@easter-review-desk/extension`.
-- Fixtures, golden inputs and test harnesses. They belong to `@easter-review-desk/test-kit`.
+- The shared test data in `@easter-review-desk/test-fixtures` and the launchers in
+  `@easter-review-desk/browser-harness`. The test kit owns browser suites and golden inputs.
 
 ## Layout
 

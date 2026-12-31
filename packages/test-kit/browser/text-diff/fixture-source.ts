@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url"
 import { join } from "node:path"
 import { DeskSnapshot } from "@easter-review-desk/http-contract/events/events"
 import { Schema } from "effect"
-import { uploadReview } from "../app-routes/api.ts"
+import { uploadReview } from "@easter-review-desk/test-fixtures/browser/app-routes/api"
 
 const decodeSnapshot = Schema.decodeUnknownSync(Schema.fromJsonString(DeskSnapshot))
 
@@ -87,7 +87,7 @@ createRoot(rootElement).render(
 
 function fixtureAppTsx(): string {
   return `import { useEffect, useState } from "react"
-import { isRecord } from ${JSON.stringify(fileURLToPath(new URL("../../src/guards.ts", import.meta.url)))}
+import { isRecord } from ${JSON.stringify(fileURLToPath(import.meta.resolve("@easter-review-desk/browser-harness/guards")))}
 import { LeaveGuardProvider } from "@/components/review/leave-guard"
 import type { TextReview } from "@/components/review/text/text-review"
 import { TooltipProvider } from "@/components/ui/tooltip"

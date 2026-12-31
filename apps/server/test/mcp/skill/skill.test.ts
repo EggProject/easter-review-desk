@@ -1,11 +1,11 @@
-import { tempFolder } from "@easter-review-desk/test-kit/effect/temp-folder"
+import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
 import { readFile } from "node:fs/promises"
 import { expect, it } from "@effect/vitest"
 import { Effect, Schema } from "effect"
 import { openProcess } from "../../runtime/process.ts"
 import { config } from "../../../src/config.ts"
-import { connect } from "../integration/http.ts"
-import { body, type Rpc } from "../integration/wire.ts"
+import { connect } from "@easter-review-desk/test-fixtures/server/mcp/integration/http"
+import { body, type Rpc } from "@easter-review-desk/test-fixtures/server/mcp/integration/wire"
 
 const uri = config.mcp.skillUri
 const readParams = { uri }
@@ -21,7 +21,7 @@ function readExpectedSkill() {
 
 const withSkill = (test: (request: Rpc) => Promise<void>) => Effect.scoped(Effect.gen(function* () {
   const { url, credentials } = yield* openProcess(yield* tempFolder)
-  yield* Effect.promise(() => connect({ origin: url.origin, token: credentials.token }, "reader", test))
+  yield* Effect.promise(() => connect({ protocolVersion: config.mcp.protocolVersion, origin: url.origin, token: credentials.token }, "reader", test))
 }))
 
 it.live("discovers the exact direct-read skill address before tool calls and omits it from listings", () =>

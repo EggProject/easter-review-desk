@@ -1,15 +1,15 @@
 import { isMediaLine } from "./guards.ts"
 import { assetUrl } from "../../../../scripts/browser/assets.ts"
-import { rendered } from "../../src/browser/rendered.ts"
+import { rendered } from "@easter-review-desk/browser-harness/browser/rendered"
 import { assertFrameQuality } from "./frame-quality.ts"
 import { resolveEvidence, settings } from "./config.ts"
 import { expect, test } from "@playwright/test"
-import { startService } from "../../src/browser/service.ts"
+import { startService } from "@easter-review-desk/browser-harness/browser-harness"
 
 const evidenceScreenshot = resolveEvidence(settings.evidence)
 
 test("opens the served picture and seeks the recording to the third second", async ({ page }) => {
-  const service = await startService("apps/server/test/http/media/serve.ts")
+  const service = await startService("apps/server/test/http/media/browser.ts")
   try {
     if (!isMediaLine(service.line)) throw new Error(`unexpected serve line: ${JSON.stringify(service.line)}`)
     const { url, png, video } = service.line

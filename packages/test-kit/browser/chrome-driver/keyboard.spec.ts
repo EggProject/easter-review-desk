@@ -4,7 +4,7 @@ import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { expect, test, type Page } from "@playwright/test"
 import { cartBundle } from "../../fixtures/cart-bundle.ts"
-import { startStaticServer } from "../../src/browser/static-server.ts"
+import { startStaticServer } from "@easter-review-desk/browser-harness/browser/static-server"
 import { activateMugPlus, expectCartState, expectPinnedViewport, openCart } from "./cart.ts"
 
 const suiteFolder = fileURLToPath(new URL(".", import.meta.url))

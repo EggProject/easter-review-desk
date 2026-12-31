@@ -1,14 +1,14 @@
 import { checkLabels } from "../review-flows/shared/labels.ts"
 import { sessionLabels } from "../../goldens/extension-flows/labels.ts"
-import { hoverTarget, rendered, matches as sameValue } from "../../src/browser/rendered.ts"
-import { flows } from "./config.ts"
+import { hoverTarget, rendered, matches as sameValue } from "@easter-review-desk/browser-harness/browser/rendered"
+import { flows } from "@easter-review-desk/test-fixtures/browser/extension-flows/config"
 import { expect, type Locator, type Page } from "@playwright/test"
 import {
   apronPlus, markDecision, markEdit, markKey, markNote, unsaved, variantKey,
-} from "../../fixtures/extension-flows/marks.ts"
+} from "@easter-review-desk/test-fixtures/extension-flows/marks"
 import { markFooter, markScene, ownership } from "../../goldens/extension-flows/marks.ts"
 import { enlarged, markCapture, ownMarks } from "../../goldens/extension-flows/prototype.ts"
-import { readDeskReviews, sha256 } from "../app-routes/api.ts"
+import { readDeskReviews, sha256 } from "@easter-review-desk/test-fixtures/browser/app-routes/api"
 import { clickMenuLabel } from "../app-routes/reads.ts"
 import { markNumbers, observeFrames } from "../frame-messages/instrumentation.ts"
 import { differences, pixels } from "../review-flows/shared/compare.ts"

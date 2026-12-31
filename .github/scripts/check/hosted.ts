@@ -74,7 +74,8 @@ export function runGates(root: string, selection: ReturnType<typeof readSelectio
       // Turbo puts the packages that a task resolves from the lockfile into the key itself.
       // A moved test or a retired workspace import carries its former
       // reasons for selection. Only current inputs belong to the key.
-      const changed = files.filter(item => item.owner === task.taskId)
+      const owner = task.taskId === rootTask(checks.affected) ? checks.affected : task.taskId
+      const changed = files.filter(item => item.owner === owner)
         .flatMap(item => item.reasons.filter(path => !item.historical?.includes(path) && path !== planner.lockfile))
       const deleted = changed.filter(path => !existsSync(join(root, path)))
       const missing = uncoveredFiles(entries, task, changed.filter(path => !deleted.includes(path)))
@@ -135,7 +136,6 @@ export function runGates(root: string, selection: ReturnType<typeof readSelectio
     const prepared = tasks.filter(id => taskKind(id) === "test").map(prepare)
     turbo(tasks.filter(id => taskKind(id) !== "build"), prepared.map(({ tests }) => tests))
     for (const { verify } of prepared) verify()
-    // The test-kit package and the planner share a config name, but never a file list.
     if (selection.checks.length) {
       const planned = selection.checks.includes(checks.affected) ? prepare(checks.affected) : undefined
       // Each of them already uses every processor.

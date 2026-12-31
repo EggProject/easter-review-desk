@@ -1,7 +1,7 @@
 import { browserFiles, distributeBrowserFiles } from "../../../../.github/scripts/affected/hosted-browser.ts"
 import { verifyBrowser } from "../../../../.github/scripts/affected/verify-browser.ts"
 import { planner } from "../../../../.github/scripts/config.ts"
-import { tempFolder } from "../../src/effect/temp-folder.ts"
+import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
 import { promisify } from "node:util"
 import { execFile, spawnSync } from "node:child_process"
 import { existsSync, mkdirSync, readdirSync, readFileSync, utimesSync, writeFileSync } from "node:fs"
@@ -14,9 +14,9 @@ import { browserPlan } from "../../../../.github/scripts/affected/browser-plan.t
 import { changedFiles } from "../../../../.github/scripts/affected/git-range.mts"
 import { isTurboRootInput } from "../../../../.github/scripts/affected/turbo-inputs.ts"
 import { affectedTasks, selectedTasks, taskGraph } from "../../../../.github/scripts/affected/turbo-tasks.ts"
-import { affected, graph } from "./mock-tasks.ts"
-import { run, select, withFixtureEffect, workspaceRoot, type Fixture } from "../affected/fixture.ts"
-import { browserSuites } from "./suites.ts"
+import { affected, graph } from "@easter-review-desk/browser-inputs/mock-tasks"
+import { run, select, withFixtureEffect, workspaceRoot, type Fixture } from "@easter-review-desk/planner-tests/fixture"
+import { browserSuites } from "@easter-review-desk/browser-inputs/suites"
 import manifest from "../../../../package.json" with { type: "json" }
 import turbo from "../../../../turbo.json" with { type: "json" }
 

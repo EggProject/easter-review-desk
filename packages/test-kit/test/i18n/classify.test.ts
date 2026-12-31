@@ -1,5 +1,5 @@
 import { expect, it } from "vitest"
-import { classifier } from "../../src/browser/i18n/classify.ts"
+import { classifier } from "@easter-review-desk/browser-harness/browser/i18n/classify"
 
 const instant = new Date("2026-03-26T14:00:00Z")
 const date = (locale: string) =>

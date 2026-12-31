@@ -2,9 +2,9 @@ import { reviewsRoutes } from "@easter-review-desk/http-contract/reviews/group"
 import { eventsRoutes } from "@easter-review-desk/http-contract/events/group"
 import { options as settings } from "./config.ts"
 import { expect } from "@playwright/test"
-import { test as base, pinTheme } from "../../src/browser/pinned-theme.ts"
+import { test as base, pinTheme } from "@easter-review-desk/browser-harness/browser/pinned-theme"
 import { Schema } from "effect"
-import { startService } from "../../src/browser/service.ts"
+import { startService } from "@easter-review-desk/browser-harness/browser-harness"
 
 const decodeService = Schema.decodeUnknownSync(
   Schema.Struct({

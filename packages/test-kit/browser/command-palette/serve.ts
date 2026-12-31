@@ -1,7 +1,7 @@
 import { staticRoutes } from "../../../../scripts/browser/assets.ts"
 import { eventsRoutes } from "@easter-review-desk/http-contract/events/group"
 import { queriesRoutes } from "@easter-review-desk/http-contract/queries/group"
-import { config } from "../../src/config.ts"
+import { config } from "@easter-review-desk/browser-harness/config"
 import { snapshot } from "./snapshot.ts"
 
 for (const signal of ["SIGTERM", "SIGINT"] as const) {

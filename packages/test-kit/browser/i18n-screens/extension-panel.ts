@@ -5,9 +5,9 @@ import { expect, type Page } from "@playwright/test"
 import { Schema } from "effect"
 import english from "../../../i18n/locales/en/common.json" with { type: "json" }
 import hungarian from "../../../i18n/locales/hu/common.json" with { type: "json" }
-import type { ChromeWithExtension } from "../../src/browser/extension-loader.ts"
-import { collectScript, observe } from "../../src/browser/i18n/collect.ts"
-import { contains, matches, rendered, withRelease } from "../../src/browser/rendered.ts"
+import type { ChromeWithExtension } from "@easter-review-desk/browser-harness/browser/extension-loader"
+import { collectScript, observe } from "@easter-review-desk/browser-harness/browser/i18n/collect"
+import { contains, matches, rendered, withRelease } from "@easter-review-desk/browser-harness/browser/rendered"
 import { panelUrl } from "../extension-flows/preferences-fixture.ts"
 import { expectEmptyDraft } from "../live-page-submit/harness.ts"
 import type { Panel } from "../live-page-submit/panel.ts"

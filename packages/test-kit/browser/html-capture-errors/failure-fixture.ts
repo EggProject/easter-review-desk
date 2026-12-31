@@ -1,4 +1,4 @@
-import { matches, rendered } from "../../src/browser/rendered.ts"
+import { matches, rendered } from "@easter-review-desk/browser-harness/browser/rendered"
 import { expect, type Page } from "@playwright/test"
 import { markNumbers, observeFrames } from "../frame-messages/instrumentation.ts"
 import { openReview } from "../html-mark-capture/fixture.ts"

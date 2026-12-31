@@ -1,4 +1,4 @@
-import { config as shared } from "../../src/config.ts"
+import { config as shared } from "@easter-review-desk/browser-harness/config"
 import { suite as scenario } from "./config.ts"
 import { execFileSync } from "node:child_process"
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
@@ -6,9 +6,9 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { expect, type APIRequestContext, type Page } from "@playwright/test"
-import { test as base } from "../../src/browser/pinned-theme.ts"
+import { test as base } from "@easter-review-desk/browser-harness/browser/pinned-theme"
 import { Schema } from "effect"
-import { startService } from "../../src/browser/service.ts"
+import { startService } from "@easter-review-desk/browser-harness/browser-harness"
 
 const serviceUrl = Schema.decodeUnknownSync(Schema.Struct({ url: Schema.String }))
 const uploadResponse = Schema.decodeUnknownSync(Schema.Struct({ reviewId: Schema.String }))
@@ -61,8 +61,8 @@ async function upload(page: Page, request: APIRequestContext, url: string, dir: 
     import { BunFileSystem } from "@effect/platform-bun"
     import { Effect } from "effect"
     import { join } from "node:path"
-    import { member } from "./test/reviews/intake/assets.ts"
-    import { writeZip } from "./test/uploads/archive/zip-writer.ts"
+    import { member } from "@easter-review-desk/test-fixtures/server/reviews/intake/assets"
+    import { writeZip } from "@easter-review-desk/test-fixtures/server/uploads/archive/zip-writer"
     const dir = ${JSON.stringify(dir)}
     const paths = ${JSON.stringify(paths)}
     const members = await Promise.all(paths.map(async (path) =>
@@ -138,7 +138,7 @@ export const test = base.extend<{
   batch: async ({ page, request, webUrl }, use) => {
     const dir = await mkdtemp(join(tmpdir(), "batch-marking-test-"))
     try {
-      const server = await startService("apps/server/test/reviews/batch/serve.ts")
+      const server = await startService("apps/server/test/reviews/batch/browser.ts")
       try {
         await use(await createBatch(page, request, webUrl, serviceUrl(server.line).url, dir))
       } finally {

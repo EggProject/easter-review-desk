@@ -1,6 +1,6 @@
 import { MarkColor } from "@easter-review-desk/domain-schemas/mark"
 import { readFile } from "node:fs/promises"
-import { rendered } from "../../src/browser/rendered.ts"
+import { rendered } from "@easter-review-desk/browser-harness/browser/rendered"
 import { suite } from "./config.ts"
 import type { Locator, Page } from "@playwright/test"
 

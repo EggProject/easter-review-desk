@@ -1,7 +1,7 @@
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { vi } from "vitest"
-import { decodeFlows, flows } from "../../browser/review-flows/config.ts"
+import { decodeFlows, flows } from "@easter-review-desk/test-fixtures/browser/review-flows/config"
 import { comparisonBuffer } from "../../browser/review-flows/shared/compare.ts"
 
 it.effect("decodes the review-flows settings into a frozen value", () => Effect.sync(() => {
@@ -32,12 +32,12 @@ it.effect("checks required keys, nested values and ranges", () => Effect.sync(()
 
 it.effect("applies alternate JSON to the comparison buffer", () => Effect.promise(async () => {
   vi.resetModules()
-  vi.doMock("../../config/review-flows.json", () => ({ default: { ...flows, bufferExtraBytes: 0 } }))
+  vi.doMock("@easter-review-desk/test-fixtures/config/review-flows.json", () => ({ default: { ...flows, bufferExtraBytes: 0 } }))
   try {
     const compare = await import("../../browser/review-flows/shared/compare.ts")
     expect(compare.comparisonBuffer(3, 5)).toBe(60)
   } finally {
-    vi.doUnmock("../../config/review-flows.json")
+    vi.doUnmock("@easter-review-desk/test-fixtures/config/review-flows.json")
     vi.resetModules()
   }
 }))

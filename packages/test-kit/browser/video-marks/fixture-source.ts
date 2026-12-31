@@ -3,7 +3,7 @@ import { reviewsRoutes } from "@easter-review-desk/http-contract/reviews/group"
 import { mkdir, symlink, writeFile } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
 import { join } from "node:path"
-import { compilerRuntimeAliasSource } from "../../src/browser/compiler-runtime-alias.ts"
+import { compilerRuntimeAliasSource } from "@easter-review-desk/browser-harness/browser/compiler-runtime-alias"
 
 function indexHtml(): string {
   return `<!doctype html>
@@ -70,7 +70,7 @@ createRoot(rootElement).render(
 
 function fixtureAppTsx(): string {
   return `import { useCallback, useEffect, useState } from "react"
-import { isRecord } from ${JSON.stringify(fileURLToPath(new URL("../../src/guards.ts", import.meta.url)))}
+import { isRecord } from ${JSON.stringify(fileURLToPath(import.meta.resolve("@easter-review-desk/browser-harness/guards")))}
 import { LeaveGuardProvider } from "@/components/review/leave-guard"
 import { Toaster } from "@/components/ui/toast"
 import { TooltipProvider } from "@/components/ui/tooltip"

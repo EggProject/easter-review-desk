@@ -1,8 +1,8 @@
 import type { SaveMarkRequest, UploadMeta } from "@easter-review-desk/http-contract/reviews/requests"
 import { Effect, Struct } from "effect"
 import sharp from "sharp"
-import { member, picture, zipFile } from "../intake/assets.ts"
-import { base } from "../intake/requests.ts"
+import { member, picture, zipFile } from "@easter-review-desk/test-fixtures/server/reviews/intake/assets"
+import { base } from "@easter-review-desk/test-fixtures/server/reviews/intake/requests"
 
 export const region = { x: 0.1, y: 0.2, w: 0.3, h: 0.4 } as const
 const withoutRegion = { x: 0, y: 0, w: 0, h: 0 } as const

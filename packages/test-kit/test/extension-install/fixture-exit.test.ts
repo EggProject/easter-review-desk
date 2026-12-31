@@ -2,8 +2,8 @@ import { writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
-import { startFixtures } from "../../src/browser/extension-install/checks/fixtures.ts"
-import { tempFolder } from "../../src/effect/temp-folder.ts"
+import { startFixtures } from "@easter-review-desk/browser-harness/browser/extension-install/checks/fixtures"
+import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
 
 it.effect("settles pending and subsequent capture requests when the fixture stops", () => Effect.gen(function* () {
   const entry = join(yield* tempFolder, "origins.mjs")

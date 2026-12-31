@@ -1,4 +1,4 @@
-import { isNonArrayRecord as isRecord, isNumber, isNumberArray, isString, isStringArray } from "../../src/guards.ts"
+import { isNonArrayRecord as isRecord, isNumber, isNumberArray, isString, isStringArray } from "@easter-review-desk/browser-harness/guards"
 export interface ImagePairReviewGolden {
   readonly kind: string
   readonly labels: readonly string[]

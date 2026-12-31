@@ -1,15 +1,15 @@
 import { config } from "../../../src/config.ts"
 import { availableParallelism } from "node:os"
 import { memfs } from "memfs"
-import { assertGoldenHash } from "@easter-review-desk/test-kit/effect/golden-hash"
+import { assertGoldenHash } from "@easter-review-desk/browser-harness/effect/golden-hash"
 import { expect, it } from "@effect/vitest"
 import { Effect, FileSystem, Result, Schema, Stream } from "effect"
 import { createHash } from "node:crypto"
 import { join } from "node:path"
 import { crc32 } from "node:zlib"
 import { checkAndExtractArchive } from "../../../src/uploads/archive/index.ts"
-import { member, upload, withArchiveFolder } from "./fixtures.ts"
-import { writeZip, type ZipMember } from "./zip-writer.ts"
+import { member, upload, withArchiveFolder } from "@easter-review-desk/test-fixtures/server/uploads/archive/fixtures"
+import { writeZip, type ZipMember } from "@easter-review-desk/test-fixtures/server/uploads/archive/zip-writer"
 
 it.effect("extracts both upload sides, a zero-byte member and a large deflated member byte for byte", () =>
   withArchiveFolder(({ zip, target }) => Effect.gen(function* () {

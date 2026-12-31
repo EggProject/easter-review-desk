@@ -1,6 +1,6 @@
-import { rendered, matches as sameValue } from "../../../src/browser/rendered.ts"
+import { rendered, matches as sameValue } from "@easter-review-desk/browser-harness/browser/rendered"
 import { expect, type Locator, type Page } from "@playwright/test"
-import { video } from "../../../fixtures/review-flows/ordinary-viewers/video.ts"
+import { video } from "@easter-review-desk/test-fixtures/review-flows/ordinary-viewers/video"
 import * as golden from "../../../goldens/review-flows/ordinary-viewers/video.ts"
 import { flowScene, type Fault, type Fixtures } from "./scenes.ts"
 

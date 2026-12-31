@@ -1,16 +1,16 @@
-import { isServeLine } from "../../src/guards.ts"
+import { isServeLine } from "@easter-review-desk/browser-harness/guards"
 import { assetUrl } from "../../../../scripts/browser/assets.ts"
-import { rendered } from "../../src/browser/rendered.ts"
+import { rendered } from "@easter-review-desk/browser-harness/browser/rendered"
 import { eventsRoutes } from "@easter-review-desk/http-contract/events/group"
 import { evidenceUrl, suite } from "./config.ts"
 import { mkdir, readFile } from "node:fs/promises"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { expect } from "@playwright/test"
-import { test } from "../../src/browser/pinned-theme.ts"
+import { test } from "@easter-review-desk/browser-harness/browser/pinned-theme"
 import type { Page, Request } from "@playwright/test"
-import { startService } from "../../src/browser/service.ts"
-import type { StartedService } from "../../src/browser/service.ts"
+import { startService } from "@easter-review-desk/browser-harness/browser-harness"
+import type { StartedService } from "@easter-review-desk/browser-harness/browser-harness"
 import { expectCleanBundle, readFixture } from "./bundle.ts"
 import { goldenFile, isPrototypeGolden } from "./golden.ts"
 import type { PrototypeGolden } from "./golden.ts"
@@ -53,7 +53,7 @@ let golden: PrototypeGolden
 let instant: string
 
 test.beforeAll(async () => {
-  service = await startService("packages/test-kit/fixtures/prototype/serve.ts")
+  service = await startService("packages/test-fixtures/src/prototype/serve.ts")
   if (!isServeLine(service.line)) throw new Error(`unexpected serve line: ${JSON.stringify(service.line)}`)
   deskUrl = service.line.url
   const goldenRaw: unknown = JSON.parse(await readFile(goldenFile, "utf8"))

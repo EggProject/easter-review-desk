@@ -1,12 +1,12 @@
-import { config as defaults } from "../../src/config.ts"
+import { config as defaults } from "@easter-review-desk/browser-harness/config"
 import { screenshotAnimations } from "../../playwright.config.ts"
 import { evidenceUrl, suite } from "./config.ts"
 import { mkdir } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
 import { expect, type Locator, type Page } from "@playwright/test"
-import { test as base } from "../../src/browser/pinned-theme.ts"
+import { test as base } from "@easter-review-desk/browser-harness/browser/pinned-theme"
 import { Schema } from "effect"
-import { startService } from "../../src/browser/service.ts"
+import { startService } from "@easter-review-desk/browser-harness/browser-harness"
 import {
   arrowReviewId, controlReviewId, mobileReviewId, priceDecisionId, priceDecisionNote, priceDecisionOption,
   priceReviewId,

@@ -1,5 +1,5 @@
 import { test as raw, type Page } from "@playwright/test"
-import { markKey } from "../../fixtures/extension-flows/marks.ts"
+import { markKey } from "@easter-review-desk/test-fixtures/extension-flows/marks"
 import { viewers } from "../../goldens/extension-flows/scenes.ts"
 import { variantsScene } from "../../goldens/extension-flows/variants.ts"
 import { bridgeTest } from "../extension-flows/chrome.ts"

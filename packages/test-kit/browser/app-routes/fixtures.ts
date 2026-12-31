@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
 import { Schema } from "effect"
 import type { UploadMeta } from "@easter-review-desk/http-contract/reviews/requests"
-import { file, type UploadFile } from "./api.ts"
+import { file, type UploadFile } from "@easter-review-desk/test-fixtures/browser/app-routes/api"
 
 const serverFolder = fileURLToPath(new URL("../../../../apps/server", import.meta.url))
 const mediaFolder = new URL("../../fixtures/prototype/media/", import.meta.url)

@@ -3,8 +3,8 @@ import { vi } from "vitest"
 import { mkdir, rename, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { expect, it } from "@effect/vitest"
-import { createProfile, removeProfile, waitForProfile } from "../../src/browser/extension-install/chrome/profile.ts"
-import { installation } from "../../src/browser/extension-install/settings.ts"
+import { createProfile, removeProfile, waitForProfile } from "@easter-review-desk/browser-harness/browser/extension-install/chrome/profile"
+import { installation } from "@easter-review-desk/browser-harness/browser/extension-install/settings"
 
 const subscribed = Promise.withResolvers<string>()
 const changes = Object.assign(new EventEmitter(), { close: vi.fn() })

@@ -18,6 +18,10 @@ Review Desk is a review workspace for screenshots, HTML pages, text and video, w
 | `@easter-review-desk/mcp-contract` | `packages/mcp-contract` |
 | `@easter-review-desk/mark-engine` | `packages/mark-engine` |
 | `@easter-review-desk/test-kit` | `packages/test-kit` |
+| `@easter-review-desk/browser-harness` | `packages/browser-harness` |
+| `@easter-review-desk/test-fixtures` | `packages/test-fixtures` |
+| `@easter-review-desk/browser-inputs` | `packages/browser-inputs` |
+| `@easter-review-desk/planner-tests` | `packages/planner-tests` |
 | `@easter-review-desk/theme` | `packages/theme` |
 | `@easter-review-desk/i18n` | `packages/i18n` |
 | `@hyper/core` | `vendor/hyper-core` |
@@ -130,9 +134,9 @@ To diagnose a selection problem, run `bun .github/scripts/affected/select.ts [--
 The plan reports installation and checks before dependencies exist. Without flags it lists tasks followed by the same ordered checks as the plan. With `--selection` it
 reports a selection record with revisions, files, owners and changed inputs, followed by Turbo tasks and final checks.
 The planner resolves modules with Vite under a physical temporary root for each Git tree.
-The extension and test-kit use the disjoint directory lists in `planner.discovery`.
+The extension, test kit and planner tests use disjoint directory lists in `planner.discovery`.
 The `optIn` list names manual runs that require an explicit request outside CI.
-Its `affected` directory belongs to test-kit and has a separate CI owner.
+The `affected` directory holds the tests in `packages/planner-tests`. Only the root check runs them.
 When a test is rewritten or merged into another test and Git cannot identify
 the move, declare its `previous` and `current` paths in `planner.testSuccessors`.
 The successor must run in the current revision. Keep the mapping for longer
@@ -143,7 +147,7 @@ List a reviewed path without consumers in `planner.noTestInputs` by exact name.
 Unclassified changes fail planning. Check Turbo browser inputs before exempting documentation.
 Declare additional runtime inputs in `.github/scripts/test-inputs.json`, keyed by consumer path or glob.
 The hosted runner checks each Vitest JSON report against its owner’s files.
-Only `ci-affected` runs the selected planner files. Other test-kit files run in the package task. Run `bun .github/scripts/affected/browser-plan.ts <base> <head>`
+Check the `ci-affected` and test kit reports separately. Run `bun .github/scripts/affected/browser-plan.ts <base> <head>`
 for the logical browser groups and `bun .github/scripts/check/run.ts <check> [check...]` for named checks.
 
 Edit [the CI settings](.github/scripts/config.json) beside the decoder. All keys are
@@ -187,7 +191,7 @@ check names using its own checkout's settings. Keep secrets out of this file.
 - `bunx` runs `root.compiler` with `project` under the quality directory and
   `root.linter` on the scripts tree with ESLint's `excludeFlag` for the quality
   directory's `fixtures` subtree. `root.bun` runs `qualityScript` at the repository
-  root and `affectedScript` in `testKit`. The lockfile audit uses `root.npm`.
+  root and `affectedScript` in `plannerTests`. The lockfile audit uses `root.npm`.
 - `root.skillTests` runs the tests of the skill scripts: `command` and `arguments` get
   the pattern `<folder>/*/<scripts>/<pattern>`, and Node expands it. A changed or deleted
   file under a skill's `scripts` folder selects the check, and so does a file under

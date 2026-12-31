@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test"
-import { matches, rendered, withRelease } from "../../../src/browser/rendered.ts"
+import { matches, rendered, withRelease } from "@easter-review-desk/browser-harness/browser/rendered"
 import type { Panel } from "../../live-page-submit/panel.ts"
 import { markPalette } from "./marks.ts"
 import { checkLayer, markLayer, waitForRedraw } from "./marks-layer.ts"

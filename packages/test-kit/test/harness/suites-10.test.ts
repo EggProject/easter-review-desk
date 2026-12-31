@@ -3,8 +3,8 @@ import { join } from "node:path"
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { vi } from "vitest"
-import { config } from "../../src/config.ts"
-import { tempFolder } from "../../src/effect/temp-folder.ts"
+import { config } from "@easter-review-desk/browser-harness/config"
+import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
 
 it.effect("validates every live and submissions suite setting before launch", () => Effect.promise(async () => {
   const marks = await import("../../browser/live-page-marks/config.ts")
@@ -40,11 +40,11 @@ it.effect("keeps the redirect decoy independent of a fixed fixture port", () => 
     (running) => Effect.promise(() => running.close()))
   const port = Number(new URL(desk.url).port)
   vi.resetModules()
-  vi.doMock("../../config/shared.json", () => ({
+  vi.doMock("@easter-review-desk/browser-harness/config/shared.json", () => ({
     default: { ...config, fixtures: { ...config.fixtures, port } },
   }))
   yield* Effect.addFinalizer(() => Effect.sync(() => {
-    vi.doUnmock("../../config/shared.json")
+    vi.doUnmock("@easter-review-desk/browser-harness/config/shared.json")
     vi.resetModules()
   }))
   const alternate = yield* Effect.promise(() => import("../../browser/live-page-submit/counted-server.ts"))

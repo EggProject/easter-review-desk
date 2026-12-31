@@ -1,6 +1,6 @@
 import { Schema } from "effect"
 import input from "../../config/i18n-screens.json" with { type: "json" }
-import { fixtureFields } from "../../src/browser/i18n/collect.ts"
+import { fixtureFields } from "@easter-review-desk/browser-harness/browser/i18n/collect"
 
 const text = Schema.NonEmptyString
 const locale = Schema.Struct({ locale: text, linux: text })

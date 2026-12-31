@@ -4,7 +4,7 @@ import { DecisionResponse, MarkerResponse } from "@easter-review-desk/http-contr
 import { expect } from "@effect/vitest"
 import { Effect, Schema } from "effect"
 import { SqlClient } from "effect/sql"
-import { json, upload } from "../../../reviews/intake/requests.ts"
+import { json, upload } from "@easter-review-desk/test-fixtures/server/reviews/intake/requests"
 import type { RequestFixture } from "./server.ts"
 
 export const uploadAs = Effect.fnUntraced(function* (

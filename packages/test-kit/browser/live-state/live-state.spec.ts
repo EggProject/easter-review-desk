@@ -3,9 +3,9 @@ import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { expect, test, type Page } from "@playwright/test"
-import { pinTheme } from "../../src/browser/pinned-theme.ts"
+import { pinTheme } from "@easter-review-desk/browser-harness/browser/pinned-theme"
 import { Schema } from "effect"
-import { startService } from "../../src/browser/service.ts"
+import { startService } from "@easter-review-desk/browser-harness/browser-harness"
 import { receivePage } from "../../../../scripts/browser/receive-page.mts"
 import { captureRecovered, captureSynchronized, viewport } from "./evidence.ts"
 import { batch, copy, picture, sendReview, sendSubmission } from "./intake.ts"
@@ -78,7 +78,7 @@ test("keeps two Chrome desks synchronized through typed writes, refusal, reload 
   const folder = await mkdtemp(join(tmpdir(), "live-desk-"))
   try {
     const dist = await receivePage("live-state", folder)
-    const service = await startService("apps/server/test/events/serve.ts")
+    const service = await startService("apps/server/test/events/browser.ts")
     try {
       const { url } = serviceUrl(service.line)
       const firstContext = await browser.newContext({ viewport })

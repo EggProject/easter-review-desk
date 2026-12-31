@@ -4,9 +4,8 @@
   "type": "module",
   "scripts": {
     "build": "bun ../../scripts/browser/prebuild.ts",
-    "test": "if [ \"$CI\" = true ] && [ -z \"$REVIEW_DESK_TEST_CONFIGS\" ]; then REVIEW_DESK_TEST_CONFIGS=../../.turbo/selection; fi; if [ -n \"$REVIEW_DESK_TEST_CONFIGS\" ]; then PATH=\"$(dirname \"$npm_execpath\"):$PATH\" vitest run --pool=threads --config \"$REVIEW_DESK_TEST_CONFIGS/test-kit.mjs\"; else PATH=\"$(dirname \"$npm_execpath\"):$PATH\" vitest run --pool=threads --passWithNoTests; fi",
+    "test": "if [ \"$CI\" = true ] && [ -z \"$REVIEW_DESK_TEST_CONFIGS\" ]; then REVIEW_DESK_TEST_CONFIGS=../../.turbo/selection; fi; if [ -n \"$REVIEW_DESK_TEST_CONFIGS\" ]; then set -- --config \"$REVIEW_DESK_TEST_CONFIGS/test-kit.mjs\"; else set -- --passWithNoTests; fi; PATH=\"$(dirname \"$npm_execpath\"):$PATH\" vitest run --pool=threads \"$@\"",
     "test:harness": "vitest run --isolate test/harness",
-    "test:ci-affected": "if [ \"$CI\" = true ] && [ -z \"$REVIEW_DESK_TEST_CONFIGS\" ]; then REVIEW_DESK_TEST_CONFIGS=../../.turbo/selection; fi; if [ -n \"$REVIEW_DESK_TEST_CONFIGS\" ]; then vitest run --config \"$REVIEW_DESK_TEST_CONFIGS/test-kit.mjs\"; else REVIEW_DESK_PLANNER_TESTS=1 vitest run --isolate; fi",
     "test:commits": "vitest run --isolate ci/commits",
     "test:ci-browser": "vitest run --isolate --reporter=verbose ci/browser",
     "test:release": "vitest run --isolate ci/release",
@@ -71,6 +70,10 @@
     "browser:video-marks": "bun run --cwd ../.. browser video-marks --update-snapshots=none"
   },
   "devDependencies": {
+    "@easter-review-desk/browser-harness": "workspace:*",
+    "@easter-review-desk/browser-inputs": "workspace:*",
+    "@easter-review-desk/planner-tests": "workspace:*",
+    "@easter-review-desk/test-fixtures": "workspace:*",
     "@commitlint/cli": "21.3.0",
     "@commitlint/config-conventional": "21.3.0",
     "@easter-review-desk/domain-schemas": "workspace:*",
@@ -87,8 +90,5 @@
     "vitest": "5.1.2",
     "@types/bun": "1.5.0",
     "@types/node": "26.6.12"
-  },
-  "exports": {
-    "./*": "./src/*.ts"
   }
 }

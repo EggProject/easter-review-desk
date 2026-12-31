@@ -1,4 +1,4 @@
-import { tempFolder } from "@easter-review-desk/test-kit/effect/temp-folder"
+import { withFreshFolder } from "@easter-review-desk/test-fixtures/server/reviews/batch/store"
 import { BunFileSystem } from "@effect/platform-bun"
 import { Effect, Layer } from "effect"
 import { ImageService } from "../../../src/media/images/service.ts"
@@ -20,7 +20,7 @@ export const openBatchStore = batchStore(testStore)
 export const openHistoricalBatchStore = batchStore(testStore, historical)
 
 const freshStore = (list: typeof migrations) => <A, E, R>(use: (folder: string) => Effect.Effect<A, E, R>) =>
-  Effect.scoped(Effect.flatMap(tempFolder, (folder) => batchStore(transientTestStore, list)(folder, use(folder))))
+  withFreshFolder((folder) => batchStore(transientTestStore, list)(folder, use(folder)))
 
 export const inBatchStore = freshStore(migrations)
 export const inHistoricalBatchStore = freshStore(historical)

@@ -1,10 +1,10 @@
-import { connect } from "./http.ts"
+import { connect } from "@easter-review-desk/test-fixtures/server/mcp/integration/http"
 import samples from "../../../../../packages/contract/test/mcp/tools.json" with { type: "json" }
 import { openSession } from "../session.ts"
 import { SqlClient } from "effect/sql"
 import { snapshot } from "../../reviews/batch/snapshot.ts"
 import { tools } from "@easter-review-desk/mcp-contract/mcp-contract"
-import { tempFolder } from "@easter-review-desk/test-kit/effect/temp-folder"
+import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
 import { beforeAll, expect, it } from "@effect/vitest"
 import { Effect, Schema } from "effect"
 import { openSubmissionStore } from "../../submissions/store.ts"
@@ -14,7 +14,7 @@ import { savedTargets, seedSubmissions, targets } from "../tools/submissions/see
 import { bundleEntries } from "./bundle.ts"
 import { afterSend, call, check, message, send } from "./calls.ts"
 import { start } from "./runtime.ts"
-import { body, type Rpc } from "./wire.ts"
+import { body, type Rpc } from "@easter-review-desk/test-fixtures/server/mcp/integration/wire"
 
 let entries: Effect.Success<ReturnType<typeof bundleEntries>>
 

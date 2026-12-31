@@ -1,3 +1,4 @@
+import { queryRequests } from "@easter-review-desk/test-fixtures/server/queries/http"
 import { config as settings, fixtureLogs } from "../../src/config.ts"
 import { EventsGroup } from "@easter-review-desk/http-contract/events/group"
 import { MediaGroup } from "@easter-review-desk/http-contract/media/group"
@@ -68,13 +69,7 @@ export const openQueryHttp = Effect.gen(function* () {
     ({ dispose }) => Effect.promise(dispose),
   )
   yield* Effect.promise(web.ready)
-  return {
-    handler: web.handler,
-    request: (path: string, init?: RequestInit, at?: number) => Effect.gen(function* () {
-      if (at !== undefined) yield* clock.setTime(at)
-      return yield* Effect.promise(() => web.handler(new Request(new URL(path, "http://localhost").href, init)))
-    }),
-  }
+  return queryRequests(web.handler, clock)
 })
 
 export type QueryRequest = Effect.Success<typeof openQueryHttp>["request"]

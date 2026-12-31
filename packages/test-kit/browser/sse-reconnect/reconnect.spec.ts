@@ -1,7 +1,7 @@
 import { suite } from "./config.ts"
 import { fileURLToPath } from "node:url"
 import { expect, test } from "@playwright/test"
-import { startService } from "../../src/browser/service.ts"
+import { startService } from "@easter-review-desk/browser-harness/browser-harness"
 
 const evidence = fileURLToPath(new URL(`../../../../docs/evidence/${suite.screenshot}`, import.meta.url))
 const initial = [
@@ -14,7 +14,7 @@ const updated = [
 ]
 
 test("reconnects one of two Chrome EventSource consumers to the same saved state without HTTP state reads", async ({ page }) => {
-  const service = await startService("apps/server/test/events/serve.ts")
+  const service = await startService("apps/server/test/events/browser.ts")
   try {
     const { line } = service
     if (typeof line !== "object" || line === null || !("url" in line) || typeof line.url !== "string") {

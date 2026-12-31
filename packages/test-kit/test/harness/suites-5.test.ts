@@ -7,7 +7,7 @@ import * as storage from "../../browser/batch-storage/config.ts"
 import * as changes from "../../browser/review-changes/config.ts"
 import * as frame from "../../browser/review-frame/config.ts"
 import * as send from "../../browser/review-send/config.ts"
-import { config, decodeConfig } from "../../src/config.ts"
+import { config, decodeConfig } from "@easter-review-desk/browser-harness/config"
 
 it.effect("validates shared viewport, and gesture limits", () => Effect.sync(() => {
   const { scenarios } = config

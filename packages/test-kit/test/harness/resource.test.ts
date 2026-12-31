@@ -2,7 +2,7 @@ import { access, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { expect, it } from "@effect/vitest"
 import { Effect, Exit } from "effect"
-import { tempFolder } from "../../src/effect/temp-folder.ts"
+import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
 
 it.effect("removes a populated folder when its scoped program fails", () =>
   Effect.gen(function* () {

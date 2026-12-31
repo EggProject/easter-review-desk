@@ -1,5 +1,5 @@
-import { matches, rendered } from "../../src/browser/rendered.ts"
-import { config } from "../../src/config.ts"
+import { matches, rendered } from "@easter-review-desk/browser-harness/browser/rendered"
+import { config } from "@easter-review-desk/browser-harness/config"
 import { readFile } from "node:fs/promises"
 import { expect, type Locator, type Page } from "@playwright/test"
 import {

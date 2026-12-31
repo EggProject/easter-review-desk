@@ -1,7 +1,7 @@
 import { resolve } from "node:path"
 import { defineConfig } from "@playwright/test"
 import base from "../../playwright.config.ts"
-import { config } from "../../src/config.ts"
+import { config } from "@easter-review-desk/browser-harness/config"
 
 const slot = process.env.TEST_PARALLEL_INDEX
 if (slot !== undefined) {

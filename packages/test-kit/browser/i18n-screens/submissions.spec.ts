@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test"
-import { seedDesk } from "../../fixtures/extension-flows/uploads.ts"
+import { seedDesk } from "@easter-review-desk/test-fixtures/extension-flows/uploads"
 import { scene, submissionsScene } from "../../goldens/extension-flows/scenes.ts"
 import { catalogues } from "../app-routes/decision-language.ts"
 import { openAssignment, openSubmissions } from "../extension-flows/cards.ts"

@@ -1,4 +1,4 @@
-import { tempFolder } from "@easter-review-desk/test-kit/effect/temp-folder"
+import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
 import { BunFileSystem } from "@effect/platform-bun"
 import { Effect } from "effect"
 import { SqlClient } from "effect/sql"

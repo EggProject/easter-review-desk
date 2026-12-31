@@ -228,7 +228,8 @@ async function graph(root: string, revision: string, directory: string, current?
       if (!pending.has(file)) throw new Error("Stale opt-in test: " + file)
     }
     for (const [folder, directories] of [
-      ["apps/extension", discovery.extension], [ci.root.testKit, [discovery.affected, ...discovery.testKit]],
+      ["apps/extension", discovery.extension], [ci.root.testKit, discovery.testKit],
+      [ci.root.plannerTests, [discovery.affected.slice(ci.root.plannerTests.length + 1)]],
     ] as const) {
       for (const dir of directories) {
         const prefix = folder + "/" + dir + "/"
@@ -369,7 +370,7 @@ async function readGraph(root: string, revision: string, current?: Dependencies)
   }
 }
 
-export async function selectedFiles(root: string, range: CommitRange, changed: string[], separatePlanner: boolean): Promise<Selection[]> {
+export async function selectedFiles(root: string, range: CommitRange, changed: string[]): Promise<Selection[]> {
   const head = await readGraph(root, range.head)
   const ancestor = execFileSync("git", ["merge-base", range.base, range.head], { cwd: root, encoding: "utf8" }).trim()
   const base = await readGraph(root, ancestor, head.dependencies)
@@ -420,8 +421,7 @@ export async function selectedFiles(root: string, range: CommitRange, changed: s
     }
   }
   return [...head.tests].flatMap(([file, task]) => {
-    // Detailed selection assigns planner tests to their own root check.
-    const owner = separatePlanner && plannerTest(file, head.rules.discovery) ? checks.affected : task
+    const owner = plannerTest(file, head.rules.discovery) ? checks.affected : task
     const causes = reasons.get(file)
     if (!causes) return []
     const historical = [...causes].filter(([, current]) => !current).map(([path]) => path)

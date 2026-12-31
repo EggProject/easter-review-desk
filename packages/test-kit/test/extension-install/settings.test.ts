@@ -1,11 +1,11 @@
-import { config as shared } from "../../src/config.ts"
-import raw from "../../config/extension-install.json" with { type: "json" }
+import { config as shared } from "@easter-review-desk/browser-harness/config"
+import raw from "@easter-review-desk/browser-harness/config/extension-install.json" with { type: "json" }
 import { homedir } from "node:os"
 import { resolve } from "node:path"
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
-import { resolveConfig } from "../../src/browser/extension-install/cli/config.ts"
-import { decodeInstallation, installation } from "../../src/browser/extension-install/settings.ts"
+import { resolveConfig } from "@easter-review-desk/browser-harness/browser/extension-install/cli/config"
+import { decodeInstallation, installation } from "@easter-review-desk/browser-harness/browser/extension-install/settings"
 
 it.effect("resolves installation paths independently of working directory and preserves explicit overrides", () => Effect.sync(() => {
   const kit = resolve(import.meta.dirname, "../..")

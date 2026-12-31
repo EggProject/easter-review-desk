@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises"
 import type { DecisionRequest } from "@easter-review-desk/http-contract/reviews/requests"
-import { assertGoldenJson } from "@easter-review-desk/test-kit/effect/golden-json"
+import { assertGoldenJson } from "@easter-review-desk/browser-harness/effect/golden-json"
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { TestClock } from "effect/testing"

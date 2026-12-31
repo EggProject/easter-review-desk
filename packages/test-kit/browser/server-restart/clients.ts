@@ -1,14 +1,14 @@
-import { deskFetch } from "../../src/browser/login.ts"
+import { deskFetch } from "@easter-review-desk/browser-harness/browser/login"
 import { SnapshotResponse } from "@easter-review-desk/http-contract/reviews/responses"
 import { ReviewSendResult } from "@easter-review-desk/mcp-contract/review-send"
 import { ReviewGetResult } from "@easter-review-desk/mcp-contract/review-get"
 import { mcpParseOptions } from "@easter-review-desk/mcp-contract/mcp-contract"
 import { expect } from "@playwright/test"
 import { Schema, Struct } from "effect"
-import { pair } from "../../../../apps/server/test/mcp/tools/review-send/samples.ts"
-import { body } from "../../../../apps/server/test/mcp/integration/wire.ts"
+import { pair } from "@easter-review-desk/test-fixtures/server/mcp/tools/review-send/samples"
+import { body } from "@easter-review-desk/test-fixtures/server/mcp/integration/wire"
 import { client } from "../assembled-mcp/client.ts"
-import { sha256 } from "../app-routes/api.ts"
+import { sha256 } from "@easter-review-desk/test-fixtures/browser/app-routes/api"
 
 const decodeGet = Schema.decodeUnknownSync(ReviewGetResult, mcpParseOptions)
 

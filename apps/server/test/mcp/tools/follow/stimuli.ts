@@ -2,7 +2,7 @@ import { reviewsRoutes } from "@easter-review-desk/http-contract/reviews/group"
 import { UploadResponse } from "@easter-review-desk/http-contract/reviews/responses"
 import { expect } from "@effect/vitest"
 import { Effect, Schema } from "effect"
-import { base, form, uploadHeaders } from "../../../reviews/intake/requests.ts"
+import { base, form, uploadHeaders } from "@easter-review-desk/test-fixtures/server/reviews/intake/requests"
 import { image, imageBytes, imageSide, textItem } from "../../../reviews/marks/samples.ts"
 
 export const instant = (minute: number) => `2026-12-14T10:${String(minute).padStart(2, "0")}:00.000Z`

@@ -1,15 +1,15 @@
-import { isServeLine } from "../../src/guards.ts"
+import { isServeLine } from "@easter-review-desk/browser-harness/guards"
 import { config as web } from "../../../../apps/web/src/config.ts"
-import { rendered, withRelease } from "../../src/browser/rendered.ts"
-import { config as shared } from "../../src/config.ts"
+import { rendered, withRelease } from "@easter-review-desk/browser-harness/browser/rendered"
+import { config as shared } from "@easter-review-desk/browser-harness/config"
 import { mediaPrefix, mediaRoutes } from "@easter-review-desk/http-contract/media/group"
 import { reviewsRoutes } from "@easter-review-desk/http-contract/reviews/group"
 import { evidencePath, suite } from "./config.ts"
 import { mkdir, readFile } from "node:fs/promises"
 import { join } from "node:path"
 import { expect, type Locator, type Page, type Route } from "@playwright/test"
-import { test as baseTest } from "../../src/browser/pinned-theme.ts"
-import { startService } from "../../src/browser/service.ts"
+import { test as baseTest } from "@easter-review-desk/browser-harness/browser/pinned-theme"
+import { startService } from "@easter-review-desk/browser-harness/browser-harness"
 import {
   goldenFile,
   isVideoMarksGolden,

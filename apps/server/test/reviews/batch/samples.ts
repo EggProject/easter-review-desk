@@ -1,7 +1,7 @@
 import type { SaveMarkRequest, UploadMeta } from "@easter-review-desk/http-contract/reviews/requests"
 import { Effect } from "effect"
-import { member, picture, zipFile } from "../intake/assets.ts"
-import { base, form } from "../intake/requests.ts"
+import { member, picture, zipFile } from "@easter-review-desk/test-fixtures/server/reviews/intake/assets"
+import { base, form } from "@easter-review-desk/test-fixtures/server/reviews/intake/requests"
 import { asAgent, region } from "../marks/samples.ts"
 
 export const frames = Array.from({ length: 26 }, (_, index) => {

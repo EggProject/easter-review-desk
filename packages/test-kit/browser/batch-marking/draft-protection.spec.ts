@@ -1,4 +1,4 @@
-import { config as shared } from "../../src/config.ts"
+import { config as shared } from "@easter-review-desk/browser-harness/config"
 import { expect, type Locator, type Page } from "@playwright/test"
 import { drag, editor, overlayGeometry, saveMark, saveNote } from "./editor.ts"
 import { firstId, markText, nextId, noteText, test } from "./fixture.ts"

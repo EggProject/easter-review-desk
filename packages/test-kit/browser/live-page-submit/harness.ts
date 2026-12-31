@@ -1,4 +1,4 @@
-import { contains, matches, rendered } from "../../src/browser/rendered.ts"
+import { contains, matches, rendered } from "@easter-review-desk/browser-harness/browser/rendered"
 import { suite } from "../live-page-marks/config.ts"
 import { Buffer } from "node:buffer"
 import { expect, type BrowserContext, type CDPSession, type Page } from "@playwright/test"

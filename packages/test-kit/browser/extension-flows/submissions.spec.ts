@@ -1,9 +1,9 @@
 import { checkLabels } from "../review-flows/shared/labels.ts"
 import { sessionLabels } from "../../goldens/extension-flows/labels.ts"
-import { scale } from "./config.ts"
+import { scale } from "@easter-review-desk/test-fixtures/browser/extension-flows/config"
 import { expect, type Locator, type Page } from "@playwright/test"
-import { seedDesk, submissionPictures } from "../../fixtures/extension-flows/uploads.ts"
-import { samples } from "../../fixtures/review-flows/shell-navigation/uploads.ts"
+import { seedDesk, submissionPictures } from "@easter-review-desk/test-fixtures/extension-flows/uploads"
+import { samples } from "@easter-review-desk/test-fixtures/review-flows/shell-navigation/uploads"
 import { assignment, submissions as submissionReads } from "../../goldens/extension-flows/prototype.ts"
 import {
   assignDialog, scene, sessions, submissionGroups, submissionScenes, submissionsScene,

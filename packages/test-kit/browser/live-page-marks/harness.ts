@@ -1,12 +1,12 @@
-import { rendered } from "../../src/browser/rendered.ts"
+import { rendered } from "@easter-review-desk/browser-harness/browser/rendered"
 import { Schema } from "effect"
 import { mkdir } from "node:fs/promises"
 import { Buffer } from "node:buffer"
 import { fileURLToPath } from "node:url"
 import { expect } from "@playwright/test"
 import type { BrowserContext, CDPSession, Page, Worker } from "@playwright/test"
-import type { ChromeWithExtension } from "../../src/browser/extension-loader.ts"
-import type { StaticServer } from "../../src/browser/static-server.ts"
+import type { ChromeWithExtension } from "@easter-review-desk/browser-harness/browser/extension-loader"
+import type { StaticServer } from "@easter-review-desk/browser-harness/browser/static-server"
 import type { Panel } from "./panel.ts"
 
 declare global {

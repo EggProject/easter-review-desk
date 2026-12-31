@@ -1,6 +1,6 @@
 import { markLayer } from "../../live-page-marks/harness.ts"
 import { expect, type CDPSession } from "@playwright/test"
-import { withRelease } from "../../../src/browser/rendered.ts"
+import { withRelease } from "@easter-review-desk/browser-harness/browser/rendered"
 import type { Tone } from "./marks.ts"
 
 async function computed(session: CDPSession, nodeId: number) {

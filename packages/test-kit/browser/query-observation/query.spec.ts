@@ -1,7 +1,7 @@
 import { fileURLToPath } from "node:url"
 import { resolveEvidence, settings } from "./config.ts"
 import { expect, test } from "@playwright/test"
-import { startService } from "../../src/browser/service.ts"
+import { startService } from "@easter-review-desk/browser-harness/browser-harness"
 
 const evidence = resolveEvidence(settings.evidence)
 const filters = new URLSearchParams({
@@ -9,7 +9,7 @@ const filters = new URLSearchParams({
 })
 
 test("opens both stored reviews and intersects all decision filters through the real HTTP handlers", async ({ page }) => {
-  const service = await startService("apps/server/test/queries/serve.ts")
+  const service = await startService("apps/server/test/queries/browser.ts")
   try {
     const line = service.line
     if (typeof line !== "object" || line === null || !("url" in line) || typeof line.url !== "string") {

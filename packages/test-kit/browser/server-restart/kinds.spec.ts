@@ -1,12 +1,12 @@
-import { authenticate, deskFetch } from "../../src/browser/login.ts"
-import { config as common } from "../../src/config.ts"
+import { authenticate, deskFetch } from "@easter-review-desk/browser-harness/browser/login"
+import { config as common } from "@easter-review-desk/browser-harness/config"
 import { SnapshotResponse } from "@easter-review-desk/http-contract/reviews/responses"
 import { expect, type Page } from "@playwright/test"
-import { test as base } from "../../src/browser/pinned-theme.ts"
+import { test as base } from "@easter-review-desk/browser-harness/browser/pinned-theme"
 import { Schema } from "effect"
-import { uploadReview } from "../app-routes/api.ts"
+import { uploadReview } from "@easter-review-desk/test-fixtures/browser/app-routes/api"
 import { expectCleanViewer, openReviewFromInbox } from "../app-routes/reads.ts"
-import { prototypeUploads, prototypeIds } from "./prototype.ts"
+import { prototypeUploads, prototypeIds } from "@easter-review-desk/test-fixtures/browser/server-restart/prototype"
 import { withServer } from "./server.ts"
 
 type PrototypeId = (typeof prototypeIds)[number]

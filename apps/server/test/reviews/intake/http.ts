@@ -1,4 +1,4 @@
-import { config as kit } from "@easter-review-desk/test-kit/config"
+import { config as kit } from "@easter-review-desk/browser-harness/config"
 import { config as settings, fixtureLogs } from "../../../src/config.ts"
 import { ReviewsGroup } from "@easter-review-desk/http-contract/reviews/group"
 import { ReviewParams } from "@easter-review-desk/http-contract/reviews/requests"

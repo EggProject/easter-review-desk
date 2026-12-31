@@ -1422,7 +1422,7 @@
       "testKit": ["test", "ci"],
       "optIn": ["packages/test-kit/test/docs/walkthrough.test.ts"],
       "optionalTestKit": ["integration"],
-      "affected": "ci/affected"
+      "affected": "packages/planner-tests/test"
     },
     "maxBrowserGroups": 4,
     "maxHostedBrowserGroups": 16,
@@ -1463,6 +1463,7 @@
     "project": "tsconfig.json",
     "fixtures": "fixtures",
     "testKit": "packages/test-kit",
+    "plannerTests": "packages/planner-tests",
     "skillTests": {
       "folder": ".agents/skills",
       "scripts": "scripts",

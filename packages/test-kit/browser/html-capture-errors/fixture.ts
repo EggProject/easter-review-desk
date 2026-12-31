@@ -1,11 +1,11 @@
 import { reviewsRoutes } from "@easter-review-desk/http-contract/reviews/group"
 import { config as frameConfig, viewport } from "../frame-messages/config.ts"
 import { expect, type Page } from "@playwright/test"
-import { pinChrome } from "../../src/browser/pinned-theme.ts"
+import { pinChrome } from "@easter-review-desk/browser-harness/browser/pinned-theme"
 import { Schema } from "effect"
 import { SnapshotResponse } from "@easter-review-desk/http-contract/reviews/responses"
 import { test as captureTest } from "../html-mark-capture/fixture.ts"
-import { launchChromeWithExtension } from "../../src/browser/extension-loader.ts"
+import { launchChromeWithExtension } from "@easter-review-desk/browser-harness/browser/extension-loader"
 
 const decodeReview = Schema.decodeUnknownSync(Schema.toCodecJson(SnapshotResponse))
 export { viewport }

@@ -1,6 +1,6 @@
 import { expect } from "@playwright/test"
-import { captureStable } from "../../../src/browser/cdp-capture.ts"
-import { withRelease } from "../../../src/browser/rendered.ts"
+import { captureStable } from "@easter-review-desk/browser-harness/browser/cdp-capture"
+import { withRelease } from "@easter-review-desk/browser-harness/browser/rendered"
 import type { Panel } from "../../live-page-submit/panel.ts"
 import type { Pair } from "../config.ts"
 import { settings } from "../settings.ts"
