@@ -13,6 +13,7 @@ export interface Selection {
   owner: string
   file: string
   reasons: string[]
+  historical?: string[]
 }
 
 export function declaredInput(path: string) {
@@ -132,7 +133,8 @@ function historicalDependency(lock: unknown, folder: string, name: string, versi
   const packages = field(lock, "packages")
   const resolutions = packages && typeof packages === "object" ? Object.values(packages) : []
   if (!version || version !== pin || !resolutions.some((item: unknown) =>
-    Array.isArray(item) && item[0] === name + "@" + version)) {
+    Array.isArray(item) && typeof item[0] === "string" && item[0].startsWith(name + "@") &&
+    Bun.semver.satisfies(item[0].slice(name.length + 1), version))) {
     throw new Error("Missing historical lock entry for " + name + " in " + folder)
   }
 }
@@ -345,10 +347,11 @@ export async function selectedFiles(root: string, range: CommitRange, changed: s
   // A complete rewrite or a consolidation into an existing file can have
   // no similarity match. A reviewed mapping still requires a runnable test.
   for (const { previous, current } of head.rules.testSuccessors) {
+    if (!base.tests.has(previous)) continue
     if (!head.tests.has(current) || head.tests.has(previous)) throw new Error("Missing test successor for " + previous)
     successors.set(previous, current)
   }
-  const reasons = new Map<string, string[]>()
+  const reasons = new Map<string, Map<string, boolean>>()
   for (const path of changed) {
     const known = [head, base].some(tree => tree.tests.has(path) || tree.rules.discovery.optIn.includes(path) || tree.reverse.has(path) ||
       Object.values(tree.declared).some(patterns => patterns.some(pattern => matchesGlob(path, pattern))))
@@ -367,11 +370,15 @@ export async function selectedFiles(root: string, range: CommitRange, changed: s
       for (const file of reached) {
         for (const consumer of reverse.get(file) ?? []) reached.add(consumer)
         if (!tests.has(file)) continue
+        if (head.paths.has(file) && head.rules.discovery.optIn.includes(file)) continue
         const successor = head.tests.has(file) ? file : successors.get(file)
         if (!successor || !head.tests.has(successor)) throw new Error("Missing test successor for " + file)
-        const list = reasons.get(successor) ?? []
-        if (!list.includes(path)) list.push(path)
-        reasons.set(successor, list)
+        const inputs = reasons.get(successor) ?? new Map<string, boolean>()
+        // A shared input can reach the same test from both revisions.
+        // Its current reader always takes precedence over a historical one.
+        const currentOwner = tests.get(file) === head.tests.get(successor)
+        inputs.set(path, currentOwner || inputs.get(path) === true)
+        reasons.set(successor, inputs)
       }
     }
   }
@@ -379,6 +386,8 @@ export async function selectedFiles(root: string, range: CommitRange, changed: s
     // Detailed selection assigns planner tests to their own root check.
     const owner = separatePlanner && plannerTest(file, head.rules.discovery) ? checks.affected : task
     const causes = reasons.get(file)
-    return causes ? [{ file, owner, reasons: causes }] : []
+    if (!causes) return []
+    const historical = [...causes].filter(([, current]) => !current).map(([path]) => path)
+    return [{ file, owner, reasons: [...causes.keys()], ...(historical.length ? { historical } : {}) }]
   })
 }

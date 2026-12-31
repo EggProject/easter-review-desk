@@ -52,6 +52,9 @@ try {
   check("packages/dialog/test/entry.ts",
     'run([`import "./src/label.ts"`], { cwd: new URL("../../../apps/web", import.meta.url) })',
     /package to application/)
+  check("packages/button/src/button.css", '@import "../../../apps/web/src/app.css";', /package to application/)
+  check("packages/button/src/button.css", 'body{background:url("../../dialog/src/icon.svg")}', /private module/)
+  check("packages/button/src/button.css", '@plugin "../../../apps/web/src/plugin.ts";', /package to application/)
   const definition = "packages/button/package.json"
   write(definition, JSON.stringify({ name: "@desk/button", exports: { "./*": "./src/*.ts" } }))
   assert.throws(() => { verifyBoundaries(inspect(), []) }, /wildcard export/)

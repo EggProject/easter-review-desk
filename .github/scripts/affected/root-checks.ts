@@ -1,4 +1,3 @@
-import manifest from "../../../package.json" with { type: "json" }
 import { checks, ci, planner } from "../config.ts"
 
 const { scripts, qualityDir, qualityFiles, ciDirs, warningPolicy, prototype, skillTests } = ci.root
@@ -33,7 +32,7 @@ function isSkillScript(path: string): boolean {
 
 // A workspace change requires the boundary check. Only specific root inputs
 // classify a changed path, independently of this general quality requirement.
-export function rootChecks(changedFiles: readonly string[], workspaces: readonly string[] = manifest.workspaces): RootCheckId[] {
+export function rootChecks(changedFiles: readonly string[], workspaces: readonly string[] = []): RootCheckId[] {
   const selected = new Set<RootCheckId>()
 
   for (const file of changedFiles) {

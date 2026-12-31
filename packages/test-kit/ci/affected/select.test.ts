@@ -421,3 +421,11 @@ it.effect("retains migration, save, bundled smoke, dialect golden and backup rea
     const missing = selection.files.filter(item => item.file !== backup)
     expect(() => { compareCoverage(required, missing, missing) }).toThrow("plan missing " + deploy + "#test " + backup)
   }))
+
+it.effect.each([null, "before", [], [42], ["unknown"], ["before", "before"]])(
+  "rejects malformed or unselected historical causes %#", historical => Effect.sync(() => {
+    const owner = server + "#test"
+    const file = { file: "apps/server/test/upgrade.test.ts", owner, reasons: ["before", "after"], historical }
+    const selection = "selection " + JSON.stringify({ base, head, files: [file] }) + "\ntask " + owner
+    expect(() => readSelection(selection, [], base, head)).toThrow("Invalid historical test inputs")
+  }))

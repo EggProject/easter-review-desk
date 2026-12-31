@@ -72,7 +72,10 @@ export function runGates(root: string, selection: ReturnType<typeof readSelectio
     const entries = readEntries(summary)
     for (const task of entries) {
       // Turbo puts the packages that a task resolves from the lockfile into the key itself.
-      const changed = files.filter(item => item.owner === task.taskId).flatMap(item => item.reasons).filter(path => path !== planner.lockfile)
+      // A test moved between packages carries its former owner's reasons
+      // for selection. Only inputs of the receiving task belong to its key.
+      const changed = files.filter(item => item.owner === task.taskId)
+        .flatMap(item => item.reasons.filter(path => !item.historical?.includes(path) && path !== planner.lockfile))
       const deleted = changed.filter(path => !existsSync(join(root, path)))
       const missing = uncoveredFiles(entries, task, changed.filter(path => !deleted.includes(path)))
       // An executed task ran without the deleted file. A cached result may come from a run that still read it.

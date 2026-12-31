@@ -129,8 +129,11 @@ The `optIn` list names manual runs that require an explicit request outside CI.
 Its `affected` directory belongs to test-kit and has a separate CI owner.
 When a test is rewritten or merged into another test and Git cannot identify
 the move, declare its `previous` and `current` paths in `planner.testSuccessors`.
-The successor must run in the current revision. Remove the mapping when the
-move is on the base branch. List a reviewed path without consumers in `planner.noTestInputs` by exact name.
+The successor must run in the current revision. Keep the mapping for longer
+comparison ranges. When a successor moves again, point the old names at the
+runnable test. The selection retains inputs inherited only from a former
+owner as `historical`, outside the receiving task's cache key.
+List a reviewed path without consumers in `planner.noTestInputs` by exact name.
 Unclassified changes fail planning. Check Turbo browser inputs before exempting documentation.
 Declare additional runtime inputs in `.github/scripts/test-inputs.json`, keyed by consumer path or glob.
 The hosted runner checks each Vitest JSON report against its owner’s files.

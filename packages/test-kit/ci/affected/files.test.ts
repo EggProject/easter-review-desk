@@ -405,17 +405,21 @@ it.effect("links runtime inputs matched by single-character and class globs", ()
   for (const item of files) expect(item.reasons).toEqual([source])
 }))
 
-it.effect.each([false, true])("keeps local edges for a deleted workspace with a different surviving pin = %s", retained => withFixtureEffect(fixture => {
+it.effect.each([
+  { retained: false, range: "1.0.0" },
+  { retained: true, range: "1.0.0" },
+  { retained: true, range: "^1.0.0" },
+])("keeps local edges for a deleted workspace with pin $range, retained = $retained", ({ retained, range }) => withFixtureEffect(fixture => {
   if (retained) fixture.write("apps/deploy/package.json", JSON.stringify({
     name: "@easter-review-desk/deploy", dependencies: { "removed-only": "2.0.0" },
   }))
   const manifest = readFileSync(join(fixture.root, "package.json"), "utf8")
   fixture.write("package.json", manifest.replace('"workspaces": [', '"workspaces": ["apps/removed",'))
   fixture.write("apps/removed/package.json", JSON.stringify({
-    name: "@easter-review-desk/removed", dependencies: { "removed-only": "1.0.0" },
+    name: "@easter-review-desk/removed", dependencies: { "removed-only": range },
   }))
   fixture.write("bun.lock", JSON.stringify({
-    workspaces: { "apps/removed": { dependencies: { "removed-only": "1.0.0" } } },
+    workspaces: { "apps/removed": { dependencies: { "removed-only": range } } },
     packages: { "removed-only": ["removed-only@1.0.0"] },
   }))
   const input = "apps/removed/src/input.ts"
@@ -825,4 +829,46 @@ it.effect("adds and removes a runtime catalogue and moves settings between two p
       { owner: "@easter-review-desk/theme#test", file: themeTest, reasons: [original] },
     ])
     expect(await observed(after, removed)).toEqual([{ ...translation, reasons: [catalogue] }])
+  }))
+
+it.effect("separates inherited inputs when a test changes package and retains a current shared input", () =>
+  withFixtureEffect(async fixture => {
+    const next = "packages/theme/test/moved.test.ts"
+    const manifest = "apps/server/package.json"
+    fixture.write(shared, "export {}")
+    fixture.write(server, 'import "../../../packages/test-kit/src/shared.ts"\n' + probe)
+    const base = fixture.commit("consumer in server")
+    fixture.write(next, readFileSync(join(fixture.root, server), "utf8"))
+    fixture.git("rm", server)
+    fixture.append(manifest, "\n")
+    fixture.append(shared, "\n")
+    const head = fixture.commit("move the same test to another package")
+    const selected = await selectAsync(fixture.root, base, head)
+    expect(selected.status, selected.stderr).toBe(0)
+    expect(readSelection(selected.stdout, [ci.checks.quality], base, head).files).toEqual([{
+      owner: "@easter-review-desk/theme#test", file: next,
+      reasons: [server, manifest, next, shared].sort(), historical: [server, manifest].sort(),
+    }])
+  }))
+
+it.effect("allows a retained test to become manual only when it is explicitly listed", () =>
+  withFixtureEffect(async fixture => {
+    const manual = "packages/test-kit/test/docs/record.test.ts"
+    const settings = ".github/scripts/config.json"
+    fixture.write(settings, JSON.stringify(ci))
+    fixture.write(server, 'import "../../../.github/scripts/config.json"')
+    fixture.write(manual, probe)
+    const base = fixture.commit("automated documentation check")
+    const discovery = { ...ci.planner.discovery, optIn: [...ci.planner.discovery.optIn, manual] }
+    fixture.write(settings, JSON.stringify({ ...ci, planner: { ...ci.planner, discovery } }))
+    fixture.append(manual, "\n")
+    const head = fixture.commit("review the retained documentation check as opt-in")
+    const result = await selectAsync(fixture.root, base, head)
+    expect(result.status, result.stderr).toBe(0)
+    expect(readSelection(result.stdout, [ci.checks.lint, ci.checks.quality], base, head).files.map(item => item.file))
+      .toEqual([server])
+    fixture.git("rm", manual)
+    const removed = await selectAsync(fixture.root, base, fixture.commit("lose the manual check"))
+    expect(removed.status).toBe(2)
+    expect(removed.stderr).toContain("Missing test successor for " + manual)
   }))

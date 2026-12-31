@@ -1,3 +1,4 @@
+import manifest from "../../../../package.json" with { type: "json" }
 import { checks, ci, planner } from "../../../../.github/scripts/config.ts"
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
@@ -36,9 +37,9 @@ it.effect("reports an unclassified input even beside a known workspace consumer"
 it.effect("maps changed root files to the checks that read them", () =>
   Effect.sync(() => {
     expect(rootChecks([])).toEqual([])
-    for (const workspace of workspaces) {
-      expect(rootChecks([workspace + "/src/index.ts"])).toEqual([checks.quality])
-      expect(rootChecks([workspace + "/new.css"])).toEqual([checks.quality])
+    for (const workspace of manifest.workspaces) {
+      expect(rootChecks([workspace + "/src/index.ts"], manifest.workspaces)).toEqual([checks.quality])
+      expect(rootChecks([workspace + "/new.css"], manifest.workspaces)).toEqual([checks.quality])
     }
     expect(rootChecks(["packages/dialog/src/dialog.ts"], ["packages/dialog"])).toEqual([checks.quality])
     expect(rootChecks(["packages/dialog-extra/src/item.ts"], ["packages/dialog"])).toEqual([])

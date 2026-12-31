@@ -4,6 +4,7 @@ import { join } from "node:path"
 import ts from "typescript"
 import manifest from "../../package.json" with { type: "json" }
 import policy from "./package-boundaries.json" with { type: "json" }
+import { styleImports, themeList, themeRegistry } from "../../.github/scripts/affected/style-inputs.ts"
 import { packageInputs } from "./package-inputs.ts"
 
 function references(file: string, text: string) {
@@ -72,8 +73,14 @@ export function boundaryViolations(root: string, folders: readonly string[], fil
     }
   }
   for (const file of files) {
-    if (!inputs.owner(file) || !/\.[cm]?[jt]sx?$/u.test(file)) continue
-    for (const name of references(file, readFileSync(join(root, file), "utf8"))) {
+    if (!inputs.owner(file) || !/\.(?:[cm]?[jt]sx?|css)$/u.test(file)) continue
+    const text = readFileSync(join(root, file), "utf8")
+    const imports = file.endsWith(".css") ? styleImports(text) : references(file, text)
+    for (const name of imports) {
+      if (name === themeList) {
+        inspect(file, themeRegistry, name, false, true)
+        continue
+      }
       const entry = inputs.publicEntry(name)
       const path = entry ? entry.file ?? entry.target.folder + "/package.json" : inputs.localEntry(file, name)
       if (path) inspect(file, path, name, !entry?.file, true)

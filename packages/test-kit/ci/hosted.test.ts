@@ -482,6 +482,8 @@ it.effect("takes unchanged results from the Turbo cache and runs a task again wh
     expect(execute({ ...changed, files: [{ ...beta("one"), reasons: reasons.slice(0, 5) }, beta("two")] })).toEqual([])
 
     // The cached result may come from a run that still read the deleted file, and no pattern puts the file into the key.
+    const moved = { ...beta("one"), reasons: ["docs/deleted.json", "packages/beta/source.txt"], historical: ["docs/deleted.json"] }
+    expect(execute({ ...changed, files: [moved, beta("two")] })).toEqual([])
     const deleted = [{ ...beta("one"), reasons: ["docs/deleted.json"] }]
     expect(() => execute({ ...changed, files: [...deleted, beta("two")] })).toThrow("Add to the inputs of beta#test in turbo.json: docs/deleted.json")
     expect(execute({ ...changed, files: [...deleted, beta("three")] })).toEqual(["beta#test"])
