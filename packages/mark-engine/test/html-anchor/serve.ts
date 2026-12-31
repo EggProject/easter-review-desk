@@ -3,12 +3,16 @@ import { createServer } from "node:http"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { MARK_TEXT_LIMIT } from "@easter-review-desk/extension-messages/mark-limits"
-import { markConfig, record } from "../../src/config.ts"
-import { anchorCore } from "../../src/anchor.ts"
-import { frameMarks, incoming, rect } from "../../src/frame-marks.ts"
-import { pageMarks } from "../../src/page-marks.ts"
-import { afterPresentation } from "../../src/presented.ts"
-import { isColor, palette } from "../../src/palette.ts"
+import { markConfig } from "@easter-review-desk/mark-target/config"
+import { record } from "@easter-review-desk/mark-drawing/config"
+import { anchorCore } from "@easter-review-desk/mark-anchor/anchor"
+import { frameMarks, incoming, rect } from "@easter-review-desk/mark-target/frame-marks"
+import { pageMarks } from "@easter-review-desk/mark-target/page-marks"
+import { markAnchors } from "@easter-review-desk/mark-anchor/mark-anchor"
+import { createMarkLayer } from "@easter-review-desk/mark-drawing/mark-drawing"
+import { draggedRect, targetAt } from "@easter-review-desk/mark-target/mark-target"
+import { afterPresentation } from "@easter-review-desk/mark-drawing/presented"
+import { isColor, palette } from "@easter-review-desk/mark-drawing/palette"
 
 const folder = dirname(fileURLToPath(import.meta.url))
 const token = Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) =>
@@ -26,6 +30,11 @@ function framedDocument(page: string, origin: string): string {
     const rect = ${rect.toString()};
     const incoming = ${incoming.toString()};
     const afterPresentation = ${afterPresentation.toString()};
+    const geometry = markConfig.geometry;
+    const markAnchors = ${markAnchors.toString()};
+    const createMarkLayer = ${createMarkLayer.toString()};
+    const draggedRect = ${draggedRect.toString()};
+    const targetAt = ${targetAt.toString()};
     const pageMarks = ${pageMarks.toString()};
     (${frameMarks.toString()})((${anchorCore.toString()})(), ${JSON.stringify(token)}, ${JSON.stringify(origin)});
   })();`

@@ -39,7 +39,8 @@ and MCP access intact.
 - The store, the API serving and the live updates themselves. They belong to
   `@easter-review-desk/server`.
 - The HTML anchoring and drawing code that the framed viewer shares with the extension. It belongs
-  to `@easter-review-desk/mark-engine`.
+  to `@easter-review-desk/mark-target`, `@easter-review-desk/mark-anchor`
+  and `@easter-review-desk/mark-drawing`.
 - The MCP transport and tool handlers belong to `@easter-review-desk/server`.
 - The picture capture and the live-page submission of the extension. They belong to
   `@easter-review-desk/extension`.

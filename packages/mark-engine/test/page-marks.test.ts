@@ -1,11 +1,11 @@
-import { markConfig } from "../src/config.ts"
+import { markConfig } from "@easter-review-desk/mark-target/config"
 import { afterEach, expect, it, vi } from "vitest"
-import { anchorCore } from "../src/anchor.ts"
+import { anchorCore } from "@easter-review-desk/mark-anchor/anchor"
 import {
   pageMarks,
   type PageMarksOptions,
   type PickedDraft,
-} from "../src/page-marks.ts"
+} from "@easter-review-desk/mark-target/page-marks"
 import { pageWithoutFrames, StubNode } from "./frame-test-page.ts"
 
 const whole = { x: 0, y: 0, w: 1, h: 1 }
