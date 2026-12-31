@@ -19,7 +19,13 @@ export function catalogue(namespace: string, value: unknown) {
 }
 
 function placeholders(value: string) {
-  return Array.from(value.matchAll(/\{\{\s*-?\s*([^},\s]+)[^}]*\}\}/g), match => match[1]).sort().join(",")
+  const names: string[] = []
+  for (const [placeholder] of value.matchAll(/\{\{[^{}]+\}\}/gu)) {
+    const field = placeholder.slice(2, -2).split(",", 1)[0]?.trim() ?? ""
+    const name = field.startsWith("-") ? field.slice(1).trimStart() : field
+    if (name) names.push(name)
+  }
+  return names.sort().join(",")
 }
 
 export function compareCatalogues(

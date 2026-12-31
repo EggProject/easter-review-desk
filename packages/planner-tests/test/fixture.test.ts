@@ -3,11 +3,20 @@ import { planner } from "../../../.github/scripts/config.ts"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { expect, it } from "@effect/vitest"
-import { stringEntries, workspaceRoot, withFixtureEffect } from "../src/fixture.ts"
+import { run, stringEntries, workspaceRoot, withFixtureEffect } from "../src/fixture.ts"
 
 function workspaceVersions(value: unknown): ReadonlyArray<[string, string]> {
   return stringEntries(value).filter(([, version]) => version.startsWith("workspace:"))
 }
+
+it.effect("passes a fixture path and a spaced argument to Node without a shell", () =>
+  withFixtureEffect(fixture => {
+    const file = "sample folder/read argument.cjs"
+    fixture.write(file, "process.stdout.write(process.argv[2])")
+    const result = run("node", [join(fixture.root, file), "two words"], fixture.root)
+    expect(result).toEqual({ status: 0, stdout: "two words", stderr: "" })
+    expect(() => run("bash", ["--version"], fixture.root)).toThrow("Unsupported fixture program")
+  }))
 
 function readWorkspaces(root: string): string[] {
   const parsed: unknown = JSON.parse(readFileSync(join(root, planner.manifest), "utf8"))

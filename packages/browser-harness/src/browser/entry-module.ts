@@ -1,6 +1,15 @@
+import { Parser } from "htmlparser2"
+
 export function entryModule(html: string, start: string) {
-  const sources = [...html.matchAll(/<script\b[^>]*type="module"[^>]*src="([^"]+)"/g)]
-  const source = sources[0]?.[1]
-  if (!source || sources.length !== 1) throw new Error("Expected one main module in " + start)
+  let source: string | undefined
+  const parser = new Parser({
+    onopentag(name, attributes) {
+      if (name !== "script" || attributes.type !== "module" || !attributes.src) return
+      if (source) throw new Error("Expected one main module in " + start)
+      source = attributes.src
+    },
+  })
+  parser.end(html)
+  if (!source) throw new Error("Expected one main module in " + start)
   return new URL(source, start).href
 }

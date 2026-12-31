@@ -30,6 +30,14 @@ interface CommandResult {
   readonly stderr: string
 }
 
+function fixtureProgram(command: string) {
+  if (command === "bun") return "bun"
+  if (command === "node") return "node"
+  if (command === "git") return "git"
+  if (turboBin && command === turboBin) return turboBin
+  throw new Error("Unsupported fixture program")
+}
+
 export function run(
   command: string,
   args: readonly string[],
@@ -39,7 +47,7 @@ export function run(
   const commandEnv = command === "bun" && args[0] === "install"
     ? { ...env, BUN_INSTALL_CACHE_DIR: join(cwd, ".git", "bun-cache") }
     : env
-  const result = spawnSync(command, args, { cwd, env: commandEnv, encoding: "utf8" })
+  const result = spawnSync(fixtureProgram(command), args, { cwd, env: commandEnv, encoding: "utf8", shell: false })
   if (result.error !== undefined) {
     throw new Error(`could not run ${command}`, { cause: result.error })
   }

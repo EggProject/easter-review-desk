@@ -64,6 +64,17 @@ it("matches only individual Trans text segments, including named and numeric tag
   expect(accepts("unknown now")).toBe(false)
 })
 
+it("keeps quoted component properties separate from translated text", () => {
+  const translated = classifier({
+    messages: ['Open <link title="Size > 1">details</link> or <0  title="Small" >close</0>.'],
+    fixtures: [], patterns: [], formatted: [],
+  })
+  expect(translated("details")).toBe(true)
+  expect(translated("close")).toBe(true)
+  expect(translated("Small")).toBe(false)
+  expect(translated("Open details or close.")).toBe(false)
+})
+
 it("does not turn punctuation and bare placeholders into wildcard messages", () => {
   expect(accepts("{{value}}")).toBe(false)
   expect(accepts("Done / 12")).toBe(false)

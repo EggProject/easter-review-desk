@@ -22,3 +22,14 @@ it("rejects duplicate paths, including keys with a dot", () => {
   expect(() => catalogue("web", { item: { title: "Title" }, "item.title": "Duplicate" }))
     .toThrow("Duplicate key web:item.title")
 })
+
+it("compares entire interpolation names before formatting and preserves repeated names", () => {
+  const original = catalogue("web", { item: "By {{ display name }}: {{- user.name }} ({{count, number}}) {{count}}" })
+  function check(text: string) {
+    compareCatalogues(original, catalogue("web", { item: text }), new Set())
+  }
+  check("{{count}} / {{count, number}} {{user.name}} – {{display name}}")
+  expect(() => { check("{{count}} / {{count}} {{user.name}} – {{display title}}") })
+    .toThrow("Different placeholders for web:item")
+  expect(() => { check("{{count}} {{user.name}} – {{display name}}") }).toThrow("Different placeholders for web:item")
+})

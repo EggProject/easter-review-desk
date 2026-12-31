@@ -14,8 +14,10 @@ export function classifier(input: ClassifierInput): (text: string) => boolean {
   const values = new Set([...input.fixtures, ...input.formatted].map(normalize))
   const patterns = input.patterns.map(source => new RegExp("^(?:" + source + ")$", "u"))
   const templates: string[][] = []
+  // One separator opens the attributes. Each quoted value consumes its own delimiter.
+  const tag = /<\/?(?:[a-z][\w.-]*|\d+)(?:\/|\s(?:[^<>"']|"[^"<]*"|'[^'<]*')*)?>/iu
   for (const message of input.messages) {
-    for (const segment of message.split(/<\/?(?:[a-z][\w.-]*|\d+)(?:\s+[^<>]*)?\/?>/iu)) {
+    for (const segment of message.split(tag)) {
       const text = normalize(segment)
       const parts = text.split(/\{\{[^{}]+\}\}/u)
       // A template must consume a letter of its own. Nested translated
