@@ -35,6 +35,17 @@ const styled = all.filter(suite => ![
   "arrival-report", "batch-storage", "chrome-driver", "ci-browser-smoke", "html-anchor", "html-serving",
   "image-crops", "intake-observation", "lifecycle-observation", "mark-storage", "media-http", "query-observation", "sse-reconnect",
 ].includes(suite))
+const reviewRequests = "packages/http-contract/src/http/reviews/requests.ts"
+const reviewRequestConsumers = [
+  "app-routes", "app-shell", "arrival-notification", "arrival-report", "assembled-mcp", "auth-flows", "batch-editor",
+  "batch-marking", "batch-results", "batch-storage", "command-palette",
+  "decision-history", "decision-panel", "docker-deploy", "extension-flows", "frame-messages", "html-capture-errors",
+  "html-mark-capture", "html-serving", "html-variants", "html-viewer", "i18n-screens", "image-crops", "image-marks", "image-pair",
+  "image-variants", "inbox", "intake-observation", "lifecycle-observation", "live-page-marks", "live-page-submit",
+  "live-state", "mark-storage", "media-http", "query-observation", "review-changes",
+  "review-flows", "review-frame", "review-send", "server-mark-reload", "server-restart", "session-announcement", "sse-reconnect",
+  "submission-storage", "submission-tools", "submissions", "text-diff", "theme-screens", "video-marks",
+]
 const cases = [
   { path: "apps/web/src/components/ui/button.tsx", expected: styled.filter(suite => suite !== "submission-storage") },
   ...["packages/theme-styles/src/base.css", "packages/theme-styles/src/themes/eggproject/mapping.css", "packages/translation-catalogues/src/locales/hu/common.json",
@@ -100,13 +111,14 @@ const cases = [
     "html-capture-errors", "html-mark-capture", "html-variants", "html-viewer", "i18n-screens", "image-pair",
     "image-variants", "review-flows", "review-frame", "server-restart", "text-diff", "theme-screens", "video-marks",
   ] },
+  { path: reviewRequests, expected: reviewRequestConsumers },
   { path: "packages/domain-schemas/src/domain/mark.ts", expected: [
     "app-routes", "app-shell", "arrival-notification", "arrival-report", "assembled-mcp", "auth-flows", "batch-editor", "batch-marking",
     "batch-results", "batch-storage", "command-palette", "decision-history",
     "decision-panel", "docker-deploy", "extension-capture", "extension-flows", "frame-messages", "html-anchor",
     "html-capture-errors", "html-mark-capture", "html-serving", "html-variants", "html-viewer",
-    "i18n-screens", "image-marks", "image-pair", "image-variants", "inbox", "intake-observation",
-    "lifecycle-observation", "live-page-marks", "live-page-submit", "live-state", "mark-storage",
+    "i18n-screens", "image-crops", "image-marks", "image-pair", "image-variants", "inbox", "intake-observation",
+    "lifecycle-observation", "live-page-marks", "live-page-submit", "live-state", "mark-storage", "media-http",
     "query-observation", "review-changes", "review-flows", "review-frame", "review-send", "server-mark-reload",
     "server-restart", "session-announcement", "sse-reconnect", "submission-storage", "submission-tools", "submissions",
     "text-diff", "theme-screens", "video-marks",
@@ -267,22 +279,13 @@ it.effect("selects the browser suites affected by the review query changes", () 
       "packages/review-operations/src/reviews/marks/rounds.ts",
       "packages/review-operations/src/reviews/marks/rows.ts",
       "packages/contract/openapi.json",
-      "packages/http-contract/src/http/reviews/requests.ts",
+      reviewRequests,
       ...["batch-marking/fixture.ts", "batch-results/fixture.ts", "batch-storage/app.js", "frame-messages/serve.ts",
         "html-mark-capture/bundles.ts", "html-variants/serve.ts", "image-marks/fixture-source.ts",
         "image-pair/fixture-source.ts", "image-variants/fixture-source.ts", "mark-storage/app.js",
         "video-marks/fixture-source.ts"].map((file) => `${suiteRoot}/${file}`),
     ])
-    expect(suites(result)).toEqual([
-      "app-routes", "app-shell", "arrival-notification", "arrival-report", "assembled-mcp", "auth-flows", "batch-editor",
-      "batch-marking", "batch-results", "batch-storage", "command-palette",
-      "decision-history", "decision-panel", "docker-deploy", "extension-flows", "frame-messages", "html-capture-errors",
-      "html-mark-capture", "html-serving", "html-variants", "html-viewer", "i18n-screens", "image-marks", "image-pair",
-      "image-variants", "inbox", "intake-observation", "lifecycle-observation", "live-page-marks", "live-page-submit",
-      "live-state", "mark-storage", "query-observation", "review-changes",
-      "review-flows", "review-frame", "review-send", "server-mark-reload", "server-restart", "session-announcement", "sse-reconnect",
-      "submission-storage", "submission-tools", "submissions", "text-diff", "theme-screens", "video-marks",
-    ])
+    expect(suites(result)).toEqual(reviewRequestConsumers)
   }))
 
 it.effect("installs dependencies and plans browsers for an isolated non-ASCII path", () =>
