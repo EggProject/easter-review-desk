@@ -1,14 +1,20 @@
 import { checkLabels } from "../review-flows/shared/labels.ts"
 import { sessionLabels } from "../../goldens/extension-flows/labels.ts"
-import { hoverTarget, rendered, matches as sameValue } from "../../src/browser/rendered.ts"
+import { contains, hoverTarget, rendered, matches as sameValue, withRelease } from "../../src/browser/rendered.ts"
 import { flows } from "./config.ts"
-import { expect, type Locator, type Page } from "@playwright/test"
+import { expect, type Frame, type Locator, type Page } from "@playwright/test"
 import {
   apronPlus, markDecision, markEdit, markKey, markNote, unsaved, variantKey,
 } from "../../fixtures/extension-flows/marks.ts"
 import { markFooter, markScene, ownership } from "../../goldens/extension-flows/marks.ts"
 import { enlarged, markCapture, ownMarks } from "../../goldens/extension-flows/prototype.ts"
-import { readDeskReviews, sha256 } from "../app-routes/api.ts"
+import { file, readDeskReviews, sha256, uploadReview } from "../app-routes/api.ts"
+import { zipBytes } from "../app-routes/zip.ts"
+import { tabIdFor, waitForLiveContent, workerFor } from "../live-page-marks/harness.ts"
+import { markElement } from "../live-page-submit/harness.ts"
+import { openPanel } from "../live-page-submit/panel.ts"
+import { markLayer, waitForRedraw } from "../theme-screens/probes/marks-layer.ts"
+import { markPalette } from "../theme-screens/probes/marks.ts"
 import { clickMenuLabel } from "../app-routes/reads.ts"
 import { markNumbers, observeFrames } from "../frame-messages/instrumentation.ts"
 import { differences, pixels } from "../review-flows/shared/compare.ts"
@@ -296,6 +302,89 @@ test("own HTML marks: own rows are rewritten and deleted at once, agent rows sta
     ? { ...mark, note: markEdit.note, color: "green" }
     : mark))
   expect(deleted).toEqual(before?.filter(({ author }) => author !== "user"))
+})
+
+// The same page runs as an uploaded review and as a separate shop tab.
+const basketPage = `<!doctype html><html lang="hu"><title>Kosár</title>
+  <button id="basket" style="position:fixed;left:80px;top:40px;width:160px;height:80px">Kosár</button>
+  <button id="another">Másik gomb</button></html>`
+
+async function basketOutline(context: BridgeChrome["context"], document: Page | Frame) {
+  await expect(document.locator("desk-marks-layer")).toBeAttached()
+  const session = await context.newCDPSession(document)
+  return withRelease(async () => {
+    await session.send("DOM.enable")
+    await session.send("CSS.enable")
+    await waitForRedraw(session, (await markLayer(session)).nodeId)
+    const boxes = (await markLayer(session)).children?.filter(box => box.children?.[0]?.localName === "span")
+    expect(boxes).toHaveLength(1)
+    const box = boxes?.[0]
+    const badge = box?.children?.[0]
+    if (!box || !badge) throw new Error("Missing numbered basket outline")
+    expect(badge.children?.[0]?.nodeValue).toBe("1")
+    const { computedStyle } = await session.send("CSS.getComputedStyleForNode", { nodeId: box.nodeId })
+    const style = new Map(computedStyle.map(({ name, value }) => [name, value]))
+    const target = await document.locator("#basket").evaluate(element => {
+      const { left, top, width, height } = element.getBoundingClientRect()
+      return [left, top, width, height]
+    })
+    const position = ["left", "top", "width", "height"].map(key => parseFloat(style.get(key) ?? ""))
+    expect(position).toEqual(target)
+    return { position, color: style.get("border-top-color") }
+  }, () => session.detach())
+}
+
+test("frame and live marks keep the same basket, colour and coordinates on reload", async ({ chrome, deskUrl }) => {
+  const { context, extensionId } = chrome
+  const archive = await zipBytes([{ name: "index.html", bytes: new TextEncoder().encode(basketPage) }])
+  const { reviewId } = await uploadReview(deskUrl, {
+    sessionId: "basket", title: "Kosár", page: "Kosár", issueKey: "basket",
+    kind: "html", question: "Jól látszik a kosár?", tags: [],
+    html: { flavor: "mockup", widths: [390], states: [{ folder: ".", label: "Kosár", entry: "index.html" }] },
+  }, [file("basket.zip", archive, "application/zip")])
+  const desk = await chrome.open(deskUrl, deskUrl + "/?review=" + reviewId)
+  const blue = (await markPalette(desk)).find(tone => tone.name === "blue")
+  if (!blue) throw new Error("Missing default mark colour")
+  const expected = { position: [80, 40, 160, 80], color: blue.value }
+  const frame = desk.locator("iframe")
+  async function framedOutline() {
+    await expect(frame.contentFrame().locator("#basket")).toBeVisible()
+    const content = await (await frame.elementHandle()).contentFrame()
+    if (!content) throw new Error("Missing basket frame")
+    return basketOutline(context, content)
+  }
+  await bridgeReady(desk)
+  await drawButton(desk).click()
+  await expect(frame.contentFrame().locator("html")).toHaveCSS("touch-action", "none")
+  await settledClick(frame.contentFrame().locator("#basket"))
+  await expect(preview(desk)).toBeVisible()
+  await note(desk).fill(markNote)
+  await saveMark(desk)
+  expect(await framedOutline()).toEqual(expected)
+  await desk.reload()
+  await expect(ownRow(desk, markNote)).toHaveCount(1)
+  expect(await framedOutline()).toEqual(expected)
+
+  const worker = await workerFor(context, extensionId)
+  await waitForLiveContent(worker)
+  const shop = await context.newPage()
+  const origin = "https://basket.example"
+  const url = origin + "/index.html"
+  await shop.route(origin + "/**", route => route.fulfill({ contentType: "text/html", body: basketPage }))
+  await shop.goto(url)
+  const opened = await openPanel(context, extensionId, await tabIdFor(worker, origin))
+  await withRelease(async () => {
+    await shop.bringToFront()
+    const { panel } = opened
+    await rendered(panel, () => panel.evaluate("document.body.innerText"), contains(url))
+    await panel.clickText("Jelölés rajzolása")
+    await markElement(shop, panel, "#basket", 1)
+    await panel.clickText("Jelölés rajzolása")
+    await expect(shop.locator("html")).not.toHaveCSS("touch-action", "none")
+    expect(await basketOutline(context, shop)).toEqual(expected)
+    await shop.reload()
+    expect(await basketOutline(context, shop)).toEqual(expected)
+  }, () => opened.close())
 })
 
 // Issue lines 189 and 221. The enlarged frame uses the installed extension for its capture.

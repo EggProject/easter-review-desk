@@ -9,17 +9,16 @@
     "typecheck": "tsc --project tsconfig.json",
     "lint": "eslint \"**/*.{ts,tsx,mts,cts}\" --no-error-on-unmatched-pattern"
   },
-  "dependencies": {
+  "devDependencies": {
     "@easter-review-desk/domain-schemas": "workspace:*",
     "@easter-review-desk/extension-messages": "workspace:*",
-    "@easter-review-desk/frame-messages": "workspace:*"
-  },
-  "devDependencies": {
+    "@easter-review-desk/frame-messages": "workspace:*",
+    "@easter-review-desk/mark-anchor": "workspace:*",
+    "@easter-review-desk/mark-drawing": "workspace:*",
+    "@easter-review-desk/mark-target": "workspace:*",
     "@effect/vitest": "4.2.3",
     "@types/node": "26.6.12",
-    "vitest": "5.1.2"
-  },
-  "exports": {
-    "./*": "./src/*.ts"
+    "vitest": "5.1.2",
+    "effect": "4.2.3"
   }
 }

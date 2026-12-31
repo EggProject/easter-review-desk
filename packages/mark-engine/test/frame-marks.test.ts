@@ -1,9 +1,9 @@
-import { markConfig } from "../src/config.ts"
-import input from "../config.json"
+import { markConfig } from "@easter-review-desk/mark-target/config"
+import input from "@easter-review-desk/mark-drawing/config.json"
 import { afterEach, expect, it, vi } from "vitest"
 import { parseFrameMessage } from "../../../docs/prototype/src/lib/html-marks.ts"
-import { anchorCore } from "../src/anchor.ts"
-import { frameMarks } from "../src/frame-marks.ts"
+import { anchorCore } from "@easter-review-desk/mark-anchor/anchor"
+import { frameMarks } from "@easter-review-desk/mark-target/frame-marks"
 import { pageWithoutFrames, StubNode } from "./frame-test-page.ts"
 
 const token = "0123456789abcdef0123456789abcdef"

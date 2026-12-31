@@ -4,6 +4,5 @@
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "types": ["node"]
   },
-  "files": ["../../scripts/quality/empty.ts"],
-  "include": ["**/*"]
+  "include": ["test/**/*.ts"]
 }

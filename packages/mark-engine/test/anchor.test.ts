@@ -1,7 +1,10 @@
-import { markConfig } from "../src/config.ts"
+import { markConfig } from "@easter-review-desk/mark-target/config"
 import { runInNewContext } from "node:vm"
-import { expect, it, vi } from "vitest"
-import { anchorCore, type AnchorNode, type Box } from "../src/anchor.ts"
+import { afterEach, expect, it, vi } from "vitest"
+import { anchorCore, type AnchorNode, type Box } from "@easter-review-desk/mark-anchor/anchor"
+import { frameMarks } from "@easter-review-desk/mark-target/frame-marks"
+import { pageMarks, type PickedDraft } from "@easter-review-desk/mark-target/page-marks"
+import { pageWithoutFrames, StubNode } from "./frame-test-page.ts"
 
 interface Node extends AnchorNode {
   parentElement: Node | null
@@ -208,4 +211,59 @@ it("can reconstruct the anchor functions from the exported function's source", (
 it("requires a callable reconstructed selector", () => {
   for (const value of [undefined, null, 0, {}, { selectorFor: true }]) expect(isReconstructedCore(value)).toBe(false)
   expect(isReconstructedCore({ selectorFor: vi.fn() })).toBe(true)
+})
+
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+})
+
+it.each(["frame", "live"])("restores a green area on the same resized target after a %s reload", (client) => {
+  const page = pageWithoutFrames()
+  page.hit = page.body.appendChild(new StubNode("BUTTON", box))
+  page.hit.id = "basket"
+  const drafts: PickedDraft[] = []
+  if (client === "frame") {
+    frameMarks(anchorCore(), "token", "https://desk.example")
+    page.send({ desk: "mode", picking: true })
+  } else {
+    const marks = pageMarks(anchorCore(), { onDraft: draft => { drafts.push(draft) } })
+    marks.setPicking(true)
+  }
+
+  page.pointer("pointerdown", { clientX: 30, clientY: 30 })
+  page.pointer("pointerup", { clientX: 70, clientY: 50 })
+  page.runFrame()
+  page.present()
+  const posted = page.posted.find(message => message.desk === "draft")
+  const draft = drafts[0]
+  const picked = posted ?? (draft && { ...draft.fractions, anchor: draft.anchor, view: draft.view })
+  if (!picked) throw new Error("Missing area draft")
+  const { x, y, w, h, anchor, view } = picked
+  expect({ x, y, w, h, selector: anchor.selector }).toEqual({
+    x: 0.25, y: 0.25, w: 0.5, h: 0.5, selector: "#basket",
+  })
+  expect(view).toEqual({ x: 30 / 390, y: 30 / 600, w: 40 / 390, h: 20 / 600 })
+  const saved = { id: "area", selector: anchor.selector, x, y, w, h, n: 7, selected: true, color: "green" as const }
+  const reloaded = pageWithoutFrames()
+  const item = reloaded.body.appendChild(new StubNode("BUTTON", { left: 80, top: 40, width: 160, height: 80 }))
+  item.id = "basket"
+  const state = { visible: true, marks: [saved], draft: null }
+  if (client === "frame") {
+    frameMarks(anchorCore(), "next", "https://desk.example")
+    reloaded.send({ desk: "marks", ...state })
+  } else {
+    pageMarks(anchorCore(), { onDraft: vi.fn() }).setMarks(state)
+  }
+  reloaded.runFrame()
+  expect(reloaded.shadow.children).toHaveLength(1)
+  const outline = reloaded.shadow.children[0]
+  expect(outline?.style.cssText).toContain("left:120px;top:60px;width:80px;height:40px;")
+  expect(outline?.style.cssText).toContain("border:3px solid " + markConfig.palette.green.value)
+  expect(outline?.children[0]?.textContent).toBe("7")
+  expect(outline?.children[0]?.style.cssText).toContain("background:" + markConfig.palette.green.value)
+  reloaded.body.appendChild(new StubNode("BUTTON")).id = "basket"
+  reloaded.mutate()
+  reloaded.runFrame()
+  expect(reloaded.shadow.children).toHaveLength(0)
 })

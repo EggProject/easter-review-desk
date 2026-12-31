@@ -1,7 +1,7 @@
-import { markConfig } from "./config.ts"
+import { geometry } from "./config.ts"
 
 export function sameWidth(a: number, b: number): boolean {
-  return Math.abs(a - b) <= markConfig.geometry.widthTolerancePx
+  return Math.abs(a - b) <= geometry.widthTolerancePx
 }
 
 export function offeredWidth(

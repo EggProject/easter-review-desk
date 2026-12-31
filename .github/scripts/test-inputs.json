@@ -96,8 +96,8 @@
     "packages/theme/src/base.css",
     "packages/theme/src/themes/*.css",
     "packages/theme/src/marks-plugin.ts",
-    "packages/mark-engine/src/palette.ts",
-    "packages/mark-engine/config.json"
+    "packages/mark-drawing/src/palette.ts",
+    "packages/mark-drawing/config.json"
   ],
   "packages/test-kit/ci/affected/config.test.ts": [".github/scripts/check/run.ts", ".github/scripts/affected/select.ts", ".github/scripts/config.json"],
   "packages/test-kit/ci/affected/files.test.ts": [".github/scripts/test-inputs.json"],

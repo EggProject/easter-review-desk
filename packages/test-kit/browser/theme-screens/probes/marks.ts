@@ -1,6 +1,6 @@
 import { MarkColor } from "@easter-review-desk/domain-schemas/mark"
 import { expect, type Page } from "@playwright/test"
-import marks from "../../../../mark-engine/config.json" with { type: "json" }
+import marks from "@easter-review-desk/mark-drawing/config.json" with { type: "json" }
 
 export type Tone = typeof marks.palette.blue
 

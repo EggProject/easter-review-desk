@@ -1,7 +1,7 @@
 /// <reference lib="dom" />
 
-import { anchorCore } from "@easter-review-desk/mark-engine/anchor"
-import { frameMarks } from "@easter-review-desk/mark-engine/frame-marks"
+import { anchorCore } from "@easter-review-desk/mark-anchor/anchor"
+import { frameMarks } from "@easter-review-desk/mark-target/frame-marks"
 import type { BoundFrameReady } from "@easter-review-desk/frame-messages/frame-messages"
 
 const script = document.currentScript
