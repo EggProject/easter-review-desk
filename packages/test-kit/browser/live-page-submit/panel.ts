@@ -1,7 +1,7 @@
 import { Buffer } from "node:buffer"
 import type { BrowserContext, CDPSession } from "@playwright/test"
 import { isObject } from "effect/Predicate"
-import { Schema } from "effect"
+import { Option, Schema } from "effect"
 import { rendered } from "@easter-review-desk/browser-harness/browser/rendered"
 import type { MediaSession } from "@easter-review-desk/browser-harness/browser/theme"
 import { panelReady, waitForTarget } from "../live-page-marks/panel.ts"
@@ -23,6 +23,11 @@ const protocolMessage = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.St
   error: Schema.optional(Schema.Struct({ message: Schema.String })),
 })))
 const responseMetadata = Schema.decodeUnknownSync(Schema.Struct({ url: Schema.String, status: Schema.Number }))
+const targets = Schema.Struct({
+  issueKey: Schema.optionalKey(Schema.String),
+  sessionId: Schema.optionalKey(Schema.String),
+})
+const decodeTargets = Schema.decodeUnknownOption(Schema.fromJsonString(targets))
 const empty = Schema.Struct({})
 const results = {
   "Emulation.setEmulatedMedia": empty,
@@ -30,6 +35,7 @@ const results = {
   "Input.dispatchKeyEvent": empty,
   "Input.dispatchMouseEvent": empty,
   "Network.enable": empty,
+  "Network.getRequestPostData": Schema.Struct({ postData: Schema.String }),
   "Network.getResponseBody": Schema.Struct({ body: Schema.String, base64Encoded: Schema.Boolean }),
   "Page.captureScreenshot": Schema.Struct({ data: Schema.String }),
   "Runtime.evaluate": Schema.Struct({
@@ -47,6 +53,7 @@ const decode: { [Method in keyof Result]: (value: unknown) => Result[Method] } =
   "Input.dispatchKeyEvent": Schema.decodeUnknownSync(results["Input.dispatchKeyEvent"]),
   "Input.dispatchMouseEvent": Schema.decodeUnknownSync(results["Input.dispatchMouseEvent"]),
   "Network.enable": Schema.decodeUnknownSync(results["Network.enable"]),
+  "Network.getRequestPostData": Schema.decodeUnknownSync(results["Network.getRequestPostData"]),
   "Network.getResponseBody": Schema.decodeUnknownSync(results["Network.getResponseBody"]),
   "Page.captureScreenshot": Schema.decodeUnknownSync(results["Page.captureScreenshot"]),
   "Runtime.evaluate": Schema.decodeUnknownSync(results["Runtime.evaluate"]),
@@ -62,6 +69,7 @@ interface NetworkResponse {
   readonly url: string
   readonly status: number
   readonly body: string
+  readTargets(): Promise<typeof targets.Type | undefined>
 }
 
 export interface Panel extends MediaSession {
@@ -254,6 +262,10 @@ export async function attachPanel(session: CDPSession, targetId: string): Promis
                 finish({
                   url: known.url,
                   status: known.status,
+                  async readTargets() {
+                    const { postData } = await call("Network.getRequestPostData", { requestId })
+                    return Option.getOrUndefined(decodeTargets(postData))
+                  },
                   body: result.base64Encoded ? Buffer.from(result.body, "base64").toString("utf8") : result.body,
                 })
               })

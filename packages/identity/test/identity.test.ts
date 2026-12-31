@@ -1,3 +1,5 @@
+import { identitySettings } from "@easter-review-desk/identity/settings"
+import { Schema } from "effect"
 import { preferencesResponse } from "@easter-review-desk/identity/identity"
 import { expect, it } from "@effect/vitest"
 
@@ -15,4 +17,16 @@ it("drops unavailable themes and malformed or missing preferences without droppi
   }
   expect(await preferencesResponse({ theme: "unknown-theme", mode: "light" }).json())
     .toStrictEqual({ theme: null, mode: "light", language: null })
+})
+
+it("accepts identity settings independently of MCP file transfers", () => {
+  const settings = {
+    mcp: {
+      skillUri: "skill://review-desk/SKILL.md",
+      accessTokenExpiresIn: 3600, refreshTokenExpiresIn: 2592000,
+      protocolVersion: "2026-07-28", legacyProtocolVersion: "2025-06-18", scope: "desk",
+    },
+    auth: { apiKeyRateLimitEnabled: false, secretFile: "auth.env", secretBytes: 32, attempts: 5, lockMs: 900000 },
+  }
+  expect(Schema.decodeUnknownSync(identitySettings)(settings)).toStrictEqual(settings)
 })

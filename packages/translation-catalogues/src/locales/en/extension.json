@@ -53,7 +53,8 @@
     "reloadHint": "Reload the page to add marks",
     "restricted": "Chrome does not allow marks on this page.",
     "session": "Session",
-    "start": "<intro>Turn on drawing. </intro>Click an element on the page or drag a box around an area. Press <key>Esc</key> to stop drawing."
+    "start": "<intro>Turn on drawing. </intro>Click an element on the page or drag a box around an area. Press <key>Esc</key> to stop drawing.",
+    "unavailableTarget": "This target is no longer available. Choose another or clear the selection."
   },
   "submit": {
     "addMark": "Add at least one mark to submit.",

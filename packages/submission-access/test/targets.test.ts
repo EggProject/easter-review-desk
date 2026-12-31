@@ -14,7 +14,7 @@ it("lists each non-empty target from shared records once in numeric order", () =
     sessions: [{ id: "s-2", folder: "" }, { id: "s-10", folder: "" }],
     issues: [{ key: "TASK-2", title: "" }, { key: "TASK-10", title: "" }],
   })
-  for (const valid of [" ", "s-2", "TASK-10"]) expect(isKnownValue(valid)).toBe(true)
+  for (const valid of [" ", "a", "s-2", "TASK-10"]) expect(isKnownValue(valid)).toBe(true)
   for (const invalid of ["", null, undefined, {}, [], false, 1]) expect(isKnownValue(invalid)).toBe(false)
 })
 

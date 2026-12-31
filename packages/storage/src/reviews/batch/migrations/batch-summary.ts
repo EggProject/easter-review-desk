@@ -7,7 +7,7 @@ import { Effect, Schema } from "effect"
 import { SqlClient, type Statement } from "effect/sql"
 import { isJson, jsonField, jsonObject, jsonParse, jsonText } from "../../../storage/sql/json.ts"
 
-export const encodeBatch = Schema.encodeSync(Schema.fromJsonString(BatchSummary))
+const encodeBatch = Schema.encodeSync(Schema.fromJsonString(BatchSummary))
 
 export type ArchiveBatch = (
   id: string, reviewId: string, n: number, content: typeof UploadMeta.Type,

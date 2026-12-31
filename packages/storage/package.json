@@ -27,7 +27,6 @@
     "./storage": "./src/storage.ts",
     "./review": "./src/storage/migrations/review.ts",
     "./migrations": "./src/runtime/migrations.ts",
-    "./batch": "./src/reviews/batch/migrations/batch-summary.ts",
     "./settings": "./src/settings.ts",
     "./sql-json": "./src/storage/sql/json.ts",
     "./sql-columns": "./src/storage/sql/columns.ts",

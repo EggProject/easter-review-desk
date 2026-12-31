@@ -1,13 +1,14 @@
-import type { BatchSummary } from "@easter-review-desk/domain-schemas/batch-summary"
+import { BatchSummary } from "@easter-review-desk/domain-schemas/batch-summary"
 import type { Decision } from "@easter-review-desk/domain-schemas/decision"
-import { encodeBatch } from "@easter-review-desk/storage/batch"
-import { DateTime, Effect } from "effect"
+import { DateTime, Effect, Schema } from "effect"
 import { SqlClient } from "effect/sql"
 import { allocateDecisionId } from "../lifecycle/decision-id.ts"
 import type { readOwnMarkRows } from "../marks/rows.ts"
 import { BatchRefusal } from "./errors.ts"
 import { readBatch } from "./read.ts"
 import { writeFrameResult, type FrameResult } from "./results.ts"
+
+const encodeBatch = Schema.encodeSync(Schema.fromJsonString(BatchSummary))
 
 export function summarizeBatch(
   frames: readonly (FrameResult & { page: string; width: number })[],

@@ -36,7 +36,14 @@ export const isExtensionOrigin = Schema.is(extensionOrigin)
 export const tokenBytes = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 64 }))
 
 const configSchema = Schema.Struct({
-  ...identitySettings.fields,
+  auth: identitySettings.fields.auth,
+  mcp: Schema.Struct({
+    ...identitySettings.fields.mcp.fields,
+    types: Schema.NonEmptyArray(Schema.String.check(Schema.isPattern(/^[a-z]+\/[a-z0-9.+-]+$/))),
+    maxBytes: Schema.Int.check(Schema.isGreaterThan(0)),
+    maxPending: Schema.Int.check(Schema.isGreaterThan(0)),
+    transferSeconds: Schema.Int.check(Schema.isGreaterThan(0)),
+  }),
   ...storageSettings.fields,
   version: Schema.String.check(Schema.makeFilter((value) => Result.isSuccess(SemVer.parse(value)))),
   listener: Schema.Struct({

@@ -49,7 +49,6 @@
   "devDependencies": {
     "@better-auth/api-key": "1.7.32",
     "@easter-review-desk/browser-harness": "workspace:*",
-    "@easter-review-desk/submission-access": "workspace:*",
     "@easter-review-desk/test-fixtures": "workspace:*",
     "@effect/sql-pg": "4.2.3",
     "@effect/sql-pglite": "4.2.3",

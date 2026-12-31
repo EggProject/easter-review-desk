@@ -3,10 +3,6 @@ import { Schema } from "effect"
 export const identitySettings = Schema.Struct({
   mcp: Schema.Struct({
     skillUri: Schema.NonEmptyString,
-    types: Schema.NonEmptyArray(Schema.String.check(Schema.isPattern(/^[a-z]+\/[a-z0-9.+-]+$/))),
-    maxBytes: Schema.Int.check(Schema.isGreaterThan(0)),
-    maxPending: Schema.Int.check(Schema.isGreaterThan(0)),
-    transferSeconds: Schema.Int.check(Schema.isGreaterThan(0)),
     accessTokenExpiresIn: Schema.Int.check(Schema.isGreaterThan(0)),
     refreshTokenExpiresIn: Schema.Int.check(Schema.isGreaterThan(0)),
     protocolVersion: Schema.Literal("2026-07-28"),

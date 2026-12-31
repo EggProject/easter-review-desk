@@ -13,7 +13,7 @@ export const SubmissionsGroup = HttpApiGroup.make("submissions").add(
   HttpApiEndpoint.post("submit", submissionsRoutes.submit, {
     payload: SubmitRequest,
     success: Submission,
-    error: SubmissionInputRefusedResponse,
+    error: [SubmissionInputRefusedResponse, HttpApiError.ForbiddenNoContent],
   }),
   HttpApiEndpoint.patch("assign", submissionsRoutes.assign, {
     params: SubmissionParams,
