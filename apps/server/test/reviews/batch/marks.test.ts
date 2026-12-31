@@ -73,11 +73,12 @@ it.effect("does not recompute a new batch decision with the archive reader on re
     yield* patchFrame(request, reviewId, frameId, { verdict: "change", note: firstNote })
     const decision = yield* decodeDecision(yield* send(request, "POST", `${reviewId}/frames/finish`))
     const restored: string[] = []
-    const plan = reviewMigrations((id, ...args) => {
+    const restore: typeof restoreArchivedBatch = (id, ...args) => {
       restored.push(id)
       return restoreArchivedBatch(id, ...args)
-    }, archiveChecksum())
-    expect(yield* migrate(plan, "startup")).toStrictEqual([])
+    }
+    const plan = reviewMigrations(restore, archiveChecksum())
+    expect(yield* migrate(plan, { restore })).toStrictEqual([])
     expect(restored).toStrictEqual([])
     const sql = yield* SqlClient.SqlClient
     expect(yield* sql`SELECT batch FROM review_decision WHERE id = ${decision.id}`)

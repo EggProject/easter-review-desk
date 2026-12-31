@@ -18,6 +18,7 @@ const releases = [
 ] as const
 
 export const releasedCount = releases.length
+export type MigrationTarget = "prefix" | { readonly restore: ArchiveBatch }
 
 export interface ReleasedMigration extends Migration {
   readonly checksum: string
@@ -34,8 +35,9 @@ export function releaseMigration(step: Migration, checksum: string, restore?: Ar
   return migration
 }
 
-export function matchesRelease(migration: ReleasedMigration, position: number) {
+export function matchesRelease(migration: ReleasedMigration, position: number, target: MigrationTarget) {
   const expected = releases[position]
   return expected !== undefined && issued.has(migration) &&
+    (target === "prefix" || migration.restore === (migration.id === 11 ? target.restore : undefined)) &&
     migration.id === expected[0] && migration.name === expected[1] && migration.checksum === expected[2]
 }

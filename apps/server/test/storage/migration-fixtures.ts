@@ -7,7 +7,7 @@ import { vi } from "vitest"
 import { config } from "../../src/config.ts"
 import { serve } from "../../src/runtime/serve.ts"
 import { withStore } from "./fixtures.ts"
-import { MigrationPlan, migrations } from "../../src/runtime/store.ts"
+import { MigrationPlan, migrations, startup } from "../../src/runtime/store.ts"
 import { openTestPostgres } from "../runtime/postgres.ts"
 import { releaseSchema } from "./release-records.ts"
 
@@ -42,7 +42,7 @@ export const expectRefusal = Effect.fnUntraced(function* (
       apply: step => observe(step.name).pipe(Effect.andThen(store.apply(step))),
       record: digest => observe("record").pipe(Effect.andThen(store.record(digest))),
     })
-    const refusal = yield* Effect.flip(migrate(steps, "startup").pipe(Effect.provide(tracked)))
+    const refusal = yield* Effect.flip(migrate(steps, startup).pipe(Effect.provide(tracked)))
     expect(refusal).toMatchObject({ _tag: "MigrationError", kind, message: reason })
     expect(writes).toEqual(attempted)
     expect(yield* snapshot).toStrictEqual(before)

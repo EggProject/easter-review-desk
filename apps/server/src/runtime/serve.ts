@@ -9,7 +9,7 @@ import { Migrator } from "effect/sql"
 import { HttpRouter } from "effect/http"
 import { migrate, storeLayer } from "@easter-review-desk/storage/storage"
 import type { ServerConfig } from "./config.ts"
-import { MigrationPlan } from "./store.ts"
+import { MigrationPlan, startup } from "./store.ts"
 import { apiPrefix, ConflictingAuthority, type ListenerRole, requestTrust } from "./request-trust.ts"
 import { RouteFactory, routes } from "./routes.ts"
 import { services } from "./services.ts"
@@ -38,7 +38,7 @@ export const serve = (config: ServerConfig, observe?: (request: Request) => void
   }
   const staticResponse = yield* loadStatic(undefined, undefined, config.htmlOrigin ?? "")
   const context = yield* Layer.build(services(config.dataFolder, storeLayer(config.dataFolder, config.database)))
-  yield* migrate(yield* MigrationPlan, "startup").pipe(
+  yield* migrate(yield* MigrationPlan, startup).pipe(
     Effect.provideContext(context),
     Effect.mapError(error => error._tag === "MigrationError"
       ? new Migrator.MigrationError({ kind: error.kind, message: error.message })

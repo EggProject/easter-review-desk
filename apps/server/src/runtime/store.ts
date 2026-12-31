@@ -4,6 +4,7 @@ import { restoreArchivedBatch } from "@easter-review-desk/review-operations/batc
 import { reviewMigrations } from "@easter-review-desk/storage/migrations"
 
 export const migrations = Object.freeze(reviewMigrations(restoreArchivedBatch, archiveChecksum()))
+export const startup = Object.freeze({ restore: restoreArchivedBatch })
 
 export const MigrationPlan = Context.Reference<typeof migrations>("server/runtime/MigrationPlan", {
   defaultValue: () => migrations,

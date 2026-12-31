@@ -10,7 +10,7 @@ import { Migrator, SqlClient } from "effect/sql"
 import { PgliteMigrator } from "@effect/sql-pglite"
 import { ImageService } from "@easter-review-desk/review-operations/images"
 import { withStore } from "../../storage/fixtures.ts"
-import { migrations } from "../../../src/runtime/store.ts"
+import { migrations, startup } from "../../../src/runtime/store.ts"
 import { migrate } from "@easter-review-desk/storage/storage"
 import { TestClock } from "effect/testing"
 import { IntakeFolder, readMarks } from "@easter-review-desk/review-operations/review-operations"
@@ -171,7 +171,7 @@ it.effect("preserves an explicit zero area from a new HTML upload across startup
     const folder = yield* tempFolder
     const saved = yield* openBatchStore(folder, uploadZeroRegion(folder))
     yield* openBatchStore(folder, Effect.gen(function* () {
-      expect(yield* migrate(migrations, "startup")).toStrictEqual([])
+      expect(yield* migrate(migrations, startup)).toStrictEqual([])
       expect(yield* readState(saved.reviewId)).toStrictEqual(saved.stored)
     }))
   }))
@@ -197,19 +197,19 @@ it.effect("adopts a zero region only when the legacy upload is provably later th
         "", "unknown", "2026-01-03T11:00:00.000Z", "2026-01-03T11:00:00.002", "2027-02-29T12:00:00.000Z",
       ]) {
         yield* sql`UPDATE review_round SET at = ${invalid}`
-        expect(yield* Effect.flip(migrate(migrations, "startup"))).toMatchObject({
+        expect(yield* Effect.flip(migrate(migrations, startup))).toMatchObject({
           kind: "BadState", message: "Unconverted element mark after migration 12",
         })
       }
       yield* sql`UPDATE review_round SET at = ${at}`
       for (const cutoff of [at, "2026-01-03T11:00:00.001001Z", "2026-01-03T11:00:00.002Z"]) {
         yield* sql`UPDATE effect_sql_migrations SET created_at = ${cutoff}::timestamptz WHERE migration_id = 12`
-        expect(yield* Effect.flip(migrate(migrations, "startup"))).toMatchObject({
+        expect(yield* Effect.flip(migrate(migrations, startup))).toMatchObject({
           kind: "BadState", message: "Unconverted element mark after migration 12",
         })
       }
       yield* sql`UPDATE effect_sql_migrations SET created_at = '2026-01-03T11:00:00.000999Z' WHERE migration_id = 12`
-      expect(yield* migrate(migrations, "startup")).toStrictEqual([])
+      expect(yield* migrate(migrations, startup)).toStrictEqual([])
       expect(yield* sql`SELECT adopted FROM desk_migration_history`).toStrictEqual([{ adopted: 12 }])
       expect(yield* sql`SELECT migration_id FROM effect_sql_migrations WHERE checksum IS NOT NULL`).toStrictEqual([])
       return upload

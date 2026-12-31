@@ -39,6 +39,8 @@ const defects = [
   ["extra required column", schemaFailure, "ALTER TABLE review_round ADD COLUMN other text NOT NULL DEFAULT ''",
     "ALTER TABLE review_round ALTER COLUMN other DROP DEFAULT"],
   ["changed trigger", schemaFailure, "ALTER TABLE review_decision DISABLE TRIGGER review_intake_record_decision"],
+  ["read-only trigger function", schemaFailure, "ALTER FUNCTION review_intake_record_decision() STABLE"],
+  ["unexpected rewrite rule", schemaFailure, "CREATE RULE ignore_decision AS ON INSERT TO review_decision DO INSTEAD NOTHING"],
   ["missing field", rowFailure, "ALTER TABLE review_round ALTER COLUMN at DROP NOT NULL", "UPDATE review_round SET at = NULL"],
   ["duplicate round", rowFailure, "ALTER TABLE review_round DROP CONSTRAINT review_round_pkey CASCADE",
     "INSERT INTO review_round SELECT * FROM review_round WHERE n = 1"],

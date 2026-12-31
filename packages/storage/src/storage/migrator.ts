@@ -1,7 +1,7 @@
 import { Context, Effect } from "effect"
 import { Migrator, type SqlClient, type SqlError } from "effect/sql"
 import { checkHistory, historyDigest, invalidHistory, type History, type HistoryEntry } from "./history.ts"
-import { matchesRelease, releasedCount, type ReleasedMigration } from "./release.ts"
+import { matchesRelease, releasedCount, type MigrationTarget, type ReleasedMigration } from "./release.ts"
 
 export interface Migration {
   readonly id: number
@@ -23,13 +23,13 @@ export class StoreMigrator extends Context.Service<StoreMigrator, {
 }>()("server/storage/StoreMigrator") {}
 
 export const migrate = Effect.fn("migrate")(function* (
-  requested: readonly ReleasedMigration[], target: "prefix" | "startup" = "prefix",
+  requested: readonly ReleasedMigration[], target: MigrationTarget = "prefix",
 ) {
   const migrations = [...requested]
   for (const [position, step] of migrations.entries()) {
-    if (!matchesRelease(step, position)) return yield* invalidHistory(`Invalid release at migration ${String(position + 1)}`)
+    if (!matchesRelease(step, position, target)) return yield* invalidHistory(`Invalid release at migration ${String(position + 1)}`)
   }
-  if (migrations.length === 0 || (target === "startup" && migrations.length !== releasedCount)) {
+  if (migrations.length === 0 || (target !== "prefix" && migrations.length !== releasedCount)) {
     return yield* invalidHistory("Incomplete migration release")
   }
   const store = yield* StoreMigrator

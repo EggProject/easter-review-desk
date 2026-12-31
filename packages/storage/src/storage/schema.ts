@@ -32,9 +32,13 @@ export const schemaChecksum = Effect.fnUntraced(function* (tables: readonly stri
       UNION ALL
       SELECT concat_ws('|', 'view', relname, pg_get_viewdef(oid)) FROM owned WHERE relkind = 'v'
       UNION ALL
+      SELECT concat_ws('|', 'rule', t.relname, r.rulename)
+        FROM owned t JOIN pg_rewrite r ON r.ev_class = t.oid
+        WHERE r.ev_type <> '1' -- The SELECT rule is already covered by pg_get_viewdef.
+      UNION ALL
       SELECT concat_ws('|', 'trigger', t.relname, g.tgenabled,
           replace(pg_get_triggerdef(g.oid), ' ON ' || quote_ident(current_schema()) || '.', ' ON '),
-          p.prosrc, p.prosecdef, p.proconfig, l.lanname)
+          p.prosrc, p.prosecdef, p.proconfig, l.lanname, NULLIF(p.provolatile, 'v'))
         FROM owned t JOIN pg_trigger g ON g.tgrelid = t.oid
         JOIN pg_proc p ON p.oid = g.tgfoid JOIN pg_language l ON l.oid = p.prolang
         WHERE NOT g.tgisinternal

@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto"
 import { readFileSync } from "node:fs"
 import { restoreArchivedBatch } from "@easter-review-desk/review-operations/batch-archive"
+import { archiveChecksum } from "@easter-review-desk/review-operations/batch-archive-checksum"
 import { reviewMigrations } from "@easter-review-desk/storage/migrations"
 import { migrate } from "@easter-review-desk/storage/storage"
 import { it } from "@effect/vitest"
@@ -24,6 +25,7 @@ const corruptions = [
   ["moved boundary", altered, "UPDATE desk_migration_history SET adopted = 1",
     "UPDATE effect_sql_migrations SET checksum = NULL WHERE migration_id = 1"],
   ["missing history table", history, "DROP TABLE desk_migration_history"],
+  ["unexpected rewrite rule", history, "CREATE RULE ignore_history AS ON DELETE TO effect_sql_migrations DO INSTEAD NOTHING"],
   ["removed metadata and checksum", history, "DROP TABLE desk_migration_history",
     "ALTER TABLE effect_sql_migrations DROP COLUMN checksum"],
   ["invalid identifier", "Unexpected migration at position 1", "UPDATE effect_sql_migrations SET migration_id = 0 WHERE migration_id = 1"],
@@ -39,6 +41,7 @@ const corruptions = [
   ["missing checksum", checksum, "UPDATE effect_sql_migrations SET checksum = NULL WHERE migration_id = 2"],
   ["changed checksum", checksum, "UPDATE effect_sql_migrations SET checksum = repeat('0', 64) WHERE migration_id = 2"],
   ["modified execution time", altered, "UPDATE effect_sql_migrations SET created_at = created_at - interval '1 day'"],
+  ["read-only trigger function", "Unexpected schema after migration 11", "ALTER FUNCTION follow_task_on_decision() IMMUTABLE"],
 ] as const
 
 it.live.each(corruptions)("stops before the pending step and listener on %s", ([, reason, ...statements]) =>
@@ -57,6 +60,10 @@ it.live("rejects a change in the issued batch restoration source before serving 
   const modified = createHash("sha256").update(source).update("\nthrow new Error('modified')").digest("hex")
   return expectRefusal(pending, "Invalid release at migration 11", reviewMigrations(restoreArchivedBatch, modified))
 })
+
+it.live("rejects a substituted batch restoration function with the issued checksum", () =>
+  expectRefusal(pending, "Invalid release at migration 11",
+    reviewMigrations(() => Effect.die("Changed restoration must not run"), archiveChecksum())))
 
 it.live("rejects a truncated release before treating the first eleven steps as a complete startup", () =>
   expectRefusal(pending, "Incomplete migration release", migrations.slice(0, 11)))
