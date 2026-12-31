@@ -1,6 +1,6 @@
 import { themeConfig } from "@easter-review-desk/theme/config"
 import { expect, test } from "@playwright/test"
-import { launchChromeWithExtension } from "../../src/browser/extension-loader.ts"
+import { launchChromeWithExtension } from "@easter-review-desk/browser-harness/browser/extension-loader"
 import { extension } from "../live-page-marks/config.ts"
 import { screenPairs, requirePlatform } from "./config.ts"
 import { showOptions } from "./scenes/extension-options.ts"

@@ -1,4 +1,4 @@
-import { isRecord, isServeLine } from "../../src/guards.ts"
+import { isRecord, isServeLine } from "@easter-review-desk/browser-harness/guards"
 import { mediaPrefix } from "@easter-review-desk/http-contract/media/group"
 import { eventsRoutes } from "@easter-review-desk/http-contract/events/group"
 import { reviewsRoutes } from "@easter-review-desk/http-contract/reviews/group"
@@ -10,8 +10,8 @@ import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { Schema } from "effect"
 import { Refused } from "@easter-review-desk/http-contract/reviews/responses"
-import { startService, type StartedService } from "../../src/browser/service.ts"
-import { config } from "../../src/config.ts"
+import { startService, type StartedService } from "@easter-review-desk/browser-harness/browser-harness"
+import { config } from "@easter-review-desk/browser-harness/config"
 
 type RefusalReason = Refused["reason"]
 const isRefusalReason = Schema.is(Refused.fields.reason)
@@ -70,7 +70,7 @@ const tmpRoot = await mkdtemp(join(tmpdir(), "image-pair-fixture-"))
 let marks: StartedService | undefined
 try {
   const outDir = await receivePage("image-pair", tmpRoot)
-  marks = await startService("apps/server/test/reviews/marks/serve.ts")
+  marks = await startService("apps/server/test/reviews/marks/browser.ts")
   if (!isServeLine(marks.line)) throw new Error("unexpected mark service line")
   marksUrl = marks.line.url
   const index = Bun.file(join(outDir, "index.html"))

@@ -1,8 +1,8 @@
 import { storage } from "../../../src/config.ts"
 import { readFile } from "node:fs/promises"
 import { join } from "node:path"
-import { tempFolder } from "@easter-review-desk/test-kit/effect/temp-folder"
-import { assertGoldenJson } from "@easter-review-desk/test-kit/effect/golden-json"
+import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
+import { assertGoldenJson } from "@easter-review-desk/browser-harness/effect/golden-json"
 import { expect, it } from "@effect/vitest"
 import { Effect, FileSystem } from "effect"
 import sharp from "sharp"
@@ -33,7 +33,7 @@ it.effect("cuts the interior area to the stored pixels", () =>
   Effect.scoped(Effect.gen(function* () {
     const folder = yield* tempFolder
     const png = yield* Effect.promise(renderGridPng)
-    const golden: unknown = JSON.parse(yield* Effect.promise(() => readFile(new URL("./interior-crop.json", import.meta.url), "utf8")))
+    const golden: unknown = JSON.parse(yield* Effect.promise(() => readFile(new URL(import.meta.resolve("@easter-review-desk/test-fixtures/server/media/images/interior-crop.json")), "utf8")))
     const result = yield* withStore(folder, Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem
       const images = yield* ImageService

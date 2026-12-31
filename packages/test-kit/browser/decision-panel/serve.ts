@@ -1,7 +1,7 @@
 import { staticRoutes } from "../../../../scripts/browser/assets.ts"
 import { eventsRoutes } from "@easter-review-desk/http-contract/events/group"
 import { reviewsRoutes } from "@easter-review-desk/http-contract/reviews/group"
-import { config } from "../../src/config.ts"
+import { config } from "@easter-review-desk/browser-harness/config"
 // The fixture view of the decision panel suite: it seeds the fixture items through the real intake
 // and lifecycle handlers, serves the built web app, and hands the page the snapshot of the item set
 // it asks for. Writes from the page are forwarded to the same real handlers.

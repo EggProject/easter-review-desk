@@ -1,4 +1,4 @@
-import { rendered, matches as sameValue } from "../../src/browser/rendered.ts"
+import { rendered, matches as sameValue } from "@easter-review-desk/browser-harness/browser/rendered"
 import { config } from "./config.ts"
 import { expect } from "@playwright/test"
 import { pane, test } from "./fixture.ts"

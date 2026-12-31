@@ -362,7 +362,7 @@ if (command === "gh") {
       { name: join(process.cwd(), folder, file), status: "passed", assertionResults: [{ status: "passed" }] },
     ] }))
   }
-  if (command === "bun" && is("run", rootCheck)) report("packages/test-kit", "ci/affected/check.test.ts")
+  if (command === "bun" && is("run", rootCheck)) report("packages/planner-tests", "test/check.test.ts")
   if (command === "bunx" && is("turbo", "run")) {
     const ids = args.slice(2).filter((arg) => !arg.startsWith("--"))
     const node = (taskId) => ({ taskId, hash: createHash("sha256").update(taskId).digest("hex").slice(0, 16),
@@ -402,7 +402,7 @@ if (command === "gh") {
   } else if (command === "bun" && is("run", selector)) {
     const kit = scenario === "test-kit"
     const files = kit ? [{ owner: "@easter-review-desk/test-kit#test", file: "packages/test-kit/ci/browser/workflow.test.ts" }]
-      : [{ owner: fixture.affected, file: "packages/test-kit/ci/affected/check.test.ts" }]
+      : [{ owner: fixture.affected, file: "packages/planner-tests/test/check.test.ts" }]
     if (!kit && scenario !== "root-only") files.push({ owner: "@scope/web#test", file: "apps/web/src/page.test.ts" })
     out("selection " + JSON.stringify({ base: comparison, head, files: files.map(file => ({ ...file, reasons: ["test"] })) }) + "\\n")
     out(scenario === "test-kit" ? "task @easter-review-desk/test-kit#test\\n\\n" : scenario === "root-only" ? "check " + fixture.affected + "\\n"

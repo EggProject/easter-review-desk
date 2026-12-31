@@ -1,11 +1,8 @@
+import { queryApi, queryRequests } from "@easter-review-desk/test-fixtures/server/queries/http"
 import { config as settings, fixtureLogs } from "../../src/config.ts"
-import { EventsGroup } from "@easter-review-desk/http-contract/events/group"
-import { MediaGroup } from "@easter-review-desk/http-contract/media/group"
-import { QueriesGroup } from "@easter-review-desk/http-contract/queries/group"
-import { ReviewsGroup } from "@easter-review-desk/http-contract/reviews/group"
 import { Clock, Context, Effect, FileSystem, Layer } from "effect"
 import { HttpRouter, HttpServer } from "effect/http"
-import { HttpApi, HttpApiBuilder } from "effect/http-api"
+import { HttpApiBuilder } from "effect/http-api"
 import { SqlClient } from "effect/sql"
 import { TestClock } from "effect/testing"
 import { Arrival } from "../../src/events/arrival.ts"
@@ -30,15 +27,14 @@ import { ImageService } from "../../src/media/images/service.ts"
 import { IntakeFolder } from "../../src/reviews/intake/save.ts"
 import { MediaFinalizer } from "../../src/storage/media.ts"
 
-const api = HttpApi.make("review-desk").add(EventsGroup, MediaGroup, QueriesGroup, ReviewsGroup)
-const routes = (folder: string) => deskRoutes(api).pipe(Layer.provide([
+const routes = (folder: string) => deskRoutes(queryApi).pipe(Layer.provide([
   mediaHandlers(folder),
   queryHandlers,
-  HttpApiBuilder.group(api, "events", (group) => group
+  HttpApiBuilder.group(queryApi, "events", (group) => group
     .handle("stream", deskSnapshotHandler)
     .handle("reportArrival", reportArrivalHandler)
     .handle("getArrivalOutcome", getArrivalOutcomeHandler)),
-  HttpApiBuilder.group(api, "reviews", (group) => group
+  HttpApiBuilder.group(queryApi, "reviews", (group) => group
     .handle("snapshot", reviewSnapshotHandler)
     .handleRaw("upload", uploadHandler)
     .handle("decide", decideHandler)
@@ -68,13 +64,7 @@ export const openQueryHttp = Effect.gen(function* () {
     ({ dispose }) => Effect.promise(dispose),
   )
   yield* Effect.promise(web.ready)
-  return {
-    handler: web.handler,
-    request: (path: string, init?: RequestInit, at?: number) => Effect.gen(function* () {
-      if (at !== undefined) yield* clock.setTime(at)
-      return yield* Effect.promise(() => web.handler(new Request(new URL(path, "http://localhost").href, init)))
-    }),
-  }
+  return queryRequests(web.handler, clock)
 })
 
 export type QueryRequest = Effect.Success<typeof openQueryHttp>["request"]

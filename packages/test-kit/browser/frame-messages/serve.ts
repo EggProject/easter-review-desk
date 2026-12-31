@@ -1,11 +1,11 @@
 import { staticRoutes } from "../../../../scripts/browser/assets.ts"
-import { config as shared } from "../../src/config.ts"
+import { config as shared } from "@easter-review-desk/browser-harness/config"
 import { Effect, Schema } from "effect"
 import { Review } from "@easter-review-desk/domain-schemas/review"
-import { picture } from "../../../../apps/server/test/reviews/intake/assets.ts"
-import { member, withArchiveFolder } from "../../../../apps/server/test/uploads/archive/fixtures.ts"
-import { writeZip } from "../../../../apps/server/test/uploads/archive/zip-writer.ts"
-import { startService, type StartedService } from "../../src/browser/service.ts"
+import { picture } from "@easter-review-desk/test-fixtures/server/reviews/intake/assets"
+import { member, withArchiveFolder } from "@easter-review-desk/test-fixtures/server/uploads/archive/fixtures"
+import { writeZip } from "@easter-review-desk/test-fixtures/server/uploads/archive/zip-writer"
+import { startService, type StartedService } from "@easter-review-desk/browser-harness/browser-harness"
 
 let deskServer: ReturnType<typeof Bun.serve> | undefined
 let htmlService: StartedService | undefined
@@ -61,7 +61,7 @@ const isUploadResult = Schema.is(Schema.Struct({
 }))
 
 try {
-  htmlService = await startService("apps/server/test/html/serve.ts")
+  htmlService = await startService("apps/server/test/html/browser.ts")
   if (!isHtmlServiceLine(htmlService.line)) {
     throw new Error(`Unexpected HTML service line: ${JSON.stringify(htmlService.line)}`)
   }

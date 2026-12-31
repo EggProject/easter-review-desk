@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test"
-import { matches, rendered, withRelease } from "../../../src/browser/rendered.ts"
-import { emulateMode } from "../../../src/browser/theme.ts"
+import { matches, rendered, withRelease } from "@easter-review-desk/browser-harness/browser/rendered"
+import { emulateMode } from "@easter-review-desk/browser-harness/browser/theme"
 import type { Panel } from "../../live-page-submit/panel.ts"
 
 // Run the same measurement in the options page and the docked panel's CDP target.

@@ -1,13 +1,13 @@
 import { isCropMeasurements, isInteriorGolden, type InteriorGolden } from "./guards.ts"
-import { isUrlLine as isServeLine } from "../../src/guards.ts"
+import { isUrlLine as isServeLine } from "@easter-review-desk/browser-harness/guards"
 import { assetUrl } from "../../../../scripts/browser/assets.ts"
 import { evidencePath, suite } from "./config.ts"
 import { readFile } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
 import { expect, test } from "@playwright/test"
-import { startService } from "../../src/browser/service.ts"
+import { startService } from "@easter-review-desk/browser-harness/browser-harness"
 
-const goldenFile = fileURLToPath(new URL("../../../../apps/server/test/media/images/interior-crop.json", import.meta.url))
+const goldenFile = fileURLToPath(import.meta.resolve("@easter-review-desk/test-fixtures/server/media/images/interior-crop.json"))
 const evidenceScreenshot = evidencePath(suite.evidence)
 
 interface CropInput {
@@ -35,7 +35,7 @@ test("decodes the served grid and the two crops on a canvas and compares every p
   const golden = parsedGolden
   const formula = gridPixel(399, 299)
 
-  const service = await startService("apps/server/test/media/images/serve.ts")
+  const service = await startService("apps/server/test/media/images/browser.ts")
   try {
     if (!isServeLine(service.line)) throw new Error(`unexpected serve line: ${JSON.stringify(service.line)}`)
     const { url } = service.line

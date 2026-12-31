@@ -1,9 +1,9 @@
 import { assetUrl } from "../../../../scripts/browser/assets.ts"
-import { rendered, matches } from "../../src/browser/rendered.ts"
+import { rendered, matches } from "@easter-review-desk/browser-harness/browser/rendered"
 import { decodeSettings, evidence, options } from "./config.ts"
 import { fileURLToPath } from "node:url"
 import { expect, test } from "@playwright/test"
-import { startService } from "../../src/browser/service.ts"
+import { startService } from "@easter-review-desk/browser-harness/browser-harness"
 import {
   closeEdges,
   drawnBoxes,

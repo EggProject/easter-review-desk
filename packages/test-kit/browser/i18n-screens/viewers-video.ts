@@ -1,7 +1,7 @@
 import type { Language } from "@easter-review-desk/domain-schemas/domain-schemas"
 import { expect, type Page } from "@playwright/test"
 import webSettings from "@easter-review-desk/review-state/config.json" with { type: "json" }
-import { video } from "../../fixtures/review-flows/ordinary-viewers/video.ts"
+import { video } from "@easter-review-desk/test-fixtures/review-flows/ordinary-viewers/video"
 import { recording } from "../../goldens/review-flows/ordinary-viewers/video.ts"
 import { catalogues } from "../app-routes/decision-language.ts"
 

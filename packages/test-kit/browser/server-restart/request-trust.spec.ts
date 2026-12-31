@@ -1,7 +1,7 @@
-import { authenticate } from "../../src/browser/login.ts"
-import { config } from "../../src/config.ts"
+import { authenticate } from "@easter-review-desk/browser-harness/browser/login"
+import { config } from "@easter-review-desk/browser-harness/config"
 import { expect } from "@playwright/test"
-import { test } from "../../src/browser/pinned-theme.ts"
+import { test } from "@easter-review-desk/browser-harness/browser/pinned-theme"
 import { withServer } from "./server.ts"
 
 test("accepts a Desk write and refuses a form submitted from another origin", async ({ page }) => {

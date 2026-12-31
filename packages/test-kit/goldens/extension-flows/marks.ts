@@ -1,4 +1,4 @@
-import { flows, pngSize } from "../../browser/extension-flows/config.ts"
+import { flows, pngSize } from "@easter-review-desk/test-fixtures/browser/extension-flows/config"
 // Issue lines 464 and 466: both HTML marking scenes are 1440 x 1560 CSS pixels at DPR 2.
 export const markScene = {
   viewport: flows.stacked,

@@ -1,7 +1,7 @@
 import { expect, it } from "@effect/vitest"
 import { SnapshotResponse } from "@easter-review-desk/http-contract/reviews/responses"
 import { SessionIdentity } from "@easter-review-desk/http-contract/sessions/group"
-import { tempFolder } from "@easter-review-desk/test-kit/effect/temp-folder"
+import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
 import { Effect, Schema } from "effect"
 import { openSessionHttp, openSessionStore } from "./http.ts"
 import { seedReview } from "./reviews.ts"

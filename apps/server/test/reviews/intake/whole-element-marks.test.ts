@@ -3,7 +3,7 @@ import { Effect, Schema } from "effect"
 import { SqlClient } from "effect/sql"
 import { migrations } from "../../../src/runtime/migrations.ts"
 import { migrate } from "../../../src/storage/migrator.ts"
-import { textItem } from "./requests.ts"
+import { textItem } from "@easter-review-desk/test-fixtures/server/reviews/intake/requests"
 import { inIntakeStore } from "./store.ts"
 
 const zero = { x: 0, y: 0, w: 0, h: 0 }

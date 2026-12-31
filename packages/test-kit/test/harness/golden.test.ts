@@ -2,8 +2,8 @@ import { createHash } from "node:crypto"
 import { readFile } from "node:fs/promises"
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
-import { assertGoldenHash } from "../../src/effect/golden-hash.ts"
-import { assertGoldenJson } from "../../src/effect/golden-json.ts"
+import { assertGoldenHash } from "@easter-review-desk/browser-harness/effect/golden-hash"
+import { assertGoldenJson } from "@easter-review-desk/browser-harness/effect/golden-json"
 
 it.effect("compares recorded JSON and identifies the changed field", () =>
   Effect.gen(function* () {

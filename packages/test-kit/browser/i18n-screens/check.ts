@@ -1,9 +1,9 @@
 import { mkdir, writeFile } from "node:fs/promises"
 import { expect, type Page } from "@playwright/test"
 import webSettings from "@easter-review-desk/review-state/config.json" with { type: "json" }
-import { queue } from "../../fixtures/review-flows/shell-navigation/queue.ts"
-import { classifier } from "../../src/browser/i18n/classify.ts"
-import { collect, type Sample } from "../../src/browser/i18n/collect.ts"
+import { queue } from "@easter-review-desk/test-fixtures/review-flows/shell-navigation/queue"
+import { classifier } from "@easter-review-desk/browser-harness/browser/i18n/classify"
+import { collect, type Sample } from "@easter-review-desk/browser-harness/browser/i18n/collect"
 import { catalogues } from "../app-routes/decision-language.ts"
 import commonEn from "@easter-review-desk/translation-catalogues/locales/en/common.json" with { type: "json" }
 import commonHu from "@easter-review-desk/translation-catalogues/locales/hu/common.json" with { type: "json" }

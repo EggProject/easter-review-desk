@@ -1,6 +1,6 @@
 import { removePicture } from "../remove-picture.ts"
 import { mcpParseOptions, tools } from "@easter-review-desk/mcp-contract/mcp-contract"
-import { tempFolder } from "@easter-review-desk/test-kit/effect/temp-folder"
+import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
 import { expect, it } from "@effect/vitest"
 import { Effect, Schema } from "effect"
 import { savedTargets, targets } from "./seed.ts"

@@ -1,5 +1,5 @@
 import { rm } from "node:fs/promises"
-import { test as base } from "../../src/browser/pinned-theme.ts"
+import { test as base } from "@easter-review-desk/browser-harness/browser/pinned-theme"
 import { buildAppBundle } from "./bundle.ts"
 import { startDeskServer } from "./server.ts"
 

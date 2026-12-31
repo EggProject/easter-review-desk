@@ -3,7 +3,7 @@ import type { UploadMeta } from "@easter-review-desk/http-contract/reviews/reque
 import { UploadResponse } from "@easter-review-desk/http-contract/reviews/responses"
 import { DateTime, Effect, Schema } from "effect"
 import { SqlClient } from "effect/sql"
-import { form, uploadHeaders } from "../reviews/intake/requests.ts"
+import { form, uploadHeaders } from "@easter-review-desk/test-fixtures/server/reviews/intake/requests"
 import type { QueryRequest } from "./http.ts"
 import { at, matchedDecision, matchPage, otherDecisions, pendingId, pendingNote, textItem } from "./sample.ts"
 

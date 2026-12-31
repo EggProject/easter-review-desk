@@ -1,0 +1,29 @@
+{
+  "name": "@easter-review-desk/browser-inputs",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun -e \"import './src/browser-inputs.ts'\"",
+    "typecheck": "tsc --project tsconfig.json",
+    "lint": "eslint \"**/*.{ts,tsx,mts,cts}\" --no-error-on-unmatched-pattern",
+    "test": "if [ \"$CI\" = true ] && [ -z \"$REVIEW_DESK_TEST_CONFIGS\" ]; then REVIEW_DESK_TEST_CONFIGS=../../.turbo/selection; fi; if [ -n \"$REVIEW_DESK_TEST_CONFIGS\" ]; then set -- --config \"$REVIEW_DESK_TEST_CONFIGS/browser-inputs.mjs\"; fi; vitest run --pool=threads \"$@\""
+  },
+  "devDependencies": {
+    "@easter-review-desk/domain-schemas": "workspace:*",
+    "@easter-review-desk/test-fixtures": "workspace:*",
+    "@easter-review-desk/theme": "workspace:*",
+    "@effect/vitest": "4.2.3",
+    "@types/bun": "1.5.0",
+    "@types/node": "26.6.12",
+    "effect": "4.2.3",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  },
+  "exports": {
+    "./browser-inputs": "./src/browser-inputs.ts",
+    "./fixture-assets": "./src/fixture-assets.ts",
+    "./inputs": "./src/inputs.ts",
+    "./mock-tasks": "./src/mock-tasks.ts",
+    "./suites": "./src/suites.ts"
+  }
+}

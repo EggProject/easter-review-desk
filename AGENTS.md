@@ -23,6 +23,10 @@ Review Desk is a review workspace for screenshots, HTML pages, text and video, w
 | `@easter-review-desk/mark-anchor` | `packages/mark-anchor` |
 | `@easter-review-desk/mark-drawing` | `packages/mark-drawing` |
 | `@easter-review-desk/test-kit` | `packages/test-kit` |
+| `@easter-review-desk/browser-harness` | `packages/browser-harness` |
+| `@easter-review-desk/test-fixtures` | `packages/test-fixtures` |
+| `@easter-review-desk/browser-inputs` | `packages/browser-inputs` |
+| `@easter-review-desk/planner-tests` | `packages/planner-tests` |
 | `@easter-review-desk/theme` | `packages/theme` |
 | `@easter-review-desk/i18n` | `packages/i18n` |
 | `@easter-review-desk/deployment-settings` | `packages/deployment-settings` |
@@ -41,8 +45,8 @@ The manifest records the original hashes of those two files and the installed SH
 of every source, package manifest and MIT license.
 Run the project checks on their consumers.
 
-Import the public paths declared in each package's `exports` map. The five contract packages, the two web packages and
-the three deployment packages list these paths explicitly.
+Import the public paths declared in each package's `exports` map. The five contract packages,
+two web packages, three deployment packages and four test support packages list these paths explicitly.
 `packages/contract` holds the contract tests and the OpenAPI document.
 
 ## Installation and CI
@@ -140,9 +144,9 @@ To diagnose a selection problem, run `bun .github/scripts/affected/select.ts [--
 The plan reports installation and checks before dependencies exist. Without flags it lists tasks followed by the same ordered checks as the plan. With `--selection` it
 reports a selection record with revisions, files, owners and changed inputs, followed by Turbo tasks and final checks.
 The planner resolves modules with Vite under a physical temporary root for each Git tree.
-The extension and test-kit use the disjoint directory lists in `planner.discovery`.
+The extension, test kit and planner tests use disjoint directory lists in `planner.discovery`.
 The `optIn` list names manual runs that require an explicit request outside CI.
-Its `affected` directory belongs to test-kit and has a separate CI owner.
+The `affected` directory holds the tests in `packages/planner-tests`. Only the root check runs them.
 When a test is rewritten or merged into another test and Git cannot identify
 the move, declare its `previous` and `current` paths in `planner.testSuccessors`.
 The successor must run in the current revision. Keep the mapping for longer
@@ -153,7 +157,7 @@ List a reviewed path without consumers in `planner.noTestInputs` by exact name.
 Unclassified changes fail planning. Check Turbo browser inputs before exempting documentation.
 Declare additional runtime inputs in `.github/scripts/test-inputs.json`, keyed by consumer path or glob.
 The hosted runner checks each Vitest JSON report against its owner’s files.
-Only `ci-affected` runs the selected planner files. Other test-kit files run in the package task. Run `bun .github/scripts/affected/browser-plan.ts <base> <head>`
+Check the `ci-affected` and test kit reports separately. Run `bun .github/scripts/affected/browser-plan.ts <base> <head>`
 for the logical browser groups and `bun .github/scripts/check/run.ts <check> [check...]` for named checks.
 
 Edit [the CI settings](.github/scripts/config.json) beside the decoder. All keys are
@@ -197,7 +201,7 @@ check names using its own checkout's settings. Keep secrets out of this file.
 - `bunx` runs `root.compiler` with `project` under the quality directory and
   `root.linter` on the scripts tree with ESLint's `excludeFlag` for the quality
   directory's `fixtures` subtree. `root.bun` runs `qualityScript` at the repository
-  root and `affectedScript` in `testKit`. The lockfile audit uses `root.npm`.
+  root and `affectedScript` in `plannerTests`. The lockfile audit uses `root.npm`.
 - `root.skillTests` runs the tests of the skill scripts: `command` and `arguments` get
   the pattern `<folder>/*/<scripts>/<pattern>`, and Node expands it. A changed or deleted
   file under a skill's `scripts` folder selects the check, and so does a file under
@@ -405,7 +409,7 @@ When the guide does not answer a question about an API or a concept, read the so
 
 - **A tulajdonos üzenete soha nem kerül szó szerint sehova.** Issue, komment, PR, commit üzenet, dokumentáció és brief a tulajdonos döntésének tartalmát semleges, saját megfogalmazásban rögzíti. Idézet, beillesztett üzenet, blockquote és a tulajdonos szavaira hivatkozó zárójel tilos.
 - **Időzítő nem takarhat el hibát.** Időzítő a `setTimeout`, a `setInterval`, a sleep és az `Effect.sleep`, a `waitForTimeout`, a Schedule-alapú késleltetés, a polling-intervallum, a valós órára épülő határidő (`performance.now()`, `Date.now()`) és a megemelt timeout. Időzítő a kódban és a tesztben csak ott lehet, ahol forrással igazoltan indokolt: a terv magát az időzített viselkedést írja elő, vagy a #470 Javaslata „Marad” jelöléssel megtartja, vagy az eszköz hivatalos dokumentációja pont erre az esetre ajánlja, és két független közösségi forrás megerősíti. A döntés előtt webes keresés kötelező, és a forrás a PR-ba kerül. Minden más időzítő helyett arra az eseményre, jelzésre vagy kimenetre kell várni, amelyre a kód valójában vár, és ha a várakozás a termék hibáját takarja, a termék javul. A kiváltott időzítő nem kerül vissza.
-- **Beállítható érték nincs a kódban.** Minden beállítható érték a kódon kívüli konfigurációban van, területenként egy helyen, ahol nem kell keresni. A test-kit konfigurációja a `packages/test-kit/config/` mappa: a közös értékek a `shared.json`-ban, a próbák saját értékei a `<suite>.json`-ban. A #470 Javaslatában „Marad” és „Nem törlődik” jelölésű tételek változatlanok maradnak.
+- **Beállítható érték nincs a kódban.** Minden beállítható érték a kódon kívüli konfigurációban van, területenként egy helyen, ahol nem kell keresni. A közös indítóbeállítások és a bővítmény telepítési próbájának értékei a `packages/browser-harness/config/` mappa `shared.json` és `extension-install.json` fájljában vannak. Az `extension-flows`, a `prototype`, a `review-flows` és a `server-restart` tesztminták saját JSON-fájlja a `packages/test-fixtures/config/` mappában van. A többi próba beállításait a `packages/test-kit/config/<suite>.json` fájl tartalmazza. A #470 Javaslatában „Marad” és „Nem törlődik” jelölésű tételek változatlanok maradnak.
 - **A terhelés alatt bukó teszt hibás.** Ha egy teszt elbukik, mert mellette más munka fut, az hiba, és a gyökérokánál javul. A vizsgálat a termékkódra is kiterjed: ha a hiba a termékben van, például versenyhelyzet vagy hiányzó jelzés, a termék javul, a teszt soha nem gyengül. Párhuzamos Docker-futást vagy párhuzamos `merge-pr.ts`-futást semmilyen szabály nem korlátoz.
 - **Minden teszt hamisítja a külső függőségeit.** Valódi klaszter, adatbázis-szerver, hálózati vagy külső szolgáltatás és modell helyett hamisítvány áll: stub parancs a `PATH`-on, fake kliens vagy a rögzített verzióból felvett válasz. A tesztfuttatók, a valódi Chrome, amelyet a böngészős tesztek előírnak, és a csak ideiglenes mappát érintő helyi eszközök nem függőségek.
 - **Az e2e tesztek előre lefordított buildet kapnak.** A CI a webappot, az extensiont és a tesztek fixture-jeit egyszer fordítja le a futás elején, és a böngészős suite-ok ezt a buildet kapják egy HTTP szerverről kiszolgálva. Suite-onként nincs külön fordítás.

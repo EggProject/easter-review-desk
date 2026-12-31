@@ -1,3 +1,4 @@
+import { config } from "../../../src/config.ts"
 import { expect } from "@effect/vitest"
 import { Effect, Schema } from "effect"
 import { arrivalDeadlineMs } from "../../../src/events/arrival.ts"
@@ -24,7 +25,7 @@ export const start = Effect.fnUntraced(function* (folder: string, minute: number
     return reply
   }
   return {
-    address: { origin: url.origin, cookie: credentials.deskCookie, token: credentials.token },
+    address: { protocolVersion: config.mcp.protocolVersion, origin: url.origin, cookie: credentials.deskCookie, token: credentials.token },
     advance: async (to: number) => {
       now = Date.parse(instant(to))
       await setTime(now)

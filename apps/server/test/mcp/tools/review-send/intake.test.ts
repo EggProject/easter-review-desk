@@ -1,3 +1,4 @@
+import { storage } from "../../../../src/config.ts"
 import { reviewsRoutes } from "@easter-review-desk/http-contract/reviews/group"
 import { eventsRoutes } from "@easter-review-desk/http-contract/events/group"
 import { rawUploadLimit } from "@easter-review-desk/http-contract/reviews/upload-limit"
@@ -11,12 +12,12 @@ import { TestClock } from "effect/testing"
 import { arrivalDeadlineMs } from "../../../../src/events/arrival.ts"
 import { makeEventHttp, openEventHttp } from "../../../events/http.ts"
 import { inBatchStore } from "../../../reviews/batch/store.ts"
-import { hash, member, picture, readMedia } from "../../../reviews/intake/assets.ts"
-import { form, json, textItem, upload } from "../../../reviews/intake/requests.ts"
+import { hash, member, picture, readMedia } from "@easter-review-desk/test-fixtures/server/reviews/intake/assets"
+import { form, json, textItem, upload } from "@easter-review-desk/test-fixtures/server/reviews/intake/requests"
 import { readState } from "../../../reviews/intake/state.ts"
-import { writeZip } from "../../../uploads/archive/zip-writer.ts"
+import { writeZip } from "@easter-review-desk/test-fixtures/server/uploads/archive/zip-writer"
 import { pairManifest } from "./pair-manifest.ts"
-import { pairSample, question, sample, text, widthWarning } from "./samples.ts"
+import { pairSample, question, sample, text, widthWarning } from "@easter-review-desk/test-fixtures/server/mcp/tools/review-send/samples"
 import { callSend, decodeSend, listTools, withSendWire } from "./wire.ts"
 
 const archive = (path: string, files: readonly { readonly name: string; readonly bytes: Uint8Array }[]) =>
@@ -90,7 +91,7 @@ it.live("sends a media-only ten-picture ZIP and returns only the previous decisi
     for (const { path, sha256 } of pairManifest.flatMap(({ images }) => [...images])) {
       const fixture = files.find(({ name }) => name === path)
       if (fixture === undefined) throw new Error(`Missing fixture for ${path}`)
-      const saved = yield* readMedia(folder, state.media.files, path)
+      const saved = yield* readMedia(join(folder, storage.media), state.media.files, path)
       expect(saved.hash).toBe(sha256)
       expect(hash(saved.bytes)).toBe(sha256)
       expect(saved.bytes).toEqual(Buffer.from(fixture.bytes))
@@ -116,8 +117,8 @@ it.live("keeps reversed HTML panes and their marks associated by id through stdi
       ...sample("two HTML states"), upload: path, html: { flavor: "prototype", widths: [320], panes: [b, a] }, markers,
     })
     const state = yield* readState(saved.id)
-    const currentMedia = yield* readMedia(folder, state.media.files, "current/index.html")
-    const nextMedia = yield* readMedia(folder, state.media.files, "next/start.html")
+    const currentMedia = yield* readMedia(join(folder, storage.media), state.media.files, "current/index.html")
+    const nextMedia = yield* readMedia(join(folder, storage.media), state.media.files, "next/start.html")
     expect(currentMedia.bytes).toEqual(Buffer.from(current))
     expect(nextMedia.bytes).toEqual(Buffer.from(next))
     const snapshot = decodeSnapshot(yield* json(yield* web.request(reviewsRoutes.snapshot.replace(":reviewId", encodeURIComponent(saved.id)))))
@@ -201,7 +202,7 @@ it.live.each([rawUploadLimit - 1, rawUploadLimit])("uploads an unchanged single 
     const result = yield* send(web.url, folder, { ...sample("one local image of 5000000 bytes"), upload: path })
     const state = yield* readState(result.id)
     expect(result.round).toBe(1)
-    const saved = yield* readMedia(folder, state.media.files, "outside.png")
+    const saved = yield* readMedia(join(folder, storage.media), state.media.files, "outside.png")
     expect(bytes.equals(saved.bytes)).toBe(true)
   })))
 
@@ -279,7 +280,7 @@ it.live("stores exact variant sentences and recommendations with one picture or 
       },
     ])
     for (const [name, bytes] of [["current/menu.png", current], ["menu/390.png", option], ["next/index.html", html]] as const) {
-      expect((yield* readMedia(folder, state.media.files, name)).bytes).toEqual(Buffer.from(bytes))
+      expect((yield* readMedia(join(folder, storage.media), state.media.files, name)).bytes).toEqual(Buffer.from(bytes))
     }
   })))
 
@@ -295,7 +296,7 @@ it.live("reads the exact video bytes from the declared src archive member", () =
     const saved = yield* send(web.url, folder, { ...input, upload: path })
     const state = yield* readState(saved.id)
     expect(state.src).toBe(src)
-    const savedMedia = yield* readMedia(folder, state.media.files, src)
+    const savedMedia = yield* readMedia(join(folder, storage.media), state.media.files, src)
     expect(Buffer.from(bytes).equals(savedMedia.bytes)).toBe(true)
   })))
 
@@ -321,7 +322,7 @@ it.live.each(["local", "archive"])("keeps %s video bytes across valid and refuse
     const verify = Effect.fnUntraced(function* (id: string, name: string, bytes: Buffer) {
       const state = yield* readState(id)
       expect(state.src).toBe(name)
-      expect((yield* readMedia(folder, state.media.files, name)).bytes).toStrictEqual(bytes)
+      expect((yield* readMedia(join(folder, storage.media), state.media.files, name)).bytes).toStrictEqual(bytes)
       return state
     })
     const [first, second] = sourceKind === "local" ? [raw, zip] as const : [zip, raw] as const

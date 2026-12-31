@@ -1,4 +1,4 @@
-import { login } from "@easter-review-desk/test-kit/browser/login"
+import { login } from "../../../../scripts/browser/accounts.mts"
 import { spawn } from "node:child_process"
 import { describe, expect, it } from "@effect/vitest"
 import { onTestFinished } from "vitest"

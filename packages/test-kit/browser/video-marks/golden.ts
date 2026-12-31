@@ -1,4 +1,4 @@
-import { isNumber, isString, isStringArray } from "../../src/guards.ts"
+import { isNumber, isString, isStringArray } from "@easter-review-desk/browser-harness/guards"
 export interface GoldenAgentMarker {
   readonly n: number
   readonly time: number

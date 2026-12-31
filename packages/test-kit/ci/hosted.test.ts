@@ -17,14 +17,14 @@ import declared from "../../../.github/scripts/test-inputs.json" with { type: "j
 import manifest from "../../../package.json" with { type: "json" }
 import turbo from "../../../turbo.json" with { type: "json" }
 import { browserReport, ownReport } from "../../../scripts/browser/shared-results.ts"
-import { tempFolder } from "../src/effect/temp-folder.ts"
+import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
 
 const build = "@easter-review-desk/web#build"
 const test = "@easter-review-desk/test-kit#test"
 const lint = "@easter-review-desk/web#lint"
 const files = [
   { owner: test, file: "packages/test-kit/ci/hosted.test.ts", reasons: ["changes"] },
-  { owner: checks.affected, file: "packages/test-kit/ci/affected/files.test.ts", reasons: ["changes"] },
+  { owner: checks.affected, file: "packages/planner-tests/test/files.test.ts", reasons: ["changes"] },
 ]
 const selection = { tasks: [build, test, lint], checks: [checks.affected], files }
 
@@ -88,20 +88,52 @@ function writeSummary(root: string, name: string, ids: string[], status = "MISS"
   const runs = join(root, ".turbo/runs")
   mkdirSync(runs, { recursive: true })
   const tasks = ids.map(taskId => ({
-    taskId, hash: "0123456789abcdef", directory: "packages/test-kit", outputs: [], dependencies: [], inputs: {},
+    taskId, hash: "0123456789abcdef", directory: taskId.startsWith("//#") ? "" : "packages/test-kit",
+    outputs: [], dependencies: [], inputs: {},
     execution: { exitCode: 0 }, cache: { status, source },
   }))
   writeFileSync(join(runs, name + ".json"), JSON.stringify({ tasks, turboVersion: "2" }))
 }
 
 function report(root: string, configs: string, file: string) {
-  const config = readFileSync(join(configs, "test-kit.mjs"), "utf8")
+  const folder = file.split("/")[1]
+  if (!folder) throw new Error("Missing test package " + file)
+  const config = readFileSync(join(configs, folder + ".mjs"), "utf8")
   const output = /"json":"([^"]+)"/u.exec(config)?.[1]
   if (!output) throw new Error("Missing Vitest report path")
-  expect(config).toContain(JSON.stringify([file.slice("packages/test-kit/".length)]))
+  expect(config).toContain(JSON.stringify([file.split("/").slice(2).join("/")]))
   const result = { name: join(root, file), status: "passed", assertionResults: [{ status: "passed" }] }
   writeFileSync(output, JSON.stringify({ success: true, testResults: [result] }))
 }
+
+it.effect.each(["browser-inputs", "browser-harness", "test-fixtures", "planner-tests"])(
+  "rejects a cached %s test result that omitted its public entry", name => Effect.gen(function* () {
+    const root = realpathSync(yield* tempFolder)
+    const folder = `packages/${name}`
+    const input = `${folder}/src/${name}.ts`
+    const file = `${folder}/test/${name}.test.ts`
+    const plannerCheck = name === "planner-tests"
+    const owner = plannerCheck ? checks.affected : `@easter-review-desk/${name}#test`
+    const task = plannerCheck ? rootTask(checks.affected) : owner
+    mkdirSync(dirname(join(root, input)), { recursive: true })
+    writeFileSync(join(root, input), "export {}")
+    const plan = {
+      tasks: plannerCheck ? [] : [owner], checks: plannerCheck ? [checks.affected] : [],
+      files: [{ owner, file, reasons: [input] }],
+    }
+    expect(() => runGates(root, plan, (_command, _args, environment) => {
+      writeSummary(root, name, [task], "HIT", "LOCAL")
+      report(root, String(environment.REVIEW_DESK_TEST_CONFIGS), file)
+    })).toThrow(`Add to the inputs of ${task} in turbo.json: ${input}`)
+  }),
+)
+
+it.effect("includes deleted planner files in the default inputs of the root task", () => Effect.sync(() => {
+  const id = "//#check:ci-affected"
+  const task = { ...entry(id, []), directory: "" }
+  const graph = { tasks: { [id]: turbo.tasks[id] } }
+  expect(undeclaredFiles(graph, [task], task, ["packages/test-kit/ci/affected/files.test.ts"])).toEqual([])
+}))
 
 it.effect("runs just the selected build, package tasks and planner with separate Vitest inputs", () =>
   Effect.gen(function* () {
@@ -120,7 +152,7 @@ it.effect("runs just the selected build, package tasks and planner with separate
         report(root, configs, "packages/test-kit/ci/hosted.test.ts")
       } else {
         writeSummary(root, "root", ["//#check:ci-affected"])
-        report(root, configs, "packages/test-kit/ci/affected/files.test.ts")
+        report(root, configs, "packages/planner-tests/test/files.test.ts")
       }
     })
     expect(calls).toEqual([

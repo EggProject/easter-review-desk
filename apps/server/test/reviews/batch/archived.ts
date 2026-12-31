@@ -6,7 +6,7 @@ import { SqlClient } from "effect/sql"
 import { encodeMark } from "../../../src/reviews/marks/rows.ts"
 import { migrations } from "../../../src/runtime/migrations.ts"
 import { migrate } from "../../../src/storage/migrator.ts"
-import { base, textItem } from "../intake/requests.ts"
+import { base, textItem } from "@easter-review-desk/test-fixtures/server/reviews/intake/requests"
 import { agentMark, firstNote, frames, ownMark, repeatedFrames, secondNote } from "./samples.ts"
 
 const at = "2026-01-03T00:00:00.000Z"

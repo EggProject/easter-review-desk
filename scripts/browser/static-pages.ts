@@ -1,6 +1,6 @@
 import { readdir } from "node:fs/promises"
 import { join, resolve } from "node:path"
-import { config } from "../../packages/test-kit/src/config.ts"
+import { config } from "@easter-review-desk/browser-harness/config"
 
 const root = resolve(import.meta.dirname, "../..")
 const output = join(root, "dist/browser")

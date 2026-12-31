@@ -1,5 +1,5 @@
 import type { UploadMeta } from "@easter-review-desk/http-contract/reviews/requests"
-import { file, type UploadFile } from "../app-routes/api.ts"
+import { file, type UploadFile } from "@easter-review-desk/test-fixtures/browser/app-routes/api"
 
 const encoder = new TextEncoder()
 const page = `<!doctype html>

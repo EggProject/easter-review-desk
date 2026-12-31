@@ -5,9 +5,9 @@ import { UploadRefused } from "@easter-review-desk/http-contract/reviews/respons
 import { Effect, FileSystem, Schema } from "effect"
 import { SqlClient } from "effect/sql"
 import sharp from "sharp"
-import { hash, member, picture, readMedia, zipFile } from "./assets.ts"
+import { hash, member, picture, readMedia, zipFile } from "@easter-review-desk/test-fixtures/server/reviews/intake/assets"
 import { webIntake } from "./http.ts"
-import { base, form, json, upload, uploadHeaders } from "./requests.ts"
+import { base, form, json, upload, uploadHeaders } from "@easter-review-desk/test-fixtures/server/reviews/intake/requests"
 import { readState } from "./state.ts"
 import { inIntakeStore } from "./store.ts"
 
@@ -45,7 +45,7 @@ it.effect.each([4_999_999, 5_000_000])("accepts %i raw bytes and refuses 5,000,0
     const exact = new Uint8Array(size).fill(42)
     const { reviewId } = yield* upload(request, form(video, ["card.mp4", new Blob([exact])]), "raw byte limit")
     const stored = yield* readState(reviewId)
-    expect(yield* readMedia(folder, stored.media.files, "card.mp4")).toMatchObject({ bytes: Buffer.from(exact), hash: hash(exact) })
+    expect(yield* readMedia(join(folder, storage.media), stored.media.files, "card.mp4")).toMatchObject({ bytes: Buffer.from(exact), hash: hash(exact) })
     const html = { ...base, kind: "html", html: { flavor: "mockup", states: [
       { folder: "card", entry: "index.html", label: "Card" },
     ], widths: [390] } }
@@ -114,7 +114,7 @@ it.effect("commits an oriented 400-pixel picture with the exact 320 label warnin
       expect(result.warnings).toStrictEqual(width === 320 ? ["320-nak jelölve, 400 képpontnak mérve"] : [])
       const state = yield* readState(result.reviewId)
       expect(state.media.pictures).toStrictEqual([{ path, measuredWidth: 400, height: 24 }])
-      expect(yield* readMedia(folder, state.media.files, path)).toMatchObject({ bytes, hash: hash(bytes) })
+      expect(yield* readMedia(join(folder, storage.media), state.media.files, path)).toMatchObject({ bytes, hash: hash(bytes) })
     }
   })))
 
@@ -180,5 +180,5 @@ it.effect("preserves old screenshot bytes and the exact multi-clause question wi
     const state = yield* readState(answer.reviewId)
     expect(state.question).toBe(question)
     expect(state.sides).toStrictEqual(sides)
-    expect(yield* readMedia(folder, state.media.files, "card.png")).toMatchObject({ bytes, hash: hash(bytes) })
+    expect(yield* readMedia(join(folder, storage.media), state.media.files, "card.png")).toMatchObject({ bytes, hash: hash(bytes) })
   })))

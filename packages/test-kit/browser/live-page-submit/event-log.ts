@@ -1,4 +1,4 @@
-import { deskFetch } from "../../src/browser/login.ts"
+import { deskFetch } from "@easter-review-desk/browser-harness/browser/login"
 import { eventsRoutes } from "@easter-review-desk/http-contract/events/group"
 import { LiveEvent } from "@easter-review-desk/http-contract/events/events"
 import { Schema } from "effect"

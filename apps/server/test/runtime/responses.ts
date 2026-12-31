@@ -4,7 +4,7 @@ import { expect } from "@effect/vitest"
 import { Effect, Schema } from "effect"
 import { HttpApi, HttpApiSchema } from "effect/http-api"
 import { uploadHeader } from "@easter-review-desk/http-contract/reviews/group"
-import { json } from "../reviews/intake/requests.ts"
+import { json } from "@easter-review-desk/test-fixtures/server/reviews/intake/requests"
 import type { start } from "./process.ts"
 
 export type RequestServer = Effect.Success<ReturnType<typeof start>>

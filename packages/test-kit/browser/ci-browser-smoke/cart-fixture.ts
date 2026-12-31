@@ -3,7 +3,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { test as base } from "@playwright/test"
 import { cartBundle } from "../../fixtures/cart-bundle.ts"
-import { startStaticServer } from "../../src/browser/static-server.ts"
+import { startStaticServer } from "@easter-review-desk/browser-harness/browser/static-server"
 
 export const test = base.extend<{ cartUrl: string }>({
   cartUrl: async ({}, use) => {

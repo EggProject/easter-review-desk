@@ -1,7 +1,7 @@
 import { expect, type Page } from "@playwright/test"
-import { test as base } from "../../src/browser/pinned-theme.ts"
+import { test as base } from "@easter-review-desk/browser-harness/browser/pinned-theme"
 import { Schema } from "effect"
-import { startService } from "../../src/browser/service.ts"
+import { startService } from "@easter-review-desk/browser-harness/browser-harness"
 import { provideCaptureHandshake } from "./capture-handshake.ts"
 
 const decodeService = Schema.decodeUnknownSync(Schema.Struct({

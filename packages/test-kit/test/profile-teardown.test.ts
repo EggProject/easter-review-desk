@@ -3,7 +3,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { beforeEach, expect, it } from "@effect/vitest"
 import { vi } from "vitest"
-import { launchChromeWithExtension } from "../src/browser/extension-loader.ts"
+import { launchChromeWithExtension } from "@easter-review-desk/browser-harness/browser/extension-loader"
 
 const chrome = vi.hoisted(() => ({
   send: vi.fn(),

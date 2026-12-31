@@ -1,8 +1,8 @@
-import { config as kit } from "@easter-review-desk/test-kit/config"
+import { requestHandler } from "@easter-review-desk/test-fixtures/server/mcp/tools/handler"
+import { config as kit } from "@easter-review-desk/browser-harness/config"
 import { contractConfig } from "@easter-review-desk/domain-schemas/config"
-import { createMcpHandler, isJSONRPCResponse, McpServer } from "@modelcontextprotocol/server"
+import { createMcpHandler, McpServer } from "@modelcontextprotocol/server"
 import { randomUUID } from "node:crypto"
-import { Predicate } from "effect"
 import { config } from "../../../src/config.ts"
 import type { ServerRequest } from "../../../src/mcp/config/server.ts"
 import { transfers } from "../../../src/mcp/media/transfers.ts"
@@ -23,23 +23,7 @@ export function handler(address: string, register: Register, project: string, fi
     register(server, request)
     return server
   }, { legacy: "reject" })
-  let index = 0
-  return async (method: string, params: object) => {
-    const key = Predicate.hasProperty(params, "name") ? params.name : Predicate.hasProperty(params, "taskId") ? params.taskId : undefined
-    const id = ++index
-    const response = await mcp.fetch(new Request(new URL("/mcp", address).href, {
-      method: "POST",
-      headers: {
-        accept: "application/json, text/event-stream", "content-type": "application/json",
-        "mcp-method": method, "mcp-protocol-version": config.mcp.protocolVersion,
-        ...(typeof key === "string" ? { "mcp-name": key } : {}),
-      },
-      body: JSON.stringify({ jsonrpc: "2.0", id, method, params }),
-    }))
-    const frame: unknown = await response.json()
-    if (!isJSONRPCResponse(frame) || frame.id !== id) throw new Error(JSON.stringify(frame))
-    return frame
-  }
+  return requestHandler(address, config.mcp.protocolVersion, request => mcp.fetch(request))
 }
 
 export type Wire = ReturnType<typeof handler>

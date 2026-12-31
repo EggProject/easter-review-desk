@@ -4,7 +4,7 @@ import { join } from "node:path"
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { vi } from "vitest"
-import { decodeFlows, flows, scale, scaleArgument } from "../../browser/extension-flows/config.ts"
+import { decodeFlows, flows, scale, scaleArgument } from "@easter-review-desk/test-fixtures/browser/extension-flows/config"
 import { decodeScreens, settings } from "../../browser/theme-screens/settings.ts"
 import { geistFaces, referenceFile } from "../../goldens/extension-flows/panel.ts"
 
@@ -59,7 +59,7 @@ it.effect("checks required keys, nested values, ranges and related bounds", () =
 
 it.effect("applies alternate JSON to width checks and digest selection", () => Effect.promise(async () => {
   vi.resetModules()
-  vi.doMock("../../config/extension-flows.json", () => ({ default: {
+  vi.doMock("@easter-review-desk/test-fixtures/config/extension-flows.json", () => ({ default: {
     ...flows, frameTolerance: 0.5, panelDigest: "0".repeat(64),
   } }))
   const alternate = { ...geistFaces, "geist-latin-wght-normal": "0".repeat(64) }
@@ -74,7 +74,7 @@ it.effect("applies alternate JSON to width checks and digest selection", () => E
     expect(widthProblems([{ ...frame, frameWidth: 99.5 }], "fit", 1)).not.toEqual([])
   } finally {
     vi.doUnmock("../../config/theme-screens.json")
-    vi.doUnmock("../../config/extension-flows.json")
+    vi.doUnmock("@easter-review-desk/test-fixtures/config/extension-flows.json")
     vi.resetModules()
   }
 }))

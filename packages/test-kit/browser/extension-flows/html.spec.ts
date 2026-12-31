@@ -1,10 +1,10 @@
 import { checkLabels } from "../review-flows/shared/labels.ts"
 import { sessionLabels } from "../../goldens/extension-flows/labels.ts"
-import { rendered, matches as sameValue } from "../../src/browser/rendered.ts"
-import { flows, scale, scaleArgument } from "./config.ts"
+import { rendered, matches as sameValue } from "@easter-review-desk/browser-harness/browser/rendered"
+import { flows, scale, scaleArgument } from "@easter-review-desk/test-fixtures/browser/extension-flows/config"
 import { expect, type Page } from "@playwright/test"
-import { seedDesk } from "../../fixtures/extension-flows/uploads.ts"
-import { samples } from "../../fixtures/review-flows/shell-navigation/uploads.ts"
+import { seedDesk } from "@easter-review-desk/test-fixtures/extension-flows/uploads"
+import { samples } from "@easter-review-desk/test-fixtures/review-flows/shell-navigation/uploads"
 import { exercises, scenes } from "../../goldens/extension-flows/prototype.ts"
 import {
   footerButton, layoutItems, mockup, scene, typeLabels, viewers, widthItems, widths,

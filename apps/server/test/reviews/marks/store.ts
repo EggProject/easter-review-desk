@@ -1,4 +1,4 @@
-import { tempFolder } from "@easter-review-desk/test-kit/effect/temp-folder"
+import { withFreshFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
 import { BunFileSystem } from "@effect/platform-bun"
 import { Effect, Layer } from "effect"
 import { ImageService } from "../../../src/media/images/service.ts"
@@ -18,4 +18,4 @@ export const openMarkStore = markStore(testStore)
 const freshStore = markStore(transientTestStore)
 
 export const inMarkStore = <A, E, R>(use: (folder: string) => Effect.Effect<A, E, R>) =>
-  Effect.scoped(Effect.flatMap(tempFolder, (folder) => freshStore(folder, use(folder))))
+  withFreshFolder((folder) => freshStore(folder, use(folder)))

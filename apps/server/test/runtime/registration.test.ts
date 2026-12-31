@@ -1,13 +1,13 @@
 import { config as settings } from "../../src/config.ts"
 import { frameBindingPath } from "@easter-review-desk/frame-messages/frame-messages"
-import { tempFolder } from "@easter-review-desk/test-kit/effect/temp-folder"
+import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
 import { expect, it } from "@effect/vitest"
 import { Effect, Layer, Schema } from "effect"
 import { HttpRouter, HttpServerResponse } from "effect/http"
 import { routes } from "../../src/runtime/routes.ts"
 import { services } from "../../src/runtime/services.ts"
 import { testStore } from "../storage/test-store.ts"
-import { json } from "../reviews/intake/requests.ts"
+import { json } from "@easter-review-desk/test-fixtures/server/reviews/intake/requests"
 import { openProcess } from "./process.ts"
 
 const paths = Schema.Struct({

@@ -1,5 +1,5 @@
 import { config as settings, fixtureLogs } from "../../src/config.ts"
-import { config as kit } from "@easter-review-desk/test-kit/config"
+import { config as kit } from "@easter-review-desk/browser-harness/config"
 import { ReviewsGroup } from "@easter-review-desk/http-contract/reviews/group"
 import { FollowResponse } from "@easter-review-desk/http-contract/tasks/tasks"
 import { Clock, Context, DateTime, Effect, FileSystem, Layer, Schema } from "effect"

@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises"
 import { join } from "node:path"
-import { assertGoldenJson } from "@easter-review-desk/test-kit/effect/golden-json"
+import { assertGoldenJson } from "@easter-review-desk/browser-harness/effect/golden-json"
 import { expect } from "@effect/vitest"
 import { Clock, Effect, FileSystem, Schema } from "effect"
 import { TestClock } from "effect/testing"

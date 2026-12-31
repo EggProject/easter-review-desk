@@ -1,5 +1,5 @@
 import { staticRoutes } from "../../../../scripts/browser/assets.ts"
-import { config } from "../../src/config.ts"
+import { config } from "@easter-review-desk/browser-harness/config"
 
 
 const snapshot = await Bun.file(

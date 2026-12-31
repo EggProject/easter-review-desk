@@ -4,7 +4,7 @@ import { reviewsRoutes } from "@easter-review-desk/http-contract/reviews/group"
 import type { SaveMarkRequest } from "@easter-review-desk/http-contract/reviews/requests"
 import { expect, type APIRequestContext, type Page } from "@playwright/test"
 import { Schema } from "effect"
-import { decodeSavedDecision, readDecisionDetail, uploadReview } from "./api.ts"
+import { decodeSavedDecision, readDecisionDetail, uploadReview } from "@easter-review-desk/test-fixtures/browser/app-routes/api"
 import { acceptOption, batchItem, textItem } from "./fixtures.ts"
 import { catalogues } from "./decision-language.ts"
 

@@ -1,3 +1,4 @@
+import { fixtureSettings } from "../../../../scripts/browser/fixture-settings.ts"
 import { globSync, readFileSync, statSync } from "node:fs"
 import { basename, join, matchesGlob, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -9,13 +10,28 @@ import { undeclaredFiles } from "../../../../.github/scripts/check/task-inputs.t
 import taskGraphSettings from "../../../../turbo.json" with { type: "json" }
 import { browserPlan } from "../../../../.github/scripts/affected/browser-plan.ts"
 import { affectedTasks, taskGraph } from "../../../../.github/scripts/affected/turbo-tasks.ts"
-import { affected, graph } from "./mock-tasks.ts"
+import { affected, graph } from "@easter-review-desk/browser-inputs/mock-tasks"
 import { browserReport } from "../../../../scripts/browser/shared-results.ts"
 import { record } from "../../../../.github/scripts/commits/local-ci-plan.ts"
 import { launch, playwrightArgs, prepareBrowserImage } from "../../../../scripts/browser/index.ts"
 import { themeConfig } from "@easter-review-desk/theme/config"
-import { importedInputs, styleReferences } from "./inputs.ts"
-import { browserSuites } from "./suites.ts"
+import { importedInputs as collectInputs, styleReferences } from "@easter-review-desk/browser-inputs/inputs"
+import { browserSuites } from "@easter-review-desk/browser-inputs/suites"
+import { config as driver } from "../../browser/chrome-driver/config.ts"
+import { config as smoke } from "../../browser/ci-browser-smoke/config.ts"
+import { settings as themeScreens } from "../../browser/theme-screens/settings.ts"
+
+function importedInputs(suite: string, snapshotText?: string) {
+  const uploadSource = suite === "batch-marking"
+    ? readFileSync(new URL("../../browser/batch-marking/fixture.ts", import.meta.url), "utf8")
+    : suite === "image-variants"
+      ? readFileSync(new URL("../../browser/image-variants/fixture-source.ts", import.meta.url), "utf8")
+      : ""
+  return collectInputs(suite, {
+    ...fixtureSettings, uploadSource,
+    probe: themeScreens.probe.file, driverEvidence: driver.evidenceDirectory, smokeEvidence: smoke.evidenceFile,
+  }, snapshotText)
+}
 
 const spawn = vi.hoisted(() => vi.fn<(command: string, args: string[]) => { status: number, stdout: string }>())
 vi.mock("node:child_process", () => ({ spawnSync: spawn }))
@@ -54,11 +70,14 @@ const suiteConfigs = new Set([
 
 function discoverConfiguration(suite: string): string[] {
   const files = importedInputs(suite)
+  const fixtures = "$TURBO_ROOT$/packages/test-fixtures/config/"
+  const directory = ["extension-flows", "review-flows", "server-restart"].includes(suite) ? fixtures : "config/"
+  const settings = `${directory}${suite}.json`
   return [
-    "config/shared.json",
-    "src/config.ts",
-    ...files.filter((file) => file.startsWith("config/") && file.endsWith(".json") && file !== "config/shared.json" && file !== `config/${suite}.json`),
-    ...(suiteConfigs.has(suite) ? [`config/${suite}.json`] : []),
+    "$TURBO_ROOT$/packages/browser-harness/config/shared.json",
+    "$TURBO_ROOT$/packages/browser-harness/src/config.ts",
+    ...files.filter((file) => (file.startsWith("config/") || file.startsWith(fixtures)) && file.endsWith(".json") && file !== settings),
+    ...(suiteConfigs.has(suite) ? [settings] : []),
     ...applications.flatMap(({ app, sources }) => {
       const base = app === "review-state" ? rootPrefix + "packages/review-state/" : `${rootPrefix}apps/${app}/`
       const buildsWeb = app === "web" && files.includes(`${rootPrefix}apps/web/build-options.ts`)
@@ -193,7 +212,7 @@ it.effect("declares exactly the transitive inputs of every suite", () => Effect.
 
 it.effect("selects every browser task for either shared configuration path alone", () => Effect.sync(() => {
   const ids = browserSuites().map((suite) => `@easter-review-desk/test-kit#browser:${suite}`)
-  for (const path of ["packages/test-kit/config/shared.json", "packages/test-kit/src/config.ts"]) {
+  for (const path of ["packages/browser-harness/config/shared.json", "packages/browser-harness/src/config.ts"]) {
     expect(affected(ids, [path], true).map(({ taskId }) => taskId), path).toEqual(ids)
   }
 }))
@@ -208,7 +227,7 @@ it.effect("selects only the consumers of each application and suite configuratio
     }
     return id
   })
-  consumers.set("packages/test-kit/config/extension-install.json", [])
+  consumers.set("packages/browser-harness/config/extension-install.json", [])
   for (const [path, expected] of consumers) {
     expect(affected(ids, [path], true).map(({ taskId }) => taskId), path).toEqual(expected)
   }
@@ -488,8 +507,8 @@ const pinnedSuites = [
 ]
 
 it.effect.each([
-  "packages/theme/config.json", "packages/theme/src/config.ts", "packages/test-kit/src/browser/theme.ts",
-  "packages/test-kit/src/browser/pinned-theme.ts",
+  "packages/theme/config.json", "packages/theme/src/config.ts", "packages/browser-harness/src/browser/theme.ts",
+  "packages/browser-harness/src/browser/pinned-theme.ts",
 ])(
   "selects exactly the theme consumers for an isolated edit to %s",
   (path) => Effect.sync(() => {
@@ -514,6 +533,14 @@ interface TaskSettings {
 const markingPackages = ["mark-anchor", "mark-drawing", "mark-target"]
 const contractPackages = ["domain-schemas", "http-contract", "frame-messages", "extension-messages", "mcp-contract"]
 
+it.effect("tracks the browser account type and its export map in both deployment checks", () => Effect.sync(() => {
+  const checks = ["@easter-review-desk/deploy#lint", "@easter-review-desk/deploy#typecheck"]
+  const readers = (file: string) => affected(checks, [file], true).map(({ taskId }) => taskId)
+  expect(readers("packages/test-fixtures/src/server/auth/browser-user.ts")).toEqual(checks)
+  expect(readers("packages/test-fixtures/package.json")).toEqual(checks)
+  expect(readers("packages/test-fixtures/src/server/runtime/live-submit.ts")).toEqual([])
+}))
+
 it.effect.each(["events", "submissions", "tasks"])(
   "includes the %s contract sample in the server test cache key",
   group => Effect.sync(() => {
@@ -535,7 +562,7 @@ const sampleTasks = [
     outputs: [".turbo/vitest-report*.json"] },
   { directory: "packages/upgrade-checks", kind: "test", paths: ["test/upgrade-checks.test.ts", "src/upgrade-checks.ts", "src/deploy/check.ts"],
     outputs: [".turbo/vitest-report*.json"] },
-  ...[...contractPackages, ...markingPackages, "desk-navigation", "review-state", "translations", "catalogue-checks"].map(name => ({
+  ...[...contractPackages, ...markingPackages, "desk-navigation", "review-state", "translations", "catalogue-checks", "browser-harness", "browser-inputs", "test-fixtures"].map(name => ({
     directory: "packages/" + name, kind: "test", paths: ["test/" + name + ".test.ts", "src/" + name + ".ts"],
     outputs: [".turbo/vitest-report*.json"],
   })),
@@ -593,7 +620,8 @@ it.effect("ships registered build sources and the production server's workspace 
     "packages/mark-engine/package.json", ...packages.map(directory => directory + "/**")]) {
     expect(included).toContain("!" + path)
   }
-  for (const name of ["deployment-settings", "image-build", "upgrade-checks"]) {
+  for (const name of ["deployment-settings", "image-build", "upgrade-checks", "test-kit",
+    "browser-harness", "browser-inputs", "test-fixtures", "planner-tests"]) {
     const directory = "packages/" + name
     expect(included.filter(line => line.startsWith("!" + directory + "/"))).toEqual(["!" + directory + "/package.json"])
     expect(instructions.filter(line => line.includes("/src/" + directory + "/"))).toEqual([])

@@ -1,4 +1,4 @@
-import { config } from "../../src/config.ts"
+import { config } from "@easter-review-desk/browser-harness/config"
 import { Schema } from "effect"
 import settings from "../../config/live-page-submit.json" with { type: "json" }
 

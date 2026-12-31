@@ -1,5 +1,5 @@
 import { suite } from "./config.ts"
-import { config } from "../../src/config.ts"
+import { config } from "@easter-review-desk/browser-harness/config"
 import { execFileSync, spawn } from "node:child_process"
 import { once } from "node:events"
 import { mkdir } from "node:fs/promises"
@@ -7,7 +7,7 @@ import { basename, join } from "node:path"
 import { createInterface } from "node:readline"
 import { fileURLToPath } from "node:url"
 import { chromium, type BrowserContext } from "@playwright/test"
-import type { ChromeWithExtension } from "../../src/browser/extension-loader.ts"
+import type { ChromeWithExtension } from "@easter-review-desk/browser-harness/browser/extension-loader"
 import { evidenceRoot } from "./evidence.ts"
 
 export async function launchDockedWindow(

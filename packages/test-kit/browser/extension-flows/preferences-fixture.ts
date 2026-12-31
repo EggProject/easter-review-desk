@@ -1,8 +1,8 @@
 import { themeConfig, type Mode } from "@easter-review-desk/theme/config"
 import { expect, test as base, type Page } from "@playwright/test"
-import { launchChromeWithExtension, type ChromeWithExtension } from "../../src/browser/extension-loader.ts"
-import { modeControl, themeControl, waitForTheme } from "../../src/browser/preferences.ts"
-import { withRelease } from "../../src/browser/rendered.ts"
+import { launchChromeWithExtension, type ChromeWithExtension } from "@easter-review-desk/browser-harness/browser/extension-loader"
+import { modeControl, themeControl, waitForTheme } from "@easter-review-desk/browser-harness/browser/preferences"
+import { withRelease } from "@easter-review-desk/browser-harness/browser/rendered"
 import { extension } from "../live-page-marks/config.ts"
 import { startProductionDesk, type DeskService } from "../live-page-submit/service.ts"
 

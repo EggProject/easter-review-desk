@@ -9,8 +9,8 @@ import { measureUpload, RoundMedia } from "../../../../src/reviews/intake/media.
 import { allocateDecisionId } from "../../../../src/reviews/lifecycle/decision-id.ts"
 import { openRound } from "../../../../src/reviews/lifecycle/open-round.ts"
 import { agentMark, firstNote, frames, ownMark, secondNote } from "../../../reviews/batch/samples.ts"
-import { picture } from "../../../reviews/intake/assets.ts"
-import { base, textItem } from "../../../reviews/intake/requests.ts"
+import { picture } from "@easter-review-desk/test-fixtures/server/reviews/intake/assets"
+import { base, textItem } from "@easter-review-desk/test-fixtures/server/reviews/intake/requests"
 import { saveMark } from "./seed.ts"
 import type { RequestFixture } from "./server.ts"
 

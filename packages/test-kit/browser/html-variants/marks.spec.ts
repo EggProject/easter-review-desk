@@ -1,4 +1,4 @@
-import { contains, hoverTarget, rendered, matches } from "../../src/browser/rendered.ts"
+import { contains, hoverTarget, rendered, matches } from "@easter-review-desk/browser-harness/browser/rendered"
 import { reviewsRoutes } from "@easter-review-desk/http-contract/reviews/group"
 import { options } from "./config.ts"
 import { expect, type Locator, type Page } from "@playwright/test"

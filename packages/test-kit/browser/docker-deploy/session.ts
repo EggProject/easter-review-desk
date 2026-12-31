@@ -3,7 +3,7 @@ import { once } from "node:events"
 import { createInterface } from "node:readline"
 import { fileURLToPath } from "node:url"
 import { expect } from "@playwright/test"
-import { deskFetch } from "../../src/browser/login.ts"
+import { deskFetch } from "@easter-review-desk/browser-harness/browser/login"
 import type { databaseConnection } from "./engine.ts"
 
 // Keep the application transaction open while both HTML requests use the same PostgreSQL database.

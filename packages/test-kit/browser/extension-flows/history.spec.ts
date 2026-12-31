@@ -1,15 +1,15 @@
-import { queue } from "../../fixtures/review-flows/shell-navigation/queue.ts"
-import { flows, scale, scaleArgument } from "./config.ts"
+import { queue } from "@easter-review-desk/test-fixtures/review-flows/shell-navigation/queue"
+import { flows, scale, scaleArgument } from "@easter-review-desk/test-fixtures/browser/extension-flows/config"
 import { isDeepStrictEqual } from "node:util"
 import { expect, type Frame, type Locator, type Page, type Response } from "@playwright/test"
 import {
   firstDecision, firstRound, frameSources, historyKey, secondQuestion, secondRound, secondUploadAt, stackedScene,
   type FrameSource,
-} from "../../fixtures/extension-flows/history.ts"
-import { seedDesk } from "../../fixtures/extension-flows/uploads.ts"
+} from "@easter-review-desk/test-fixtures/extension-flows/history"
+import { seedDesk } from "@easter-review-desk/test-fixtures/extension-flows/uploads"
 import { history } from "../../goldens/extension-flows/prototype.ts"
 import { scene } from "../../goldens/extension-flows/scenes.ts"
-import { sha256, uploadReview } from "../app-routes/api.ts"
+import { sha256, uploadReview } from "@easter-review-desk/test-fixtures/browser/app-routes/api"
 import { clickMenuLabel, expectScreen, saveDecisionThroughPanel } from "../app-routes/reads.ts"
 import { seededTest } from "../review-flows/shared/service.ts"
 import { settledFrames } from "./frames.ts"

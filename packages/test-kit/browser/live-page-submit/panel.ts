@@ -2,8 +2,8 @@ import { Buffer } from "node:buffer"
 import type { BrowserContext, CDPSession } from "@playwright/test"
 import { isObject } from "effect/Predicate"
 import { Schema } from "effect"
-import { rendered } from "../../src/browser/rendered.ts"
-import type { MediaSession } from "../../src/browser/theme.ts"
+import { rendered } from "@easter-review-desk/browser-harness/browser/rendered"
+import type { MediaSession } from "@easter-review-desk/browser-harness/browser/theme"
 import { panelReady, waitForTarget } from "../live-page-marks/panel.ts"
 
 interface PanelEvent {

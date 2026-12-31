@@ -1,11 +1,11 @@
-import { rendered, matches as sameValue } from "../../../src/browser/rendered.ts"
-import { flows, scale } from "../config.ts"
+import { rendered, matches as sameValue } from "@easter-review-desk/browser-harness/browser/rendered"
+import { flows, scale } from "@easter-review-desk/test-fixtures/browser/review-flows/config"
 import { expect, type Locator, type Page, type Response } from "@playwright/test"
 import { pixels, type Rectangle as Box } from "../shared/compare.ts"
-import { history, round } from "../../../fixtures/review-flows/ordinary-viewers/history.ts"
-import { readDecisionDetail, setClock, sha256, uploadReview } from "../../app-routes/api.ts"
+import { history, round } from "@easter-review-desk/test-fixtures/review-flows/ordinary-viewers/history"
+import { readDecisionDetail, setClock, sha256, uploadReview } from "@easter-review-desk/test-fixtures/browser/app-routes/api"
 import { expectScreen, saveDecisionThroughPanel, waitForDecisionRows } from "../../app-routes/reads.ts"
-import { queue } from "../../../fixtures/review-flows/shell-navigation/queue.ts"
+import { queue } from "@easter-review-desk/test-fixtures/review-flows/shell-navigation/queue"
 
 const shots = '[data-testid="image-shot"]'
 

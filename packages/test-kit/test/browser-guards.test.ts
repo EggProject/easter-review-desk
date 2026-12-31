@@ -9,7 +9,7 @@ import { isCropMeasurements, isInteriorGolden } from "../browser/image-crops/gua
 import { isCheckoutWidthShot } from "../browser/inbox/fixture.ts"
 import { isInboxLine } from "../browser/inbox/guards.ts"
 import { isMediaLine } from "../browser/media-http/guards.ts"
-import { isElementRect } from "../src/guards.ts"
+import { isElementRect } from "@easter-review-desk/browser-harness/guards"
 import { checkShape } from "./guard-cases.ts"
 
 it("validates service output and fixture fields independently", () => {

@@ -1,5 +1,5 @@
 import { expect, type JSHandle, type Page, type Route } from "@playwright/test"
-import { withRelease } from "../../../src/browser/rendered.ts"
+import { withRelease } from "@easter-review-desk/browser-harness/browser/rendered"
 
 // Installed before the parser starts. Inspect the first frame with a body, before Chrome paints it.
 export function recordFirstFrame() {

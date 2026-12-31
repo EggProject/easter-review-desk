@@ -1,15 +1,15 @@
-import { connect } from "./http.ts"
+import { connect } from "@easter-review-desk/test-fixtures/server/mcp/integration/http"
 import { join } from "node:path"
 import { ReviewSendResult } from "@easter-review-desk/mcp-contract/review-send"
-import { tempFolder } from "@easter-review-desk/test-kit/effect/temp-folder"
+import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
 import { expect, it } from "@effect/vitest"
 import { Effect, Schema } from "effect"
 import { paneFixture } from "./settings.ts"
-import { archive } from "../tools/review-send/samples.ts"
+import { archive } from "@easter-review-desk/test-fixtures/server/mcp/tools/review-send/samples"
 import { bundleEntries } from "./bundle.ts"
 import { call } from "./calls.ts"
 import { start } from "./runtime.ts"
-import { body } from "./wire.ts"
+import { body } from "@easter-review-desk/test-fixtures/server/mcp/integration/wire"
 
 const panes = [
   { id: "a", label: "Current", folder: "current", entry: "index.html" },

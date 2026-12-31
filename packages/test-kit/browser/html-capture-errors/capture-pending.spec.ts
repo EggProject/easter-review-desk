@@ -1,4 +1,4 @@
-import { config as defaults } from "../../src/config.ts"
+import { config as defaults } from "@easter-review-desk/browser-harness/config"
 import { config } from "./config.ts"
 import { config as frameConfig } from "../frame-messages/config.ts"
 import { mkdir } from "node:fs/promises"

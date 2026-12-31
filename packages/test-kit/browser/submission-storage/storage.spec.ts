@@ -3,9 +3,9 @@ import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { expect } from "@playwright/test"
-import { test } from "../../src/browser/pinned-theme.ts"
+import { test } from "@easter-review-desk/browser-harness/browser/pinned-theme"
 import { Predicate, Schema } from "effect"
-import { startService } from "../../src/browser/service.ts"
+import { startService } from "@easter-review-desk/browser-harness/browser-harness"
 import { receivePage } from "../../../../scripts/browser/receive-page.mts"
 
 const probeLine = Schema.decodeUnknownSync(Schema.Struct({ url: Schema.String }))
@@ -28,7 +28,7 @@ test("streams reassignment of a committed cart submission and restores the new t
   const folder = await mkdtemp(join(tmpdir(), "submission-browser-"))
   try {
     const dist = await receivePage("submission-storage", folder)
-    const service = await startService("apps/server/test/submissions/serve.ts")
+    const service = await startService("apps/server/test/submissions/browser.ts")
     try {
       const { url } = probeLine(service.line)
       await page.route(`${url}/probe/index.html`, (route) => route.fulfill({ path: join(dist, "index.html") }))

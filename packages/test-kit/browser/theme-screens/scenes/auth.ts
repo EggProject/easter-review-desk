@@ -1,9 +1,6 @@
-import { execFileSync } from "node:child_process"
+import { seedBrowserUser } from "../../../../../scripts/browser/accounts.mts"
 import { createHash, randomBytes, randomUUID } from "node:crypto"
-import { fileURLToPath } from "node:url"
 import { expect, type Page } from "@playwright/test"
-
-const seed = fileURLToPath(new URL("../../../../../apps/server/test/auth/browser-user.ts", import.meta.url))
 
 export async function openConsent(
   page: Page, desk: { store: string; url: string },
@@ -12,10 +9,7 @@ export async function openConsent(
   const redirect = "https://client.invalid/callback"
   const email = randomUUID() + "@example.invalid"
   const password = randomUUID()
-  const client = execFileSync("bun", [seed], {
-    input: JSON.stringify({ dataFolder: desk.store, origin: desk.url, email, password, redirect }),
-    encoding: "utf8",
-  }).trim()
+  const client = seedBrowserUser(JSON.stringify({ dataFolder: desk.store, origin: desk.url, email, password, redirect }))
   const verifier = randomBytes(32).toString("base64url")
   const params = new URLSearchParams({
     client_id: client, redirect_uri: redirect, response_type: "code", scope: "desk offline_access",

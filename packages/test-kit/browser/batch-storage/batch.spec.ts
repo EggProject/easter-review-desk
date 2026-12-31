@@ -1,11 +1,11 @@
-import { isServeLine } from "../../src/guards.ts"
-import { rendered } from "../../src/browser/rendered.ts"
+import { isServeLine } from "@easter-review-desk/browser-harness/guards"
+import { rendered } from "@easter-review-desk/browser-harness/browser/rendered"
 import { assetUrl } from "../../../../scripts/browser/assets.ts"
 import { suite as scenario } from "./config.ts"
 import { fileURLToPath } from "node:url"
 import { expect, test } from "@playwright/test"
 import type { Page } from "@playwright/test"
-import { startService } from "../../src/browser/service.ts"
+import { startService } from "@easter-review-desk/browser-harness/browser-harness"
 
 const evidenceScreenshot = fileURLToPath(new URL(`../../../../docs/evidence/${scenario.evidence}/stored-batch-result.png`, import.meta.url))
 
@@ -85,7 +85,7 @@ async function waitUntilReady(page: Page): Promise<void> {
 }
 
 test("saves 26 verdicts through the real batch handlers, closes the batch and reads back every verdict, both notes and the one decision after a reload", async ({ page }) => {
-  const service = await startService("apps/server/test/reviews/batch/serve.ts")
+  const service = await startService("apps/server/test/reviews/batch/browser.ts")
   try {
     if (!isServeLine(service.line)) throw new Error(`unexpected serve line: ${JSON.stringify(service.line)}`)
     const { url } = service.line

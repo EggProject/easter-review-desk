@@ -1,24 +1,24 @@
 import { client } from "./client.ts"
-import { authenticate, login } from "../../src/browser/login.ts"
-import { matches, rendered } from "../../src/browser/rendered.ts"
-import { config } from "../../src/config.ts"
+import { login } from "../../../../scripts/browser/accounts.mts"
+import { authenticate } from "@easter-review-desk/browser-harness/browser/login"
+import { matches, rendered } from "@easter-review-desk/browser-harness/browser/rendered"
+import { config } from "@easter-review-desk/browser-harness/config"
 import { suite } from "./config.ts"
 import { mkdir, mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { ReviewSendResult } from "@easter-review-desk/mcp-contract/review-send"
-import { startService } from "@easter-review-desk/test-kit/browser/service"
+import { startService } from "@easter-review-desk/browser-harness/browser-harness"
 import { expect, type Page } from "@playwright/test"
-import { test } from "../../src/browser/pinned-theme.ts"
+import { test } from "@easter-review-desk/browser-harness/browser/pinned-theme"
 import { Predicate, Schema } from "effect"
-import { body, type Frame } from "../../../../apps/server/test/mcp/integration/wire.ts"
+import { body, type Frame } from "@easter-review-desk/test-fixtures/server/mcp/integration/wire"
 import tasks from "../../../contract/test/mcp/tasks.json" with { type: "json" }
-import pair from "../../fixtures/assembled-mcp/pair.json" with { type: "json" }
-import golden from "../../goldens/assembled-mcp/decision.json" with { type: "json" }
 import { clickMenuLabel, saveDecisionThroughPanel, waitForDecisionRows } from "../app-routes/reads.ts"
 import { drawRectangle, saveNote } from "../server-mark-reload/gestures.ts"
-import { expected, pictures } from "./pictures.ts"
+import { pair, golden } from "@easter-review-desk/test-fixtures/test-fixtures"
+import { expected, pictures } from "@easter-review-desk/test-fixtures/browser/assembled-mcp/pictures"
 
 const evidence = new URL(`../../../../docs/evidence/${suite.evidenceDirectory}`, import.meta.url)
 const { at, title, marker, decision, option } = golden

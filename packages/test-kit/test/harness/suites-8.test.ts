@@ -3,7 +3,7 @@ import { writeFixtureProject } from "../../browser/image-pair/fixture-source.ts"
 import { join } from "node:path"
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
-import { tempFolder } from "../../src/effect/temp-folder.ts"
+import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
 
 it.effect("resolves image-pair evidence relative to the suite and isolates alternate output", () => Effect.sync(() => {
   const suite = join(import.meta.dirname, "../../browser/image-pair")

@@ -1,7 +1,7 @@
 import { expect } from "@effect/vitest"
 import { MarkerResponse } from "@easter-review-desk/http-contract/reviews/responses"
 import { Effect, Schema } from "effect"
-import { json } from "../intake/requests.ts"
+import { json } from "@easter-review-desk/test-fixtures/server/reviews/intake/requests"
 import type { webMarks } from "./http.ts"
 
 export type RequestMark = Effect.Success<ReturnType<typeof webMarks>>

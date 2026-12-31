@@ -1,5 +1,5 @@
 import { staticRoutes } from "../../../../scripts/browser/assets.ts"
-import { config } from "../../src/config.ts"
+import { config } from "@easter-review-desk/browser-harness/config"
 import { readdir } from "node:fs/promises"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"

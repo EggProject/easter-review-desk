@@ -2,7 +2,7 @@ import { expect, it } from "vitest"
 import { catalogues } from "../../browser/app-routes/decision-language.ts"
 import { unexpected } from "../../browser/i18n-screens/check.ts"
 import { fixtureTexts } from "../../browser/i18n-screens/config.ts"
-import type { Sample } from "../../src/browser/i18n/collect.ts"
+import type { Sample } from "@easter-review-desk/browser-harness/browser/i18n/collect"
 
 const prototype = fixtureTexts("fixtures/prototype/snapshot.json")
 const decisions = fixtureTexts("browser/app-routes/decision-cases.ts")

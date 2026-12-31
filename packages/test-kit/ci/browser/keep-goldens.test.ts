@@ -3,7 +3,7 @@ import { dirname, join } from "node:path"
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { goldenFolder, keepGoldens } from "../../../../scripts/browser/keep-goldens.ts"
-import { tempFolder } from "../../src/effect/temp-folder.ts"
+import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
 
 const write = (root: string, path: string, content: string): void => {
   mkdirSync(dirname(join(root, path)), { recursive: true })

@@ -1,17 +1,18 @@
+import { createReader } from "../../../../scripts/browser/accounts.mts"
 import { preferencesPath } from "@easter-review-desk/http-contract/preferences/preferences"
 import { modes } from "@easter-review-desk/theme/config"
 import { expect, type Page } from "@playwright/test"
 import {
   chooseMode, chooseTheme, preferenceResponse, userWithKey, waitForTheme,
-} from "../../src/browser/preferences.ts"
-import { withRelease } from "../../src/browser/rendered.ts"
+} from "@easter-review-desk/browser-harness/browser/preferences"
+import { withRelease } from "@easter-review-desk/browser-harness/browser/rendered"
 import { cacheKeys, connect, expectAppearance, panelUrl, test } from "./preferences-fixture.ts"
 import { dockedPanel, expectLive } from "./preferences-live.ts"
 import { missNotification, reopenBeforeMain } from "./preferences-network.ts"
 
 test("the docked panel and options connect in place, then follow Desk edits without panel interaction",
   async ({ service, loaded, desk, options }) => {
-    const { key } = await userWithKey(desk, service)
+    const { key } = await userWithKey(desk, service, createReader)
     await chooseTheme(desk, "Klasszikus")
     await chooseMode(desk, "Világos")
     await dockedPanel(loaded, options, service.url, async (panel, reads) => {
@@ -43,8 +44,8 @@ async function saveDark(desk: Page, options: Page, key: string, url: string) {
 for (const system of modes) {
   test(`replacing the API key forgets the first user and follows the second on a ${system} system`,
     async ({ service, loaded, desk, options, page: second }) => {
-      const first = await userWithKey(desk, service)
-      const next = await userWithKey(second, service)
+      const first = await userWithKey(desk, service, createReader)
+      const next = await userWithKey(second, service, createReader)
       await saveDark(desk, options, first.key, service.url)
       const panel = await loaded.context.newPage()
       await Promise.all([panel, options].map(page => page.emulateMedia({ colorScheme: system })))
@@ -71,7 +72,7 @@ for (const system of modes) {
 
 test("reopening a synchronized panel uses the cache before the main script runs",
   async ({ service, loaded, desk, options }) => {
-    const { key } = await userWithKey(desk, service)
+    const { key } = await userWithKey(desk, service, createReader)
     await saveDark(desk, options, key, service.url)
     const panel = await loaded.context.newPage()
     const address = panelUrl(loaded)
@@ -85,7 +86,7 @@ test("reopening a synchronized panel uses the cache before the main script runs"
 
 test("a snapshot catches up with a Desk edit made while the event stream is disconnected",
   async ({ service, loaded, desk, options }) => {
-    const { key } = await userWithKey(desk, service)
+    const { key } = await userWithKey(desk, service, createReader)
     await saveDark(desk, options, key, service.url)
     await options.close()
     const panel = await loaded.context.newPage()
@@ -96,7 +97,7 @@ test("a snapshot catches up with a Desk edit made while the event stream is disc
   })
 
 test("null preferences retain both values cached for the same key", async ({ service, loaded, desk, options }) => {
-  const { key } = await userWithKey(desk, service)
+  const { key } = await userWithKey(desk, service, createReader)
   await connect(options, service.url, key)
   await waitForTheme(options, "eggproject", "light")
   await writeCache(options, true)
@@ -121,7 +122,7 @@ for (const failure of ["missing key", "revoked key", "stopped server"]) {
     async ({ service, loaded, desk, options }) => {
       let key = ""
       if (failure !== "missing key") {
-        key = (await userWithKey(desk, service)).key
+        key = (await userWithKey(desk, service, createReader)).key
         if (failure === "revoked key") {
           await desk.getByRole("button", { name: "Fiók" }).click()
           await desk.getByRole("button", { name: "Visszavonás" }).click()

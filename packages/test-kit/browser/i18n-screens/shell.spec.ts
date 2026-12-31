@@ -2,8 +2,8 @@ import type { Language } from "@easter-review-desk/domain-schemas/domain-schemas
 import { expect, type Page } from "@playwright/test"
 import en from "@easter-review-desk/translation-catalogues/locales/en/common.json" with { type: "json" }
 import hu from "@easter-review-desk/translation-catalogues/locales/hu/common.json" with { type: "json" }
-import { seedDesk } from "../../fixtures/review-flows/shell-navigation/decisions.ts"
-import { queue } from "../../fixtures/review-flows/shell-navigation/queue.ts"
+import { seedDesk } from "@easter-review-desk/test-fixtures/review-flows/shell-navigation/decisions"
+import { queue } from "@easter-review-desk/test-fixtures/review-flows/shell-navigation/queue"
 import { decisions, leave, search } from "../../goldens/review-flows/shell-navigation/shell.ts"
 import { catalogues } from "../app-routes/decision-language.ts"
 import { expectLanguage, languageControl, themeChoice } from "../auth-flows/language.ts"

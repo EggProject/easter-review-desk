@@ -1,4 +1,4 @@
-import { config } from "../../src/config.ts"
+import { config } from "@easter-review-desk/browser-harness/config"
 import { expect, type Locator, type Page, type Request } from "@playwright/test"
 import { editor } from "./editor.ts"
 import { test } from "./fixture.ts"

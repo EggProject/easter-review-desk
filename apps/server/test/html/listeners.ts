@@ -1,4 +1,4 @@
-import { config as kit } from "@easter-review-desk/test-kit/config"
+import { config as kit } from "@easter-review-desk/browser-harness/config"
 import { config as settings, fixtureLogs } from "../../src/config.ts"
 import { BunHttpServer } from "@effect/platform-bun"
 import { Effect, Layer } from "effect"

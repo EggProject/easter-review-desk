@@ -1,7 +1,7 @@
 import type { Language } from "@easter-review-desk/domain-schemas/domain-schemas"
 import { expect, type Page } from "@playwright/test"
 import settings from "@easter-review-desk/i18n/config.json" with { type: "json" }
-import { preferenceResponse } from "../../src/browser/preferences.ts"
+import { preferenceResponse } from "@easter-review-desk/browser-harness/browser/preferences"
 
 const names = { hu: "Magyar", en: "English" }
 const labels = {

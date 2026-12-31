@@ -6,7 +6,7 @@ import { DecisionRow } from "@easter-review-desk/mcp-contract/decision-row"
 import { expect } from "@effect/vitest"
 import { Effect, Schema, Struct } from "effect"
 import { SqlClient } from "effect/sql"
-import { json, upload } from "../../../reviews/intake/requests.ts"
+import { json, upload } from "@easter-review-desk/test-fixtures/server/reviews/intake/requests"
 import type { QueryRequest } from "./http.ts"
 
 const decodeSnapshot = Schema.decodeUnknownSync(Schema.Union(SnapshotResponse.members.map(({ fields }) =>

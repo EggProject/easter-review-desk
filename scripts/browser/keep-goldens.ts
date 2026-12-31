@@ -1,6 +1,6 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync } from "node:fs"
 import { dirname, join } from "node:path"
-import { config } from "../../packages/test-kit/src/config.ts"
+import { config } from "@easter-review-desk/browser-harness/config"
 
 const template = config.playwright.snapshotPathTemplate
 export const goldenFolder = join("packages/test-kit", template.slice(0, template.indexOf("{testFileDir}")))

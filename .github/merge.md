@@ -47,8 +47,8 @@ on a branch, commit it as `revert: <subject>` and use the same PR title.
    which a build machine filled with [the affected tasks, root checks and browser suites](scripts/check/share-results.ts). Each Vitest report must contain
    exactly the expected files, also when it comes from the cache. The run fails when a changed file that
    selected a test is not an input of its task, or when a lint or typecheck task reads a file outside its
-   inputs. Add the named file to `turbo.json`. The planner tests run separately in the `ci-affected` root
-   check. The root checks are Turbo tasks too, and every tracked file is an input of them.
+   inputs. Add the named file to `turbo.json`. The `ci-affected` root check alone runs the selected files
+   in `packages/planner-tests/test` and restores their report in that package. The root checks are Turbo tasks too, and every tracked file is an input of them.
 4. The gates job takes a selected browser suite over from the remote cache when its key matches and its
    Playwright report names every file of the suite, each test passed. It logs these suites as
    `Browser suites from the shared cache`. When none remains, every browser job is skipped.

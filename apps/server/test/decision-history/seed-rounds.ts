@@ -2,9 +2,9 @@ import { Effect } from "effect"
 import type { QueryRequest } from "../queries/http.ts"
 import type { uploadReview } from "../queries/seed.ts"
 import { decodeDecision } from "../reviews/batch/requests.ts"
-import { hash, member, picture, zipFile } from "../reviews/intake/assets.ts"
-import { base, form, upload } from "../reviews/intake/requests.ts"
-import { prototypePictures } from "../../../../packages/test-kit/browser/decision-history/cases.ts"
+import { hash, member, picture, zipFile } from "@easter-review-desk/test-fixtures/server/reviews/intake/assets"
+import { base, form, upload } from "@easter-review-desk/test-fixtures/server/reviews/intake/requests"
+import { prototypePictures } from "@easter-review-desk/test-fixtures/browser/decision-history/cases"
 
 type UploadMeta = Parameters<typeof uploadReview>[2]
 type DecisionRequest = Pick<Effect.Success<ReturnType<typeof decodeDecision>>, "outcome" | "optionId" | "note">

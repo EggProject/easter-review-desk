@@ -1,5 +1,5 @@
-import { queue } from "../../fixtures/review-flows/shell-navigation/queue.ts"
-import { scaleArgument } from "../extension-flows/config.ts"
+import { queue } from "@easter-review-desk/test-fixtures/review-flows/shell-navigation/queue"
+import { scaleArgument } from "@easter-review-desk/test-fixtures/browser/extension-flows/config"
 import { seededTest } from "../review-flows/shared/service.ts"
 import { openFrame, openIncompleteRound, seedFrames, variants } from "../theme-screens/scenes/frames.ts"
 import { checkScreen, modes } from "./check.ts"

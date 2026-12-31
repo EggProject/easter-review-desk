@@ -4,8 +4,8 @@ import { Predicate } from "effect"
 import tasks from "../../../../../packages/contract/test/mcp/tasks.json" with { type: "json" }
 import { arrivalDeadlineMs } from "../../../src/events/arrival.ts"
 import { instant, option } from "../tools/follow/stimuli.ts"
-import { text } from "../tools/review-send/samples.ts"
-import { body, type Frame, type Rpc } from "./wire.ts"
+import { text } from "@easter-review-desk/test-fixtures/server/mcp/tools/review-send/samples"
+import { body, type Frame, type Rpc } from "@easter-review-desk/test-fixtures/server/mcp/integration/wire"
 
 export const call = (rpc: Rpc, name: string, args: object, capable = true) =>
   rpc("tools/call", { name, arguments: args }, capable)

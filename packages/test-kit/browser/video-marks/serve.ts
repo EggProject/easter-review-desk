@@ -1,4 +1,4 @@
-import { isServeLine } from "../../src/guards.ts"
+import { isServeLine } from "@easter-review-desk/browser-harness/guards"
 import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
@@ -7,11 +7,11 @@ import { reviewsRoutes } from "@easter-review-desk/http-contract/reviews/group"
 import { eventsRoutes } from "@easter-review-desk/http-contract/events/group"
 import { mediaPrefix, mediaRoutes } from "@easter-review-desk/http-contract/media/group"
 import { suite } from "./config.ts"
-import { config } from "../../src/config.ts"
+import { config } from "@easter-review-desk/browser-harness/config"
 import { fileURLToPath } from "node:url"
 import { Schema } from "effect"
 import { Refused } from "@easter-review-desk/http-contract/reviews/responses"
-import { startService } from "../../src/browser/service.ts"
+import { startService } from "@easter-review-desk/browser-harness/browser-harness"
 
 const savePath = new RegExp("^" + reviewsRoutes.saveMark.replace(":reviewId", "[^/]+") + "$", "u")
 const shutdown = Promise.withResolvers<undefined>()
@@ -202,7 +202,7 @@ async function saveMark(request: Request): Promise<Response> {
 }
 
 try {
-  marks = await startService("apps/server/test/reviews/marks/serve.ts")
+  marks = await startService("apps/server/test/reviews/marks/browser.ts")
   if (!isServeLine(marks.line)) throw new Error("unexpected mark service line")
   marksUrl = marks.line.url
   const snapshot = await Bun.file(

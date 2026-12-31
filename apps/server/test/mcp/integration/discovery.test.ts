@@ -1,14 +1,14 @@
 import { config } from "../../../src/config.ts"
-import { connect } from "./http.ts"
+import { connect } from "@easter-review-desk/test-fixtures/server/mcp/integration/http"
 import { text } from "../../../src/mcp/skill/SKILL.ts"
 import { FileInfo } from "../../../src/mcp/media/transfers.ts"
-import { tempFolder } from "@easter-review-desk/test-kit/effect/temp-folder"
+import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
 import { tools, mcpParseOptions } from "@easter-review-desk/mcp-contract/mcp-contract"
 import { expect, it } from "@effect/vitest"
 import { Effect, Schema } from "effect"
 import { openProcess } from "../../runtime/process.ts"
 import matrix from "../../../../../packages/contract/test/mcp/matrix.json" with { type: "json" }
-import { body, extensions } from "./wire.ts"
+import { body, extensions } from "@easter-review-desk/test-fixtures/server/mcp/integration/wire"
 
 const uri = config.mcp.skillUri
 const readSkill = Schema.decodeUnknownSync(Schema.Struct({
@@ -35,7 +35,7 @@ it.live("discovers session_open, the eight public tools, their schemas, Tasks an
   Effect.scoped(Effect.gen(function* () {
     const folder = yield* tempFolder
     const { url, credentials } = yield* openProcess(folder)
-    yield* Effect.promise(() => connect({ origin: url.origin, token: credentials.token }, "discovery", async (rpc) => {
+    yield* Effect.promise(() => connect({ protocolVersion: config.mcp.protocolVersion, origin: url.origin, token: credentials.token }, "discovery", async (rpc) => {
       const discovery = body(await rpc("server/discover"))
       expect(discovery).toHaveProperty("capabilities.extensions", extensions)
       expect(discovery).toHaveProperty("instructions", expect.stringContaining(uri))

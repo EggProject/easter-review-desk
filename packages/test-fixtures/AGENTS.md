@@ -1,0 +1,15 @@
+# @easter-review-desk/test-fixtures
+
+Use this package for sample data and scoped test listeners.
+Application tests supply storage, identity, handlers and the protocol version.
+
+- `src/test-fixtures.ts` validates the shared MCP upload and expected decision.
+- `src/server` builds requests, archives, sample records and fixture responses.
+- `src/browser` prepares uploads, browser accounts and scenario settings.
+- `src/prototype`, `src/review-flows` and `src/extension-flows` consume the test kit's samples.
+
+Keep application imports out of this package. Pass each service or handler at
+the test boundary. Decode external data and declare each file read at runtime.
+Keep fixture tests in `test`. Check the real server and browser behavior in their owning suites.
+
+Follow the [project rules](../../AGENTS.md) and [review checklist](../../REVIEW.md).

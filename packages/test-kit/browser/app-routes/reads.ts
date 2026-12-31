@@ -1,14 +1,14 @@
-import { matches, rendered } from "../../src/browser/rendered.ts"
-import { deskConditions } from "../../src/config.ts"
+import { matches, rendered } from "@easter-review-desk/browser-harness/browser/rendered"
+import { deskConditions } from "@easter-review-desk/browser-harness/config"
 import { regionalOptions, screenshotAnimations } from "../../playwright.config.ts"
 import { eventsRoutes } from "@easter-review-desk/http-contract/events/group"
-import { config } from "../../src/config.ts"
+import { config } from "@easter-review-desk/browser-harness/config"
 import { mkdir } from "node:fs/promises"
 import { join } from "node:path"
 import { expect, type Browser, type BrowserContext, type Locator, type Page } from "@playwright/test"
-import { pinTheme } from "../../src/browser/pinned-theme.ts"
+import { pinTheme } from "@easter-review-desk/browser-harness/browser/pinned-theme"
 import { readBreadcrumbPage, readRowIds, readSelectedId } from "../inbox/read.ts"
-import { decodeSavedDecision, type SavedDecision } from "./api.ts"
+import { decodeSavedDecision, type SavedDecision } from "@easter-review-desk/test-fixtures/browser/app-routes/api"
 
 export async function expectScreen(page: Page, title: string): Promise<void> {
   await page.locator('header [data-slot="breadcrumb-page"]').waitFor({ state: "visible" })

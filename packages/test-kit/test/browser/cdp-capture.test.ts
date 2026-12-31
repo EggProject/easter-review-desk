@@ -1,6 +1,6 @@
 import { runInNewContext } from "node:vm"
 import { expect, it } from "@effect/vitest"
-import { captureStable } from "../../src/browser/cdp-capture.ts"
+import { captureStable } from "@easter-review-desk/browser-harness/browser/cdp-capture"
 
 function target(...frames: string[]) {
   const calls: string[] = []

@@ -1,13 +1,13 @@
 import type { Language } from "@easter-review-desk/domain-schemas/domain-schemas"
 import { catalogues } from "../../app-routes/decision-language.ts"
 import { expect, type Page } from "@playwright/test"
-import { apronPlus, markNote } from "../../../fixtures/extension-flows/marks.ts"
-import { revealedMark, variantsSample } from "../../../fixtures/extension-flows/variants.ts"
+import { apronPlus, markNote } from "@easter-review-desk/test-fixtures/extension-flows/marks"
+import { revealedMark, variantsSample } from "@easter-review-desk/test-fixtures/extension-flows/variants"
 import { markScene, ownership } from "../../../goldens/extension-flows/marks.ts"
 import { variantsScene } from "../../../goldens/extension-flows/variants.ts"
 import { bridgeReady, drawButton } from "../../extension-flows/chrome.ts"
 import { settledFrames } from "../../extension-flows/frames.ts"
-import { hoverTarget } from "../../../src/browser/rendered.ts"
+import { hoverTarget } from "@easter-review-desk/browser-harness/browser/rendered"
 
 export async function showFrames(page: Page, count: number, language: Language = "hu") {
   await bridgeReady(page, language)

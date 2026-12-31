@@ -1,7 +1,7 @@
 import { symlink, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
-import { compilerRuntimeAliasSource } from "../../packages/test-kit/src/browser/compiler-runtime-alias.ts"
+import { compilerRuntimeAliasSource } from "@easter-review-desk/browser-harness/browser/compiler-runtime-alias"
 
 const web = fileURLToPath(new URL("../../apps/web", import.meta.url))
 const src = join(web, "src")

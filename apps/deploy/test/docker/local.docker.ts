@@ -1,4 +1,5 @@
-import { deskFetch, login } from "@easter-review-desk/test-kit/browser/login"
+import { login } from "../../../../scripts/browser/accounts.mts"
+import { deskFetch } from "@easter-review-desk/browser-harness/browser/login"
 import { execFileSync, spawn } from "node:child_process"
 import { once } from "node:events"
 import { createInterface } from "node:readline"

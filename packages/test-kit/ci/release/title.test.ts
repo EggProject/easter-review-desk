@@ -2,8 +2,8 @@ import { mkdirSync, writeFileSync } from "node:fs"
 import { delimiter, dirname, join } from "node:path"
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
-import { tempFolder } from "../../src/effect/temp-folder.ts"
-import { workspaceRoot } from "../affected/workspace.ts"
+import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
+import { workspaceRoot } from "@easter-review-desk/planner-tests/planner-tests"
 import { runStep, titleWorkflow } from "./workflow.ts"
 
 const gh = `#!/bin/sh

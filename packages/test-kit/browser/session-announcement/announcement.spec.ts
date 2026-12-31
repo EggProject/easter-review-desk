@@ -1,4 +1,4 @@
-import { config } from "../../src/config.ts"
+import { config } from "@easter-review-desk/browser-harness/config"
 import { suite } from "./config.ts"
 import { expect } from "@playwright/test"
 import { Submission } from "@easter-review-desk/domain-schemas/submission"

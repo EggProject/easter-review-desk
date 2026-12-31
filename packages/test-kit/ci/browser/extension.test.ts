@@ -3,7 +3,7 @@ import { join } from "node:path"
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { prebuiltExtension } from "../../../../scripts/browser/extension.ts"
-import { tempFolder } from "../../src/effect/temp-folder.ts"
+import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
 
 it.effect("extension fixtures require an explicit successful prebuild", () => Effect.gen(function* () {
   const root = yield* tempFolder

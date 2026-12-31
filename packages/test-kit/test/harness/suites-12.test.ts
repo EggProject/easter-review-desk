@@ -1,5 +1,5 @@
 import { decodeDocs, docs, walkthroughOptions } from "../../browser/product-docs/config.ts"
-import { decodePrototype, prototypeDist } from "../../fixtures/prototype/config.ts"
+import { decodePrototype, prototypeDist } from "@easter-review-desk/test-fixtures/prototype/config"
 import { assertFrameQuality } from "../../browser/media-http/frame-quality.ts"
 import * as intakeSettings from "../../browser/intake-observation/config.ts"
 import * as lifecycleSettings from "../../browser/lifecycle-observation/config.ts"

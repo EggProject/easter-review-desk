@@ -1,12 +1,12 @@
-import { isServeLine } from "../../src/guards.ts"
+import { isServeLine } from "@easter-review-desk/browser-harness/guards"
 import { eventsRoutes } from "@easter-review-desk/http-contract/events/group"
 import { receivePage } from "../../../../scripts/browser/receive-page.mts"
-import { config } from "../../src/config.ts"
+import { config } from "@easter-review-desk/browser-harness/config"
 import { rmSync } from "node:fs"
 import { mkdtemp, readdir } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { startService, type StartedService } from "../../src/browser/service.ts"
+import { startService, type StartedService } from "@easter-review-desk/browser-harness/browser-harness"
 
 async function fileRoutes(folder: string, prefix: string) {
   const files = await readdir(folder, { withFileTypes: true })
@@ -42,7 +42,7 @@ const tmpRoot = await mkdtemp(join(tmpdir(), "image-marks-fixture-"))
 let marks: StartedService | undefined
 try {
   const outDir = await receivePage("image-marks", tmpRoot)
-  marks = await startService("apps/server/test/reviews/marks/serve.ts")
+  marks = await startService("apps/server/test/reviews/marks/browser.ts")
   if (!isServeLine(marks.line)) throw new Error("unexpected mark service line")
   marksUrl = marks.line.url
   const index = Bun.file(join(outDir, "index.html"))

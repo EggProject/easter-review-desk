@@ -1,12 +1,12 @@
 import { Schema } from "effect"
-import { contains, rendered, matches } from "../../src/browser/rendered.ts"
+import { contains, rendered, matches } from "@easter-review-desk/browser-harness/browser/rendered"
 import { product, extension, suite, viewport, evidenceUrl } from "./config.ts"
 import { prebuiltExtension } from "../../../../scripts/browser/extension.ts"
 import { fileURLToPath } from "node:url"
 import { expect } from "@playwright/test"
-import { test, pinChrome } from "../../src/browser/pinned-theme.ts"
-import { launchChromeWithExtension } from "../../src/browser/extension-loader.ts"
-import { startStaticServer } from "../../src/browser/static-server.ts"
+import { test, pinChrome } from "@easter-review-desk/browser-harness/browser/pinned-theme"
+import { launchChromeWithExtension } from "@easter-review-desk/browser-harness/browser/extension-loader"
+import { startStaticServer } from "@easter-review-desk/browser-harness/browser/static-server"
 import {
   composeEvidence,
   evidenceShots,

@@ -1,8 +1,7 @@
-import { receivePage } from "../../../../scripts/browser/receive-page.mts"
 import { symlink, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
-import { compilerRuntimeAliasSource } from "../../src/browser/compiler-runtime-alias.ts"
+import { compilerRuntimeAliasSource } from "@easter-review-desk/browser-harness/browser/compiler-runtime-alias"
 
 const web = fileURLToPath(new URL("../../../../apps/web/", import.meta.url))
 const src = join(web, "src")
@@ -102,8 +101,4 @@ export default defineConfig(({ command }) => ({
 }))`),
   ])
   return dist
-}
-
-export function buildFixture(folder: string) {
-  return receivePage("decision-history", folder)
 }

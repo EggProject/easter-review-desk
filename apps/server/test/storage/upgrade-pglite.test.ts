@@ -1,5 +1,5 @@
-import { assertGoldenJson } from "@easter-review-desk/test-kit/effect/golden-json"
-import { tempFolder } from "@easter-review-desk/test-kit/effect/temp-folder"
+import { assertGoldenJson } from "@easter-review-desk/browser-harness/effect/golden-json"
+import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
 import { BunFileSystem } from "@effect/platform-bun"
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"

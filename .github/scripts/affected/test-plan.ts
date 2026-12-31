@@ -6,8 +6,8 @@ import type { CommitRange } from "./git-range.mts"
 import { readHyperWorkspaces, selectedFiles } from "./test-files.ts"
 import { affectedTasks, taskGraph } from "./turbo-tasks.ts"
 
-export async function testPlan(root: string, range: CommitRange, changes: string[], separatePlanner: boolean) {
-  const files = await selectedFiles(root, range, changes, separatePlanner)
+export async function testPlan(root: string, range: CommitRange, changes: string[]) {
+  const files = await selectedFiles(root, range, changes)
   const owners = new Set(files.map(entry => entry.owner))
   const affected = owners.delete(checks.affected)
   // Ask Turbo for independent gates without pulling in prerequisites of discarded test tasks.

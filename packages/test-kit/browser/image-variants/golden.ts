@@ -1,4 +1,4 @@
-import { isNumber, isString, isStringArray } from "../../src/guards.ts"
+import { isNumber, isString, isStringArray } from "@easter-review-desk/browser-harness/guards"
 export interface ImageVariantsGolden {
   readonly recordedWith: string
   readonly viewport: {

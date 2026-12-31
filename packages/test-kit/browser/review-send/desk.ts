@@ -1,6 +1,6 @@
-import { matches, rendered } from "../../src/browser/rendered.ts"
+import { matches, rendered } from "@easter-review-desk/browser-harness/browser/rendered"
 import { suite as scenario } from "./config.ts"
-import { config } from "../../src/config.ts"
+import { config } from "@easter-review-desk/browser-harness/config"
 import { mkdir } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
 import { expect, type Page } from "@playwright/test"

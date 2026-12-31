@@ -1,11 +1,12 @@
-import { login, deskFetch } from "../../src/browser/login.ts"
+import { login } from "../../../../scripts/browser/accounts.mts"
+import { deskFetch } from "@easter-review-desk/browser-harness/browser/login"
 import { reviewsRoutes } from "@easter-review-desk/http-contract/reviews/group"
 import { suite } from "./config.ts"
 import { mkdtemp, readFile, readdir, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { Schema } from "effect"
-import { startService, type StartedService } from "../../src/browser/service.ts"
+import { startService, type StartedService } from "@easter-review-desk/browser-harness/browser-harness"
 
 const decodeLine = Schema.decodeUnknownSync(Schema.Struct({ url: Schema.String }))
 
@@ -48,7 +49,7 @@ export async function startDeskService(): Promise<DeskService> {
     process.env.TMPDIR = parent
     let starting: Promise<StartedService>
     try {
-      starting = startService("apps/server/test/submissions/serve.ts")
+      starting = startService("apps/server/test/submissions/browser.ts")
     } finally {
       if (previous === undefined) delete process.env.TMPDIR
       else process.env.TMPDIR = previous
@@ -80,7 +81,7 @@ export async function startProductionDesk() {
   }
   try {
     service = await startService("apps/server/test/runtime/test-entry.ts", [
-      "apps/server/test/runtime/live-submit.ts", store, "--port", String(suite.servicePort),
+      "apps/server/test/runtime/browser-submit.ts", store, "--port", String(suite.servicePort),
     ])
     const { url } = decodeLine(service.line)
     release = await login(store, url)

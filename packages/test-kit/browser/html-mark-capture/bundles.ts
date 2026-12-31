@@ -1,8 +1,8 @@
 import { reviewsRoutes, uploadHeader } from "@easter-review-desk/http-contract/reviews/group"
 import { fileURLToPath } from "node:url"
 import { Effect, Schema } from "effect"
-import { member, withArchiveFolder } from "../../../../apps/server/test/uploads/archive/fixtures.ts"
-import { writeZip } from "../../../../apps/server/test/uploads/archive/zip-writer.ts"
+import { member, withArchiveFolder } from "@easter-review-desk/test-fixtures/server/uploads/archive/fixtures"
+import { writeZip } from "@easter-review-desk/test-fixtures/server/uploads/archive/zip-writer"
 import { CART_VARIANTS, variantBundleFiles } from "../html-variants/samples.ts"
 import { SAMPLE_SPECS } from "../html-viewer/samples.ts"
 

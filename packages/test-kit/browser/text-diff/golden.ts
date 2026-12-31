@@ -1,4 +1,4 @@
-import { isNumber, isString, isStringArray } from "../../src/guards.ts"
+import { isNumber, isString, isStringArray } from "@easter-review-desk/browser-harness/guards"
 export type GoldenSide = "before" | "after"
 
 export interface TextDiffGolden {

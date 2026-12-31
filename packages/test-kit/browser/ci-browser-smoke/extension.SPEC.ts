@@ -1,8 +1,8 @@
 import { readFile } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
 import { expect, test } from "@playwright/test"
-import { launchChromeWithExtension } from "../../src/browser/extension-loader.ts"
-import { startStaticServer } from "../../src/browser/static-server.ts"
+import { launchChromeWithExtension } from "@easter-review-desk/browser-harness/browser/extension-loader"
+import { startStaticServer } from "@easter-review-desk/browser-harness/browser/static-server"
 import { captureVisibleTab } from "../chrome-driver/capture.ts"
 import { assertSampleColours, parseRecordedColours } from "../chrome-driver/colours.ts"
 

@@ -1,6 +1,6 @@
 import { Effect } from "effect"
-import { member, picture, zipFile } from "../reviews/intake/assets.ts"
-import { base, form, upload } from "../reviews/intake/requests.ts"
+import { member, picture, zipFile } from "@easter-review-desk/test-fixtures/server/reviews/intake/assets"
+import { base, form, upload } from "@easter-review-desk/test-fixtures/server/reviews/intake/requests"
 
 export const title = "Sample order review"
 export const question = "Does the cart show the fabric swatch?"

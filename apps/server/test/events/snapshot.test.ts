@@ -1,6 +1,6 @@
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
-import { decide, form, textItem, upload } from "../reviews/intake/requests.ts"
+import { decide, form, textItem, upload } from "@easter-review-desk/test-fixtures/server/reviews/intake/requests"
 import { inBatchStore } from "../reviews/batch/store.ts"
 import { openFrames } from "./frames.ts"
 import { openEventHttp } from "./http.ts"
