@@ -898,6 +898,36 @@ it.effect("separates inherited inputs when a test changes package and retains a 
     }])
   }))
 
+it.effect("keeps a removed workspace in the reasons without charging it to the current consumer", () =>
+  withFixtureEffect(async fixture => {
+    const name = "@easter-review-desk/contract"
+    const manifest = "packages/contract/package.json"
+    const input = "packages/contract/src/fields.ts"
+    const sharedInput = "packages/contract/test/sample.json"
+    const consumer = "apps/server/package.json"
+    const settings = { name: "@easter-review-desk/server", scripts: { test: "echo test" } }
+    fixture.write(consumer, JSON.stringify({ ...settings, dependencies: { [name]: "workspace:*" } }))
+    fixture.write(manifest, JSON.stringify({ name, exports: { "./fields": "./src/fields.ts" } }))
+    fixture.write(input, "export const message = 1")
+    fixture.write(sharedInput, "{}")
+    fixture.write(".github/scripts/test-inputs.json", JSON.stringify({ [server]: [sharedInput] }))
+    fixture.write(server, 'import "@easter-review-desk/contract/fields"\n' + probe)
+    const base = fixture.commit("consumer uses the former workspace")
+    fixture.write(consumer, JSON.stringify(settings))
+    fixture.write(manifest, JSON.stringify({ name }))
+    fixture.git("rm", input)
+    fixture.write(sharedInput, '{"message":2}')
+    fixture.write(server, probe)
+    const head = fixture.commit("remove the old public entry and its last import")
+    const result = await selectAsync(fixture.root, base, head)
+    expect(result.status, result.stderr).toBe(0)
+    const selected = readSelection(result.stdout, [ci.checks.quality], base, head)
+    expect(selected.files.find(item => item.file === server)).toEqual({
+      file: server, owner: "@easter-review-desk/server#test",
+      reasons: [server, consumer, input, manifest, sharedInput].sort(), historical: [input, manifest].sort(),
+    })
+  }))
+
 it.effect("allows a retained test to become manual only when it is explicitly listed", () =>
   withFixtureEffect(async fixture => {
     const manual = "packages/test-kit/test/docs/record.test.ts"

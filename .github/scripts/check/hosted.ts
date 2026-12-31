@@ -72,8 +72,8 @@ export function runGates(root: string, selection: ReturnType<typeof readSelectio
     const entries = readEntries(summary)
     for (const task of entries) {
       // Turbo puts the packages that a task resolves from the lockfile into the key itself.
-      // A test moved between packages carries its former owner's reasons
-      // for selection. Only inputs of the receiving task belong to its key.
+      // A moved test or a retired workspace import carries its former
+      // reasons for selection. Only current inputs belong to the key.
       const changed = files.filter(item => item.owner === task.taskId)
         .flatMap(item => item.reasons.filter(path => !item.historical?.includes(path) && path !== planner.lockfile))
       const deleted = changed.filter(path => !existsSync(join(root, path)))
@@ -173,7 +173,27 @@ export function partition(selection: Selection) {
   if (rootChecks.length) {
     groups.set("root", { tasks: [], checks: rootChecks, files: files.filter(file => file.owner === checks.affected) })
   }
-  return { build, groups: [...groups.values()] }
+  const limit = planner.maxHostedVerificationGroups
+  if (groups.size <= limit) return { build, groups: [...groups.values()] }
+
+  // Keep the root checks, lint and type checking separate. Distribute
+  // whole test tasks by file count, largest first, across the other jobs.
+  const fixed: Selection[] = []
+  const tests: Selection[] = []
+  for (const [key, group] of groups) {
+    if (taskKind(key) === "test") tests.push(group)
+    else fixed.push(group)
+  }
+  const available = limit - fixed.length
+  if (available < 1) throw new Error("No hosted job available for package tests")
+  tests.sort((left, right) => right.files.length - left.files.length)
+  const jobs = tests.slice(0, available)
+  for (const owner of tests.slice(available)) {
+    const job = jobs.reduce((left, right) => left.files.length <= right.files.length ? left : right)
+    job.tasks = [...job.tasks, ...owner.tasks]
+    job.files.push(...owner.files)
+  }
+  return { build, groups: [...fixed, ...jobs] }
 }
 
 if (import.meta.main) {
