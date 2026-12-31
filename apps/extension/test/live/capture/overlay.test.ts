@@ -1,6 +1,6 @@
 import { config } from "@/config/settings.ts"
-import { createLiveOverlay } from "@/live/capture/overlay.ts"
-import type { LiveMark } from "@/live/capture/messages.ts"
+import { createLiveOverlay } from "@easter-review-desk/page-capture/overlay"
+import type { LiveMark } from "@easter-review-desk/page-capture/messages"
 import { MARK_ID_LIMIT } from "@easter-review-desk/extension-messages/mark-limits"
 import { pageMarks, type PageMarks } from "@easter-review-desk/mark-target/page-marks"
 import { expect, it } from "@effect/vitest"

@@ -19,7 +19,7 @@ const resolvedModule = {
 }
 
 const literalGate = {
-  files: ["apps/{web,extension}/src/**/*.{ts,tsx}", "packages/{desk-navigation,i18n,review-state,translations,translation-catalogues}/src/**/*.{ts,tsx}"],
+  files: ["apps/{web,extension}/src/**/*.{ts,tsx}", "packages/{desk-navigation,i18n,review-state,translations,translation-catalogues}/src/**/*.{ts,tsx}", "packages/{chrome-integration,extension-sign-in,page-capture,tab-drafts}/src/**/*.{ts,tsx}"],
   ignores: ["**/*.test.{ts,tsx}", "packages/translation-catalogues/src/{i18next,resources}.d.ts"],
   languageOptions: {
     parser: tseslint.parser,
@@ -54,6 +54,7 @@ export default defineConfig(
       "packages/{browser-harness,browser-inputs,planner-tests,test-fixtures,test-kit}/**/*.{ts,tsx,mts,cts}",
       "packages/{domain-schemas,extension-messages,frame-messages,http-contract,mcp-contract}/**/*.{ts,tsx,mts,cts}",
       "packages/{desk-navigation,review-state}/**/*.{ts,tsx,mts,cts}",
+      "packages/{chrome-integration,extension-sign-in,page-capture,tab-drafts}/**/*.{ts,tsx,mts,cts}",
       "packages/{event-delivery,identity,review-operations,storage,submission-access}/**/*.{ts,tsx,mts,cts}",
       "scripts/**/*.{ts,tsx,mts,cts}",
     ],

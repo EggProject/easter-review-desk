@@ -37,6 +37,8 @@ const packages = [
   "@easter-review-desk/storage", "@easter-review-desk/identity", "@easter-review-desk/submission-access",
   "@easter-review-desk/review-operations", "@easter-review-desk/event-delivery",
   "@easter-review-desk/mark-anchor", "@easter-review-desk/mark-drawing", "@easter-review-desk/mark-target",
+  "@easter-review-desk/chrome-integration", "@easter-review-desk/extension-sign-in",
+  "@easter-review-desk/page-capture", "@easter-review-desk/tab-drafts",
 ]
 
 function tasks(...entries: readonly string[]): string[] {

@@ -40,6 +40,10 @@
         "current": "packages/submission-access/test/targets.test.ts"
       },
       {
+        "previous": "apps/web/src/lib/capture-errors/reason.test.ts",
+        "current": "packages/page-capture/test/lib/capture-errors/reason.test.ts"
+      },
+      {
         "previous": "packages/test-kit/test/harness/service.test.ts",
         "current": "packages/browser-harness/test/browser-harness.test.ts"
       },
@@ -150,6 +154,13 @@
       "docs/evidence/issue-129/chrome.png",
       "docs/evidence/issue-129/direct.png",
       "docs/evidence/issue-129/history.png",
+      "docs/evidence/issue-130/chrome-dark.png",
+      "docs/evidence/issue-130/chrome.png",
+      "docs/evidence/issue-130/extension.png",
+      "docs/evidence/issue-130/installed.png",
+      "docs/evidence/issue-130/manifest.json",
+      "docs/evidence/issue-130/tabs.png",
+      "docs/evidence/issue-130/unpacked.png",
       "docs/evidence/issue-533/video-focus/after/dark.png",
       "docs/evidence/issue-533/video-focus/after/light.png",
       "docs/evidence/issue-533/video-focus/before/dark.png",

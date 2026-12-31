@@ -150,7 +150,8 @@ export function scanLiterals(path: string, source: string): Hit[] {
 
 export function applicationLiterals(root: string) {
   const paths = ["apps/web/index.html"]
-  for (const workspace of ["apps/web", "apps/extension", "packages/desk-navigation", "packages/review-state"]) {
+  const extensionPackages = ["chrome-integration", "extension-sign-in", "page-capture", "tab-drafts"].map(name => "packages/" + name)
+  for (const workspace of ["apps/web", "apps/extension", "packages/desk-navigation", "packages/review-state", ...extensionPackages]) {
     const folder = join(root, workspace, "src")
     for (const entry of readdirSync(folder, { recursive: true, withFileTypes: true })) {
       if (/\.(?:tsx?|css|html)$/.test(entry.name) && !entry.isDirectory()) {

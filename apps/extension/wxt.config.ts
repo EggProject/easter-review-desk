@@ -1,5 +1,6 @@
 import { themePlugin } from "@easter-review-desk/theme/vite/plugin"
-import { sourceDirectory } from "./src/config/source.ts"
+import { sourceDirectory } from "@easter-review-desk/extension-sign-in/source"
+import tsconfig from "./tsconfig.json" with { type: "json" }
 import { config } from "./src/config/settings.ts"
 import tailwindcss from "@tailwindcss/vite"
 import react from "@vitejs/plugin-react"
@@ -16,11 +17,15 @@ const icons = {
 }
 
 export default defineConfig({
-  srcDir: sourceDirectory,
+  srcDir: sourceDirectory(tsconfig.compilerOptions.paths),
   browser: config.browser,
+  // The controllers receive browser and storage as arguments. Parse that scope before injecting WXT imports.
+  imports: { parser: "acorn" },
   manifestVersion: 3,
   manifest: {
     name: "Review Desk",
+    minimum_chrome_version: "148",
+    message_serialization: "structured_clone",
     // A release passes its own version. Every other build keeps this one.
     version: process.env["REVIEW_DESK_EXTENSION_VERSION"] ?? "0.1.0",
     host_permissions: [...config.hostPermissions],

@@ -1,8 +1,8 @@
 import { Language } from "@easter-review-desk/domain-schemas/domain-schemas"
 import { createTranslations, getI18n, setI18n } from "@easter-review-desk/i18n/react"
 import { afterEach, expect, it } from "@effect/vitest"
-import type { DeskFailure } from "@/live/submit/failure.ts"
-import { deskFailureText } from "@/screens/sidepanel/desk-failure.ts"
+import type { DeskFailure } from "@easter-review-desk/extension-sign-in/desk-failure"
+import { deskFailureText } from "@easter-review-desk/extension-sign-in/desk-failure"
 
 const previous = getI18n()
 afterEach(() => { setI18n(previous) })

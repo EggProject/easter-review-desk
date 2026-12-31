@@ -143,6 +143,8 @@ it("scans client and package sources and the web entry point, including repeated
       "apps/web/index.html", strip, "apps/web/src/index.css", "apps/web/src/config.test.ts",
       "packages/review-state/src/lib/mark-colors.ts", "packages/review-state/src/mark-colors.css",
       "packages/desk-navigation/src/history.ts",
+      "packages/chrome-integration/src/chrome-integration.ts", "packages/extension-sign-in/src/preferences/language.ts",
+      "packages/page-capture/src/live/capture/overlay.ts", "packages/tab-drafts/src/tab-draft.ts",
       "apps/extension/src/entrypoints/options/index.html", "apps/extension/src/panel.tsx",
     ]
     for (const path of [...paths, "apps/web/public/index.html", "apps/extension/src/data.json", "packages/review-state/test/config.test.ts"]) {

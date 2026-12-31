@@ -4,8 +4,8 @@ import {
   decodeCaptureReply,
   decodeCaptureRequest,
   decodePageMessage,
-} from "@/live/capture/messages.ts"
-import { decodePanelMessage } from "@/live/capture/panel-message.ts"
+} from "@easter-review-desk/page-capture/messages"
+import { decodePanelMessage } from "@easter-review-desk/page-capture/panel-message"
 
 const mark = {
   fractions: { x: 0, y: 0, w: 1, h: 1 },
