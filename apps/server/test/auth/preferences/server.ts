@@ -25,7 +25,7 @@ export const createAccount = Effect.fnUntraced(function* (auth: Identity) {
 })
 
 export interface PreferencesServerOptions {
-  readonly wrapSql?: (client: SqlClient.SqlClient) => SqlClient.SqlClient
+  readonly snapshotClient?: SqlClient.SqlClient
   readonly onPreferencesCommit?: () => Effect.Effect<void>
 }
 
@@ -36,7 +36,6 @@ export const openPreferencesServer = Effect.fnUntraced(function* (
   const clock = yield* Clock.Clock
   const now = () => clock.currentTimeMillisUnsafe()
   const database = yield* authDatabase
-  const sql = yield* SqlClient.SqlClient
   const http = makeEventHttp((incoming, _, forward) => Effect.gen(function* () {
     const path = check(incoming)
     if (path instanceof Response) return path
@@ -44,8 +43,8 @@ export const openPreferencesServer = Effect.fnUntraced(function* (
     if (response !== undefined) return response
     return yield* Effect.promise(() => (afterAuthorization ?? forward)(incoming))
   }))
-  const { url, events, request } = yield* (options.wrapSql === undefined
-    ? http : Effect.provideService(http, SqlClient.SqlClient, options.wrapSql(sql)))
+  const { url, events, request } = yield* (options.snapshotClient === undefined
+    ? http : Effect.provideService(http, SqlClient.SqlClient, options.snapshotClient))
   const { hostname, port } = new URL(url)
   const trust = requestTrust({ host: hostname, port: Number(port), dataFolder: folder }, Number(port))
   if (trust instanceof ConflictingAuthority) return yield* trust
@@ -68,7 +67,7 @@ export const openPreferencesServer = Effect.fnUntraced(function* (
     for (const [name, value] of Object.entries(credentials)) headers.set(name, value)
     return request(path, { ...init, headers })
   }
-  return { auth, events, get, patch, request, url, authenticated }
+  return { auth, get, patch, request, url, authenticated }
 })
 
 export const readPreferences = Effect.fnUntraced(function* (response: Response) {

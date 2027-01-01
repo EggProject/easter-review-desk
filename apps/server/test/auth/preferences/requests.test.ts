@@ -4,7 +4,7 @@ import { expect, it } from "@effect/vitest"
 import { Deferred, Effect, Fiber } from "effect"
 import { SqlClient } from "effect/sql"
 import { openFrames } from "../../events/frames.ts"
-import { withSnapshotBoundary } from "../../events/snapshot-boundary.ts"
+import { type SnapshotBoundary, withSnapshotBoundary } from "../../events/snapshot-boundary.ts"
 import { inBatchStore, openBatchStore } from "../../reviews/batch/store.ts"
 import { cartSubmission } from "../../submissions/cart.ts"
 import { savedRecord, write } from "../../submissions/requests.ts"
@@ -106,16 +106,21 @@ it.live("reads the key owner's preferences, rejects bad keys and hides unregiste
     }
   })))
 
+const openWaitingPreferences = Effect.fnUntraced(function* (folder: string, boundary: SnapshotBoundary) {
+  const commitEntered = yield* Deferred.make<undefined>()
+  const { auth, get, patch, url, authenticated } = yield* openPreferencesServer(folder, randomUUID(), undefined, {
+    snapshotClient: boundary.client,
+    onPreferencesCommit: () => Deferred.succeed(commitEntered, undefined).pipe(Effect.asVoid),
+  })
+  const { session, key } = yield* createAccount(auth)
+  const streaming = yield* Effect.forkChild(openFrames(authenticated(session)))
+  yield* boundary.snapshotStarted
+  return { auth, get, patch, url, authenticated, commitEntered, session, key, streaming }
+})
+
 it.live("commits a valid preferences update behind the snapshot boundary and publishes once in order", () =>
   inBatchStore((folder) => withSnapshotBoundary((boundary) => Effect.gen(function* () {
-    const commitEntered = yield* Deferred.make<undefined>()
-    const { auth, get, patch, url, authenticated } = yield* openPreferencesServer(folder, randomUUID(), undefined, {
-      wrapSql: () => boundary.client,
-      onPreferencesCommit: () => Deferred.succeed(commitEntered, undefined).pipe(Effect.asVoid),
-    })
-    const { session } = yield* createAccount(auth)
-    const streaming = yield* Effect.forkChild(openFrames(authenticated(session)))
-    yield* boundary.snapshotStarted
+    const { get, patch, url, authenticated, commitEntered, session, streaming } = yield* openWaitingPreferences(folder, boundary)
     const invalid = yield* patch({ theme: "klasszikus" }, session, url)
     expect(invalid.status).toBe(400)
     expect(yield* Deferred.isDone(commitEntered)).toBe(false)
@@ -130,6 +135,25 @@ it.live("commits a valid preferences update behind the snapshot boundary and pub
     expect(yield* next).toStrictEqual({ kind: "preferences" })
     const submission = yield* savedRecord(yield* write(
       authenticated(session), "POST", "", yield* Effect.promise(cartSubmission),
+    ))
+    expect(yield* next).toStrictEqual({ kind: "submission", submission })
+  }))))
+
+it.live("rejects a preferences write whose session ends before the snapshot boundary releases with 401 and no change or event", () =>
+  inBatchStore((folder) => withSnapshotBoundary((boundary) => Effect.gen(function* () {
+    const { auth, get, patch, url, authenticated, commitEntered, session, key, streaming } = yield* openWaitingPreferences(folder, boundary)
+    const patching = yield* Effect.forkChild(patch({ theme: "eggproject" }, session, url))
+    yield* Deferred.await(commitEntered)
+    yield* Effect.promise(() => auth.api.signOut({ headers: new Headers(session), body: {} }))
+    yield* boundary.release
+    const response = yield* Fiber.join(patching)
+    expect(response.status).toBe(401)
+    expect(response.headers.get("cache-control")).toBe("no-store")
+    expect(yield* readPreferences(yield* get(key))).toStrictEqual(defaults)
+    const next = yield* Fiber.join(streaming)
+    expect((yield* next).kind).toBe("snapshot")
+    const submission = yield* savedRecord(yield* write(
+      authenticated(key), "POST", "", yield* Effect.promise(cartSubmission),
     ))
     expect(yield* next).toStrictEqual({ kind: "submission", submission })
   }))))
