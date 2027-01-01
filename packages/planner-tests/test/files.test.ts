@@ -598,7 +598,9 @@ it.effect("selects the consumer of the generated frame from both tracked inputs"
   withFixtureEffect(async fixture => {
     const build = "packages/hyper-transport/build-frame.ts"
     const entry = "packages/hyper-transport/src/html/frame-bootstrap.ts"
-    fixture.write(server, 'import "../../../packages/hyper-transport/src/html/frame-document.ts"')
+    const manifest = "packages/hyper-transport/package.json"
+    fixture.write(manifest, readFileSync(join(workspaceRoot, manifest), "utf8"))
+    fixture.write(server, 'import "@easter-review-desk/hyper-transport/html/frame-document"')
     fixture.write("packages/hyper-transport/src/html/frame-document.ts",
       'import bootstrap from "../../dist/html/frame-bootstrap.json" with { type: "json" }\nexport { bootstrap }')
     fixture.write(build, "export const build = true")
