@@ -2,17 +2,17 @@ import { config } from "../../../src/settings.ts"
 import { expect } from "@effect/vitest"
 import { Effect, Schema } from "effect"
 import { arrivalDeadlineMs } from "@easter-review-desk/event-delivery/arrival"
-import { openProcess } from "../../runtime/process.ts"
+import { openDeskProcess, openProcess } from "../../runtime/process.ts"
 import { instant } from "../tools/follow/stimuli.ts"
 
 
 const pending = Schema.Struct({ pending: Schema.Array(Schema.Int) })
 const decodeTick = Schema.decodeUnknownSync(Schema.Struct({ timestamp: Schema.Int, after: Schema.Array(Schema.Int) }))
-export const start = Effect.fnUntraced(function* (folder: string, minute: number, entry: URL) {
+const startWith = (open: typeof openDeskProcess) => Effect.fnUntraced(function* (folder: string, minute: number, entry: URL) {
   let now = Date.parse(instant(minute))
   let tick = Promise.withResolvers<unknown>()
   let scheduled = Promise.withResolvers<readonly number[]>()
-  const { url, child, credentials } = yield* openProcess(folder, entry, [String(now)], (message) => {
+  const { url, child, credentials } = yield* open(folder, entry, [String(now)], (message) => {
     if (Schema.is(pending)(message)) {
       if (message.pending.includes(now + arrivalDeadlineMs)) scheduled.resolve(message.pending)
     } else tick.resolve(message)
@@ -42,3 +42,6 @@ export const start = Effect.fnUntraced(function* (folder: string, minute: number
     },
   }
 })
+
+export const start = startWith(openProcess)
+export const startTransient = startWith(openDeskProcess)

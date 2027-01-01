@@ -12,10 +12,7 @@ function cookie(response: Response) {
   return value
 }
 
-export const client = Effect.fnUntraced(function* (dataFolder: string, url: URL, args: readonly string[]) {
-  const origin = (name: string) => args.find(arg => arg.startsWith(name + "="))?.slice(name.length + 1) ?? url.origin
-  const desk = new URL(origin("--desk-origin"))
-  const html = origin("--html-origin")
+export const signInDesk = Effect.fnUntraced(function* (dataFolder: string, desk: URL) {
   const { auth, secret } = yield* openIdentity({
     dataFolder, database: testDatabase(dataFolder),
   }, desk, settings)
@@ -27,6 +24,17 @@ export const client = Effect.fnUntraced(function* (dataFolder: string, url: URL,
   const deskCookie = cookie(signed)
   const session = yield* Effect.promise(() => auth.api.getSession({ headers: new Headers({ cookie: deskCookie }) }))
   if (!session) throw new Error("Missing session")
+  const token = async () => (await auth.api.signJWT({ body: { payload: {
+    iss: desk.origin + "/api/auth", aud: desk.origin + "/mcp", sub: user.id, azp: randomUUID(), scope: settings.mcp.scope,
+  } } })).token
+  return { auth, secret, user, session, deskCookie, token }
+})
+
+export const client = Effect.fnUntraced(function* (dataFolder: string, url: URL, args: readonly string[]) {
+  const origin = (name: string) => args.find(arg => arg.startsWith(name + "="))?.slice(name.length + 1) ?? url.origin
+  const desk = new URL(origin("--desk-origin"))
+  const html = origin("--html-origin")
+  const { auth, secret, user, session, deskCookie, token } = yield* signInDesk(dataFolder, desk)
   const tickets = htmlSession(auth, secret, html)
   const ticket = yield* Effect.promise(() => tickets.issue(session.session))
   const redeemed = yield* Effect.promise(() => tickets.redeem(new Request(html, {
@@ -40,8 +48,5 @@ export const client = Effect.fnUntraced(function* (dataFolder: string, url: URL,
     else values.set("cookie", path.startsWith(htmlPrefix) || path === frameBindingPath ? htmlCookie : deskCookie)
     return values
   }
-  const token = async () => (await auth.api.signJWT({ body: { payload: {
-    iss: desk.origin + "/api/auth", aud: desk.origin + "/mcp", sub: user.id, azp: randomUUID(), scope: settings.mcp.scope,
-  } } })).token
   return { headers, deskCookie, htmlCookie, token }
 })

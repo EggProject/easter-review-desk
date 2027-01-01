@@ -18,7 +18,7 @@ import { Pool } from "pg"
 import { access } from "../../src/runtime/identity.ts"
 import { desk, openAuth, signIn } from "./signed-session.ts"
 import { openIdentity } from "@easter-review-desk/identity/identity"
-import { openProcess } from "../runtime/process.ts"
+import { openDeskProcess, openProcess } from "../runtime/process.ts"
 import { testDatabase } from "../runtime/postgres.ts"
 
 it.live("keeps the HTML credential separate and checks the Desk session after logout", () =>
@@ -54,33 +54,43 @@ it.live("keeps the HTML credential separate and checks the Desk session after lo
 
 it.live("revokes extension access to both submissions and the event stream", () =>
   Effect.scoped(Effect.gen(function* () {
-    const { request, url } = yield* openProcess(yield* tempFolder)
-    const manage = (action: string, body: object) => request("/api/auth/api-key/" + action, {
-      method: "POST", headers: { origin: url.origin, "content-type": "application/json" }, body: JSON.stringify(body),
+    const folder = yield* tempFolder
+    const { request, url } = yield* openDeskProcess(folder)
+    const keys = () => Effect.promise(() => rows(folder, "SELECT id FROM apikey"))
+    expect(yield* keys()).toStrictEqual([])
+    const manageKey = (action: "create" | "delete", values: object) => request(`/api/auth/api-key/${action}`, {
+      method: "POST", headers: { "content-type": "application/json", origin: url.origin }, body: JSON.stringify(values),
     })
-    const created = yield* manage("create", { name: "Browser" })
+    const verifyAccess = (headers: Headers, expectedStream: number, expectedSubmission: number) =>
+      Effect.scoped(Effect.gen(function* () {
+        const stream = yield* Effect.promise((signal) => fetch(new URL(eventsRoutes.stream, url), { headers, signal }))
+        expect(stream.status).toBe(expectedStream)
+        if (stream.ok) {
+          const read = yield* openFrames(() => Effect.succeed(stream))
+          expect(yield* read).toMatchObject({ kind: "snapshot" })
+        } else {
+          yield* Effect.promise(() => stream.text())
+        }
+        const submission = yield* Effect.promise((signal) =>
+          fetch(new URL(submissionPath, url), { method: "POST", headers, signal }))
+        expect(submission.status).toBe(expectedSubmission)
+        yield* Effect.promise(() => submission.text())
+      }))
+
+    const created = yield* manageKey("create", { name: "Browser" })
     expect(created.ok).toBe(true)
-    const value = Schema.decodeUnknownSync(Schema.Struct({ key: Schema.String, id: Schema.String }))(yield* Effect.promise(() => created.json()))
-    const access = (key?: string) => Effect.scoped(Effect.gen(function* () {
-      const headers = new Headers()
-      if (key) headers.set("x-api-key", key)
-      const stream = yield* Effect.promise(() => fetch(new URL(eventsRoutes.stream, url), { headers }))
-      if (stream.ok) {
-        const next = yield* openFrames(() => Effect.succeed(stream))
-        expect(yield* next).toMatchObject({ kind: "snapshot" })
-      } else {
-        yield* Effect.promise(() => stream.text())
-      }
-      const post = yield* Effect.promise(() => fetch(new URL(submissionPath, url), { method: "POST", headers }))
-      yield* Effect.promise(() => post.text())
-      return [stream.status, post.status]
-    }))
-    expect(yield* access()).toEqual([401, 401])
-    expect(yield* access(value.key)).toEqual([200, 415])
-    const deleted = yield* manage("delete", { keyId: value.id })
+    const browser = Schema.decodeUnknownSync(Schema.Struct({
+      key: Schema.NonEmptyString, id: Schema.NonEmptyString,
+    }))(yield* Effect.promise(() => created.json()))
+    expect(yield* keys()).toStrictEqual([{ id: browser.id }])
+    const headers = new Headers({ "x-api-key": browser.key })
+    yield* verifyAccess(new Headers(), 401, 401)
+    yield* verifyAccess(headers, 200, 415)
+    const deleted = yield* manageKey("delete", { keyId: browser.id })
     expect(deleted.ok).toBe(true)
     expect(yield* Effect.promise(() => deleted.json())).toStrictEqual({ success: true })
-    expect(yield* access(value.key)).toEqual([401, 401])
+    yield* verifyAccess(headers, 401, 401)
+    expect(yield* keys()).toStrictEqual([])
   })))
 
 it.live("commits an extension submission only when every selected target still belongs to the Desk", () =>
