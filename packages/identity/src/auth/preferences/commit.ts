@@ -3,42 +3,10 @@ import { createKyselyAdapter, kyselyAdapter } from "@better-auth/kysely-adapter"
 import type { PreferencesPatch } from "@easter-review-desk/http-contract/preferences/preferences"
 import { Predicate } from "effect"
 import { sql } from "kysely"
-import { Client, type Pool } from "pg"
 import type { Identity } from "../identity.ts"
+import { writeUser } from "./interrupt-update.ts"
 
 export type CommitPreferences = <T>(write: () => Promise<T | null>) => Promise<T | null>
-
-// Better Auth's adapter does not take Kysely's query cancellation options.
-// Use a separate connection so cancellation still works with a full pool.
-// The target stays checked out until the cancellation has finished.
-async function cancelStatement(pool: Pool, processId: number) {
-  const client = new Client(pool.options)
-  try {
-    await client.connect()
-    await client.query("SELECT pg_cancel_backend($1)", [processId])
-  } finally {
-    await client.end()
-  }
-}
-
-async function writeUser<T>(
-  signal: AbortSignal, pool: Pool | undefined, processId: number, update: () => Promise<T>,
-) {
-  signal.throwIfAborted()
-  let cancellation: Promise<void> | undefined
-  const cancel = () => {
-    // Even when the control connection fails, the abort check before
-    // COMMIT will roll back the completed statement.
-    if (pool) cancellation = cancelStatement(pool, processId).catch(() => undefined)
-  }
-  signal.addEventListener("abort", cancel, { once: true })
-  try {
-    return await update()
-  } finally {
-    signal.removeEventListener("abort", cancel)
-    if (cancellation) await cancellation
-  }
-}
 
 export async function updatePreferences(
   auth: Identity, request: Request, body: PreferencesPatch,

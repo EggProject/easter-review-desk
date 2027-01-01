@@ -40,21 +40,18 @@ export const writeMark = Effect.fnUntraced(function* (
     `.pipe(Effect.as(marker))
   }
 
-  if (target.type === "html" && target.picture !== undefined) {
-    const selection = yield* selectionBytes(target.picture)
-    return yield* saveSelection(folder, target.picture, selection, (picture, name) => {
-      record(name)
-      return write(picture, name)
-    })
-  }
-  if (target.type === "image") {
-    // Keep the crop and its recorded name together before the row is written.
-    const crop = yield* Effect.uninterruptible(Effect.gen(function* () {
-      const saved = yield* saveCrop(folder, target.name, target.area)
-      record(saved.name)
-      return saved
+  const capture = target.type === "html" && target.picture !== undefined
+    ? saveSelection(folder, target.picture, yield* selectionBytes(target.picture))
+    : target.type === "image" ? saveCrop(folder, target.name, target.area) : undefined
+  if (capture) {
+    // Record ownership only after the file operation finishes. Keep the
+    // following row insert interruptible while it waits on the database.
+    const saved = yield* Effect.uninterruptible(Effect.gen(function* () {
+      const result = yield* capture
+      record(result.name)
+      return result
     }))
-    return yield* write(crop.picture, crop.name)
+    return yield* write(saved.picture, saved.name)
   }
   return yield* write()
 })

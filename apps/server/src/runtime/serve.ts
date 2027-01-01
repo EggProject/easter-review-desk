@@ -1,6 +1,7 @@
 import { config as settings, type ServerConfig, apiPrefix, ConflictingAuthority, type ListenerRole, requestTrust } from "../settings.ts"
 import { LiveEvents } from "@easter-review-desk/event-delivery/live"
 import { access } from "./identity.ts"
+import { stopIncompleteBodyOnShutdown } from "./incoming.ts"
 import { openIdentity } from "@easter-review-desk/identity/identity"
 import { collectOperations, server as createServer } from "@easter-review-desk/hyper-transport/server"
 import { htmlPrefix, frameBindingPath } from "@easter-review-desk/frame-messages/frame-messages"
@@ -26,22 +27,6 @@ class RouterInitializationFailed extends Schema.TaggedError<RouterInitialization
   cause: Schema.Defect(),
 }) {}
 
-// Stop waiting for unfinished request bodies without cancelling a write
-// whose complete input is already being committed. Pull only after access
-// checks have let the handler read the original body.
-function incoming(body: ReadableStream<Uint8Array>, signal: AbortSignal) {
-  let reader: ReadableStreamDefaultReader<Uint8Array> | undefined
-  return new ReadableStream<Uint8Array>({
-    async pull(controller) {
-      reader ??= body.pipeThrough(new TransformStream<Uint8Array, Uint8Array>(), { signal }).getReader()
-      const part = await reader.read()
-      if (part.done) controller.close()
-      else controller.enqueue(part.value)
-    },
-    cancel: (reason: unknown) => reader ? reader.cancel(reason) : body.cancel(reason),
-  }, { highWaterMark: 0 })
-}
-
 export const serve = (config: ServerConfig, observe?: (request: Request) => void) => Effect.scoped(Effect.gen(function* () {
   if (config.port !== 0) {
     const initial = requestTrust(config, config.port)
@@ -63,9 +48,7 @@ export const serve = (config: ServerConfig, observe?: (request: Request) => void
         ...transport,
         fetch: (request): Response | Promise<Response> => {
           if (!handle) return new Response(null, { status: 503 })
-          const input = request.body === null ? request : new Request(request, {
-            body: incoming(request.body, AbortSignal.any([request.signal, stopping.signal])),
-          })
+          const input = stopIncompleteBodyOnShutdown(request, stopping.signal)
           listeners.set(input, role)
           return handle(input)
         },

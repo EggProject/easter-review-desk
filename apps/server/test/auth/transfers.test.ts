@@ -43,3 +43,35 @@ it.effect("consumes signed uploads once and expires both transfer directions", (
   expect((yield* get(download)).status).toBe(403)
   expect((yield* put(next.url)).status).toBe(403)
 }))
+
+it.effect("passes an aborted download's signal only to its own internal request", () => Effect.gen(function* () {
+  const clock = yield* Clock.Clock
+  const files = transfers(transportSettings.mcp, "http://localhost", randomUUID(), () => clock.currentTimeMillisUnsafe())
+  const download = yield* Effect.promise(() => files.download("/api/media/crop.png"))
+  const finish = Promise.withResolvers<undefined>()
+  const start = () => {
+    const client = new AbortController()
+    const forwarded = Promise.withResolvers<Request>()
+    const request = new Request(download, { headers: { "x-client": "external" }, signal: client.signal })
+    const pending = files.handle(request, async (internal) => {
+      forwarded.resolve(internal)
+      await finish.promise
+      return new Response("picture")
+    })
+    return { client, forwarded: forwarded.promise, pending }
+  }
+  const first = start()
+  const second = start()
+  const [cancelled, active] = yield* Effect.promise(() => Promise.all([first.forwarded, second.forwarded]))
+  const initiallyLive = !cancelled.signal.aborted && !active.signal.aborted
+  first.client.abort()
+  finish.resolve(undefined)
+  const [, response] = yield* Effect.promise(() => Promise.all([first.pending, second.pending]))
+  expect(initiallyLive).toBe(true)
+  expect(cancelled.url).toBe("http://localhost/api/media/crop.png")
+  expect(cancelled.headers.has("x-client")).toBe(false)
+  expect(cancelled.signal.aborted).toBe(true)
+  expect(active.signal.aborted).toBe(false)
+  expect(response.status).toBe(200)
+  expect(yield* Effect.promise(() => response.text())).toBe("picture")
+}))

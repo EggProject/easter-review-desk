@@ -7,6 +7,7 @@ import { expect, it } from "@effect/vitest"
 import { Deferred, Effect, FileSystem, Layer, PlatformError, Result, Scope } from "effect"
 import { HttpRouter, HttpServer } from "effect/http"
 import { HttpApiBuilder } from "effect/http-api"
+import { StorageSettings } from "@easter-review-desk/storage/settings"
 import { MediaApi, mediaHandlers } from "@easter-review-desk/hyper-transport/http/media/handler"
 import { member, picture, zipFile } from "@easter-review-desk/test-fixtures/server/reviews/intake/assets"
 import { webIntake } from "../../reviews/intake/http.ts"
@@ -17,8 +18,11 @@ import { makeFixtures } from "./fixtures.ts"
 
 const hash = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex")
 
-const mediaRequest = Effect.fnUntraced(function* (folder: string, fileSystem: Layer.Layer<FileSystem.FileSystem> = BunFileSystem.layer) {
-  const routes = HttpApiBuilder.layer(MediaApi).pipe(Layer.provideMerge(Layer.mergeAll(mediaHandlers(folder), HttpServer.layerServices, fileSystem, storageLayer)))
+const mediaRequest = Effect.fnUntraced(function* (
+  folder: string, fileSystem: Layer.Layer<FileSystem.FileSystem> = BunFileSystem.layer,
+  configuration: Layer.Layer<StorageSettings> = storageLayer,
+) {
+  const routes = HttpApiBuilder.layer(MediaApi).pipe(Layer.provideMerge(Layer.mergeAll(mediaHandlers(folder), HttpServer.layerServices, fileSystem, configuration)))
   const web = yield* Effect.acquireRelease(Effect.sync(() => HttpRouter.toWebHandler(routes.pipe(Layer.provideMerge(fixtureLogs)), { disableLogger: settings.tests.disableLogger })), (server) => Effect.promise(() => server.dispose()))
   return (key: string, range?: string, signal?: AbortSignal) => web.handler(new Request(`http://localhost/api/media/${key}`, {
     headers: range === undefined ? {} : { range },
@@ -257,7 +261,9 @@ it.effect("keeps the opened media reader until the last byte and closes it after
           )
         : file.read(target, options)
     })
-    const request = yield* mediaRequest(folder, Layer.succeed(FileSystem.FileSystem, controlled.service))
+    const mediaReadBytes = 5000
+    const request = yield* mediaRequest(folder, Layer.succeed(FileSystem.FileSystem, controlled.service),
+      Layer.succeed(StorageSettings, { ...settings, mediaReadBytes }))
     const response = yield* Effect.promise(() => request("clip.mp4"))
     expect(response.status).toBe(200)
     expect(response.headers.get("content-type")).toBe("application/octet-stream")
@@ -280,7 +286,8 @@ it.effect("keeps the opened media reader until the last byte and closes it after
     yield* Deferred.await(controlled.closed)
     expect(controlled.closedPaths).toStrictEqual([path])
     expect(controlled.reads.length).toBeGreaterThan(1)
-    expect(controlled.reads[0]?.position).toBe(0)
+    expect(controlled.reads[0]).toEqual({ position: 0, length: mediaReadBytes })
+    for (const { position, length } of controlled.reads) expect(length).toBe(Math.min(mediaReadBytes, bytes.length - position))
     expect(controlled.reads.at(-1)?.position).toBeLessThan(bytes.length)
   })).pipe(Effect.provide(BunFileSystem.layer)))
 

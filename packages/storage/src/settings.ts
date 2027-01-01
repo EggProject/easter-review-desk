@@ -35,6 +35,7 @@ export const storageSettings = Schema.Struct({
       collation: Schema.Literal("C"),
     }),
   }),
+  mediaReadBytes: Schema.Int.check(Schema.isGreaterThan(0)),
   archiveWriteConcurrency: Schema.Int.check(Schema.isGreaterThan(0)),
   archiveBatchChunks: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 64 })),
 })

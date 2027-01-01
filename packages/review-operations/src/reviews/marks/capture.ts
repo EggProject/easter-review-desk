@@ -23,10 +23,10 @@ export const selectionBytes = Effect.fnUntraced(function* ({ src, width, height 
   return bytes
 })
 
-export const saveSelection = <A, E, R>(
-  folder: string, picture: MarkPicture, bytes: Uint8Array,
-  write: (picture: MarkPicture, name: string) => Effect.Effect<A, E, R>,
-) => saveMedia(folder, bytes, (name) => write({ ...picture, src: pictureSource(name) }, name)).pipe(Effect.orDie)
+export const saveSelection = (folder: string, picture: MarkPicture, bytes: Uint8Array) =>
+  saveMedia(folder, bytes, (name) => Effect.succeed({
+    name, picture: { ...picture, src: pictureSource(name) },
+  })).pipe(Effect.orDie)
 
 export const saveCrop = Effect.fnUntraced(function* (folder: string, source: string, area: PixelArea) {
   const { storage } = yield* StorageSettings

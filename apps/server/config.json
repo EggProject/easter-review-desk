@@ -40,6 +40,7 @@
   },
   "archiveWriteConcurrency": 4,
   "archiveBatchChunks": 64,
+  "mediaReadBytes": 65536,
   "maxRequestBytes": 9007199254740991,
   "extension": {
     "origin": "chrome-extension://",

@@ -335,7 +335,7 @@ Kötés:
 | `submissions_list`: az első `snapshot` esemény beolvasása | `apps/server/src/mcp/tools/submissions-list/snapshot.ts`, szűrés: `apps/server/src/mcp/tools/submissions-list/register.ts` |
 | `submission_assign` | `apps/server/src/mcp/tools/submission-assign/register.ts`, siker: `Hozzárendelve.` (sor 12) |
 
-A bővítményben cél nélkül is beküldheted a jelöléseket. Ha munkamenetet vagy feladatot választasz, a szerver [mentéskor](../../packages/review-operations/src/submissions/save.ts#L26-L39) [minden választott célt ellenőriz](../../packages/submission-access/src/targets.ts#L25-L32). Ugyanazt a [közös céljegyzéket](../../packages/review-operations/src/queries/shared-targets.ts#L10-L20) olvassa, amelyet az [eseményfolyam](../../packages/event-delivery/src/http/events/stream.ts#L15-L19) állapotképe tartalmaz.
+A bővítményben cél nélkül is beküldheted a jelöléseket. Ha munkamenetet vagy feladatot választasz, a szerver [mentéskor](../../packages/review-operations/src/submissions/save.ts#L25-L37) [minden választott célt ellenőriz](../../packages/submission-access/src/targets.ts#L25-L32). Ugyanazt a [közös céljegyzéket](../../packages/review-operations/src/queries/shared-targets.ts#L10-L20) olvassa, amelyet az [eseményfolyam](../../packages/event-delivery/src/http/events/stream.ts#L15-L19) állapotképe tartalmaz.
 
 Ha közben akár egy cél is eltűnik, a szerver a teljes beküldést elutasítja. A [403-as válasz törzse üres](../../packages/hyper-transport/src/http/submissions/handlers.ts#L17-L26). A jelölések és megjegyzések az oldalpanelen maradnak. Válassz másik célt, vagy töröld a kiválasztást, majd küldd be újra.
 
