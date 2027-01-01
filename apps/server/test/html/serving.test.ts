@@ -1,7 +1,7 @@
 import { bundlePath, htmlPrefix, FrameBinding, frameBindingPath, frameReceiptLimit } from "@easter-review-desk/frame-messages/frame-messages"
 import { expect, it } from "@effect/vitest"
 import { Effect, Schema } from "effect"
-import { frameDocument } from "../../src/html/frame-document.ts"
+import { frameDocument } from "@easter-review-desk/hyper-transport/html/frame-document"
 import { uploadBundle, script, secondPage, secondPagePreamble, styles } from "./bundle.ts"
 import { withHtmlListeners } from "./listeners.ts"
 

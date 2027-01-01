@@ -8,7 +8,7 @@ import { form, upload } from "@easter-review-desk/test-fixtures/server/reviews/i
 import { expect } from "@effect/vitest"
 import { Clock, Effect, FileSystem, Schema } from "effect"
 import { TestClock } from "effect/testing"
-import { storage } from "../../src/config.ts"
+import { storage } from "../../src/settings.ts"
 import { openQueryHttp } from "../queries/http.ts"
 import { Records, releasePermissions, releaseRecords, restoreRecords } from "./release-records.ts"
 import { openReleaseServer, releaseResponses } from "./release-responses.ts"

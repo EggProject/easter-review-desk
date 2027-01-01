@@ -335,6 +335,15 @@ async function graph(root: string, revision: string, directory: string, current?
           }
           continue
         }
+        // The build embeds this generated JSON. Git trees contain its producer and source.
+        if (file === "packages/hyper-transport/src/html/frame-document.ts" && path === "../../dist/html/frame-bootstrap.json") {
+          const build = "packages/hyper-transport/build-frame.ts"
+          const entry = "packages/hyper-transport/src/html/frame-bootstrap.ts"
+          if (!paths.has(build) || !paths.has(entry)) throw new Error("Missing frame bootstrap input at " + revision)
+          add(build)
+          add(entry)
+          continue
+        }
         const direct = join(dirname(file), path)
         if (path.startsWith(".") && paths.has(direct)) {
           add(direct)

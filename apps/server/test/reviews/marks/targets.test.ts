@@ -1,4 +1,4 @@
-import { config } from "../../../src/config.ts"
+import { config } from "../../../src/settings.ts"
 import type { SaveMarkRequest, UploadMeta } from "@easter-review-desk/http-contract/reviews/requests"
 import { MarkerResponse } from "@easter-review-desk/http-contract/reviews/responses"
 import { expect, it } from "@effect/vitest"

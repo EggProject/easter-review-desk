@@ -1,4 +1,4 @@
-import { config } from "../../src/config.ts"
+import { config } from "../../src/settings.ts"
 import { writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"

@@ -112,13 +112,19 @@ function referencesOf(file: string): ReadonlySet<string> {
 
   const paths = new Set<string>()
   const text = readFileSync(join(workspaceRoot, file), "utf8")
+  function resolveImport(importer: string, name: string) {
+    if (importer === "packages/hyper-transport/src/html/frame-document.ts" && name === "../../dist/html/frame-bootstrap.json") {
+      return "packages/hyper-transport/build-frame.ts"
+    }
+    return modulePath(importer, name)
+  }
   function imports(content: string, generated = false): void {
     const serverCwd = generated && /cwd:.*new URL\("([^"]*\/)?apps\/server\/?"/.test(text)
     for (const { fileName } of ts.preProcessFile(content, true, true).importedFiles) {
       if (generated && fileName.startsWith(".") && !serverCwd) continue
       const entry = workspaces.publicEntry(fileName)
       if (entry) paths.add(entry.target.folder + "/package.json")
-      const dependency = modulePath(serverCwd ? "apps/server/package.json" : file, fileName)
+      const dependency = resolveImport(serverCwd ? "apps/server/package.json" : file, fileName)
       if (dependency !== undefined) paths.add(dependency)
     }
   }
@@ -133,7 +139,7 @@ function referencesOf(file: string): ReadonlySet<string> {
   function visit(node: ts.Node): void {
     const name = resolvedModuleSpecifier(node)
     if (name !== undefined) {
-      const dependency = modulePath(file, name)
+      const dependency = resolveImport(file, name)
       if (dependency) paths.add(dependency)
       const entry = workspaces.publicEntry(name)
       if (entry) paths.add(entry.target.folder + "/package.json")
@@ -176,12 +182,8 @@ function dependencies(entries: readonly string[], staticFiles: readonly string[]
   const inputs = new Set<string>()
   for (const path of pending) {
     // The static loader resolves the configured artifacts relative to its own module.
-    if (path === "apps/server/src/runtime/static.ts") {
+    if (path === "apps/server/src/runtime/settings.ts") {
       for (const file of staticFiles) pending.add(join(dirname(path), file))
-    }
-    if (path === "apps/server/dist/html/frame-bootstrap.js") {
-      pending.add("apps/server/build-frame.ts")
-      continue
     }
     if (path.startsWith(`${web}/dist`)) {
       for (const file of globSync(`${web}/public/**/*`, { cwd: workspaceRoot })) pending.add(file)
@@ -245,7 +247,7 @@ export function importedInputs(suite: string, files: SuiteFiles, snapshotText?: 
   if (suite === "video-marks") entries.push(web, `${own}fixture-source.ts`)
   // The browser step packages the prebuilt web and frame with the server sources.
   if (suite === "docker-deploy") {
-    entries.push("apps/server/src/main.ts", "apps/server/test/runtime/session.ts", "apps/server/build-frame.ts", `${web}/dist`,
+    entries.push("apps/server/src/main.ts", "apps/server/test/runtime/session.ts", "packages/hyper-transport/build-frame.ts", `${web}/dist`,
       ...["deployment-settings", "image-build", "upgrade-checks", "test-kit",
         "chrome-integration", "extension-sign-in", "page-capture", "tab-drafts",
         "browser-harness", "browser-inputs", "test-fixtures", "planner-tests"].map(name => `packages/${name}/package.json`),

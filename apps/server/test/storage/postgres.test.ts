@@ -1,4 +1,4 @@
-import { config, storageLayer } from "../../src/config.ts"
+import { config, storageLayer } from "../../src/settings.ts"
 import { join } from "node:path"
 import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
 import { BunFileSystem } from "@effect/platform-bun"

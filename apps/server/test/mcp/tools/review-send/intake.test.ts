@@ -1,4 +1,4 @@
-import { storage } from "../../../../src/config.ts"
+import { storage } from "../../../../src/settings.ts"
 import { reviewsRoutes } from "@easter-review-desk/http-contract/reviews/group"
 import { eventsRoutes } from "@easter-review-desk/http-contract/events/group"
 import { rawUploadLimit } from "@easter-review-desk/http-contract/reviews/upload-limit"
@@ -98,7 +98,7 @@ it.live("sends a media-only ten-picture ZIP and returns only the previous decisi
     }
   })))
 
-it.live("keeps reversed HTML panes and their marks associated by id through stdio", () =>
+it.live("keeps reversed HTML panes and the full element and explicit area through review_send", () =>
   inBatchStore((folder) => Effect.gen(function* () {
     const web = yield* openSendHttp
     const path = join(folder, "panes.zip")
@@ -111,19 +111,22 @@ it.live("keeps reversed HTML panes and their marks associated by id through stdi
     const b = { id: "b", label: "Next", folder: "next", entry: "start.html" }
     const markers = [
       { n: 7, note: "Review next button.", sideId: "b", width: 320, anchor: { selector: "#next" } },
-      { n: 3, note: "Review current button.", sideId: "a", width: 320, anchor: { selector: "#current" } },
+      { n: 3, note: "Review current button.", sideId: "a", width: 320, anchor: { selector: "#current" },
+        x: 0.25, y: 0.5, w: 0.5, h: 0.25 },
     ]
     const saved = yield* send(web.url, folder, {
       ...sample("two HTML states"), upload: path, html: { flavor: "prototype", widths: [320], panes: [b, a] }, markers,
     })
     const state = yield* readState(saved.id)
+    const expected = [{ ...markers[0], x: 0, y: 0, w: 1, h: 1 }, markers[1]]
+    expect(state.markers).toMatchObject(expected)
     const currentMedia = yield* readMedia(join(folder, storage.media), state.media.files, "current/index.html")
     const nextMedia = yield* readMedia(join(folder, storage.media), state.media.files, "next/start.html")
     expect(currentMedia.bytes).toEqual(Buffer.from(current))
     expect(nextMedia.bytes).toEqual(Buffer.from(next))
     const snapshot = decodeSnapshot(yield* json(yield* web.request(reviewsRoutes.snapshot.replace(":reviewId", encodeURIComponent(saved.id)))))
     expect(snapshot).toMatchObject({
-      markers: markers.map((mark) => ({ ...mark, x: 0, y: 0, w: 1, h: 1 })),
+      markers: expected,
       panes: [
         { id: "a", label: "Current", bundle: { entry: "index.html", files: { "index.html": `/api/media/${encodeURIComponent(currentMedia.name)}` } } },
         { id: "b", label: "Next", bundle: { entry: "start.html", files: { "start.html": `/api/media/${encodeURIComponent(nextMedia.name)}` } } },

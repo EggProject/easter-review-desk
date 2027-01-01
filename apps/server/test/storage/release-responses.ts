@@ -34,7 +34,9 @@ export const openReleaseServer = Effect.fnUntraced(function* (folder: string) {
 const credential = (name: string) => `v0.61.0/${name}@example.invalid`
 
 export const releaseResponses = Effect.fnUntraced(function* (
-  server: Effect.Success<ReturnType<typeof openPreferencesServer>>,
+  server: Pick<Effect.Success<ReturnType<typeof openPreferencesServer>>, "request" | "url"> & {
+    readonly auth?: Effect.Success<ReturnType<typeof openPreferencesServer>>["auth"]
+  },
   reviewId: string,
   submissionId: string,
   mediaPath: string,
@@ -42,7 +44,11 @@ export const releaseResponses = Effect.fnUntraced(function* (
   const { auth, url } = server
   const password = credential("account")
   const email = "classic@example.invalid"
-  const login = yield* Effect.promise(() => auth.api.signInEmail({ body: { email, password }, asResponse: true }))
+  const login = auth
+    ? yield* Effect.promise(() => auth.api.signInEmail({ body: { email, password }, asResponse: true }))
+    : yield* server.request("/api/auth/sign-in/email", {
+      method: "POST", headers: { origin: url, "content-type": "application/json" }, body: JSON.stringify({ email, password }),
+    })
   const cookie = Schema.decodeUnknownSync(Schema.NonEmptyString)(login.headers.get("set-cookie")?.split(";")[0])
   const preferences = "/api/preferences"
   const review = `/api/reviews/${reviewId}`

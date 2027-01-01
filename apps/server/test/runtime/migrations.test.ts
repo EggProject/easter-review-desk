@@ -1,4 +1,4 @@
-import { config } from "../../src/config.ts"
+import { config } from "../../src/settings.ts"
 import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"

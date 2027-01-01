@@ -1,4 +1,4 @@
-import { storage } from "../../src/config.ts"
+import { storage } from "../../src/settings.ts"
 import { spawnSync } from "node:child_process"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"

@@ -70,6 +70,7 @@
     "browser:video-marks": "bun run --cwd ../.. browser video-marks --update-snapshots=none"
   },
   "devDependencies": {
+    "@easter-review-desk/hyper-transport": "workspace:*",
     "@easter-review-desk/browser-harness": "workspace:*",
     "@easter-review-desk/browser-inputs": "workspace:*",
     "@easter-review-desk/planner-tests": "workspace:*",

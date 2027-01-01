@@ -1,5 +1,5 @@
 import { Schema } from "effect"
-import { storage } from "../../src/config.ts"
+import { storage } from "../../src/settings.ts"
 import { rows } from "../tasks/database.ts"
 
 const [folder, review] = Schema.decodeUnknownSync(Schema.Tuple([Schema.NonEmptyString, Schema.NonEmptyString]))(Bun.argv.slice(2))

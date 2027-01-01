@@ -1,7 +1,7 @@
 import { observeSubmissions } from "@easter-review-desk/test-fixtures/server/runtime/live-submit"
 import { runMain } from "../../src/runtime/run-main.ts"
 import { Effect } from "effect"
-import { runServerCommand } from "../../src/runtime/config.ts"
+import { runServerCommand } from "../../src/settings.ts"
 import { serve } from "../../src/runtime/serve.ts"
 import { cartSubmission } from "../submissions/cart.ts"
 

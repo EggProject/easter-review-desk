@@ -168,7 +168,7 @@ export async function consume(suites: string[], standalone = false) {
     await access(join(directory, "index.html"))
     await symlink(relative(target, directory), join(target, "prototype"))
   }
-  if (dependencies.has("server")) await access(join(root, "apps/server/dist/html/frame-bootstrap.js"))
+  if (dependencies.has("server")) await access(join(root, "packages/hyper-transport/dist/html/frame-bootstrap.json"))
   if (suites.includes("assembled-mcp")) await access(join(root, "apps/server/dist/runtime/clock-entry.js"))
   if (suites.includes("server-restart")) await access(join(root, "apps/server/dist/runtime/main.js"))
   if (dependencies.has("extension")) {
@@ -182,6 +182,9 @@ export async function produce(names: string[], identity: ReturnType<typeof revis
   const suites = new Set(names)
   if (identity === null) {
     for (const name of prerequisites(names)) {
+      if (name === "server") execFileSync("bun", ["run", "build"], {
+        cwd: join(root, "packages/hyper-transport"), stdio: "inherit",
+      })
       if (name !== "test-kit") execFileSync("bun", ["run", "build"], { cwd: join(root, "apps", name), stdio: "inherit" })
     }
   }

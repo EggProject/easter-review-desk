@@ -1,4 +1,4 @@
-import { config } from "../../src/config.ts"
+import { config } from "../../src/settings.ts"
 import { reviewsRoutes, uploadHeader } from "@easter-review-desk/http-contract/reviews/group"
 import { createHash } from "node:crypto"
 import { join } from "node:path"

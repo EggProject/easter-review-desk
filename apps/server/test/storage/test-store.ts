@@ -1,4 +1,4 @@
-import { config, storageLayer } from "../../src/config.ts"
+import { config, storageLayer } from "../../src/settings.ts"
 import { join } from "node:path"
 import { PgliteClient } from "@effect/sql-pglite"
 import { PGlite } from "@electric-sql/pglite"

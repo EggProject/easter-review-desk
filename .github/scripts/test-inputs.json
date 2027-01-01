@@ -39,9 +39,10 @@
   ],
   "apps/deploy/test/deploy/{install,folders,tailnet}.test.ts": ["apps/deploy/test/goldens/*.txt"],
   "apps/server/test/mcp/integration/bundle.ts": ["apps/server/test/runtime/clock-entry.ts", "apps/server/test/mcp/integration/observed-clock.ts", "apps/server/test/mcp/integration/prebuild.ts"],
-  "apps/server/test/mcp/skill/skill.test.ts": ["apps/server/test/mcp/skill/expected.md", "apps/server/src/mcp/skill/register.ts"],
+  "apps/server/test/mcp/skill/skill.test.ts": ["apps/server/test/mcp/skill/expected.md", "packages/hyper-transport/src/mcp/skill/register.ts"],
   "apps/server/test/mcp/tools/decision-labels.test.ts": [
     "apps/server/src/**/*.ts",
+    "packages/hyper-transport/src/**/*.ts",
     "packages/{event-delivery,identity,review-operations,storage,submission-access}/src/**/*.ts"
   ],
   "apps/server/test/mcp/tools/follow/*.test.ts": ["apps/server/test/mcp/tools/follow/server-entry.ts"],
@@ -58,16 +59,17 @@
   "apps/server/test/runtime/bundle-assets.test.ts": [
     "apps/server/test/runtime/prebuild.ts",
     "apps/server/src/main.ts",
-    "apps/server/src/html/frame-bootstrap.ts",
+    "packages/hyper-transport/src/html/frame-bootstrap.ts",
     "apps/server/test/runtime/clock-entry.ts",
     "apps/server/test/mcp/integration/observed-clock.ts",
     "apps/server/test/mcp/tools/follow/server-entry.ts"
   ],
+  "apps/server/test/runtime/operation-fixtures.ts": ["apps/server/test/runtime/clock-entry.ts", "apps/server/test/runtime/prebuild.ts"],
   "apps/server/test/runtime/database.test.ts": ["apps/server/src/main.ts", "apps/server/test/runtime/prebuild.ts"],
   "apps/server/test/runtime/bundled-entry.ts": ["apps/server/src/main.ts", "apps/server/test/runtime/prebuild.ts"],
   "apps/server/test/runtime/process.ts": ["apps/server/src/main.ts", "apps/server/test/runtime/prebuild.ts"],
   "apps/server/test/runtime/video.test.ts": ["packages/test-kit/fixtures/prototype/media/recording.mp4"],
-  "apps/server/test/runtime/{bundle-assets.ts,static.test.ts}": ["apps/web/src/main.tsx", "apps/web/index.html", "apps/web/public/**", "apps/web/vite.config.ts", "packages/contract/openapi.json", "apps/server/build-frame.ts"],
+  "apps/server/test/runtime/{bundle-assets.ts,static.test.ts}": ["apps/web/src/main.tsx", "apps/web/index.html", "apps/web/public/**", "apps/web/vite.config.ts", "packages/contract/openapi.json", "packages/hyper-transport/build-frame.ts"],
   "apps/server/test/runtime/{restart,process}.test.ts": ["apps/server/test/runtime/clock-entry.ts"],
   "apps/server/test/storage/dialects.test.ts": ["apps/server/test/storage/goldens/dialects.json"],
   "apps/server/test/storage/upgrade-fixture.ts": ["packages/test-kit/fixtures/upgrade-v0-61-0/*.json"],

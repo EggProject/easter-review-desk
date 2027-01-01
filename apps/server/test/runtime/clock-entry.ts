@@ -2,7 +2,7 @@ import { runMain } from "../../src/runtime/run-main.ts"
 import { Clock, Effect, Option, Queue, Schema } from "effect"
 import { HttpServerRequest } from "effect/http"
 import { TestClock } from "effect/testing"
-import { runServerCommand } from "../../src/runtime/config.ts"
+import { runServerCommand } from "../../src/settings.ts"
 import { serve } from "../../src/runtime/serve.ts"
 
 runMain(Effect.scoped(Effect.gen(function* () {

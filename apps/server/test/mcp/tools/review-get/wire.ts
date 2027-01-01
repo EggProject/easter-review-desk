@@ -1,6 +1,6 @@
 import { mediaFixture, type Wire } from "../handler.ts"
-import { registerReviewGet } from "../../../../src/mcp/tools/review-get/register.ts"
-import { config } from "../../../../src/config.ts"
+import { registerReviewGet } from "@easter-review-desk/hyper-transport/mcp/tools/review-get/register"
+import { config } from "../../../../src/settings.ts"
 import { ReviewGetResult } from "@easter-review-desk/mcp-contract/review-get"
 import { mcpParseOptions } from "@easter-review-desk/mcp-contract/mcp-contract"
 import { expect } from "@effect/vitest"

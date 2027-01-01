@@ -1,7 +1,7 @@
 import { Effect, Schema } from "effect"
 import { SqlClient, Statement } from "effect/sql"
 import { readDeskSnapshot } from "@easter-review-desk/review-operations/queries"
-import { runServerCommand } from "../../src/runtime/config.ts"
+import { runServerCommand } from "../../src/settings.ts"
 import { runMain } from "../../src/runtime/run-main.ts"
 import { postgresStore } from "@easter-review-desk/storage/storage"
 

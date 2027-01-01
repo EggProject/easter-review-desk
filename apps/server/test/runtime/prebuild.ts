@@ -1,4 +1,3 @@
-import "../../build-frame.ts"
 import "../mcp/integration/prebuild.ts"
 import { fileURLToPath } from "node:url"
 

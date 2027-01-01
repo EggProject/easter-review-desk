@@ -1,6 +1,6 @@
+import { storage, submissionPath } from "../../src/settings.ts"
 import { lstat, readdir, readFile } from "node:fs/promises"
 import { join } from "node:path"
-import { storage } from "../../src/config.ts"
 import { form, textItem, upload } from "@easter-review-desk/test-fixtures/server/reviews/intake/requests"
 import { openFrames } from "../events/frames.ts"
 import { cartSubmission, cartTargets } from "../submissions/cart.ts"
@@ -13,7 +13,6 @@ import { eventsRoutes } from "@easter-review-desk/http-contract/events/group"
 import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
 import { expect, it } from "@effect/vitest"
 import { Effect, Schema } from "effect"
-import { submissionPath } from "../../src/runtime/request-trust.ts"
 import { openProcess } from "../runtime/process.ts"
 
 it.live("keeps the HTML credential separate and checks the Desk session after logout", () =>

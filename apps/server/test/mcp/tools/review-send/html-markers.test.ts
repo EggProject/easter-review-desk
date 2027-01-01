@@ -1,6 +1,6 @@
 import type { ReviewSendInput } from "@easter-review-desk/mcp-contract/review-send"
 import { expect, it } from "@effect/vitest"
-import { uploadMarkers } from "../../../../src/mcp/tools/review-send/markers.ts"
+import { uploadMarkers } from "@easter-review-desk/hyper-transport/mcp/tools/review-send/markers"
 
 const mark = { n: 1, note: "Check the button.", anchor: { selector: "#pay" } } as const
 const area = { x: 0.25, y: 0.5, w: 0.5, h: 0.25 }

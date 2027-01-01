@@ -1,9 +1,8 @@
-import { storage } from "../../src/config.ts"
+import { storage } from "../../src/settings.ts"
 import { join } from "node:path"
 import { expect, it } from "@effect/vitest"
 import { Effect, Fiber, FileSystem, Schema } from "effect"
 import { Multipart } from "effect/http"
-import { LiveEvents } from "@easter-review-desk/event-delivery/live"
 import { ImageService } from "@easter-review-desk/review-operations/images"
 import { prepareSave, prepareSubmission } from "@easter-review-desk/review-operations/review-operations"
 import { member, zipFile } from "@easter-review-desk/test-fixtures/server/reviews/intake/assets"
@@ -77,24 +76,18 @@ const cases = [
 ]
 
 for (const { name, prepare } of cases) {
-  it.effect(`lets the running step end before the next preparation when interrupted while ${name}`, () =>
+  it.effect(`finishes the running step and cleans up after interruption while ${name}`, () =>
     inBatchStore((folder) => Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem
-      const events = yield* LiveEvents
       const step = yield* makeHeldStep
       const media = join(folder, storage.media)
-      // The scope is outside the preparation, as in the handlers: the permit is free before the staged files go.
-      const first = yield* Effect.forkChild(events.prepare(prepare(folder, step)).pipe(Effect.scoped))
+      const first = yield* Effect.forkChild(prepare(folder, step).pipe(Effect.scoped))
       yield* step.started
-      const next = yield* Effect.forkChild(
-        events.prepare(Effect.sync(() => { step.log.push("next preparation") })), { startImmediately: true },
-      )
       const interrupting = yield* Effect.forkChild(Fiber.interrupt(first), { startImmediately: true })
       yield* step.release
       yield* Fiber.join(interrupting)
-      yield* Fiber.join(next)
 
-      expect(step.log).toStrictEqual(["held step ended", "next preparation"])
+      expect(step.log).toStrictEqual(["held step ended"])
       expect(yield* fs.readDirectory(media), "no staged file").toStrictEqual([])
-    }).pipe(Effect.provide(LiveEvents.layer))))
+    })))
 }

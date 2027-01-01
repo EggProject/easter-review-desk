@@ -1,10 +1,13 @@
-import { config } from "../../../../apps/server/src/config.ts"
+import { decodeConfig } from "@easter-review-desk/hyper-transport/config"
+import { serverData } from "../../../../scripts/browser/server-settings.mts"
 import { createHash } from "node:crypto"
 import { readFile, readdir } from "node:fs/promises"
 import { join, relative } from "node:path"
 import type { DeskSnapshot } from "@easter-review-desk/http-contract/events/events"
 import { openEvents } from "./event-log.ts"
 import type { DeskService } from "./service.ts"
+
+const serverSettings = decodeConfig(serverData)
 
 export interface ServiceInventory {
   readonly ids: readonly string[]
@@ -28,8 +31,8 @@ export async function readServiceInventory(service: DeskService): Promise<Servic
   const media = await Promise.all(files.filter((file) => file.isFile()).map(async (file) => {
     const absolute = join(file.parentPath, file.name)
     const path = relative(service.store, absolute)
-    if (path === config.auth.secretFile) return undefined
-    if (path.startsWith(config.tests.pgliteDirectory + "/")) return undefined
+    if (path === serverSettings.auth.secretFile) return undefined
+    if (path.startsWith(serverSettings.tests.pgliteDirectory + "/")) return undefined
     return { path, hash: createHash("sha256").update(await readFile(absolute)).digest("hex") }
   }))
   return {
