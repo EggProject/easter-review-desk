@@ -578,6 +578,17 @@ it.effect.each(["events", "submissions", "tasks"])(
 const controlNames = workspaceManifest.workspaces.filter(path => path.startsWith("packages/ui-"))
   .map(path => path.slice("packages/ui-".length))
 
+it.effect("invalidates the web tests for the shared controls stylesheet and each control source", () => Effect.sync(() => {
+  const tests = ["@easter-review-desk/web#test"]
+  const sources = [
+    "packages/test-fixtures/src/browser/controls.css",
+    ...controlNames.flatMap(name => ["ts", "css"].map(extension => "packages/ui-" + name + "/src/" + name + "." + extension)),
+  ]
+  for (const file of sources) {
+    expect(affected(tests, [file], true).map(task => task.taskId), file).toEqual(tests)
+  }
+}))
+
 const sampleTasks = [
   ...serverPackages.map(name => {
     const entry = name === "submission-access" ? "targets" : name

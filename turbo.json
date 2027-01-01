@@ -808,6 +808,8 @@
         "$TURBO_ROOT$/packages/test-kit/browser/inbox/fixtures/snapshot.json",
         "$TURBO_ROOT$/packages/browser-inputs/{package.json,src/fixture-assets.ts}",
         "$TURBO_ROOT$/packages/test-fixtures/{package.json,src/browser/control*.ts,src/browser/decision-history/cases.ts}",
+        "$TURBO_ROOT$/packages/test-fixtures/src/browser/controls.css",
+        "$TURBO_ROOT$/packages/ui-*/src/**",
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/package.json",
         "$TURBO_ROOT$/tsconfig.base.json",
