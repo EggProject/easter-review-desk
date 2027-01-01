@@ -160,3 +160,86 @@ it.live("reports operation failures with safe diagnostics and keeps the response
     expect(line).not.toContain("synthetic-private-header")
     expect(line).not.toContain("localhost")
   })))
+
+it.live("matches the previous router's HTML wildcard behavior while keeping access on the original request", () =>
+  Effect.scoped(Effect.gen(function* () {
+    let handlerCalls = 0
+    let deny = false
+    const checks: Request[] = []
+    const html = HttpRouter.route("GET", "/html/:reviewId/:round/*", Effect.gen(function* () {
+      handlerCalls += 1
+      const { params } = yield* HttpRouter.RouteContext
+      const request = yield* HttpServerRequest.HttpServerRequest
+      const reviewId = params.reviewId ?? ""
+      const round = params.round ?? ""
+      const file = params["*"] ?? ""
+      if (reviewId.length === 0 || round.length === 0 || file.length === 0) {
+        return HttpServerResponse.empty({ status: 400 })
+      }
+      return HttpServerResponse.text(`${reviewId}|${round}|${file}|${request.url}`)
+    }))
+    const app = yield* server(Layer.empty, [html], Number.MAX_SAFE_INTEGER, (request) => {
+      checks.push(request)
+      return Effect.succeed(deny ? new Response(null, { status: 403 }) : "desk" as const)
+    }, true)
+    expect(app.routes.map(({ method, path }) => [method, path])).toEqual([["GET", "/html/:reviewId/:round/*"]])
+
+    for (const method of ["GET", "HEAD"] as const) {
+      for (const address of [
+        "/html/sample/1",
+        "/html/sample/1/",
+        "/html/%C3%A9/2",
+        "/html/%C3%A9/2/",
+        "/html/sample/invalid",
+        "/html/sample/invalid/",
+        "/html/sample/0",
+        "/html/sample/1//",
+      ]) {
+        const request = new Request("http://localhost" + address, { method })
+        checks.length = 0
+        const response = yield* Effect.promise(() => app.fetch(request))
+        expect(response.status).toBe(400)
+        expect(yield* Effect.promise(() => response.text())).toBe("")
+        expect(checks).toHaveLength(1)
+        expect(checks[0]).toBe(request)
+      }
+      for (const address of ["/html/sample", "/html/"]) {
+        const request = new Request("http://localhost" + address, { method })
+        checks.length = 0
+        const response = yield* Effect.promise(() => app.fetch(request))
+        expect(response.status).toBe(404)
+        expect(yield* Effect.promise(() => response.text())).toBe("")
+        expect(checks).toHaveLength(1)
+        expect(checks[0]).toBe(request)
+      }
+    }
+
+    const repeatedAddress = "/html//sample///1/a%2F%2Fb//c/?keep=1"
+    const repeatedUrl = "http://localhost" + repeatedAddress
+    for (const method of ["GET", "HEAD"] as const) {
+      const request = new Request(repeatedUrl, { method })
+      checks.length = 0
+      handlerCalls = 0
+      const response = yield* Effect.promise(() => app.fetch(request))
+      expect(response.status).toBe(200)
+      const body = yield* Effect.promise(() => response.text())
+      expect(body).toBe(method === "HEAD" ? "" : `sample|1|a//b/c|${repeatedAddress}`)
+      expect(handlerCalls).toBe(1)
+      expect(checks).toHaveLength(1)
+      expect(checks[0]).toBe(request)
+    }
+
+    deny = true
+    for (const method of ["GET", "HEAD"] as const) {
+      const request = new Request(repeatedUrl, { method })
+      checks.length = 0
+      handlerCalls = 0
+      const response = yield* Effect.promise(() => app.fetch(request))
+      expect(response.status).toBe(403)
+      expect(yield* Effect.promise(() => response.text())).toBe("")
+      expect(handlerCalls).toBe(0)
+      expect(checks).toHaveLength(1)
+      expect(checks[0]).toBe(request)
+    }
+    deny = false
+  })))
