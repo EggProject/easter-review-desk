@@ -165,11 +165,11 @@ it.live("retries a refused row lock and publishes only the committed change", ()
     const next = yield* openFrames(authenticated(session))
     expect((yield* next).kind).toBe("snapshot")
     const sql = yield* SqlClient.SqlClient
-    // Sequence increments survive rollback. Only the first UPDATE sees a busy row.
+    // Sequence increments survive rollback. Light succeeds after a wait, dark remains blocked.
     yield* sql`CREATE TEMPORARY SEQUENCE preference_writes`
     yield* sql`CREATE FUNCTION refuse_first_write() RETURNS trigger LANGUAGE plpgsql AS $$
       BEGIN
-        IF nextval('preference_writes') = 1 THEN
+        IF nextval('preference_writes') = 1 OR NEW.mode = 'dark' THEN
           RAISE EXCEPTION 'Busy account' USING ERRCODE = '55P03';
         END IF;
         RETURN NEW;
@@ -182,6 +182,11 @@ it.live("retries a refused row lock and publishes only the committed change", ()
     expect(yield* readPreferences(yield* get(key))).toStrictEqual(light)
     expect(yield* sql`SELECT last_value::integer AS attempts FROM preference_writes`).toStrictEqual([{ attempts: 2 }])
     expect(yield* next).toStrictEqual({ kind: "preferences" })
+    const blocked = yield* patch({ mode: "dark" }, session, url)
+    expect(blocked.status).toBe(500)
+    expect(blocked.headers.get("cache-control")).toBe("no-store")
+    expect(yield* sql`SELECT last_value::integer AS attempts FROM preference_writes`).toStrictEqual([{ attempts: 4 }])
+    expect(yield* readPreferences(yield* get(key))).toStrictEqual(light)
     const submission = yield* savedRecord(yield* write(
       authenticated(key), "POST", "", yield* Effect.promise(cartSubmission),
     ))

@@ -13,7 +13,10 @@ import { uploadBundle } from "../html/bundle.ts"
 import { eventsRoutes } from "@easter-review-desk/http-contract/events/group"
 import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
 import { expect, it } from "@effect/vitest"
-import { Effect, Schema } from "effect"
+import { Clock, Deferred, Effect, Fiber, Schema } from "effect"
+import { Pool } from "pg"
+import { access } from "../../src/runtime/identity.ts"
+import { desk, openAuth, signIn } from "./signed-session.ts"
 import { openIdentity } from "@easter-review-desk/identity/identity"
 import { openProcess } from "../runtime/process.ts"
 import { testDatabase } from "../runtime/postgres.ts"
@@ -212,4 +215,28 @@ it.live("delivers the raw body once to Better Auth and preserves cookies and red
     expect(authorize.status).toBe(302)
     const location = Schema.decodeUnknownSync(Schema.NonEmptyString)(authorize.headers.get("location"))
     expect(new URL(location, url).pathname).toBe("/consent")
+  })))
+
+it.live("keeps the authentication pool available for sign-out while a preference commit waits", () =>
+  Effect.scoped(Effect.gen(function* () {
+    const { auth, secret } = yield* openAuth(yield* tempFolder)
+    const { cookie } = yield* signIn(auth)
+    const pool = (yield* Effect.promise(() => auth.$context)).options.database
+    if (!(pool instanceof Pool)) throw new Error("Missing PostgreSQL authentication pool")
+    const waiting = yield* Deferred.make<undefined>()
+    const release = yield* Deferred.make<undefined>()
+    const clock = yield* Clock.Clock
+    const route = access(auth, secret, desk, desk, () => { throw new Error("Unexpected dispatch") }, () => clock.currentTimeMillisUnsafe(),
+      (write) => Deferred.succeed(waiting, undefined).pipe(Effect.andThen(Deferred.await(release)), Effect.andThen(write)))
+    const path = "/api/preferences"
+    const patch = yield* Effect.forkChild(route(new Request(desk + path, {
+      method: "PATCH", headers: { cookie, origin: desk, "content-type": "application/json" },
+      body: JSON.stringify({ mode: "light" }),
+    }), path))
+    yield* Effect.gen(function* () {
+      yield* Deferred.await(waiting)
+      expect(pool.totalCount - pool.idleCount, "busy authentication connections").toBe(0)
+      yield* Effect.promise(() => auth.api.signOut({ headers: new Headers({ cookie }), body: {} }))
+    }).pipe(Effect.ensuring(Deferred.succeed(release, undefined)))
+    expect((yield* Fiber.join(patch))?.status).toBe(401)
   })))

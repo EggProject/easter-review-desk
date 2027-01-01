@@ -8,6 +8,7 @@ import { mcp } from "@better-auth/mcp"
 import type { IdentitySettings } from "../settings.ts"
 import { admin, jwt } from "better-auth/plugins"
 import { Schema } from "effect"
+import type { Pool } from "pg"
 import { additionalFields } from "./preferences/fields.ts"
 import { attempts } from "./attempts.ts"
 
@@ -62,4 +63,4 @@ export async function identity(...parameters: Parameters<typeof identityOptions>
   return auth
 }
 
-export type Identity = Awaited<ReturnType<typeof identity>>
+export type Identity = Awaited<ReturnType<typeof identity>> & { readonly preferencesDatabase?: Pool }

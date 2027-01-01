@@ -24,7 +24,7 @@ export async function patchPreferences(
     return new Response(null, { status: 400 })
   }
   return async (commit) => {
-    const user = await updatePreferences(auth, request.headers, body, session, commit).catch((error: unknown) => {
+    const user = await updatePreferences(auth, request, body, session, commit).catch((error: unknown) => {
       if (isAPIError(error) && error.status === "UNAUTHORIZED") return null
       throw error
     })
