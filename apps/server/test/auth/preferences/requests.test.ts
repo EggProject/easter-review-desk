@@ -157,3 +157,59 @@ it.live("rejects a preferences write whose session ends before the snapshot boun
     ))
     expect(yield* next).toStrictEqual({ kind: "submission", submission })
   }))))
+
+it.live("retries a refused row lock and publishes only the committed change", () =>
+  inBatchStore((folder) => Effect.gen(function* () {
+    const { auth, get, patch, url, authenticated } = yield* openPreferencesServer(folder)
+    const { session, key } = yield* createAccount(auth)
+    const next = yield* openFrames(authenticated(session))
+    expect((yield* next).kind).toBe("snapshot")
+    const sql = yield* SqlClient.SqlClient
+    // Sequence increments survive rollback. Only the first UPDATE sees a busy row.
+    yield* sql`CREATE TEMPORARY SEQUENCE preference_writes`
+    yield* sql`CREATE FUNCTION refuse_first_write() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN
+        IF nextval('preference_writes') = 1 THEN
+          RAISE EXCEPTION 'Busy account' USING ERRCODE = '55P03';
+        END IF;
+        RETURN NEW;
+      END
+    $$`
+    yield* sql`CREATE TRIGGER refuse_first_write BEFORE UPDATE OF mode ON "user"
+      FOR EACH ROW EXECUTE FUNCTION refuse_first_write()`
+    const light = { ...defaults, mode: "light" }
+    expect(yield* readPreferences(yield* patch({ mode: "light" }, session, url))).toStrictEqual(light)
+    expect(yield* readPreferences(yield* get(key))).toStrictEqual(light)
+    expect(yield* sql`SELECT last_value::integer AS attempts FROM preference_writes`).toStrictEqual([{ attempts: 2 }])
+    expect(yield* next).toStrictEqual({ kind: "preferences" })
+    const submission = yield* savedRecord(yield* write(
+      authenticated(key), "POST", "", yield* Effect.promise(cartSubmission),
+    ))
+    expect(yield* next).toStrictEqual({ kind: "submission", submission })
+  })))
+
+it.live("answers 500 when the database rejects a preferences write and keeps the stream and lock usable", () =>
+  inBatchStore((folder) => Effect.gen(function* () {
+    const { auth, get, patch, url, authenticated } = yield* openPreferencesServer(folder)
+    const { session, key } = yield* createAccount(auth)
+    const next = yield* openFrames(authenticated(session))
+    expect((yield* next).kind).toBe("snapshot")
+    const sql = yield* SqlClient.SqlClient
+    yield* Effect.acquireUseRelease(
+      sql`ALTER TABLE "user" ADD CONSTRAINT "user_mode_not_light" CHECK (mode <> 'light')`,
+      () => Effect.gen(function* () {
+        const failure = yield* patch({ mode: "light" }, session, url)
+        expect(failure.status).toBe(500)
+        expect(failure.headers.get("cache-control")).toBe("no-store")
+        expect(yield* Effect.promise(() => failure.text())).toBe("")
+        expect(yield* readPreferences(yield* get(session))).toStrictEqual(defaults)
+        const submission = yield* savedRecord(yield* write(
+          authenticated(key), "POST", "", yield* Effect.promise(cartSubmission),
+        ))
+        expect(yield* next).toStrictEqual({ kind: "submission", submission })
+        expect(yield* readPreferences(yield* patch({ mode: "dark" }, session, url))).toStrictEqual({ ...defaults, mode: "dark" })
+        expect(yield* next).toStrictEqual({ kind: "preferences" })
+      }),
+      () => sql`ALTER TABLE "user" DROP CONSTRAINT "user_mode_not_light"`.pipe(Effect.asVoid),
+    )
+  })))

@@ -52,7 +52,7 @@ export function authorize(auth: Identity, secret: string, desk: string, html: st
     if (!session) return denied()
     if (path === preferencesPath) {
       if (request.method === "GET") return preferencesResponse(session.user)
-      if (request.method === "PATCH") return patchPreferences(auth, request, session.user.id)
+      if (request.method === "PATCH") return patchPreferences(auth, request, session.session)
     }
     if (path === "/api/html-ticket" && request.method === "POST") {
       return new Response(await tickets.issue(session.session), { headers: { "cache-control": "no-store" } })
