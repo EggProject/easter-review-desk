@@ -1,6 +1,8 @@
 import { Effect } from "effect"
+import { SqlClient } from "effect/sql"
 import { attemptSchema, attemptTable, currentAttempts } from "./attempt-migration.ts"
 import { tables, validateConstraints, validateTables } from "./constraints.ts"
+import { extensionConnectionSchema, extensionConnectionTable } from "./extension-connection-migration.ts"
 import { invalidHistory } from "./history.ts"
 import { currentIdentity, identitySchema, identityTables } from "./identity-schema.ts"
 import { validateData } from "./migration-data.ts"
@@ -37,12 +39,22 @@ export const validateSchema = Effect.fnUntraced(function* (version: number) {
   if (version >= 14 && (yield* attemptSchema) !== currentAttempts) {
     return yield* invalidHistory("Unexpected schema after migration 14 (login-attempts)", 14)
   }
+  if (version >= 16 && (yield* extensionConnectionSchema) !== "257f1b9153045377d2b5892694476eea89dde0594b796b7e50bbc499dbc27c54") {
+    return yield* invalidHistory("Unexpected schema after migration 16 (extension-connection)", 16)
+  }
 })
 
 export const validateRows = Effect.fnUntraced(function* (completed: readonly ReleasedMigration[], verified: number | "legacy") {
   yield* validateConstraints(completed.length)
   if (completed.length >= 13) yield* validateTables(13, identityTables)
   if (completed.length >= 14) yield* validateTables(14, [attemptTable])
+  if (completed.length >= 16) {
+    yield* validateTables(16, [extensionConnectionTable])
+    const sql = yield* SqlClient.SqlClient
+    if ((yield* sql`SELECT 1 FROM extension_connection c WHERE NOT EXISTS (
+      SELECT 1 FROM "oauthClientResource" r WHERE r."clientId" = c.client_id AND r."resourceId" = c.resource
+    ) LIMIT 1`).length) return yield* invalidHistory("Invalid extension connection resource after migration 16", 16)
+  }
   // New uploads may contain explicit zero regions after the conversion.
   if (verified === "legacy") yield* validateData(completed, true)
   else if (verified < completed.length) yield* validateData(completed.slice(verified), false)

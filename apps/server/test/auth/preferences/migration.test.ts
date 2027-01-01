@@ -37,7 +37,7 @@ const installReference = Effect.fnUntraced(function* (options: BetterAuthOptions
   yield* Effect.promise(() => pglite.exec(statements))
 })
 
-const pending = [[13, "better-auth"], [14, "login-attempts"], [15, "eggproject-theme"]]
+const pending = [[13, "better-auth"], [14, "login-attempts"], [15, "eggproject-theme"], [16, "extension-connection"]]
 
 it.effect("creates the exact configured Better Auth tables, fields, constraints and indexes before the attempt table", () =>
   Effect.gen(function* () {
@@ -49,7 +49,7 @@ it.effect("creates the exact configured Better Auth tables, fields, constraints 
       expect(yield* migrate(migrations.slice(0, 13))).toStrictEqual([[13, "better-auth"]])
       expect(yield* releaseSchema).toStrictEqual(expected)
       expect(yield* hasColumn("desk_attempt", "attempts")).toBe(false)
-      expect(yield* migrate(migrations, startup)).toStrictEqual([[14, "login-attempts"], [15, "eggproject-theme"]])
+      expect(yield* migrate(migrations, startup)).toStrictEqual([[14, "login-attempts"], [15, "eggproject-theme"], [16, "extension-connection"]])
       expect(yield* hasColumn("desk_attempt", "attempts")).toBe(true)
     }))
   }))
@@ -205,14 +205,17 @@ it.effect("upgrades only exact classic themes on v0.61.0 accounts after step fou
       const store = yield* StoreMigrator
       const previous = yield* store.read
       expect((yield* releaseRecords).history.slice(0, 11)).toStrictEqual(records.history)
-      expect(yield* migrate(migrations, startup)).toStrictEqual([[15, "eggproject-theme"]])
+      expect(yield* migrate(migrations, startup)).toStrictEqual([[15, "eggproject-theme"], [16, "extension-connection"]])
       const [step] = yield* sql`SELECT xmin::text AS written FROM effect_sql_migrations WHERE migration_id = 15`
       const after = yield* accounts
       expect(after).toStrictEqual(before.map(row => row.theme === "klasszikus"
         ? { ...row, theme: "eggproject", written: step?.written } : row))
       const history = yield* store.read
       expect(history.entries.slice(0, 14)).toStrictEqual(previous.entries)
-      expect(history.entries.slice(14)).toMatchObject([{ id: 15, name: "eggproject-theme", checksum: issuedChecksums[3] }])
+      expect(history.entries.slice(14)).toMatchObject([
+        { id: 15, name: "eggproject-theme", checksum: issuedChecksums[3] },
+        { id: 16, name: "extension-connection", checksum: issuedChecksums[4] },
+      ])
       return { after, history }
     }))
     yield* withStore(folder, Effect.gen(function* () {

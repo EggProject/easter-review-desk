@@ -18,6 +18,7 @@ const releases = [
   [13, "better-auth", "16bebb1ac47bd1c5af386554625184ce02f6c2acf7459ce59b7ae42bb57bb85d"],
   [14, "login-attempts", "5b5d6c36f7d164938fcfc586e1b0ed0ca42b2ce90bf62aef63ef0db751bae940"],
   [15, "eggproject-theme", "b49dca504124fd19e2bb244cafd600293e9ea02a7eb73cd790761e9c177d9ff9"],
+  [16, "extension-connection", "34bb3001941b8034497801cefd026b62cbb508241fd20f1e954caebe364cbe86"],
 ] as const
 
 export const releasedCount = releases.length

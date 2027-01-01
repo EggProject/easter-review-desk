@@ -11,6 +11,11 @@ import { config } from "../../src/settings.ts"
 import { migrations, startup } from "../../src/runtime/store.ts"
 import { withStore } from "../storage/fixtures.ts"
 import { authDatabase } from "./preferences/server.ts"
+import { createLocalJWKSet, jwtVerify } from "jose"
+import {
+  createProtectedRoute, createReader, exchangeToken, extensionClientId, extensionFields, extensionResource,
+  extensionToken, installedOrigin, installedRedirect, issuer, unpackedOrigin, unpackedRedirect,
+} from "./extension-grant.ts"
 
 const origin = "http://localhost"
 const email = "admin@example.invalid"
@@ -18,6 +23,43 @@ const email = "admin@example.invalid"
 const request = (auth: Identity, path: string, value: unknown, headers: Record<string, string> = {}) => Effect.promise(() =>
   auth.handler(new Request(origin + "/api/auth/" + path, {
     method: "POST", headers: { "content-type": "application/json", origin, ...headers }, body: JSON.stringify(value),
+  })))
+
+it.live("records a different verified connection before each grant for the same account without saving a bearer token", () =>
+  Effect.scoped(Effect.gen(function* () {
+    const { auth, route, pglite, database, secret } = yield* createProtectedRoute
+    const { user, cookie } = yield* createReader(auth)
+    const connections = () => Effect.promise(async () => (await pglite.query("SELECT * FROM extension_connection")).rows)
+    expect(yield* connections()).toHaveLength(0)
+    const identifiers = new Set<string>()
+    for (const [source, redirect] of [[installedOrigin, installedRedirect], [unpackedOrigin, unpackedRedirect]] as const) {
+      const fields = yield* extensionFields(auth, cookie, redirect)
+      const response = yield* exchangeToken(route, fields, { origin: source })
+      expect(response.status).toBe(200)
+      expect(response.headers.get("cache-control")).toContain("no-store")
+      const rows = yield* connections()
+      const grant = extensionToken(yield* Effect.promise(() => response.json()))
+      const { payload } = yield* Effect.promise(async () => jwtVerify(grant.access_token, createLocalJWKSet(await auth.api.getJwks()), {
+        audience: extensionResource, issuer, typ: "at+jwt",
+      }))
+      expect(payload.sub).toBe(user.id)
+      expect(payload.client_id).toBe(extensionClientId)
+      expect(payload.exp).toBe(grant.expires_at)
+      if (!payload.jti) throw new Error("Missing token identifier")
+      identifiers.add(payload.jti)
+      expect(rows).toHaveLength(identifiers.size)
+      expect(JSON.stringify(rows).includes(grant.access_token)).toBe(false)
+      expect(rows).toContainEqual({
+        issuer, jti: payload.jti, client_id: extensionClientId, resource: extensionResource, account_id: user.id,
+        installation: new URL(source).hostname, expires_at: new Date(grant.expires_at * 1000), state: "active",
+      })
+      expect((yield* exchangeToken(route, fields, { origin: source })).status).toBe(400)
+      expect(yield* connections()).toStrictEqual(rows)
+    }
+    expect(identifiers.size).toBe(2)
+    const before = yield* connections()
+    yield* Effect.promise(() => identity(database, origin, secret, Date.now, config))
+    expect(yield* connections()).toStrictEqual(before)
   })))
 
 it.effect("registers OAuth and authenticates with atomic per-address lockout while PostgreSQL denies all further DDL", () => Effect.gen(function* () {
@@ -35,9 +77,12 @@ it.effect("registers OAuth and authenticates with atomic per-address lockout whi
   expect(denied).toContain("Unexpected DDL")
   const auth = yield* Effect.promise(() => identity(database, origin, randomUUID(), () => clock.currentTimeMillisUnsafe(), config))
   // A second process can open the store as soon as the server announces readiness.
-  const resources = 'SELECT identifier FROM "oauthResource"'
+  const resources = 'SELECT identifier FROM "oauthResource" ORDER BY identifier'
   const registered = (yield* Effect.promise(() => pglite.query(resources))).rows
-  expect(registered).toEqual([{ identifier: new URL("/mcp", origin).href }])
+  expect(registered).toEqual([
+    { identifier: new URL("/api/extension", origin).href },
+    { identifier: new URL("/mcp", origin).href },
+  ])
   const password = randomUUID()
   const body = { email, password, name: "Admin", role: "admin" as const }
   yield* Effect.promise(() => auth.api.createUser({ body }))
@@ -97,7 +142,7 @@ it.effect("preserves remaining attempts, the active lock and its precise expiry 
       const sql = yield* SqlClient.SqlClient
       yield* sql`INSERT INTO desk_attempt VALUES (${email}, ${attempts - 2}, ${expires}), (${locked}, ${attempts}, ${expires})`
       expect(yield* counters).toStrictEqual(original)
-      expect(yield* migrate(migrations, startup)).toStrictEqual([[13, "better-auth"], [14, "login-attempts"], [15, "eggproject-theme"]])
+      expect(yield* migrate(migrations, startup)).toStrictEqual([[13, "better-auth"], [14, "login-attempts"], [15, "eggproject-theme"], [16, "extension-connection"]])
       const auth = yield* open
       for (const address of [email, locked]) {
         yield* Effect.promise(() => auth.api.createUser({ body: { email: address, password, name: "Reader" } }))

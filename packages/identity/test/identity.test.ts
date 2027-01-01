@@ -35,7 +35,15 @@ it("accepts identity settings independently of MCP file transfers", () => {
       accessTokenExpiresIn: 3600, refreshTokenExpiresIn: 2592000,
       protocolVersion: "2026-07-28", legacyProtocolVersion: "2025-06-18", scope: "desk",
     },
-    auth: { apiKeyRateLimitEnabled: false, secretFile: "auth.env", secretBytes: 32, attempts: 5, lockMs: 900000 },
+    auth: {
+      apiKeyRateLimitEnabled: false, secretFile: "auth.env", secretBytes: 32, attempts: 5, lockMs: 900000,
+      extensionOrigins: ["chrome-extension://" + "a".repeat(32), "chrome-extension://" + "b".repeat(32)] as const,
+    },
   }
   expect(Schema.decodeUnknownSync(identitySettings)(settings)).toStrictEqual(settings)
+  const [first, second] = settings.auth.extensionOrigins
+  for (const extensionOrigins of [undefined, null, [], [first], [first, first], [first, second, first],
+    [first, "https://example.invalid"], [first, second + "/"], [123, second], ["chrome-extension://invalid", second]]) {
+    expect(Schema.is(identitySettings)({ ...settings, auth: { ...settings.auth, extensionOrigins } })).toBe(false)
+  }
 })

@@ -49,7 +49,7 @@ export const replayRelease = Effect.gen(function* () {
   expect(yield* read("SELECT session_id, issue_key FROM submission WHERE id = $1", media.submission))
     .toStrictEqual([{ session_id: "review-session", issue_key: "SHOP-101" }])
   expect(yield* read("SELECT migration_id FROM effect_sql_migrations ORDER BY migration_id"))
-    .toStrictEqual(Array.from({ length: 15 }, (_, index) => ({ migration_id: index + 1 })))
+    .toStrictEqual(Array.from({ length: 16 }, (_, index) => ({ migration_id: index + 1 })))
   for (const [id, item] of [[page, upgradedPage], [text, markedText]] as const) {
     const markers = yield* read("SELECT content::jsonb -> 'markers' AS markers FROM review_intake WHERE review_id = $1", id)
     expect(markers).toStrictEqual([{ markers: item.markers }])

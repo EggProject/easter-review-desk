@@ -1,30 +1,18 @@
 import { identityDatabase } from "./database.ts"
-import { randomUUID } from "node:crypto"
+import { createHash, randomBytes, randomUUID } from "node:crypto"
 import { expect, it } from "@effect/vitest"
 import { CLIENT_CAPABILITIES_META_KEY, PROTOCOL_VERSION_META_KEY } from "@modelcontextprotocol/server"
 import { Effect, Schema } from "effect"
 import { Sse } from "effect/encoding"
-import { access } from "../../src/runtime/identity.ts"
 import { identity } from "@easter-review-desk/identity/identity"
 import { config } from "../../src/settings.ts"
+import {
+  createProtectedRoute, createReader, exchangeToken, extensionClientId, extensionFields, extensionRedirects,
+  extensionResource, extensionScopes, extensionToken, grantAuthorizationCode, installedOrigin, installedRedirect, issuer, origin,
+} from "./extension-grant.ts"
 
-const origin = "http://localhost"
 const resource = origin + "/mcp"
-const issuer = origin + "/api/auth"
-
-const createProtectedRoute = Effect.gen(function* () {
-  const { database } = yield* identityDatabase
-  const secret = randomUUID()
-  const auth = yield* Effect.promise(() => identity(database, origin, secret, Date.now, config))
-  const route = access(auth, secret, origin, origin, async (request) => {
-    expect(new URL(request.url).pathname).toBe("/api/sessions")
-    return new Response(await request.text())
-  }, Date.now, () => { throw new Error("Unexpected preferences change") })
-  const sign = (aud: string, scope: string) => Effect.promise(async () => (await auth.api.signJWT({
-    body: { payload: { iss: issuer, aud, scope, azp: randomUUID(), sub: randomUUID() } },
-  })).token)
-  return { route, sign }
-})
+const required = Schema.decodeUnknownSync(Schema.NonEmptyString)
 
 const checkToolsAndOpenSession = (request: (method: string, parameters?: Record<string, unknown>) => Effect.Effect<unknown>) => Effect.gen(function* () {
   const list = Schema.decodeUnknownSync(Schema.Struct({ result: Schema.Struct({
@@ -42,7 +30,7 @@ const checkToolsAndOpenSession = (request: (method: string, parameters?: Record<
 })
 
 it.effect("publishes OAuth metadata and checks bearer claims before SDK discovery", () => Effect.gen(function* () {
-  const { route, sign } = yield* createProtectedRoute
+  const { route, sign, auth } = yield* createProtectedRoute
   const get = (path: string) => Effect.gen(function* () {
     const response = yield* route(new Request(origin + path), path)
     expect(response?.status).toBe(200)
@@ -69,13 +57,22 @@ it.effect("publishes OAuth metadata and checks bearer claims before SDK discover
   expect(challenge.status).toBe(401)
   const metadata = "/.well-known/oauth-protected-resource/mcp"
   expect(challenge.headers.get("www-authenticate")).toContain(origin + metadata)
-  expect(yield* get(metadata)).toMatchObject({ resource, authorization_servers: [issuer] })
+  expect(yield* get(metadata)).toMatchObject({ resource, authorization_servers: [issuer], scopes_supported: [config.mcp.scope] })
   expect(yield* get("/.well-known/oauth-authorization-server/api/auth")).toMatchObject({
     issuer, authorization_endpoint: issuer + "/oauth2/authorize", token_endpoint: issuer + "/oauth2/token",
     response_types_supported: ["code"],
     code_challenge_methods_supported: ["S256"],
     client_id_metadata_document_supported: true,
+    scopes_supported: [config.mcp.scope, "offline_access"],
   })
+  const { cookie } = yield* createReader(auth)
+  const baseScopes = ["extension:submit", "extension:events", "extension:theme"]
+  const fields = yield* extensionFields(auth, cookie, installedRedirect, baseScopes)
+  const grant = yield* exchangeToken(route, fields, { origin: installedOrigin })
+  expect(grant.status).toBe(200)
+  const extension = extensionToken(yield* Effect.promise(() => grant.json()))
+  expect(extension.scope.split(" ").sort()).toEqual([...baseScopes].sort())
+  expect((yield* discover(extension.access_token)).status).toBe(401)
   const token = yield* sign(resource, config.mcp.scope)
   expect((yield* discover("opaque")).status).toBe(401)
   expect((yield* discover(token + "bad")).status).toBe(401)
@@ -151,4 +148,188 @@ it.effect("authenticates Codex, reads the skill and opens a Review Desk session 
     expect(value).toMatchObject({ jsonrpc: "2.0", id: method })
     return value
   }))
+}))
+
+it.effect("registers the public extension OAuth client with one exclusive resource link", () => Effect.gen(function* () {
+  const { pglite } = yield* createProtectedRoute
+  const clients = (yield* Effect.promise(() => pglite.query<{
+    clientId: string
+    clientSecret: string | null
+    clientDiscoveryId: string | null
+    disabled: boolean | null
+    skipConsent: boolean | null
+    scopes: string[] | null
+    clientCredentialsScopes: string[] | null
+    redirectUris: string[]
+    tokenEndpointAuthMethod: string | null
+    applicationType: string | null
+    grantTypes: string[] | null
+    responseTypes: string[] | null
+    requirePKCE: boolean | null
+    dpopBoundAccessTokens: boolean | null
+    userId: string | null
+    referenceId: string | null
+  }>(`SELECT "clientId", "clientSecret", "clientDiscoveryId", "disabled", "skipConsent",
+      "scopes", "clientCredentialsScopes", "redirectUris", "tokenEndpointAuthMethod",
+      "applicationType", "grantTypes", "responseTypes", "requirePKCE",
+      "dpopBoundAccessTokens", "userId", "referenceId"
+    FROM "oauthClient" WHERE "clientId" = $1`, [extensionClientId]))).rows
+  expect(clients).toHaveLength(1)
+  expect(clients[0]).toMatchObject({
+    clientId: extensionClientId,
+    clientSecret: null,
+    clientDiscoveryId: null,
+    disabled: false,
+    skipConsent: false,
+    scopes: extensionScopes,
+    clientCredentialsScopes: [],
+    redirectUris: extensionRedirects,
+    tokenEndpointAuthMethod: "none",
+    applicationType: "web",
+    grantTypes: ["authorization_code"],
+    responseTypes: ["code"],
+    requirePKCE: true,
+    dpopBoundAccessTokens: false,
+    userId: null,
+    referenceId: null,
+  })
+  const resources = (yield* Effect.promise(() => pglite.query<{
+    identifier: string
+    allowedScopes: string[] | null
+    disabled: boolean | null
+  }>(`SELECT "identifier", "allowedScopes", "disabled" FROM "oauthResource"
+    WHERE "identifier" = $1`, [extensionResource]))).rows
+  expect(resources).toEqual([{ identifier: extensionResource, allowedScopes: extensionScopes, disabled: false }])
+  const mcpResources = (yield* Effect.promise(() => pglite.query<{ identifier: string }>(
+    `SELECT "identifier" FROM "oauthResource" WHERE "identifier" = $1`, [resource]))).rows
+  expect(mcpResources).toEqual([{ identifier: resource }])
+  const links = (yield* Effect.promise(() => pglite.query<{ clientId: string; resourceId: string }>(
+    `SELECT "clientId", "resourceId" FROM "oauthClientResource" ORDER BY "clientId", "resourceId"`))).rows
+  expect(links).toEqual([{ clientId: extensionClientId, resourceId: extensionResource }])
+}))
+
+it.effect("stops on foreign extension resource links without changing the stored links", () => Effect.gen(function* () {
+  const { pglite, database } = yield* identityDatabase
+  const secret = randomUUID()
+  yield* Effect.promise(() => identity(database, origin, secret, Date.now, config))
+  const readLinks = () => Effect.promise(async () => (await pglite.query<{ clientId: string; resourceId: string }>(
+    `SELECT "clientId", "resourceId" FROM "oauthClientResource" ORDER BY "clientId", "resourceId"`)).rows)
+  const reopen = () => Effect.flip(Effect.tryPromise({
+    try: () => identity(database, origin, secret, Date.now, config),
+    catch: (cause) => cause instanceof Error ? cause.message : String(cause),
+  }))
+  const extensionLinkId = randomUUID()
+  yield* Effect.promise(() => pglite.query(
+    `INSERT INTO "oauthClientResource" ("id", "clientId", "resourceId", "createdAt") VALUES ($1, $2, $3, NOW())`,
+    [extensionLinkId, extensionClientId, resource],
+  ))
+  const withForeignResource = yield* readLinks()
+  expect(withForeignResource).toHaveLength(2)
+  expect(yield* reopen()).toContain("unexpected resource link")
+  expect(yield* readLinks()).toEqual(withForeignResource)
+  yield* Effect.promise(() => pglite.query(`DELETE FROM "oauthClientResource" WHERE "id" = $1`, [extensionLinkId]))
+  yield* Effect.promise(() => pglite.query(
+    `INSERT INTO "oauthClient" ("id", "clientId", "redirectUris") VALUES ($1, $2, $3::jsonb)`,
+    [randomUUID(), "foreign-client", JSON.stringify(["https://foreign.invalid/callback"])],
+  ))
+  yield* Effect.promise(() => pglite.query(
+    `INSERT INTO "oauthClientResource" ("id", "clientId", "resourceId", "createdAt") VALUES ($1, $2, $3, NOW())`,
+    [randomUUID(), "foreign-client", extensionResource],
+  ))
+  const withForeignClient = yield* readLinks()
+  expect(withForeignClient).toHaveLength(2)
+  expect(yield* reopen()).toContain("unexpected resource link")
+  expect(yield* readLinks()).toEqual(withForeignClient)
+}))
+
+it.effect("stops on a differently configured extension client or resource without overwriting it", () => Effect.gen(function* () {
+  const { pglite, database } = yield* identityDatabase
+  const secret = randomUUID()
+  yield* Effect.promise(() => identity(database, origin, secret, Date.now, config))
+  const reopen = () => Effect.flip(Effect.tryPromise({
+    try: () => identity(database, origin, secret, Date.now, config),
+    catch: (cause) => cause instanceof Error ? cause.message : String(cause),
+  }))
+  yield* Effect.promise(() => pglite.query(
+    `UPDATE "oauthClient" SET "skipConsent" = true WHERE "clientId" = $1`, [extensionClientId]))
+  expect(yield* reopen()).toContain("client")
+  const client = (yield* Effect.promise(() => pglite.query<{ skipConsent: boolean | null }>(
+    `SELECT "skipConsent" FROM "oauthClient" WHERE "clientId" = $1`, [extensionClientId]))).rows
+  expect(client).toEqual([{ skipConsent: true }])
+  yield* Effect.promise(() => pglite.query(
+    `UPDATE "oauthClient" SET "skipConsent" = false WHERE "clientId" = $1`, [extensionClientId]))
+  const extraScopes = [...extensionScopes, config.mcp.scope]
+  yield* Effect.promise(() => pglite.query(
+    `UPDATE "oauthResource" SET "allowedScopes" = $1::jsonb WHERE "identifier" = $2`,
+    [JSON.stringify(extraScopes), extensionResource]))
+  expect(yield* reopen()).toContain("resource")
+  const resourceRow = (yield* Effect.promise(() => pglite.query<{ allowedScopes: string[] | null }>(
+    `SELECT "allowedScopes" FROM "oauthResource" WHERE "identifier" = $1`, [extensionResource]))).rows
+  expect(resourceRow).toEqual([{ allowedScopes: extraScopes }])
+}))
+
+it.effect("returns the minimal account field only for the extension authorization code grant", () => Effect.gen(function* () {
+  const { auth, route } = yield* createProtectedRoute
+  const { user, cookie } = yield* createReader(auth)
+  const extensionResponse = yield* exchangeToken(route, yield* extensionFields(auth, cookie), { origin: installedOrigin })
+  expect(extensionResponse.status).toBe(200)
+  const issuedExtension = extensionToken(yield* Effect.promise(() => extensionResponse.json()))
+  expect(issuedExtension.account).toEqual({ id: user.id, email: user.email })
+  expect(issuedExtension.scope.split(" ").sort()).toEqual([...extensionScopes].sort())
+  const crossResourceQuery = new URLSearchParams({
+    client_id: extensionClientId,
+    redirect_uri: installedRedirect,
+    response_type: "code",
+    scope: extensionScopes.join(" "),
+    resource,
+    state: randomUUID(),
+    code_challenge_method: "S256",
+    code_challenge: createHash("sha256").update(randomBytes(32)).digest("base64url"),
+  })
+  const denied = yield* Effect.promise(() => auth.handler(new Request(
+    origin + "/api/auth/oauth2/authorize?" + crossResourceQuery.toString(), { headers: { cookie } })))
+  const deniedLocation = denied.headers.get("location")
+  expect(new URL(required(deniedLocation), origin).searchParams.get("error")).toBe("invalid_target")
+  const callback = "https://client.invalid/callback"
+  const mcpScope = config.mcp.scope + " offline_access"
+  const mcpClient = yield* Effect.promise(() => auth.api.adminCreateOAuthClient({
+    headers: new Headers({ cookie }),
+    body: {
+      redirect_uris: [callback],
+      scope: mcpScope,
+      grant_types: ["authorization_code", "refresh_token"],
+      token_endpoint_auth_method: "none",
+      resources: [resource],
+    },
+  }))
+  const mcpGrant = yield* grantAuthorizationCode(auth, cookie, {
+    clientId: mcpClient.client_id,
+    redirectUri: callback,
+    scope: mcpScope,
+    resource,
+  })
+  const mcpResponse = yield* exchangeToken(route, new URLSearchParams({
+    grant_type: "authorization_code",
+    client_id: mcpClient.client_id,
+    resource,
+    redirect_uri: callback,
+    code: mcpGrant.code,
+    code_verifier: mcpGrant.verifier,
+  }))
+  expect(mcpResponse.status).toBe(200)
+  const mcpBody: unknown = yield* Effect.promise(() => mcpResponse.json())
+  expect(mcpBody).not.toHaveProperty("account")
+  const mcpTokens = Schema.decodeUnknownSync(Schema.Struct({
+    access_token: Schema.NonEmptyString,
+    refresh_token: Schema.NonEmptyString,
+  }))(mcpBody)
+  const refreshedResponse = yield* exchangeToken(route, new URLSearchParams({
+    grant_type: "refresh_token",
+    client_id: mcpClient.client_id,
+    resource,
+    refresh_token: mcpTokens.refresh_token,
+  }))
+  expect(refreshedResponse.status).toBe(200)
+  const refreshedBody: unknown = yield* Effect.promise(() => refreshedResponse.json())
+  expect(refreshedBody).not.toHaveProperty("account")
 }))

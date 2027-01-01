@@ -11,14 +11,23 @@ import { Schema } from "effect"
 import type { Pool } from "pg"
 import { additionalFields } from "./preferences/fields.ts"
 import { attempts } from "./attempts.ts"
+import { extensionClientId, extensionResource, extensionScopes, permitsExtensionGrant } from "./extension-client.ts"
+import { registerExtensionClient } from "./extension-registration.ts"
 
 const login = Schema.Struct({ email: Schema.NonEmptyString })
 
-export async function identityOptions(database: NonNullable<BetterAuthOptions["database"]>, baseURL: string, secret: string, now: () => number, config: IdentitySettings) {
+async function prepareIdentity(
+  database: NonNullable<BetterAuthOptions["database"]>,
+  baseURL: string,
+  secret: string,
+  now: () => number,
+  config: IdentitySettings,
+) {
   const { kysely } = await createKyselyAdapter({ database })
   if (!kysely) throw new Error("Missing authentication database")
   const counter = attempts(kysely, config.auth)
-  return {
+  const extensionResourceUrl = extensionResource(baseURL)
+  const options = {
     database, baseURL, secret,
     user: { additionalFields },
     emailAndPassword: { enabled: true, disableSignUp: true },
@@ -33,6 +42,16 @@ export async function identityOptions(database: NonNullable<BetterAuthOptions["d
         loginPage: "/login",
         consentPage: "/consent",
         scopes: [config.mcp.scope, "offline_access"],
+        advertisedMetadata: { scopes_supported: [config.mcp.scope, "offline_access"] },
+        resources: [{ identifier: extensionResourceUrl, allowedScopes: [...extensionScopes] }],
+        customTokenResponseFields: ({ grantType, user, scopes, verificationValue }) => {
+          if (grantType !== "authorization_code" || !verificationValue) return {}
+          if (verificationValue.query.client_id !== extensionClientId(baseURL)) return {}
+          const resources = verificationValue.resource
+          if (resources?.length !== 1 || resources[0] !== extensionResourceUrl || !permitsExtensionGrant(scopes)) return {}
+          if (!user || typeof user.id !== "string" || !user.id || typeof user.email !== "string" || !user.email) return {}
+          return { account: { id: user.id, email: user.email } }
+        },
         accessTokenExpiresIn: config.mcp.accessTokenExpiresIn,
         refreshTokenExpiresIn: config.mcp.refreshTokenExpiresIn,
       }),
@@ -52,15 +71,23 @@ export async function identityOptions(database: NonNullable<BetterAuthOptions["d
       }),
     },
   } satisfies BetterAuthOptions
+  return { options, kysely }
+}
+
+export async function identityOptions(database: NonNullable<BetterAuthOptions["database"]>, baseURL: string, secret: string, now: () => number, config: IdentitySettings) {
+  const { options } = await prepareIdentity(database, baseURL, secret, now, config)
+  return options
 }
 
 export async function identity(...parameters: Parameters<typeof identityOptions>) {
-  const options = await identityOptions(...parameters)
+  const [, baseURL, , , config] = parameters
+  const { options, kysely } = await prepareIdentity(...parameters)
   // Plugin initialization writes the OAuth resource. Finish it before the
   // server announces that another process can open the same store.
   const auth = betterAuth(options)
   await auth.$context
-  return auth
+  await registerExtensionClient(kysely, baseURL, config.auth.extensionOrigins)
+  return Object.assign(auth, { extension: { origins: config.auth.extensionOrigins, database: kysely } })
 }
 
 export type Identity = Awaited<ReturnType<typeof identity>> & { readonly preferencesDatabase?: Pool }

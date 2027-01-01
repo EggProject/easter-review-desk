@@ -50,7 +50,7 @@ it("requires every field, rejects unknown keys at each level and freezes decoded
     if (typeof section !== "object") continue
     expect(Object.isFrozen(section)).toBe(true)
   }
-  for (const name of ["listener", "extension", "frame", "static", "delivery", "tests", "storage", "database"] as const) {
+  for (const name of ["listener", "extension", "auth", "frame", "static", "delivery", "tests", "storage", "database"] as const) {
     const section = config[name]
     expect(() => decodeConfig({ ...config, [name]: { ...section, extra: true } })).toThrow()
     for (const key of Object.keys(section)) {
@@ -59,6 +59,33 @@ it("requires every field, rejects unknown keys at each level and freezes decoded
   }
   expect(Object.isFrozen(config)).toBe(true)
   expect(() => decodeConfig(null)).toThrow()
+})
+
+it("accepts exactly two distinct canonical Chrome extension origins and rejects invalid or duplicate pairs", () => {
+  const installed = `chrome-extension://${"a".repeat(32)}`
+  const unpacked = `chrome-extension://${"p".repeat(32)}`
+  const [registeredInstalled, registeredUnpacked] = config.auth.extensionOrigins
+  expect(registeredInstalled).not.toBe(registeredUnpacked)
+  const decoded = decodeConfig({ ...config, auth: { ...config.auth, extensionOrigins: [installed, unpacked] } })
+  expect(decoded.auth.extensionOrigins).toStrictEqual([installed, unpacked])
+  for (const extensionOrigins of [
+    [registeredInstalled, registeredInstalled],
+    [registeredUnpacked, registeredUnpacked],
+    [installed],
+    [installed, unpacked, installed],
+    [installed, `chrome-extension://${"q".repeat(32)}`],
+    [installed, `chrome-extension://${"A".repeat(32)}`],
+    [installed, `chrome-extension://${"a".repeat(31)}`],
+    [installed, `chrome-extension://${"p".repeat(33)}`],
+    [installed, `${unpacked}/`],
+    [installed, unpacked.replace("chrome-extension://", "https://")],
+    [installed, `${unpacked} `],
+    [installed, 32],
+    "chrome-extension://",
+  ]) {
+    expect(() => decodeConfig({ ...config, auth: { ...config.auth, extensionOrigins } }),
+      JSON.stringify(extensionOrigins)).toThrow()
+  }
 })
 
 it("takes the socket connection limit from the PostgreSQL test settings", () => {
@@ -128,6 +155,17 @@ it.live("applies listener defaults, CLI overrides, published protocols and exten
       }))
       expect(check(config.extension.origin)).toBe(submissionPath)
       expect(check(`chrome-extension://${"a".repeat(32)}`)).toMatchObject({ status: 403 })
+      const token = (origin: string, role?: "shared" | "desk" | "html", host = trust.desk.host) =>
+        trust.check(new Request(new URL("/api/auth/oauth2/token", trust.desk), {
+          method: "POST", headers: { origin, host },
+        }), role)
+      for (const origin of config.auth.extensionOrigins) {
+        expect(token(origin)).toBe("/api/auth/oauth2/token")
+        expect(token(origin, "desk")).toBe("/api/auth/oauth2/token")
+        expect(token(origin, "html")).toMatchObject({ status: 403 })
+      }
+      expect(token(`chrome-extension://${"a".repeat(32)}`)).toMatchObject({ status: 403 })
+      expect(token(config.auth.extensionOrigins[0], "shared", new URL("https://html.test").host)).toMatchObject({ status: 403 })
     }))
     yield* runServerCommand([
       ...postgres, "--data-dir=.", "--host=desk", "--port=4444", "--html-port=0",

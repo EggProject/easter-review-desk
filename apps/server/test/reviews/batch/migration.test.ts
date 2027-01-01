@@ -24,7 +24,7 @@ const readResult = Schema.decodeUnknownSync(Schema.Struct({ result: Schema.Strin
 const afterTen = [
   { migration_id: 11, name: "batch-summary" }, { migration_id: 12, name: "whole-element-marks" },
   { migration_id: 13, name: "better-auth" }, { migration_id: 14, name: "login-attempts" },
-  { migration_id: 15, name: "eggproject-theme" },
+  { migration_id: 15, name: "eggproject-theme" }, { migration_id: 16, name: "extension-connection" },
 ]
 
 const stored = Effect.fnUntraced(function* (folder: string) {

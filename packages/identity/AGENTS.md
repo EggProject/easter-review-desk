@@ -12,6 +12,17 @@ Open authentication only after the storage migrations commit. OAuth initializati
 When changing plugins, models or preference fields, compare the configured PostgreSQL schema in `apps/server/test/auth/preferences/migration.test.ts`.
 Release changes to that schema as [new storage migrations](../storage/AGENTS.md#add-a-desk-migration).
 
+Use the OAuth provider already installed by the MCP plugin. Keep MCP discovery
+limited to its existing scopes. The extension's client ID is `review-desk-extension@`
+followed by the canonical Desk origin. It has exactly one resource on that origin,
+`/api/extension`. Reject mismatched clients or links at startup. Never repair them
+by granting another resource.
+
+Require the exact Chrome origin and callback pair and an S256 proof. The public
+client uses only the authorization code grant. Return the account ID and email
+only for the extension. Verify the signed JWT and persist its connection before
+returning the response. A failed or skipped insert must withhold the token.
+
 Keep Better Auth in the `src/auth` directory. Only a verified key can reach the extension submission callback. Keep secrets out of responses, logs and errors. Test changes with the server access and migration suites.
 
 Use the pinned Effect guide and keep strict optional fields enabled. Run `mise exec -- bun run test` here to check the public entry through `test/identity.test.ts`. Check the affected server consumers after a change.

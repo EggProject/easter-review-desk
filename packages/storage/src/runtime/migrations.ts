@@ -8,6 +8,7 @@ import { noOptionLabelMigration } from "../reviews/lifecycle/migrations/no-optio
 import { marksMigration } from "../reviews/marks/migrations/marks.ts"
 import { sessionsMigration } from "../sessions/migrations/sessions.ts"
 import { attemptMigration } from "../storage/attempt-migration.ts"
+import { extensionConnectionMigration } from "../storage/extension-connection-migration.ts"
 import { identityMigration } from "../storage/identity-migrations.ts"
 import { reviewMigration } from "../storage/migrations/review.ts"
 import { migrationChecksum } from "../storage/checksum.ts" with { type: "macro" }
@@ -37,4 +38,6 @@ export const reviewMigrations = (restore: ArchiveBatch, archiveChecksum: string)
   releaseMigration({ id: 14, name: "login-attempts", run: attemptMigration },
     migrationChecksum("./attempt-migration.ts", "./schema.ts")),
   releaseMigration({ id: 15, name: "eggproject-theme", run: themeMigration }, migrationChecksum("./theme-migration.ts")),
+  releaseMigration({ id: 16, name: "extension-connection", run: extensionConnectionMigration },
+    migrationChecksum("./extension-connection-migration.ts", "./schema.ts")),
 ]

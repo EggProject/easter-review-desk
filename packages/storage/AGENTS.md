@@ -38,6 +38,12 @@ Step 15 replaces only the exact value `klasszikus` in `"user".theme` with `eggpr
 It leaves nulls, other themes, colour modes and languages unchanged.
 In `src/storage`, keep `identity-migrations.ts`, `identity-schema.ts`, `schema.ts` and `constraints.ts` unchanged for step 13.
 Preserve `attempt-migration.ts` and `schema.ts` for step 14 and `theme-migration.ts` for step 15.
+
+Step 16 adds `extension_connection`. Its checksum covers `extension-connection-migration.ts`
+and `schema.ts`. Identify a connection by its issuer and verified JWT ID. Keep the
+account and client-resource foreign keys and store the extension ID, expiry and
+state. Never store bearer tokens. Check upgrades from both the released fixture
+and step 15 before changing this schema.
 Compare new versions against the configured adapter and verify adoption before opening authentication.
 
 ## Development

@@ -12,7 +12,7 @@ import { expectFailedStartup, snapshot } from "./migration-fixtures.ts"
 import { failedStore } from "./migration-layer.ts"
 import { restoreRelease } from "./upgrade-fixture.ts"
 
-it.effect.each([12, 13, 14, 15])("never opens a listener or identity connection when migration %i fails",
+it.effect.each([12, 13, 14, 15, 16])("never opens a listener or identity connection when migration %i fails",
   version => expectFailedStartup(version, serve))
 
 it.effect.each(["lock", 13] as const)("keeps only the initial diagnostic when rollback also fails after %s", step =>
@@ -72,7 +72,7 @@ it.effect("rolls back every pending conversion, table and checksum when the exis
       const sql = yield* SqlClient.SqlClient
       yield* sql`ALTER TABLE desk_attempt ALTER COLUMN until_ms TYPE bigint`
       expect(yield* migrate(migrations, startup)).toStrictEqual([
-        [12, "whole-element-marks"], [13, "better-auth"], [14, "login-attempts"], [15, "eggproject-theme"],
+        [12, "whole-element-marks"], [13, "better-auth"], [14, "login-attempts"], [15, "eggproject-theme"], [16, "extension-connection"],
       ])
       expect(yield* sql`SELECT content FROM review_intake`).toStrictEqual([{ content: content(1) }])
       expect(yield* sql`SELECT attempts, until_ms::text FROM desk_attempt WHERE email = 'reader@example.invalid'`)
