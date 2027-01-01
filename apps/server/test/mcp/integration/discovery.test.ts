@@ -1,7 +1,7 @@
-import { config } from "../../../src/config.ts"
+import { config as transportSettings, config } from "../../../src/settings.ts"
 import { connect } from "@easter-review-desk/test-fixtures/server/mcp/integration/http"
-import { text } from "../../../src/mcp/skill/SKILL.ts"
-import { FileInfo } from "../../../src/mcp/media/transfers.ts"
+import { text } from "@easter-review-desk/hyper-transport/mcp/skill/SKILL"
+import { fileInfo } from "@easter-review-desk/hyper-transport/mcp/media/transfers"
 import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
 import { tools, mcpParseOptions } from "@easter-review-desk/mcp-contract/mcp-contract"
 import { expect, it } from "@effect/vitest"
@@ -50,7 +50,7 @@ it.live("discovers session_open, the eight public tools, their schemas, Tasks an
         const actual = listed.find((tool) => tool.name === name)
         const session_id = Schema.optionalKey(Schema.String)
         const schema = name === "review_send" ? Schema.Union([
-          Schema.Struct({ session_id, file: FileInfo }), Schema.Struct({ session_id, review: tools.review_send.input }),
+          Schema.Struct({ session_id, file: fileInfo(transportSettings.mcp) }), Schema.Struct({ session_id, review: tools.review_send.input }),
         ]) : name === "review_get" ? Schema.Struct({ ...tools.review_get.input.fields, session_id }) : definition.input
         const input = Schema.toStandardJSONSchemaV1(Schema.toStandardSchemaV1(schema, {
           parseOptions: mcpParseOptions,

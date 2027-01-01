@@ -1,10 +1,10 @@
+import { config as transportSettings, config } from "../../../../src/settings.ts"
 import { withListener } from "@easter-review-desk/test-fixtures/server/mcp/tools/submissions/wire"
 import { handler, type Wire } from "../handler.ts"
 import { randomUUID } from "node:crypto"
-import { transfers } from "../../../../src/mcp/media/transfers.ts"
-import { registerSubmissionAssign } from "../../../../src/mcp/tools/submission-assign/register.ts"
-import { registerSubmissionsList } from "../../../../src/mcp/tools/submissions-list/register.ts"
-import { config } from "../../../../src/config.ts"
+import { transfers } from "@easter-review-desk/hyper-transport/mcp/media/transfers"
+import { registerSubmissionAssign } from "@easter-review-desk/hyper-transport/mcp/tools/submission-assign/register"
+import { registerSubmissionsList } from "@easter-review-desk/hyper-transport/mcp/tools/submissions-list/register"
 import { CLIENT_CAPABILITIES_META_KEY, PROTOCOL_VERSION_META_KEY } from "@modelcontextprotocol/server"
 import { projectAddress } from "../project.ts"
 
@@ -15,7 +15,7 @@ type Call = (name: Tool, args: Record<string, unknown>) => Promise<Awaited<Retur
 
 export async function withWire(address: string, _folder: string, use: (call: Call, listTools: () => ReturnType<Request>) => Promise<void>) {
   await withListener(async (listener, origin) => {
-    const files = transfers(origin, randomUUID(), Date.now)
+    const files = transfers(transportSettings.mcp, origin, randomUUID(), Date.now)
     listener.on("request", (req, res) => {
       const request = new Request(new URL(req.url ?? "/", origin).href)
       void files.handle(request, (source) => fetch(new URL(new URL(source.url).pathname, address)))

@@ -172,7 +172,6 @@
       "@/screens/review-html"
     ],
     "package to application: packages/test-kit/browser/html-mark-capture/serve.ts": [
-      "../../../../apps/server/src/http/html/routes.ts",
       "../../../../apps/server/test/queries/http.ts",
       "../../../../apps/server/test/reviews/batch/store.ts"
     ],
@@ -183,7 +182,6 @@
       "@/components/review/variants/variants-viewer"
     ],
     "package to application: packages/test-kit/browser/html-variants/marks-serve.ts": [
-      "../../../../apps/server/src/http/html/routes.ts",
       "../../../../apps/server/test/queries/http.ts",
       "../../../../apps/server/test/reviews/batch/store.ts"
     ],
@@ -239,9 +237,6 @@
       "@/lib/desk-feedback",
       "@/screens/review-variants"
     ],
-    "package to application: packages/test-kit/browser/live-page-submit/inventory.ts": [
-      "../../../../apps/server/src/config.ts"
-    ],
     "package to application: packages/test-kit/browser/live-state/bundle.ts": [
       "../../../../apps/web/build-options.ts"
     ],
@@ -268,8 +263,6 @@
       "@/screens/review-image"
     ],
     "package to application: packages/test-kit/browser/review-changes/review-changes.spec.ts": [
-      "../../../../apps/server/src/mcp/tools/review-annotate/register.ts",
-      "../../../../apps/server/src/mcp/tools/review-withdraw/register.ts",
       "../../../../apps/server/test/mcp/tools/handler.ts"
     ],
     "package to application: packages/test-kit/browser/review-changes/serve.ts": [
@@ -298,8 +291,6 @@
       "@/lib/desk-feedback"
     ],
     "package to application: packages/test-kit/browser/review-send/desk.ts": [
-      "../../../../apps/server/src/mcp/media/transfers.ts",
-      "../../../../apps/server/src/mcp/tools/review-send/register.ts",
       "../../../../apps/server/test/mcp/tools/handler.ts"
     ],
     "package to application: packages/test-kit/browser/submission-storage/bundle.ts": [

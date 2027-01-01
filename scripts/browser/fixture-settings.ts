@@ -1,10 +1,10 @@
 import { Schema } from "effect"
-import server from "../../apps/server/config.json" with { type: "json" }
+import { serverData } from "./server-settings.mts"
 import { config } from "@easter-review-desk/review-state/config"
 
 const assets = Schema.decodeUnknownSync(Schema.Struct({
   web: Schema.NonEmptyString, document: Schema.NonEmptyString,
-}))(server.static)
+}))(serverData.static)
 
 export const fixtureSettings = {
   staticFiles: [assets.web, assets.document],

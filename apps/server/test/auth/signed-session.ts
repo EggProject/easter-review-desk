@@ -1,4 +1,4 @@
-import { config } from "../../src/config.ts"
+import { config } from "../../src/settings.ts"
 import { prepareStore } from "../../src/runtime/prepare.ts"
 import { openTestPostgres } from "../runtime/postgres.ts"
 import { randomUUID } from "node:crypto"

@@ -1,13 +1,13 @@
 import { serveMedia } from "@easter-review-desk/test-fixtures/server/http/media/serve"
 import { config as kit } from "@easter-review-desk/browser-harness/config"
 import { runMain } from "../../../src/runtime/run-main.ts"
-import { config as settings, fixtureLogs, storageLayer } from "../../../src/config.ts"
+import { config as settings, fixtureLogs, storageLayer } from "../../../src/settings.ts"
 import { BunFileSystem, BunHttpServer } from "@effect/platform-bun"
 import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
 import { Effect, Layer } from "effect"
 import { HttpRouter } from "effect/http"
 import { HttpApiBuilder } from "effect/http-api"
-import { MediaApi, mediaHandlers } from "../../../src/http/media/handler.ts"
+import { MediaApi, mediaHandlers } from "@easter-review-desk/hyper-transport/http/media/handler"
 import { makeFixtures } from "./fixtures.ts"
 
 const program = Effect.scoped(Effect.gen(function* () {

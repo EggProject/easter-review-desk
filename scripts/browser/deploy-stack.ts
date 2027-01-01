@@ -40,7 +40,7 @@ export function startDeployStack(platform: string): DeployStack {
   try {
     // Override the Dockerfile's build stage with only the verified platform-independent outputs.
     const assets = join(work, "assets")
-    for (const dir of ["apps/web/dist", "apps/server/dist/html"]) {
+    for (const dir of ["apps/web/dist", "packages/hyper-transport/dist/html"]) {
       cpSync(join(root, dir), join(assets, "src", dir), { recursive: true })
     }
     const reference = temporaryImage()

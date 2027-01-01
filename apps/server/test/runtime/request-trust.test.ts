@@ -1,6 +1,5 @@
-import { config as settings } from "../../src/config.ts"
+import { config as settings, ConflictingAuthority, requestTrust } from "../../src/settings.ts"
 import { expect, it } from "@effect/vitest"
-import { ConflictingAuthority, requestTrust } from "../../src/runtime/request-trust.ts"
 
 it.each(["0.0.0.0", "::", "192.0.2.1", "desk.example", "2001:db8::1"])("binds %s to the allocated port", async (host) => {
   const trust = requestTrust({ host, port: 0, dataFolder: "." }, 41321)

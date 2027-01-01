@@ -1,15 +1,15 @@
+import { config as transportSettings, config } from "../../../src/settings.ts"
 import { requestHandler } from "@easter-review-desk/test-fixtures/server/mcp/tools/handler"
 import { config as kit } from "@easter-review-desk/browser-harness/config"
 import { contractConfig } from "@easter-review-desk/domain-schemas/config"
 import { createMcpHandler, McpServer } from "@modelcontextprotocol/server"
 import { randomUUID } from "node:crypto"
-import { config } from "../../../src/config.ts"
-import type { ServerRequest } from "../../../src/mcp/config/server.ts"
-import { transfers } from "../../../src/mcp/media/transfers.ts"
+import type { ServerRequest } from "@easter-review-desk/hyper-transport/mcp/config/server"
+import { transfers } from "@easter-review-desk/hyper-transport/mcp/media/transfers"
 
 type Register = (server: McpServer, request: ServerRequest) => void
 
-export function handler(address: string, register: Register, project: string, files = transfers(address, randomUUID(), Date.now)) {
+export function handler(address: string, register: Register, project: string, files = transfers(transportSettings.mcp, address, randomUUID(), Date.now)) {
   const request = Object.assign((init: RequestInit, path: string) => {
     if (/^\/api\/sessions\/[^/]+$/.test(path)) return Promise.resolve(Response.json({ id: path.split("/").at(-1) }))
     const headers = new Headers(init.headers)
@@ -33,7 +33,7 @@ export async function mediaFixture(address: string, register: Register, project:
     hostname: kit.fixtures.host, port: kit.fixtures.port,
     fetch: (req): Promise<Response> => files.handle(req, (source) => fetch(new URL(new URL(source.url).pathname, address))),
   })
-  const files = transfers(listener.url.origin, randomUUID(), Date.now)
+  const files = transfers(transportSettings.mcp, listener.url.origin, randomUUID(), Date.now)
   try {
     await use(handler(address, register, project, files))
   } finally {

@@ -1,5 +1,5 @@
 import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
-import { storage } from "../../../src/config.ts"
+import { storage } from "../../../src/settings.ts"
 import { join } from "node:path"
 import type { MarkerResponse } from "@easter-review-desk/http-contract/reviews/responses"
 import { expect, it } from "@effect/vitest"

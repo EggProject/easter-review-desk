@@ -1,8 +1,8 @@
 import { openTestPostgres } from "./postgres.ts"
 import { bundlePath, frameBindingPath } from "@easter-review-desk/frame-messages/frame-messages"
 import { eventsRoutes } from "@easter-review-desk/http-contract/events/group"
-import { bundle } from "../../src/runtime/static.ts"
-import { config as settings } from "../../src/config.ts"
+import { bundle } from "../../src/runtime/settings.ts"
+import { config as settings } from "../../src/settings.ts"
 import { join } from "node:path"
 import { BunFileSystem } from "@effect/platform-bun"
 import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
@@ -43,6 +43,16 @@ it.live("serves the Desk and the isolated HTML on their own listeners and refuse
       Effect.promise(() => fetch(new URL(path, `http://${host}:${String(htmlPort)}`), { ...init, headers: credentials.headers(path, init), redirect: "manual" }))
     const deskHost = new URL(desk).host
     const htmlHost = new URL(html).host
+
+    for (const [send, wrong, valid] of [[request, htmlHost, deskHost], [isolated, deskHost, htmlHost]] as const) {
+      for (const authority of [wrong, "unknown.example"]) {
+        for (const path of ["/api/auth/get-session", "/mcp", "/api/preferences", frameBindingPath, "/html/a/1/index.html"]) {
+          yield* refused(yield* send(path, { headers: {
+            host: authority, forwarded: "host=" + valid, "x-forwarded-host": valid, "x-forwarded-proto": "https",
+          } }), "UntrustedHost")
+        }
+      }
+    }
 
     const page = yield* Effect.promise(() => Bun.file(index).text())
     for (const path of [settings.static.rootPath, settings.static.indexPath]) {

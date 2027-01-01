@@ -1,9 +1,8 @@
+import { submissionPath, config as settings } from "../../src/settings.ts"
 import { bundlePath, frameBindingPath } from "@easter-review-desk/frame-messages/frame-messages"
 import { eventsRoutes } from "@easter-review-desk/http-contract/events/group"
-import { submissionPath } from "../../src/runtime/request-trust.ts"
 import { mediaRoutes } from "@easter-review-desk/http-contract/media/group"
 import { submissionsRoutes } from "@easter-review-desk/http-contract/submissions/group"
-import { config as settings } from "../../src/config.ts"
 import { BunFileSystem } from "@effect/platform-bun"
 import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
 import { expect, it } from "@effect/vitest"
@@ -30,6 +29,16 @@ it.live("enforces Host, write Origin and frame isolation on one production liste
   Effect.scoped(Effect.gen(function* () {
     const folder = yield* tempFolder
     const { request, url, credentials } = yield* openProcess(folder, undefined, flags)
+    for (const [path, wrong, valid] of [
+      ["/api/auth/get-session", html, new URL(desk).host], ["/mcp", html, new URL(desk).host],
+      [frameBindingPath, new URL(desk).host, html], [bundlePath("a", 1, "index.html"), new URL(desk).host, html],
+    ] as const) {
+      for (const authority of [wrong, "unknown.example"]) {
+        yield* refused(yield* request(path, { headers: {
+          host: authority, forwarded: "host=" + valid, "x-forwarded-host": valid, "x-forwarded-proto": "https",
+        } }), "UntrustedHost")
+      }
+    }
     for (const host of [url.host, `localhost:${url.port}`, `[::1]:${url.port}`, new URL(desk).host]) {
       expect((yield* request(settings.static.documentPath, { headers: { host } })).status, host).toBe(200)
     }

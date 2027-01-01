@@ -1,4 +1,4 @@
-import { storage } from "../../../src/config.ts"
+import { storage } from "../../../src/settings.ts"
 import { readFile } from "node:fs/promises"
 import { join } from "node:path"
 import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"

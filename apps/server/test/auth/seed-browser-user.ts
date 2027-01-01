@@ -1,6 +1,6 @@
 import { testDatabase } from "../runtime/postgres.ts"
 import { randomUUID } from "node:crypto"
-import { config } from "../../src/config.ts"
+import { config } from "../../src/settings.ts"
 import { prepareStore } from "../../src/runtime/prepare.ts"
 import { Effect } from "effect"
 import { decodeBrowserUser } from "@easter-review-desk/test-fixtures/server/auth/browser-user"

@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto"
 import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
 import { expect, it } from "@effect/vitest"
 import { Effect, Schema } from "effect"
-import { config } from "../../src/config.ts"
+import { config } from "../../src/settings.ts"
 import { openProcess } from "../runtime/process.ts"
 import { client } from "./client.ts"
 

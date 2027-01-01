@@ -1,4 +1,4 @@
-import { storage } from "../../src/config.ts"
+import { storage } from "../../src/settings.ts"
 import { SqlClient } from "effect/sql"
 import { withStore } from "../storage/fixtures.ts"
 import { createHash } from "node:crypto"

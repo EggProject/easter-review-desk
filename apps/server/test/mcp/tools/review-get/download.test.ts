@@ -1,12 +1,13 @@
+import { config as transportSettings } from "../../../../src/settings.ts"
 import { mediaPrefix } from "@easter-review-desk/http-contract/media/group"
 import { config as kit } from "@easter-review-desk/browser-harness/config"
 import { randomUUID } from "node:crypto"
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
-import { transfers } from "../../../../src/mcp/media/transfers.ts"
-import { withMarkPictures } from "../../../../src/mcp/media/download/mark-pictures.ts"
+import { transfers } from "@easter-review-desk/hyper-transport/mcp/media/transfers"
+import { withMarkPictures } from "@easter-review-desk/hyper-transport/mcp/media/download/mark-pictures"
 
-const files = () => transfers("http://" + kit.fixtures.host, randomUUID(), Date.now)
+const files = () => transfers(transportSettings.mcp, "http://" + kit.fixtures.host, randomUUID(), Date.now)
 
 it.live("downloads the signed encoded submission picture without changing its key", () =>
   Effect.promise(async () => {

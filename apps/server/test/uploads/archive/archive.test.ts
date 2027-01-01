@@ -1,4 +1,4 @@
-import { config, storageLayer } from "../../../src/config.ts"
+import { config, storageLayer } from "../../../src/settings.ts"
 import { availableParallelism } from "node:os"
 import { memfs } from "memfs"
 import { assertGoldenHash } from "@easter-review-desk/browser-harness/effect/golden-hash"

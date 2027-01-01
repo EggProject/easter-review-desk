@@ -1,3 +1,5 @@
+import { decodeConfig } from "@easter-review-desk/hyper-transport/config"
+import { serverData } from "../../../../scripts/browser/server-settings.mts"
 import type { StorageSettings } from "@easter-review-desk/storage/settings"
 import { staticRoutes } from "../../../../scripts/browser/assets.ts"
 import { reviewsPrefix } from "@easter-review-desk/http-contract/reviews/group"
@@ -7,10 +9,12 @@ import { Effect, FileSystem, Layer, Schema } from "effect"
 import { HttpRouter, HttpServer } from "effect/http"
 import { SqlClient } from "effect/sql"
 import { SnapshotResponse } from "@easter-review-desk/http-contract/reviews/responses"
-import { htmlRoutes } from "../../../../apps/server/src/http/html/routes.ts"
+import { htmlRoutes } from "@easter-review-desk/hyper-transport/http/html/routes"
 import { openQueryHttp } from "../../../../apps/server/test/queries/http.ts"
 import { inBatchStore } from "../../../../apps/server/test/reviews/batch/store.ts"
 import { uploadBundles } from "./bundles.ts"
+
+const serverSettings = decodeConfig(serverData)
 
 const stop = new AbortController()
 const decodeReview = Schema.decodeUnknownSync(Schema.toCodecJson(SnapshotResponse))
@@ -26,7 +30,7 @@ const program = inBatchStore((folder) => Effect.gen(function* () {
   )
   const services = yield* Effect.context<FileSystem.FileSystem | SqlClient.SqlClient | StorageSettings>()
   const htmlWeb = yield* Effect.acquireRelease(
-    Effect.sync(() => HttpRouter.toWebHandler(htmlRoutes(folder, desk.url).pipe(
+    Effect.sync(() => HttpRouter.toWebHandler(htmlRoutes(serverSettings, folder, desk.url).pipe(
       Layer.provideMerge(Layer.mergeAll(HttpServer.layerServices, Layer.succeedContext(services))),
     ), { disableLogger: options.disableLogger })),
     (web) => Effect.promise(web.dispose),

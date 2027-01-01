@@ -81,6 +81,7 @@
         "@easter-review-desk/event-delivery": "workspace:*",
         "@easter-review-desk/frame-messages": "workspace:*",
         "@easter-review-desk/http-contract": "workspace:*",
+        "@easter-review-desk/hyper-transport": "workspace:*",
         "@easter-review-desk/identity": "workspace:*",
         "@easter-review-desk/mark-anchor": "workspace:*",
         "@easter-review-desk/mark-target": "workspace:*",
@@ -221,6 +222,7 @@
         "@easter-review-desk/extension-messages": "workspace:*",
         "@easter-review-desk/frame-messages": "workspace:*",
         "@easter-review-desk/http-contract": "workspace:*",
+        "@easter-review-desk/hyper-transport": "workspace:*",
         "@easter-review-desk/mcp-contract": "workspace:*",
         "@effect/vitest": "4.2.3",
         "@types/bun": "1.5.0",
@@ -335,6 +337,33 @@
       },
       "devDependencies": {
         "@effect/vitest": "4.2.3",
+        "@types/node": "26.6.12",
+        "vitest": "5.1.2",
+      },
+    },
+    "packages/hyper-transport": {
+      "name": "@easter-review-desk/hyper-transport",
+      "dependencies": {
+        "@easter-review-desk/domain-schemas": "workspace:*",
+        "@easter-review-desk/event-delivery": "workspace:*",
+        "@easter-review-desk/frame-messages": "workspace:*",
+        "@easter-review-desk/http-contract": "workspace:*",
+        "@easter-review-desk/identity": "workspace:*",
+        "@easter-review-desk/mark-anchor": "workspace:*",
+        "@easter-review-desk/mark-target": "workspace:*",
+        "@easter-review-desk/mcp-contract": "workspace:*",
+        "@easter-review-desk/review-operations": "workspace:*",
+        "@easter-review-desk/storage": "workspace:*",
+        "@effect/platform-bun": "4.2.3",
+        "@hyper/core": "workspace:*",
+        "@hyper/effect": "workspace:*",
+        "@modelcontextprotocol/server": "2.6.0",
+        "effect": "4.2.3",
+        "jose": "6.3.1",
+      },
+      "devDependencies": {
+        "@effect/vitest": "4.2.3",
+        "@types/bun": "1.5.0",
         "@types/node": "26.6.12",
         "vitest": "5.1.2",
       },
@@ -616,6 +645,7 @@
         "@easter-review-desk/domain-schemas": "workspace:*",
         "@easter-review-desk/extension-messages": "workspace:*",
         "@easter-review-desk/http-contract": "workspace:*",
+        "@easter-review-desk/hyper-transport": "workspace:*",
         "@easter-review-desk/i18n": "workspace:*",
         "@easter-review-desk/mark-drawing": "workspace:*",
         "@easter-review-desk/mcp-contract": "workspace:*",
@@ -973,6 +1003,8 @@
     "@easter-review-desk/frame-messages": ["@easter-review-desk/frame-messages@workspace:packages/frame-messages"],
 
     "@easter-review-desk/http-contract": ["@easter-review-desk/http-contract@workspace:packages/http-contract"],
+
+    "@easter-review-desk/hyper-transport": ["@easter-review-desk/hyper-transport@workspace:packages/hyper-transport"],
 
     "@easter-review-desk/i18n": ["@easter-review-desk/i18n@workspace:packages/i18n"],
 

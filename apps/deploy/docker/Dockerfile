@@ -14,7 +14,7 @@ WORKDIR /src
 COPY . .
 RUN bun install --frozen-lockfile --ignore-scripts \
  && bun run --cwd apps/web build:application \
- && bun run --cwd apps/server build-frame.ts
+ && bun run --cwd packages/hyper-transport build
 
 # The dependencies of the target platform (sharp ships one native package per CPU).
 FROM --platform=$BUILDPLATFORM ${BUN_IMAGE} AS deps
@@ -38,6 +38,7 @@ COPY --from=deps /src/packages/storage/node_modules ./packages/storage/node_modu
 COPY --from=deps /src/packages/identity/node_modules ./packages/identity/node_modules
 COPY --from=deps /src/packages/submission-access/node_modules ./packages/submission-access/node_modules
 COPY --from=deps /src/packages/event-delivery/node_modules ./packages/event-delivery/node_modules
+COPY --from=deps /src/packages/hyper-transport/node_modules ./packages/hyper-transport/node_modules
 COPY --from=deps /src/packages/review-operations/node_modules ./packages/review-operations/node_modules
 COPY --from=deps /src/packages/domain-schemas/node_modules ./packages/domain-schemas/node_modules
 COPY --from=deps /src/packages/http-contract/node_modules ./packages/http-contract/node_modules
@@ -50,7 +51,7 @@ COPY --from=deps /src/packages/mark-target/node_modules ./packages/mark-target/n
 COPY --from=deps /src/packages/theme-registry/node_modules ./packages/theme-registry/node_modules
 COPY --from=deps /src/apps/server/package.json /src/apps/server/config.json ./apps/server/
 COPY --from=deps /src/apps/server/src ./apps/server/src
-COPY --from=build /src/apps/server/dist/html ./apps/server/dist/html
+COPY --from=build /src/packages/hyper-transport/dist/html ./packages/hyper-transport/dist/html
 COPY --from=build /src/apps/web/dist ./apps/web/dist
 COPY --from=deps /src/packages/storage/package.json ./packages/storage/
 COPY --from=deps /src/packages/storage/src ./packages/storage/src
@@ -59,7 +60,9 @@ COPY --from=deps /src/packages/identity/src ./packages/identity/src
 COPY --from=deps /src/packages/submission-access/package.json ./packages/submission-access/
 COPY --from=deps /src/packages/submission-access/src ./packages/submission-access/src
 COPY --from=deps /src/packages/event-delivery/package.json ./packages/event-delivery/
+COPY --from=deps /src/packages/hyper-transport/package.json ./packages/hyper-transport/
 COPY --from=deps /src/packages/event-delivery/src ./packages/event-delivery/src
+COPY --from=deps /src/packages/hyper-transport/src ./packages/hyper-transport/src
 COPY --from=deps /src/packages/review-operations/package.json ./packages/review-operations/
 COPY --from=deps /src/packages/review-operations/src ./packages/review-operations/src
 COPY --from=deps /src/packages/contract/openapi.json ./packages/contract/openapi.json

@@ -37,23 +37,23 @@ const webCaptureBuilds = "extension-sign-in#build mark-anchor#build mark-target#
 const extensionPackageTasks = ["chrome-integration", "extension-sign-in", "page-capture", "tab-drafts"]
   .flatMap(name => [name + "#build", name + "#lint", name + "#typecheck"]).join(" ")
 const cases: [string, string[], string][] = [
-  ["six", consumers, "test-kit#lint test-kit#test test-kit#typecheck"],
-  [commit, [commit], "test-kit#lint test-kit#test test-kit#typecheck"],
-  [helper, [commit], "test-kit#lint test-kit#test test-kit#typecheck"],
-  [catalogue, [catalogueTest], `${themeReaders} browser-harness#build browser-inputs#build ${translationBuilds} ${extensionPackageTasks} desk-navigation#build domain-schemas#build extension-messages#build frame-messages#build http-contract#build review-state#build deploy#build extension#build extension#lint extension#typecheck i18n#build desk-navigation#lint desk-navigation#typecheck review-state#lint review-state#typecheck i18n#lint i18n#test i18n#typecheck mark-anchor#build mark-drawing#build mark-target#build test-kit#lint test-kit#typecheck ${themeBuilds} translation-catalogues#lint translation-catalogues#typecheck translations#lint translations#typecheck web#build web#lint web#typecheck`],
-  [source, [server], `browser-inputs#build ${translationBuilds} ${webCaptureBuilds} desk-navigation#build domain-schemas#build extension-messages#build frame-messages#build http-contract#build review-state#build deploy#build i18n#build mark-drawing#build server#build server#lint server#test server#typecheck test-kit#lint test-kit#typecheck ${themeBuilds} web#build`],
-  ["apps/server/src/index.ts", [integration, server], `browser-inputs#build ${translationBuilds} ${webCaptureBuilds} desk-navigation#build domain-schemas#build extension-messages#build frame-messages#build http-contract#build review-state#build deploy#build i18n#build mark-drawing#build server#build server#lint server#test server#typecheck test-kit#lint test-kit#typecheck ${themeBuilds} web#build`],
-  ["packages/test-fixtures/src/server/media/images/interior-crop.json", [golden], `browser-inputs#build ${translationBuilds} ${webCaptureBuilds} desk-navigation#build domain-schemas#build extension-messages#build frame-messages#build http-contract#build review-state#build i18n#build mark-drawing#build server#build server#lint server#test server#typecheck test-fixtures#lint test-fixtures#typecheck test-kit#lint test-kit#typecheck ${themeBuilds} web#build`],
-  ["apps/server/test/mcp/skill/expected.md", [skill], `browser-inputs#build ${translationBuilds} ${webCaptureBuilds} desk-navigation#build domain-schemas#build extension-messages#build frame-messages#build http-contract#build review-state#build i18n#build mark-drawing#build server#build server#lint server#test server#typecheck test-kit#lint test-kit#typecheck ${themeBuilds} web#build`],
+  ["six", consumers, "hyper-transport#build test-kit#lint test-kit#test test-kit#typecheck"],
+  [commit, [commit], "hyper-transport#build test-kit#lint test-kit#test test-kit#typecheck"],
+  [helper, [commit], "hyper-transport#build test-kit#lint test-kit#test test-kit#typecheck"],
+  [catalogue, [catalogueTest], `${themeReaders} browser-harness#build browser-inputs#build ${translationBuilds} ${extensionPackageTasks} desk-navigation#build domain-schemas#build extension-messages#build frame-messages#build http-contract#build review-state#build deploy#build extension#build extension#lint extension#typecheck i18n#build desk-navigation#lint desk-navigation#typecheck review-state#lint review-state#typecheck i18n#lint i18n#test i18n#typecheck mark-anchor#build mark-drawing#build mark-target#build hyper-transport#build test-kit#lint test-kit#typecheck ${themeBuilds} translation-catalogues#lint translation-catalogues#typecheck translations#lint translations#typecheck web#build web#lint web#typecheck`],
+  [source, [server], `browser-inputs#build ${translationBuilds} ${webCaptureBuilds} desk-navigation#build domain-schemas#build extension-messages#build frame-messages#build http-contract#build review-state#build deploy#build i18n#build mark-drawing#build hyper-transport#build server#build server#lint server#test server#typecheck test-kit#lint test-kit#typecheck ${themeBuilds} web#build`],
+  ["apps/server/src/index.ts", [integration, server], `browser-inputs#build ${translationBuilds} ${webCaptureBuilds} desk-navigation#build domain-schemas#build extension-messages#build frame-messages#build http-contract#build review-state#build deploy#build i18n#build mark-drawing#build hyper-transport#build server#build server#lint server#test server#typecheck test-kit#lint test-kit#typecheck ${themeBuilds} web#build`],
+  ["packages/test-fixtures/src/server/media/images/interior-crop.json", [golden], `browser-inputs#build ${translationBuilds} ${webCaptureBuilds} desk-navigation#build domain-schemas#build extension-messages#build frame-messages#build http-contract#build review-state#build i18n#build mark-drawing#build hyper-transport#build server#build server#lint server#test server#typecheck test-fixtures#lint test-fixtures#typecheck test-kit#lint test-kit#typecheck ${themeBuilds} web#build`],
+  ["apps/server/test/mcp/skill/expected.md", [skill], `browser-inputs#build ${translationBuilds} ${webCaptureBuilds} desk-navigation#build domain-schemas#build extension-messages#build frame-messages#build http-contract#build review-state#build i18n#build mark-drawing#build hyper-transport#build server#build server#lint server#test server#typecheck test-kit#lint test-kit#typecheck ${themeBuilds} web#build`],
   [".github/workflows/ci.yml", [commit, workflow], "test-kit#test"],
-  [shared, [server, integration], `browser-inputs#build ${translationBuilds} ${webCaptureBuilds} desk-navigation#build domain-schemas#build extension-messages#build frame-messages#build http-contract#build review-state#build i18n#build mark-drawing#build server#build server#test test-kit#lint test-kit#typecheck ${themeBuilds} web#build`],
-  ["apps/server/vitest.config.ts", [skill, integration, server, golden], `browser-inputs#build ${translationBuilds} ${webCaptureBuilds} desk-navigation#build domain-schemas#build extension-messages#build frame-messages#build http-contract#build review-state#build i18n#build mark-drawing#build server#build server#lint server#test server#typecheck ${themeBuilds} web#build`],
+  [shared, [server, integration], `browser-inputs#build ${translationBuilds} ${webCaptureBuilds} desk-navigation#build domain-schemas#build extension-messages#build frame-messages#build http-contract#build review-state#build i18n#build mark-drawing#build hyper-transport#build server#build server#test test-kit#lint test-kit#typecheck ${themeBuilds} web#build`],
+  ["apps/server/vitest.config.ts", [skill, integration, server, golden], `browser-inputs#build ${translationBuilds} ${webCaptureBuilds} desk-navigation#build domain-schemas#build extension-messages#build frame-messages#build http-contract#build review-state#build i18n#build mark-drawing#build hyper-transport#build server#build server#lint server#test server#typecheck ${themeBuilds} web#build`],
   // The decision-label scan reads every .ts file under the server source tree.
-  ["apps/server/src/unused.mts", [], "deploy#build server#build server#lint server#typecheck test-kit#lint test-kit#typecheck"],
-  ["add", ["apps/server/test/new.test.ts"], `browser-inputs#build ${translationBuilds} ${webCaptureBuilds} desk-navigation#build domain-schemas#build extension-messages#build frame-messages#build http-contract#build review-state#build deploy#build i18n#build mark-drawing#build server#build server#lint server#test server#typecheck test-kit#lint test-kit#typecheck ${themeBuilds} web#build`],
-  ["remove", [server], `browser-inputs#build ${translationBuilds} ${webCaptureBuilds} desk-navigation#build domain-schemas#build extension-messages#build frame-messages#build http-contract#build review-state#build deploy#build i18n#build mark-drawing#build server#build server#lint server#test server#typecheck test-kit#lint test-kit#typecheck ${themeBuilds} web#build`],
-  ["rename", ["apps/server/test/renamed.test.ts"], `browser-inputs#build ${translationBuilds} ${webCaptureBuilds} desk-navigation#build domain-schemas#build extension-messages#build frame-messages#build http-contract#build review-state#build deploy#build i18n#build mark-drawing#build server#build server#lint server#test server#typecheck test-kit#lint test-kit#typecheck ${themeBuilds} web#build`],
-  ["mixed", [commit, planner], "planner-tests#lint planner-tests#typecheck test-kit#lint test-kit#test test-kit#typecheck"],
+  ["apps/server/src/unused.mts", [], "deploy#build hyper-transport#build server#build server#lint server#typecheck test-kit#lint test-kit#typecheck"],
+  ["add", ["apps/server/test/new.test.ts"], `browser-inputs#build ${translationBuilds} ${webCaptureBuilds} desk-navigation#build domain-schemas#build extension-messages#build frame-messages#build http-contract#build review-state#build deploy#build i18n#build mark-drawing#build hyper-transport#build server#build server#lint server#test server#typecheck test-kit#lint test-kit#typecheck ${themeBuilds} web#build`],
+  ["remove", [server], `browser-inputs#build ${translationBuilds} ${webCaptureBuilds} desk-navigation#build domain-schemas#build extension-messages#build frame-messages#build http-contract#build review-state#build deploy#build i18n#build mark-drawing#build hyper-transport#build server#build server#lint server#test server#typecheck test-kit#lint test-kit#typecheck ${themeBuilds} web#build`],
+  ["rename", ["apps/server/test/renamed.test.ts"], `browser-inputs#build ${translationBuilds} ${webCaptureBuilds} desk-navigation#build domain-schemas#build extension-messages#build frame-messages#build http-contract#build review-state#build deploy#build i18n#build mark-drawing#build hyper-transport#build server#build server#lint server#test server#typecheck test-kit#lint test-kit#typecheck ${themeBuilds} web#build`],
+  ["mixed", [commit, planner], "planner-tests#lint planner-tests#typecheck hyper-transport#build test-kit#lint test-kit#test test-kit#typecheck"],
 ]
 
 for (const [path, expected, ids] of cases) describe(`affected files for ${path}`, () => {
@@ -594,6 +594,29 @@ it.effect.each([
   expect(result.stderr).toContain("Unresolved dependency " + path)
 }))
 
+it.effect("selects the consumer of the generated frame from both tracked inputs", () =>
+  withFixtureEffect(async fixture => {
+    const build = "packages/hyper-transport/build-frame.ts"
+    const entry = "packages/hyper-transport/src/html/frame-bootstrap.ts"
+    fixture.write(server, 'import "../../../packages/hyper-transport/src/html/frame-document.ts"')
+    fixture.write("packages/hyper-transport/src/html/frame-document.ts",
+      'import bootstrap from "../../dist/html/frame-bootstrap.json" with { type: "json" }\nexport { bootstrap }')
+    fixture.write(build, "export const build = true")
+    const missing = fixture.commit("missing frame source")
+    fixture.write(entry, "export const frame = true")
+    const base = fixture.commit("restore frame source")
+    const invalid = await selectAsync(fixture.root, missing, base)
+    expect(invalid.status).toBe(2)
+    expect(invalid.stderr).toContain("Missing frame bootstrap input")
+    for (const file of [build, entry]) fixture.append(file, "\n")
+    const head = fixture.commit("update both inputs of the frame")
+    const result = await selectAsync(fixture.root, base, head)
+    expect(result.status, result.stderr).toBe(0)
+    expect(readSelection(result.stdout, [ci.checks.quality], base, head).files).toEqual([
+      { file: server, owner: "@easter-review-desk/server#test", reasons: [build, entry] },
+    ])
+  }))
+
 it.effect("tracks macro imports without executing them and retains other import forms", () =>
   withFixtureEffect(async fixture => {
     const macro = "apps/server/src/checksum.ts"
@@ -962,7 +985,7 @@ it.effect("rejects an exemption even when a document is only read at runtime", (
 
 it.effect("matches the recorded runtime dependencies of document and sample readers", () => Effect.sync(() => {
   const ledger = {
-    [skill]: ["apps/server/src/mcp/skill/register.ts", "apps/server/test/mcp/skill/expected.md"],
+    [skill]: ["packages/hyper-transport/src/mcp/skill/register.ts", "apps/server/test/mcp/skill/expected.md"],
     "packages/contract/test/http/reviews/media.test.ts": ["packages/contract/test/http/reviews/samples.json"],
     "packages/contract/test/http/reviews/reviews.test.ts": ["packages/contract/test/http/reviews/samples.json"],
     [helper]: [".github/workflows/ci.yml", kit + "/package.json", "commitlint.config.mjs", ".github/scripts/commits/home-folder.mts",

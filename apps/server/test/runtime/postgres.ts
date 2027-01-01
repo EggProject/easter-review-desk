@@ -3,7 +3,7 @@ import { writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { PGLiteSocketServer } from "@electric-sql/pglite-socket"
 import { Effect } from "effect"
-import { config } from "../../src/config.ts"
+import { config } from "../../src/settings.ts"
 import type { DatabaseConfig } from "@easter-review-desk/storage/storage"
 import { openCluster } from "../storage/test-store.ts"
 

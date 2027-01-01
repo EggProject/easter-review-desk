@@ -1,10 +1,14 @@
-import { config as settings } from "../../src/config.ts"
+import { ReviewDeskApi } from "@easter-review-desk/http-contract/http-contract"
+import { serializeOpenApi } from "@easter-review-desk/http-contract/openapi/serialize"
+import { collectOperations, server } from "@easter-review-desk/hyper-transport/server"
+import { OpenApi } from "effect/http-api"
+import { config as settings } from "../../src/settings.ts"
 import { frameBindingPath } from "@easter-review-desk/frame-messages/frame-messages"
 import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
 import { expect, it } from "@effect/vitest"
 import { Effect, Layer, Schema } from "effect"
 import { HttpRouter, HttpServerResponse } from "effect/http"
-import { routes } from "../../src/runtime/routes.ts"
+import { routes, routeServices } from "../../src/runtime/routes.ts"
 import { services } from "../../src/runtime/services.ts"
 import { testStore } from "../storage/test-store.ts"
 import { json } from "@easter-review-desk/test-fixtures/server/reviews/intake/requests"
@@ -69,12 +73,21 @@ it.live("matches the real API registrations to the served OpenAPI method and pat
     const { request, url } = yield* openProcess(yield* tempFolder)
     const response = yield* request(settings.static.documentPath)
     expect(response.status).toBe(200)
-    const document = Schema.decodeUnknownSync(paths)(yield* json(response))
+    const served = yield* json(response)
+    expect(served).toStrictEqual(JSON.parse(serializeOpenApi(OpenApi.fromApi(ReviewDeskApi))))
+    const document = Schema.decodeUnknownSync(paths)(served)
     const expected = Object.entries(document.paths).flatMap(([path, operations]) =>
       Object.keys(operations).map((method) => `${method.toUpperCase()} ${path}`))
     const folder = yield* tempFolder
     const registered = yield* Effect.scoped(registrations(folder, url, Layer.empty))
     expect(registered).toStrictEqual(expected.sort())
+    const environment = Layer.succeedContext(yield* Layer.build(routeServices.pipe(
+      Layer.provideMerge(services(folder, testStore(folder))),
+    )))
+    const handlers = yield* collectOperations(routes(folder, url).pipe(Layer.provide(environment)))
+    const hyper = yield* server(environment, handlers, settings.maxRequestBytes, () => Effect.succeed("desk" as const), true)
+    const actual = hyper.routes.map(({ method, path }) => method + " " + path.replace(/:([^/]+)/g, "{$1}"))
+    expect(actual.sort()).toStrictEqual([...expected, "GET /html/{reviewId}/{round}/*", "POST " + frameBindingPath].sort())
     expect(registered).toContain("POST /api/sessions")
     expect(registered).toContain("GET /api/sessions/{sessionId}")
     expect(registered).toContain("GET /api/sessions/{sessionId}/reviews")

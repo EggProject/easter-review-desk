@@ -1,7 +1,7 @@
+import { config as transportSettings, config as settings, fixtureLogs } from "../../src/settings.ts"
 import type { StorageSettings } from "@easter-review-desk/storage/settings"
 import { routeFixture } from "@easter-review-desk/test-fixtures/server/app-routes/serve"
 import { config as kit } from "@easter-review-desk/browser-harness/config"
-import { config as settings, fixtureLogs } from "../../src/config.ts"
 import { pathToFileURL } from "node:url"
 import { EventsGroup } from "@easter-review-desk/http-contract/events/group"
 import { MediaGroup } from "@easter-review-desk/http-contract/media/group"
@@ -15,16 +15,16 @@ import { SqlClient } from "effect/sql"
 import { TestClock } from "effect/testing"
 import { Arrival } from "@easter-review-desk/event-delivery/arrival"
 import { LiveEvents } from "@easter-review-desk/event-delivery/live"
-import { deskRoutes } from "../../src/http/desk-routes.ts"
+import { deskRoutes } from "@easter-review-desk/hyper-transport/http/desk-routes"
 import { eventHandlers } from "@easter-review-desk/event-delivery/event-delivery"
-import { htmlRoutes } from "../../src/http/html/routes.ts"
-import { mediaHandlers } from "../../src/http/media/handler.ts"
-import { postCommitHandlers } from "../../src/http/reviews.ts"
-import { queryHandlers } from "../../src/http/queries/search-and-list.ts"
-import { submissionHandlers } from "../../src/http/submissions/handlers.ts"
+import { htmlRoutes } from "@easter-review-desk/hyper-transport/http/html/routes"
+import { mediaHandlers } from "@easter-review-desk/hyper-transport/http/media/handler"
+import { postCommitHandlers } from "@easter-review-desk/hyper-transport/http/reviews"
+import { queryHandlers } from "@easter-review-desk/hyper-transport/http/queries/search-and-list"
+import { submissionHandlers } from "@easter-review-desk/hyper-transport/http/submissions/handlers"
 import { ImageService } from "@easter-review-desk/review-operations/images"
 import { IntakeFolder } from "@easter-review-desk/review-operations/review-operations"
-import { loadStatic } from "../../src/runtime/static.ts"
+import { loadStatic } from "../../src/runtime/settings.ts"
 import { MediaFinalizer } from "@easter-review-desk/storage/media"
 import { inBatchStore, openBatchStore } from "../reviews/batch/store.ts"
 
@@ -74,7 +74,7 @@ try {
       (running) => Effect.promise(() => running.stop(true))
     )
     const origin = server.url.origin
-    const htmlApplication = htmlRoutes(dataFolder, new URL(origin)).pipe(
+    const htmlApplication = htmlRoutes(transportSettings, dataFolder, new URL(origin)).pipe(
       Layer.provideMerge(Layer.mergeAll(
         HttpServer.layerServices,
         Layer.succeedContext(Context.add(services, Clock.Clock, clock))

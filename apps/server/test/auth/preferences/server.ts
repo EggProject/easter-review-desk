@@ -1,4 +1,4 @@
-import { config } from "../../../src/config.ts"
+import { config, ConflictingAuthority, requestTrust } from "../../../src/settings.ts"
 import { randomUUID } from "node:crypto"
 import { PgliteClient } from "@effect/sql-pglite"
 import { preferencesPath } from "@easter-review-desk/http-contract/preferences/preferences"
@@ -7,7 +7,6 @@ import { Clock, Effect, Schema } from "effect"
 import { PGliteDialect } from "kysely"
 import { access } from "../../../src/runtime/identity.ts"
 import { identity, type Identity } from "@easter-review-desk/identity/identity"
-import { ConflictingAuthority, requestTrust } from "../../../src/runtime/request-trust.ts"
 import { makeEventHttp } from "../../events/http.ts"
 
 export const authDatabase = Effect.gen(function* () {

@@ -12,6 +12,7 @@
     "packages/identity",
     "packages/submission-access",
     "packages/event-delivery",
+    "packages/hyper-transport",
     "packages/review-operations",
     "packages/contract",
     "packages/domain-schemas",

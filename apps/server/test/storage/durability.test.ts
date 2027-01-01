@@ -1,4 +1,4 @@
-import { storage } from "../../src/config.ts"
+import { storage } from "../../src/settings.ts"
 import { createHash } from "node:crypto"
 import { join } from "node:path"
 import { Decision } from "@easter-review-desk/domain-schemas/decision"

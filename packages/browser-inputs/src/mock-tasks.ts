@@ -14,8 +14,13 @@ const { tasks } = Schema.decodeUnknownSync(Schema.fromJsonString(config))(
 )
 
 export function graph(names: readonly string[]) {
-  const dependencies = names.flatMap((name) => tasks[name]?.dependsOn ?? [])
-  return [...new Set([...names, ...dependencies])].map((taskId) => ({
+  const reachable = new Set(names)
+  for (const name of reachable) {
+    for (const dependency of tasks[name]?.dependsOn ?? []) {
+      if (dependency !== "^build") reachable.add(dependency)
+    }
+  }
+  return [...reachable].map((taskId) => ({
     taskId, dependencies: tasks[taskId]?.dependsOn ?? [],
   }))
 }

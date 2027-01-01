@@ -65,7 +65,7 @@ for (const [folder, name] of Object.entries(testOwners)) describe(`test edits in
   }))
 })
 
-it.effect("limits the reviewed workflow and commit fixture change to test-kit and CI checks", () =>
+it.effect("limits workflow and commit changes to the test kit, its frame prerequisite and CI checks", () =>
   withFixtureEffect((fixture) => {
     fixture.write(".github/merge.md", "Reviewed workflow")
     fixture.write(".github/scripts/commits/local-ci-workflow.ts", "export {}")
@@ -77,7 +77,10 @@ it.effect("limits the reviewed workflow and commit fixture change to test-kit an
     const head = fixture.commit("workflow and commit fixtures")
     const result = select(fixture.root, [planner.selectionFlag, fixture.head, head])
     expect(result.status, result.stderr).toBe(0)
-    expect(result.tasks).toEqual(["lint", "test", "typecheck"].map((task) => `@easter-review-desk/test-kit#${task}`))
+    expect(result.tasks).toEqual([
+      "@easter-review-desk/hyper-transport#build",
+      ...["lint", "test", "typecheck"].map((task) => `@easter-review-desk/test-kit#${task}`),
+    ])
     expect(result.checks).toEqual([checks.lint, checks.quality])
   }))
 

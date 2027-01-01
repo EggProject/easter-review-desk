@@ -5,7 +5,7 @@ import { Effect } from "effect"
 import { globSync, readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
-import { mcpDecision } from "../../../src/mcp/tools/decision-labels.ts"
+import { mcpDecision } from "@easter-review-desk/hyper-transport/mcp/tools/decision-labels"
 
 const rejection: Decision = {
   id: "D-1", reviewId: "r", reviewTitle: "Page", sessionId: "s", issueKey: "issue",
@@ -32,14 +32,14 @@ it("restores only the historic MCP labels and preserves arbitrary text", () => {
 
 const root = fileURLToPath(new URL("../../../../../", import.meta.url))
 const sources = [
-  "apps/server/src", "packages/storage/src", "packages/review-operations/src",
+  "apps/server/src", "packages/hyper-transport/src", "packages/storage/src", "packages/review-operations/src",
   "packages/identity/src", "packages/event-delivery/src", "packages/submission-access/src",
 ]
 const exceptions = new Set([
   "packages/storage/src/reviews/lifecycle/migrations/no-option-label.ts",
   "packages/storage/src/storage/migration-data.ts",
   "packages/storage/src/reviews/batch/migrations/batch-summary.ts",
-  "apps/server/src/mcp/tools/decision-labels.ts",
+  "packages/hyper-transport/src/mcp/tools/decision-labels.ts",
 ].map(file => join(root, file)))
 
 function embeddedLabels(folder: string) {

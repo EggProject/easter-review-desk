@@ -28,6 +28,7 @@
     "lint": "eslint \"**/*.{ts,tsx,mts,cts}\" --no-error-on-unmatched-pattern"
   },
   "dependencies": {
+    "@easter-review-desk/hyper-transport": "workspace:*",
     "@easter-review-desk/domain-schemas": "workspace:*",
     "@easter-review-desk/event-delivery": "workspace:*",
     "@easter-review-desk/frame-messages": "workspace:*",

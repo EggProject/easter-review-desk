@@ -1,4 +1,4 @@
-import { config as settings } from "../../src/config.ts"
+import { config as settings } from "../../src/settings.ts"
 import { ReviewDeskApi } from "@easter-review-desk/http-contract/http-contract"
 import { expect } from "@effect/vitest"
 import { Effect, Schema } from "effect"

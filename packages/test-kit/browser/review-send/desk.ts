@@ -1,3 +1,5 @@
+import { decodeConfig } from "@easter-review-desk/hyper-transport/config"
+import { serverData } from "../../../../scripts/browser/server-settings.mts"
 import { matches, rendered } from "@easter-review-desk/browser-harness/browser/rendered"
 import { suite as scenario } from "./config.ts"
 import { config } from "@easter-review-desk/browser-harness/config"
@@ -11,8 +13,10 @@ import { randomUUID } from "node:crypto"
 import { basename } from "node:path"
 import { readFile } from "node:fs/promises"
 import { handler } from "../../../../apps/server/test/mcp/tools/handler.ts"
-import { transfers } from "../../../../apps/server/src/mcp/media/transfers.ts"
-import { registerReviewSend } from "../../../../apps/server/src/mcp/tools/review-send/register.ts"
+import { transfers } from "@easter-review-desk/hyper-transport/mcp/media/transfers"
+import { registerReviewSend } from "@easter-review-desk/hyper-transport/mcp/tools/review-send/register"
+
+const serverSettings = decodeConfig(serverData)
 
 export const sessionId = "worker-send"
 const decodeSend = Schema.decodeUnknownSync(ReviewSendResult)
@@ -22,7 +26,7 @@ const evidence = new URL(`../../../../docs/evidence/${scenario.evidence}/`, impo
 export async function sendReview(
   address: string, input: Readonly<Record<string, unknown>>, fixtureAddress = address,
 ) {
-  const files = transfers(fixtureAddress, randomUUID(), Date.now)
+  const files = transfers(serverSettings.mcp, fixtureAddress, randomUUID(), Date.now)
   const wire = handler(fixtureAddress, (server, request) => {
     registerReviewSend(server, address, request)
   }, address, files)

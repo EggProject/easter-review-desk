@@ -1,4 +1,4 @@
-import { config } from "../../../src/config.ts"
+import { config } from "../../../src/settings.ts"
 import { expect } from "@effect/vitest"
 import { Effect, Schema } from "effect"
 import { arrivalDeadlineMs } from "@easter-review-desk/event-delivery/arrival"

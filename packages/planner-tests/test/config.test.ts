@@ -39,7 +39,7 @@ it.effect.each(["config.json", "config.ts", "check/run.ts", "check/hosted.ts"])(
     expect(result.status, result.stderr).toBe(0)
     expect(browser.status, browser.stderr).toBe(0)
     expect(browser.stdout).toBe('{"include":[]}\n')
-    const expected = ["test-kit#lint", "test-kit#typecheck"]
+    const expected = ["hyper-transport#build", "test-kit#lint", "test-kit#typecheck"]
     if (file === "check/hosted.ts") expected.push("test-kit#test")
     if (file === "config.ts") expected.push("extension#lint", "extension#typecheck")
     if (file === "config.ts" || file === "check/run.ts") expected.push("planner-tests#lint", "planner-tests#typecheck")

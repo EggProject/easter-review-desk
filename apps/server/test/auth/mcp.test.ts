@@ -6,7 +6,7 @@ import { Effect, Schema } from "effect"
 import { Sse } from "effect/encoding"
 import { access } from "../../src/runtime/identity.ts"
 import { identity } from "@easter-review-desk/identity/identity"
-import { config } from "../../src/config.ts"
+import { config } from "../../src/settings.ts"
 
 const origin = "http://localhost"
 const resource = origin + "/mcp"

@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises"
 import { expect, it } from "@effect/vitest"
 import { Effect, Schema } from "effect"
 import { openProcess } from "../../runtime/process.ts"
-import { config } from "../../../src/config.ts"
+import { config } from "../../../src/settings.ts"
 import { connect } from "@easter-review-desk/test-fixtures/server/mcp/integration/http"
 import { body, type Rpc } from "@easter-review-desk/test-fixtures/server/mcp/integration/wire"
 

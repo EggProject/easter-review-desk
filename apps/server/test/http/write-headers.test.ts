@@ -1,11 +1,11 @@
-import { config as settings, fixtureLogs } from "../../src/config.ts"
+import { config as settings, fixtureLogs } from "../../src/settings.ts"
 import { expect, it } from "@effect/vitest"
 import { ReviewDeskApi } from "@easter-review-desk/http-contract/http-contract"
 import { Effect, Layer, Record } from "effect"
 import { HttpRouter, HttpServer, HttpServerResponse } from "effect/http"
 import { HttpApi, HttpApiBuilder } from "effect/http-api"
 import type { HttpApiEndpoint } from "effect/http-api"
-import { deskRoutes } from "../../src/http/desk-routes.ts"
+import { deskRoutes } from "@easter-review-desk/hyper-transport/http/desk-routes"
 
 const { reviews, sessions, submissions, tasks } = ReviewDeskApi.groups
 const api = HttpApi.make("review-desk").add(reviews, sessions, submissions, tasks)
