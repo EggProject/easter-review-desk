@@ -1,3 +1,4 @@
+import { requestPathname } from "@hyper/core"
 import { hyperEffect } from "@hyper/effect"
 import { RequestAccess } from "./services.ts"
 import { Effect, Layer, ManagedRuntime } from "effect"
@@ -6,6 +7,19 @@ import { respond } from "./transport.ts"
 
 export { collectOperations } from "./operations.ts"
 
+type AccessRole = "desk" | "extension"
+
+function wildcardParameter(routePath: string, request: Request): string {
+  const prefixSegments = routePath.split("/").filter((segment) => segment.length > 0).length - 1
+  const rawPath = requestPathname(request).split("/").filter((segment) => segment.length > 0).slice(prefixSegments).join("/")
+  if (!rawPath.includes("%")) return rawPath
+  try {
+    return decodeURIComponent(rawPath)
+  } catch {
+    return rawPath
+  }
+}
+
 export const server = Effect.fnUntraced(function* <R>(
   layer: Layer.Layer<R>,
   routes: readonly Operation<R>[],
@@ -13,7 +27,7 @@ export const server = Effect.fnUntraced(function* <R>(
   access: RequestAccess["Service"],
   disableLogger: boolean,
 ) {
-  const extensions = new WeakSet<Request>()
+  const roles = new WeakMap<Request, AccessRole>()
   const runtime = yield* Effect.acquireRelease(
     Effect.sync(() => ManagedRuntime.make(Layer.merge(layer, Layer.succeed(RequestAccess, access)))),
     (instance) => instance.disposeEffect,
@@ -28,18 +42,31 @@ export const server = Effect.fnUntraced(function* <R>(
       preRoute: ({ req }) => runtime.runPromise(Effect.flatMap(RequestAccess, (check) => check(req)).pipe(
         Effect.map((result) => {
           if (result instanceof Response) return result
-          if (result === "extension") extensions.add(req)
+          roles.set(req, result)
           return undefined
         }),
       ), { signal: req.signal }),
       onNotFound: () => new Response(null, { status: 404 }),
     },
+  }).derive(({ req }) => {
+    const principal = roles.get(req)
+    roles.delete(req)
+    return { submissionPrincipal: principal ?? "extension" }
   })), (app) => Effect.promise(() => app.close()))
   for (const route of routes) {
     const path = route.path.replace(/\/$/, "")
-    const handle = ({ req, params }: { req: Request; params: Readonly<Record<string, string>> }) =>
-      respond(route, req, params, extensions.delete(req) ? "extension" : "desk", disableLogger)
-    for (const target of path.endsWith("/*") ? [path] : [path, path + "/"]) {
+    const wildcard = path.endsWith("/*")
+    const handle = ({ req, params, ctx }: {
+      readonly req: Request
+      readonly params: Readonly<Record<string, string>>
+      readonly ctx: { readonly submissionPrincipal?: AccessRole }
+    }) => {
+      const principal: AccessRole = ctx.submissionPrincipal === "desk" ? "desk" : "extension"
+      if (!wildcard) return respond(route, req, params, principal, disableLogger)
+      const normalized = wildcardParameter(path, req)
+      return respond(route, req, { ...params, "*": normalized }, principal, disableLogger)
+    }
+    for (const target of wildcard ? [path] : [path, path + "/"]) {
       const options = { meta: { rawBody: true, internal: target !== path } }
       switch (route.method) {
         case "GET":

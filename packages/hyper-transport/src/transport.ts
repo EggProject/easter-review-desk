@@ -1,5 +1,5 @@
 import { SubmissionPrincipal } from "@easter-review-desk/identity/principal"
-import { Effect } from "effect"
+import { Cause, Effect } from "effect"
 import { HttpEffect, HttpMiddleware, HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http"
 import { checkWriteHeaders } from "./http/desk-routes.ts"
 import type { Operation } from "./operations.ts"
@@ -11,8 +11,16 @@ export const respond = Effect.fnUntraced(function* <R>(
   const run = route.path.startsWith(apiPrefix)
     ? Effect.flatMap(checkWriteHeaders, (response) => response === undefined ? route.handler : Effect.succeed(response))
     : route.handler
+  let errorKind: "defect" | "failure" | undefined
+  const operation = (route.uninterruptible ? run : Effect.interruptible(run)).pipe(
+    Effect.onError((cause) => {
+      if (Cause.hasDies(cause)) errorKind = "defect"
+      else if (Cause.hasFails(cause)) errorKind = "failure"
+      return Effect.void
+    }),
+  )
   let result: Response | undefined
-  yield* HttpEffect.toHandled(route.uninterruptible ? run : Effect.interruptible(run), (_, response) =>
+  yield* HttpEffect.toHandled(operation, (_, response) =>
     Effect.contextWith((context) => {
       const withoutBody = request.method === "HEAD"
       const output = HttpServerResponse.omitsBody(response, withoutBody)
@@ -26,5 +34,15 @@ export const respond = Effect.fnUntraced(function* <R>(
       Effect.provideService(SubmissionPrincipal, principal),
     )
   if (!result) return yield* Effect.die(new Error("HTTP operation completed without a response"))
+  if (result.status === 500 && errorKind !== undefined) {
+    yield* Effect.logError("HTTP operation failed").pipe(
+      Effect.annotateLogs({
+        method: route.method,
+        route: route.path,
+        status: result.status,
+        errorKind,
+      }),
+    )
+  }
   return result
 })
