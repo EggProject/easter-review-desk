@@ -57,7 +57,7 @@ export const DeskDialog = Html.component({
                   dialog.title(h.h2.class("desk-dialog-title")).children(title),
                   dialog.description(h.p.class("desk-dialog-description")).children(description)
                 ),
-                h.div.class("desk-dialog-actions").children(
+                h.div.class("desk-dialog-actions").attr("data-slot", "dialog-footer").children(
                   Button(h, {
                     element: dialog.initialFocus(dialog.close(h.button)),
                     variant: "outline"

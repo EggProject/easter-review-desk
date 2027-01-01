@@ -88,6 +88,13 @@ export async function checkControls(page: Page, language: Language, mode: Mode) 
   const confirm = popup.getByRole("button", { name: batch.confirmDelete })
   await expect(dismiss).toBeFocused()
   await expect(dismiss).toHaveAttribute("data-variant", "outline")
+  if (mode === "dark") {
+    expect(await dismiss.evaluate(button => {
+      const styles = getComputedStyle(button)
+      const footerBorder = styles.getPropertyValue("--ep-slate-400").trim()
+      return footerBorder.length > 0 && styles.getPropertyValue("--input").trim() === footerBorder
+    })).toBe(true)
+  }
   await expect(confirm).toHaveClass("review-desk-button")
   await expect(confirm).toHaveAttribute("data-variant", "default")
   await expect(confirm).toHaveCSS("font-family", /Roboto/)

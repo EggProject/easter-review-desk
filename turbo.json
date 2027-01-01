@@ -773,7 +773,7 @@
         "$TURBO_ROOT$/.agents/skills/eggproject-design/tokens/*.css",
         "$TURBO_ROOT$/.agents/skills/eggproject-design/assets/fonts/*",
         "$TURBO_ROOT$/apps/web/index.html",
-        "$TURBO_ROOT$/packages/{desk-navigation,review-state,theme-boot,theme-preferences,theme-registry,theme-styles}/src/**/*.{ts,tsx,css,html}",
+        "$TURBO_ROOT$/packages/{desk-navigation,review-state,theme-boot,theme-preferences,theme-registry,theme-styles,ui-button,ui-dialog}/src/**/*.{ts,tsx,css,html}",
         "$TURBO_ROOT$/packages/{chrome-integration,extension-sign-in,page-capture,tab-drafts}/src/**/*.{ts,tsx,css,html}",
         "$TURBO_ROOT$/apps/web/src/**/*.{ts,tsx,css,html}",
         "$TURBO_ROOT$/apps/extension/src/**/*.{ts,tsx,css,html}",

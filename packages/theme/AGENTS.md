@@ -18,7 +18,8 @@ Follow the root [development rules](../../AGENTS.md) and [review guide](../../RE
 The package tests check the application sources. `test/literals.test.ts`
 scans `apps/web/index.html` and all `.ts`, `.tsx`, `.css` and `.html` files under
 `apps/web/src/`, `apps/extension/src/`, `packages/desk-navigation/src/`,
-`packages/review-state/src/` and the four theme packages. It includes nested entry points.
+`packages/review-state/src/`, `packages/ui-button/src/`, `packages/ui-dialog/src/`
+and the four theme packages. It includes nested entry points.
 The palette, the splash artwork and the rules of the scanner have their own checks.
 A failure lists the path, line, column and matching text.
 
