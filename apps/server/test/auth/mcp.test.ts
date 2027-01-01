@@ -9,6 +9,7 @@ import { config } from "../../src/settings.ts"
 import {
   createProtectedRoute, createReader, exchangeToken, extensionClientId, extensionFields, extensionRedirects,
   extensionResource, extensionScopes, extensionToken, grantAuthorizationCode, installedOrigin, installedRedirect, issuer, origin,
+  unpackedOrigin, unpackedRedirect,
 } from "./extension-grant.ts"
 
 const resource = origin + "/mcp"
@@ -208,6 +209,28 @@ it.effect("registers the public extension OAuth client with one exclusive resour
   expect(links).toEqual([{ clientId: extensionClientId, resourceId: extensionResource }])
 }))
 
+it.live("rotates the unpacked callback without transferring its connections or disturbing the installed build", () =>
+  Effect.scoped(Effect.gen(function* () {
+    const { auth, route, database, secret, pglite } = yield* createProtectedRoute
+    const { cookie } = yield* createReader(auth)
+    for (const [source, redirect] of [[installedOrigin, installedRedirect], [unpackedOrigin, unpackedRedirect]] as const) {
+      const fields = yield* extensionFields(auth, cookie, redirect)
+      expect((yield* exchangeToken(route, fields, { origin: source })).status).toBe(200)
+    }
+    const next = "chrome-extension://" + "d".repeat(32)
+    const replacement = { ...config, auth: { ...config.auth, extensionOrigins: [installedOrigin, next] as const } }
+    const reopen = () => Effect.promise(() => identity(database, origin, secret, Date.now, replacement))
+    yield* reopen()
+    yield* reopen()
+    const rows = yield* Effect.promise(() => pglite.query(
+      `SELECT "redirectUris" FROM "oauthClient" WHERE "clientId" = $1`, [extensionClientId]))
+    expect(rows.rows).toEqual([{ redirectUris: [installedRedirect, "https://" + "d".repeat(32) + ".chromiumapp.org/"] }])
+    const stored = yield* Effect.promise(() => pglite.query("SELECT installation, state FROM extension_connection"))
+    expect(stored.rows).toHaveLength(2)
+    expect(stored.rows).toContainEqual({ installation: new URL(installedOrigin).hostname, state: "active" })
+    expect(stored.rows).toContainEqual({ installation: new URL(unpackedOrigin).hostname, state: "revoked" })
+  })))
+
 it.effect("stops on foreign extension resource links without changing the stored links", () => Effect.gen(function* () {
   const { pglite, database } = yield* identityDatabase
   const secret = randomUUID()
@@ -258,6 +281,16 @@ it.effect("stops on a differently configured extension client or resource withou
   expect(client).toEqual([{ skipConsent: true }])
   yield* Effect.promise(() => pglite.query(
     `UPDATE "oauthClient" SET "skipConsent" = false WHERE "clientId" = $1`, [extensionClientId]))
+  const foreignCallback = ["https://client.invalid/", installedRedirect]
+  const setCallbacks = (callbacks: readonly string[]) => Effect.promise(() => pglite.query(
+    `UPDATE "oauthClient" SET "redirectUris" = $1::jsonb WHERE "clientId" = $2`,
+    [JSON.stringify(callbacks), extensionClientId]))
+  yield* setCallbacks(foreignCallback)
+  expect(yield* reopen()).toContain("client")
+  const stored = yield* Effect.promise(() => pglite.query(
+    `SELECT "redirectUris" FROM "oauthClient" WHERE "clientId" = $1`, [extensionClientId]))
+  expect(stored.rows).toEqual([{ redirectUris: foreignCallback }])
+  yield* setCallbacks(extensionRedirects)
   const extraScopes = [...extensionScopes, config.mcp.scope]
   yield* Effect.promise(() => pglite.query(
     `UPDATE "oauthResource" SET "allowedScopes" = $1::jsonb WHERE "identifier" = $2`,
@@ -302,6 +335,16 @@ it.effect("returns the minimal account field only for the extension authorizatio
       resources: [resource],
     },
   }))
+  const prohibited = new URLSearchParams(crossResourceQuery)
+  prohibited.set("client_id", mcpClient.client_id)
+  prohibited.set("resource", extensionResource)
+  prohibited.set("redirect_uri", callback)
+  prohibited.set("scope", mcpScope)
+  const rejection = yield* Effect.promise(() => auth.handler(new Request(
+    origin + "/api/auth/oauth2/authorize?" + prohibited.toString(), { headers: { cookie } })))
+  const failed = new URL(required(rejection.headers.get("location")), origin)
+  expect(failed.searchParams.get("error")).toBe("invalid_target")
+  expect(failed.searchParams.has("code")).toBe(false)
   const mcpGrant = yield* grantAuthorizationCode(auth, cookie, {
     clientId: mcpClient.client_id,
     redirectUri: callback,

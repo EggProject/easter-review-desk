@@ -18,7 +18,7 @@ A [v0.61.0 szervere](https://github.com/EggProject/easter-review-desk/blob/07b2b
 
 ### A regisztrált bővítmény kódbeváltása
 
-A szerver [beállítása](../../apps/server/config.json) két pontos Chrome-eredetet tartalmaz az `auth.extensionOrigins` mezőben. A [mérés](../evidence/issue-130/manifest.json) a telepített és a kicsomagolt változat azonosítóját és visszahívási címét rögzíti. A kicsomagolt változat azonosítója a könyvtár helyétől is függhet. Költözéskor ellenőrizd újra a Chrome által adott azonosítót és a `chrome.identity.getRedirectURL()` eredményét.
+A szerver [beállítása](../../apps/server/config.json) két pontos Chrome-eredetet tartalmaz az `auth.extensionOrigins` mezőben. A [mérés](../evidence/issue-130/manifest.json) a telepített és a kicsomagolt változat azonosítóját és visszahívási címét rögzíti. A kicsomagolt változat azonosítója a könyvtár helyétől is függhet. Költözéskor ellenőrizd újra a Chrome által adott azonosítót és a `chrome.identity.getRedirectURL()` eredményét. A regisztrált eredet módosítása után a következő szerverindítás visszavonja a lecserélt azonosítóhoz tartozó kapcsolatokat. A változatlan azonosítóval létrehozott kapcsolatok megmaradnak.
 
 A nyilvános kliens azonosítójában a `review-desk-extension@` előtag után a Desk eredete áll. A kliens egyetlen erőforrása ezen a címen az `/api/extension`. A Desk a `POST /api/auth/oauth2/token` kérésnél ellenőrzi a bővítmény eredetét, a visszahívási címet, a klienst, az erőforrást és az egyszer használható kód S256-os igazolását. A fiókról csak az azonosítót és az e-mail-címet adja vissza. A három alapjog mellett a képszámkorlát módosítását külön lehet kérni.
 

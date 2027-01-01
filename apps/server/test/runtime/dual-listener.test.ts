@@ -12,6 +12,7 @@ import { vi } from "vitest"
 import { serve } from "../../src/runtime/serve.ts"
 import { uploadBundle } from "../html/bundle.ts"
 import { openProcess } from "./process.ts"
+import { checkTokenTrust, refused } from "./extension-trust.ts"
 
 const host = "127.0.0.1"
 const desk = "https://review.example:8443"
@@ -27,11 +28,6 @@ const listener = (port: number) => Effect.acquireRelease(
 
 const freePort = Effect.scoped(Effect.map(listener(0), (server) => Number(server.url.port)))
 
-const refused = Effect.fnUntraced(function* (response: Response, reason: "UntrustedOrigin" | "UntrustedHost") {
-  expect(response.status).toBe(403)
-  expect(yield* Effect.promise(() => response.text())).toBe(JSON.stringify({ _tag: "RequestRefused", reason }))
-})
-
 const text = (response: Response) => Effect.promise(() => response.text())
 
 it.live("serves the Desk and the isolated HTML on their own listeners and refuses wrong-side requests", () =>
@@ -43,6 +39,7 @@ it.live("serves the Desk and the isolated HTML on their own listeners and refuse
       Effect.promise(() => fetch(new URL(path, `http://${host}:${String(htmlPort)}`), { ...init, headers: credentials.headers(path, init), redirect: "manual" }))
     const deskHost = new URL(desk).host
     const htmlHost = new URL(html).host
+    yield* checkTokenTrust(url, desk, htmlHost, new URL(`http://${host}:${String(htmlPort)}`))
 
     for (const [send, wrong, valid] of [[request, htmlHost, deskHost], [isolated, deskHost, htmlHost]] as const) {
       for (const authority of [wrong, "unknown.example"]) {

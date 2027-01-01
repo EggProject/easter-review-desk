@@ -16,7 +16,9 @@ Use the OAuth provider already installed by the MCP plugin. Keep MCP discovery
 limited to its existing scopes. The extension's client ID is `review-desk-extension@`
 followed by the canonical Desk origin. It has exactly one resource on that origin,
 `/api/extension`. Reject mismatched clients or links at startup. Never repair them
-by granting another resource.
+by granting another resource. Only a Desk-managed public client with two valid
+Chrome callbacks can pick up new registered origins. Update its callbacks and
+revoke connections from retired IDs in the same transaction.
 
 Require the exact Chrome origin and callback pair and an S256 proof. The public
 client uses only the authorization code grant. Return the account ID and email

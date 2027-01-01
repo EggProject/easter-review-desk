@@ -1,7 +1,7 @@
 import { Schema } from "effect"
 import { createLocalJWKSet, jwtVerify } from "jose"
 import { sql } from "kysely"
-import { extensionClientId, extensionResource, permitsExtensionGrant } from "./auth/extension-client.ts"
+import { extensionClientId, extensionRedirect, extensionResource, permitsExtensionGrant } from "./auth/extension-client.ts"
 import type { Identity } from "./auth/identity.ts"
 
 const tokenResponse = Schema.decodeUnknownSync(Schema.Struct({
@@ -40,9 +40,15 @@ export async function registerConnection(auth: Identity, desk: string, origin: s
     throw new Error("Unmatched extension grant")
   }
   const installation = new URL(origin).hostname
+  // Lock the issuing client until this insert finishes. A concurrent change
+  // of Chrome ID either revokes this connection or prevents its insertion.
   const connection = await sql<{ jti: string }>`INSERT INTO extension_connection
     (issuer, jti, client_id, resource, account_id, installation, expires_at, state)
-    VALUES (${claims.iss}, ${claims.jti}, ${claims.client_id}, ${claims.aud}, ${claims.sub},
-      ${installation}, to_timestamp(${claims.exp}), 'active') RETURNING jti`.execute(auth.extension.database)
+    SELECT ${claims.iss}, ${claims.jti}, "clientId", ${claims.aud}, ${claims.sub},
+      ${installation}, to_timestamp(${claims.exp}), 'active'
+    FROM "oauthClient"
+    WHERE "clientId" = ${claims.client_id} AND "disabled" = false
+      AND "redirectUris" @> ${JSON.stringify([extensionRedirect(origin)])}::jsonb
+    FOR SHARE RETURNING jti`.execute(auth.extension.database)
   if (connection.rows.length !== 1 || connection.rows[0]?.jti !== claims.jti) throw new Error("Missing extension connection")
 }

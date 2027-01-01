@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto"
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import {
-  createProtectedRoute, createReader, exchangeToken, extensionFields, installedOrigin, origin,
+  createProtectedRoute, createReader, exchangeToken, extensionClientId, extensionFields, installedOrigin, origin,
   unpackedOrigin, unpackedRedirect,
 } from "./extension-grant.ts"
 
@@ -38,6 +38,15 @@ it.live("checks the origin, client, resource, callback and unique form fields be
       duplicate.append(name, value)
       yield* expectRefusal(yield* exchangeToken(route, duplicate, installed))
     }
+    const basicFields = new URLSearchParams(fields)
+    basicFields.delete("client_id")
+    const basic = yield* exchangeToken(route, basicFields, {
+      authorization: "Basic " + btoa(encodeURIComponent(extensionClientId) + ":"),
+    })
+    expect(basic.status).toBe(401)
+    const refused = yield* Effect.promise(() => basic.text())
+    expect(refused.includes("access_token")).toBe(false)
+    expect(refused.includes("account")).toBe(false)
     yield* expectRefusal(yield* exchangeToken(route, fields, { ...installed, cookie }))
     yield* expectRefusal(yield* exchangeToken(route, fields, { ...installed, authorization: "Bearer invalid" }))
     yield* expectRefusal(yield* exchangeToken(route, fields.toString(), { ...installed, "content-type": "application/json" }))

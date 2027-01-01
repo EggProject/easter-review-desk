@@ -47,7 +47,7 @@ export async function registerExtensionClient(
         "createdAt", "updatedAt", "name", "redirectUris", "tokenEndpointAuthMethod",
         "applicationType", "grantTypes", "responseTypes", "requirePKCE", "dpopBoundAccessTokens"
       ) VALUES (
-        ${randomUUID()}, ${extensionClientId}, ${false}, ${false},
+        ${extensionClientId}, ${extensionClientId}, ${false}, ${false},
         ${scopesJson}::jsonb, ${emptyJson}::jsonb,
         NOW(), NOW(), ${clientName}, ${redirectUrisJson}::jsonb, 'none',
         'web', ${grantTypesJson}::jsonb, ${responseTypesJson}::jsonb,
@@ -56,9 +56,10 @@ export async function registerExtensionClient(
       ON CONFLICT ("clientId") DO NOTHING
     `.execute(transaction)
 
-    const client = await sql<{ clientId: string }>`
-      SELECT "clientId" FROM "oauthClient"
-      WHERE "clientId" = ${extensionClientId}
+    // Only our own client can follow a configured change of Chrome ID.
+    const client = await sql<{ current: boolean }>`
+      SELECT "redirectUris" @> ${redirectUrisJson}::jsonb AS current FROM "oauthClient"
+      WHERE "clientId" = ${extensionClientId} AND "id" = ${extensionClientId}
         AND "clientSecret" IS NULL
         AND "clientDiscoveryId" IS NULL
         AND "disabled" = ${false}
@@ -81,8 +82,9 @@ export async function registerExtensionClient(
         AND "softwareVersion" IS NULL
         AND "softwareStatement" IS NULL
         AND jsonb_typeof("redirectUris") = 'array'
-        AND "redirectUris" @> ${redirectUrisJson}::jsonb
-        AND "redirectUris" <@ ${redirectUrisJson}::jsonb
+        AND "redirectUris"->>0 ~ '^https://[a-p]{32}[.]chromiumapp[.]org/$'
+        AND "redirectUris"->>1 ~ '^https://[a-p]{32}[.]chromiumapp[.]org/$'
+        AND "redirectUris"->>0 <> "redirectUris"->>1
         AND jsonb_array_length("redirectUris") = ${redirectUris.length}
         AND "postLogoutRedirectUris" IS NULL
         AND "backchannelLogoutUri" IS NULL
@@ -97,8 +99,22 @@ export async function registerExtensionClient(
         AND "dpopBoundAccessTokens" = ${false}
         AND "referenceId" IS NULL
         AND "metadata" IS NULL
+      FOR UPDATE
     `.execute(transaction)
-    if (client.rows.length !== 1) throw new Error("Extension OAuth client is not configured as required")
+    const [registration] = client.rows
+    if (!registration) throw new Error("Extension OAuth client is not configured as required")
+    if (!registration.current) {
+      const updated = await sql`
+        UPDATE "oauthClient" SET "redirectUris" = ${redirectUrisJson}::jsonb, "updatedAt" = NOW()
+        WHERE "clientId" = ${extensionClientId} RETURNING "clientId"
+      `.execute(transaction)
+      if (updated.rows.length !== 1) throw new Error("Extension callback registration failed")
+      await sql`
+        UPDATE extension_connection SET state = 'revoked'
+        WHERE client_id = ${extensionClientId} AND state = 'active'
+          AND installation NOT IN (${new URL(origins[0]).hostname}, ${new URL(origins[1]).hostname})
+      `.execute(transaction)
+    }
 
     await sql`
       INSERT INTO "oauthClientResource" ("id", "clientId", "resourceId", "metadata", "createdAt")

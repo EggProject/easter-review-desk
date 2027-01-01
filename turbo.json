@@ -7821,7 +7821,7 @@
         "$TURBO_ROOT$/packages/storage/src/sessions/store.ts",
         "$TURBO_ROOT$/packages/storage/src/settings.ts",
         "$TURBO_ROOT$/packages/storage/src/storage.ts",
-        "$TURBO_ROOT$/packages/storage/src/storage/{attempt-migration.ts,collation.ts,constraints.ts,database.ts,history.ts,identity-schema.ts,media.ts,migration-data.ts,migration-history.ts,migrator.ts,postgres-types.ts,postgres.ts,release.ts,schema.ts,store.ts,validation.ts}",
+        "$TURBO_ROOT$/packages/storage/src/storage/{attempt-migration.ts,collation.ts,constraints.ts,database.ts,extension-connection-migration.ts,history.ts,identity-schema.ts,media.ts,migration-data.ts,migration-history.ts,migrator.ts,postgres-types.ts,postgres.ts,release.ts,schema.ts,store.ts,validation.ts}",
         "$TURBO_ROOT$/packages/storage/src/storage/sql/json.ts",
         "$TURBO_ROOT$/apps/server/src/settings.ts",
         "$TURBO_ROOT$/packages/domain-schemas/src/domain-schemas.ts",

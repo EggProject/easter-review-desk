@@ -1,5 +1,4 @@
 import { submissionPath, config as settings } from "../../src/settings.ts"
-import { randomBytes } from "node:crypto"
 import { bundlePath, frameBindingPath } from "@easter-review-desk/frame-messages/frame-messages"
 import { eventsRoutes } from "@easter-review-desk/http-contract/events/group"
 import { mediaRoutes } from "@easter-review-desk/http-contract/media/group"
@@ -14,89 +13,13 @@ import { json } from "@easter-review-desk/test-fixtures/server/reviews/intake/re
 import { cartSubmission } from "../submissions/cart.ts"
 import { rows } from "../tasks/database.ts"
 import { openProcess } from "./process.ts"
+import { checkTokenTrust, refused } from "./extension-trust.ts"
 
 const desk = "https://desk.tail.ts.net:8443"
 const html = "html.tail.ts.net"
 const extensionId = "a".repeat(32)
 const extension = `chrome-extension://${extensionId}`
 const flags = [`--desk-origin=${desk}`, `--html-origin=https://${html}`]
-
-const refused = Effect.fnUntraced(function* (response: Response, reason: "UntrustedOrigin" | "UntrustedHost") {
-  expect(response.status).toBe(403)
-  expect(yield* Effect.promise(() => response.text())).toBe(JSON.stringify({ _tag: "RequestRefused", reason }))
-})
-
-const tokenPath = "/api/auth/oauth2/token"
-const tokenRequestBody = (origin: string) => {
-  const id = origin.slice("chrome-extension://".length)
-  return new URLSearchParams({
-    grant_type: "authorization_code",
-    code: randomBytes(32).toString("base64url"),
-    client_id: "review-desk-extension@" + desk,
-    redirect_uri: `https://${id}.chromiumapp.org/`,
-    code_verifier: randomBytes(32).toString("base64url"),
-    resource: new URL("/api/extension", desk).href,
-  }).toString()
-}
-
-const freeListenerPort = Effect.scoped(Effect.map(
-  Effect.acquireRelease(
-    Effect.sync(() => Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: () => new Response(null, { status: 204 }) })),
-    (bound) => Effect.promise(() => bound.stop(true)),
-  ),
-  (bound) => Number(bound.url.port),
-))
-
-const checkTokenTrust = (url: URL, htmlAddress?: URL) =>
-  Effect.gen(function* () {
-    const deskHost = new URL(desk).host
-    const htmlHost = html
-    const send = (base: URL, path: string, init: {
-      readonly origin?: string
-      readonly host?: string
-      readonly method?: string
-      readonly body?: string
-    }) => Effect.promise(() => fetch(new URL(path, base), {
-      method: init.method ?? "POST",
-      headers: {
-        host: init.host ?? deskHost,
-        ...(init.origin === undefined ? {} : { origin: init.origin }),
-        ...(init.body === undefined ? {} : { "content-type": "application/x-www-form-urlencoded" }),
-      },
-      ...(init.body === undefined ? {} : { body: init.body }),
-    }))
-    const expectNotOriginRefusal = Effect.fnUntraced(function* (response: Response) {
-      expect(yield* Effect.promise(() => response.text())).not.toContain("RequestRefused")
-    })
-    const [installed, unpacked] = settings.auth.extensionOrigins
-    expect(installed).not.toBe(unpacked)
-    for (const origin of [installed, unpacked]) {
-      const response = yield* send(url, tokenPath, { origin, body: tokenRequestBody(origin) })
-      expect(response.status, origin).toBe(400)
-      expect(response.headers.get("cache-control") ?? "").toContain("no-store")
-      expect(yield* json(response)).toMatchObject({ error: "invalid_grant" })
-    }
-    const foreign = `chrome-extension://${"a".repeat(32)}`
-    expect(settings.auth.extensionOrigins).not.toContain(foreign)
-    yield* refused(yield* send(url, tokenPath, { origin: foreign, body: tokenRequestBody(foreign) }), "UntrustedOrigin")
-    for (const method of ["PUT", "PATCH", "DELETE"]) {
-      yield* refused(yield* send(url, tokenPath, { origin: installed, method, body: tokenRequestBody(installed) }), "UntrustedOrigin")
-    }
-    for (const path of ["/api/auth/oauth2/authorize", "/api/auth/oauth2/token/", "/api/auth/oauth2/revoke"]) {
-      yield* refused(yield* send(url, path, { origin: installed, body: tokenRequestBody(installed) }), "UntrustedOrigin")
-    }
-    for (const host of ["foreign.example", htmlHost]) {
-      yield* refused(yield* send(url, tokenPath, { origin: installed, host, body: tokenRequestBody(installed) }), "UntrustedHost")
-    }
-    if (htmlAddress) {
-      yield* refused(yield* send(htmlAddress, tokenPath, { origin: installed, host: htmlHost, body: tokenRequestBody(installed) }), "UntrustedHost")
-      yield* refused(yield* send(htmlAddress, tokenPath, { origin: installed, host: deskHost, body: tokenRequestBody(installed) }), "UntrustedHost")
-    }
-    for (const method of ["GET", "HEAD", "OPTIONS"]) {
-      yield* expectNotOriginRefusal(yield* send(url, tokenPath, { origin: installed, method }))
-      yield* expectNotOriginRefusal(yield* send(url, tokenPath, { origin: foreign, method }))
-    }
-  })
 
 it.live("enforces Host, write Origin and frame isolation on one production listener", () =>
   Effect.scoped(Effect.gen(function* () {
@@ -181,13 +104,5 @@ it.live("allows the registered extension origins to exchange OAuth codes on a sh
   Effect.scoped(Effect.gen(function* () {
     const folder = yield* tempFolder
     const { url } = yield* openProcess(folder, undefined, flags)
-    yield* checkTokenTrust(url)
-  })))
-
-it.live("allows the registered extension origins on a separate Desk listener and refuses the HTML listener", () =>
-  Effect.scoped(Effect.gen(function* () {
-    const folder = yield* tempFolder
-    const htmlPort = yield* freeListenerPort
-    const { url } = yield* openProcess(folder, undefined, [...flags, "--html-port", String(htmlPort)])
-    yield* checkTokenTrust(url, new URL(`http://127.0.0.1:${String(htmlPort)}`))
+    yield* checkTokenTrust(url, desk, html)
   })))
