@@ -2,6 +2,7 @@ import { BatchSummary } from "@easter-review-desk/domain-schemas/batch-summary"
 import type { Decision } from "@easter-review-desk/domain-schemas/decision"
 import { DateTime, Effect, Schema } from "effect"
 import { SqlClient } from "effect/sql"
+import { writeTransaction } from "../../write-transaction.ts"
 import { allocateDecisionId } from "../lifecycle/decision-id.ts"
 import type { readOwnMarkRows } from "../marks/rows.ts"
 import { BatchRefusal } from "./errors.ts"
@@ -25,7 +26,7 @@ export function summarizeBatch(
 
 export const finishBatch = Effect.fnUntraced(function* (reviewId: string) {
   const sql = yield* SqlClient.SqlClient
-  return yield* sql.withTransaction(Effect.gen(function* () {
+  return yield* writeTransaction(sql, Effect.gen(function* () {
     const { item, round, frames, ownMarks } = yield* readBatch(reviewId, true)
     const finalized = frames.flatMap(({ verdict, shot, ...frame }) =>
       verdict === undefined ? [] : [{ ...frame, verdict, width: shot.width }])

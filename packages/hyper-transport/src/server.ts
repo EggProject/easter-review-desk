@@ -109,6 +109,17 @@ export const server = Effect.fnUntraced(function* <R>(
   access: RequestAccess["Service"],
   disableLogger: boolean,
 ) {
+  const stopping = new AbortController()
+  const requests = new Set<Promise<Response>>()
+  const streams = new Set<Promise<undefined>>()
+  const trackStream = () => {
+    const closed = Promise.withResolvers<undefined>()
+    streams.add(closed.promise)
+    return () => {
+      streams.delete(closed.promise)
+      closed.resolve(undefined)
+    }
+  }
   const roles = new WeakMap<Request, AccessRole>()
   const requestMetadata = new WeakMap<Request, RequestMetadata>()
   const staticWords = new Map<string, string>()
@@ -178,7 +189,8 @@ export const server = Effect.fnUntraced(function* <R>(
       const principal: AccessRole = ctx.submissionPrincipal === "desk" ? "desk" : "extension"
       const decodedParams = routeParams(params, ctx.decodedSegments, namedIndexes, wildcardIndex)
       if (decodedParams === null) return Effect.succeed(new Response(null, { status: 404 }))
-      return respond(route, copyRequestWithUrl(req, ctx.originalUrl), decodedParams, principal, disableLogger)
+      return respond(route, copyRequestWithUrl(req, ctx.originalUrl), decodedParams, principal,
+        disableLogger, stopping.signal, trackStream)
     }
     const targets: Array<{ readonly target: string; readonly internal: boolean }> = [{ target: path, internal: false }]
     if (wildcard) {
@@ -206,24 +218,41 @@ export const server = Effect.fnUntraced(function* <R>(
     }
   }
   const built = application.build()
+  // Hyper handles fetches on the listener owned by the application. Its
+  // close method only drains listeners that Hyper started itself.
+  yield* Effect.addFinalizer(() => Effect.promise(async () => {
+    stopping.abort()
+    await Promise.allSettled(requests)
+    await Promise.all(streams)
+  }))
+  const dispatch = async (request: Request) => {
+    const rawPath = requestPathname(request)
+    const segments = splitPathSegments(rawPath)
+    if (segments === null) {
+      requestMetadata.set(request, { original: request, invalid: true, decodedSegments: undefined })
+      return built.fetch(request)
+    }
+    const targetUrl = requestUrlWithPath(request, rawPath, matchingPath(segments, staticWords))
+    if (targetUrl === request.url) {
+      requestMetadata.set(request, { original: request, invalid: false, decodedSegments: undefined })
+      return built.fetch(request)
+    }
+    const decodedSegments = segments.map(({ decoded }) => decoded)
+    const matchingRequest = copyRequestWithUrl(request, targetUrl)
+    requestMetadata.set(matchingRequest, { original: request, invalid: false, decodedSegments })
+    return built.fetch(matchingRequest)
+  }
   return {
     routes: built.routeList.filter(({ meta }) => !meta.internal),
     fetch: async (request: Request) => {
-      const rawPath = requestPathname(request)
-      const segments = splitPathSegments(rawPath)
-      if (segments === null) {
-        requestMetadata.set(request, { original: request, invalid: true, decodedSegments: undefined })
-        return built.fetch(request)
+      if (stopping.signal.aborted) return new Response(null, { status: 503 })
+      const response = dispatch(request)
+      requests.add(response)
+      try {
+        return await response
+      } finally {
+        requests.delete(response)
       }
-      const targetUrl = requestUrlWithPath(request, rawPath, matchingPath(segments, staticWords))
-      if (targetUrl === request.url) {
-        requestMetadata.set(request, { original: request, invalid: false, decodedSegments: undefined })
-        return built.fetch(request)
-      }
-      const decodedSegments = segments.map(({ decoded }) => decoded)
-      const matchingRequest = copyRequestWithUrl(request, targetUrl)
-      requestMetadata.set(matchingRequest, { original: request, invalid: false, decodedSegments })
-      return built.fetch(matchingRequest)
     },
   }
 })

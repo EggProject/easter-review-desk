@@ -3,6 +3,7 @@ import type { Outcome } from "@easter-review-desk/domain-schemas/review"
 import type { DecisionRequest } from "@easter-review-desk/http-contract/reviews/requests"
 import { DateTime, Effect } from "effect"
 import { SqlClient } from "effect/sql"
+import { writeTransaction } from "../../write-transaction.ts"
 import { allocateDecisionId } from "./decision-id.ts"
 import { LifecycleRefusal } from "./errors.ts"
 import { readItem } from "./item.ts"
@@ -12,7 +13,7 @@ export const decisionOptionLabel = (outcome: Outcome, optionId: string | null | 
 
 export const decide = Effect.fnUntraced(function* (reviewId: string, { outcome, optionId, note }: DecisionRequest) {
   const sql = yield* SqlClient.SqlClient
-  return yield* sql.withTransaction(Effect.gen(function* () {
+  return yield* writeTransaction(sql, Effect.gen(function* () {
     const item = yield* readItem(reviewId)
     if (item.kind === "batch") return yield* new LifecycleRefusal({ reason: "kind" })
     const choice = item.options.find((option) => option.id === optionId)

@@ -250,3 +250,133 @@ it.live("keeps the authentication pool available for sign-out while a preference
     }).pipe(Effect.ensuring(Deferred.succeed(release, undefined)))
     expect((yield* Fiber.join(patch))?.status).toBe(401)
   })))
+
+it.live("withdraws a preference write before it starts and commits a later write", () =>
+  Effect.scoped(Effect.gen(function* () {
+    const { auth, secret } = yield* openAuth(yield* tempFolder)
+    const { cookie } = yield* signIn(auth)
+    const clock = yield* Clock.Clock
+    const entered = yield* Deferred.make<undefined>()
+    const release = yield* Deferred.make<undefined>()
+    const controller = new AbortController()
+    let gated = false
+    const route = access(auth, secret, desk, desk, () => { throw new Error("Unexpected dispatch") },
+      () => clock.currentTimeMillisUnsafe(),
+      (write) => {
+        if (gated) return write
+        gated = true
+        return Deferred.succeed(entered, undefined).pipe(
+          Effect.andThen(Deferred.await(release)),
+          Effect.andThen(write),
+        )
+      })
+    const path = "/api/preferences"
+    const patching = yield* Effect.forkChild(route(new Request(desk + path, {
+      method: "PATCH", headers: { cookie, origin: desk, "content-type": "application/json" },
+      body: JSON.stringify({ mode: "light" }), signal: controller.signal,
+    }), path))
+    yield* Deferred.await(entered)
+    controller.abort()
+    yield* Deferred.succeed(release, undefined)
+    const withdrawn = yield* Fiber.join(patching)
+    if (withdrawn === undefined) throw new Error("Missing withdrawn response")
+    expect(withdrawn.status).toBe(500)
+    expect(withdrawn.headers.get("cache-control")).toBe("no-store")
+    const before = yield* route(new Request(desk + path, { headers: { cookie } }), path)
+    if (before === undefined) throw new Error("Missing preferences response")
+    expect(yield* Effect.promise(() => before.json())).toStrictEqual({ theme: null, mode: null, language: null })
+    const next = yield* route(new Request(desk + path, {
+      method: "PATCH", headers: { cookie, origin: desk, "content-type": "application/json" },
+      body: JSON.stringify({ mode: "dark" }),
+    }), path)
+    if (next === undefined) throw new Error("Missing next response")
+    expect(next.status).toBe(200)
+    expect(yield* Effect.promise(() => next.json())).toStrictEqual({ theme: null, mode: "dark", language: null })
+  })))
+
+it.live("withdraws a preference write in the waiting branch and commits a later write", () =>
+  Effect.scoped(Effect.gen(function* () {
+    const folder = yield* tempFolder
+    const { auth, secret } = yield* openAuth(folder)
+    const { cookie } = yield* signIn(auth)
+    const clock = yield* Clock.Clock
+    const entered = yield* Deferred.make<undefined>()
+    const release = yield* Deferred.make<undefined>()
+    const controller = new AbortController()
+    let calls = 0
+    const route = access(auth, secret, desk, desk, () => { throw new Error("Unexpected dispatch") },
+      () => clock.currentTimeMillisUnsafe(),
+      (write) => {
+        calls += 1
+        if (calls !== 2) return write
+        return Deferred.succeed(entered, undefined).pipe(
+          Effect.andThen(Deferred.await(release)),
+          Effect.andThen(write),
+        )
+      })
+    yield* Effect.ensuring(Effect.gen(function* () {
+      yield* Effect.promise(async () => {
+        await rows(folder, "CREATE SEQUENCE preference_writes")
+        await rows(folder, `CREATE FUNCTION refuse_first_write() RETURNS trigger LANGUAGE plpgsql AS $$
+          BEGIN
+            IF nextval('preference_writes') = 1 THEN
+              RAISE EXCEPTION 'Busy account' USING ERRCODE = '55P03';
+            END IF;
+            RETURN NEW;
+          END
+        $$`)
+        await rows(folder, `CREATE TRIGGER refuse_first_write BEFORE UPDATE OF mode ON "user"
+          FOR EACH ROW EXECUTE FUNCTION refuse_first_write()`)
+      })
+      const path = "/api/preferences"
+      const patching = yield* Effect.forkChild(route(new Request(desk + path, {
+        method: "PATCH", headers: { cookie, origin: desk, "content-type": "application/json" },
+        body: JSON.stringify({ mode: "light" }), signal: controller.signal,
+      }), path))
+      yield* Deferred.await(entered)
+      controller.abort()
+      yield* Deferred.succeed(release, undefined)
+      const withdrawn = yield* Fiber.join(patching)
+      if (withdrawn === undefined) throw new Error("Missing withdrawn response")
+      expect(withdrawn.status).toBe(500)
+      expect(withdrawn.headers.get("cache-control")).toBe("no-store")
+      expect(yield* Effect.promise(() => rows(folder, "SELECT last_value::integer AS attempts FROM preference_writes"))).toStrictEqual([{ attempts: 1 }])
+      const before = yield* route(new Request(desk + path, { headers: { cookie } }), path)
+      if (before === undefined) throw new Error("Missing preferences response")
+      expect(yield* Effect.promise(() => before.json())).toStrictEqual({ theme: null, mode: null, language: null })
+      const next = yield* route(new Request(desk + path, {
+        method: "PATCH", headers: { cookie, origin: desk, "content-type": "application/json" },
+        body: JSON.stringify({ mode: "light" }),
+      }), path)
+      if (next === undefined) throw new Error("Missing next response")
+      expect(next.status).toBe(200)
+      expect(yield* Effect.promise(() => next.json())).toStrictEqual({ theme: null, mode: "light", language: null })
+    }), Effect.promise(async () => {
+      await rows(folder, `DROP TRIGGER IF EXISTS refuse_first_write ON "user"`)
+      await rows(folder, "DROP FUNCTION IF EXISTS refuse_first_write()")
+      await rows(folder, "DROP SEQUENCE IF EXISTS preference_writes")
+    }))
+  })))
+
+it.live("keeps a committed preference write when the request aborts afterwards", () =>
+  Effect.scoped(Effect.gen(function* () {
+    const { auth, secret } = yield* openAuth(yield* tempFolder)
+    const { cookie } = yield* signIn(auth)
+    const clock = yield* Clock.Clock
+    const controller = new AbortController()
+    const route = access(auth, secret, desk, desk, () => { throw new Error("Unexpected dispatch") },
+      () => clock.currentTimeMillisUnsafe(),
+      (write) => write.pipe(Effect.tap(() => Effect.sync(() => { controller.abort() }))))
+    const path = "/api/preferences"
+    const response = yield* route(new Request(desk + path, {
+      method: "PATCH", headers: { cookie, origin: desk, "content-type": "application/json" },
+      body: JSON.stringify({ mode: "dark" }), signal: controller.signal,
+    }), path)
+    expect(controller.signal.aborted).toBe(true)
+    if (response === undefined) throw new Error("Missing response")
+    expect(response.status).toBe(200)
+    expect(yield* Effect.promise(() => response.json())).toStrictEqual({ theme: null, mode: "dark", language: null })
+    const stored = yield* route(new Request(desk + path, { headers: { cookie } }), path)
+    if (stored === undefined) throw new Error("Missing stored response")
+    expect(yield* Effect.promise(() => stored.json())).toStrictEqual({ theme: null, mode: "dark", language: null })
+  })))

@@ -69,17 +69,21 @@ export const observeOutput = (
   }
 }
 
-export const spawnEntry = (folder: string, args: ReadonlyArray<string>, entry = main, ipc?: (message: unknown) => void) =>
+export const spawnEntry = (
+  folder: string, args: ReadonlyArray<string>, entry = main, ipc?: (message: unknown) => void, temporaryFolder?: string,
+) =>
   Bun.spawn([process.execPath, fileURLToPath(entry), ...args], {
     cwd: folder, stdout: "pipe", stderr: "inherit", ...(ipc === undefined ? {} : { ipc }),
+    ...(temporaryFolder === undefined ? {} : { env: { TMPDIR: temporaryFolder } }),
   })
 
 export const launchServer = Effect.fnUntraced(function* (
   folder: string, database: DatabaseConfig, entry: URL, args: string[] = [], ipc?: (message: unknown) => void,
+  temporaryFolder?: string,
 ) {
   const { child, output } = yield* Effect.acquireRelease(
     Effect.sync(() => {
-      const child = spawnEntry(folder, ["--host", settings.listener.host, "--port", "0", "--data-dir", folder, ...postgresFlags(database), ...args], entry, ipc)
+      const child = spawnEntry(folder, ["--host", settings.listener.host, "--port", "0", "--data-dir", folder, ...postgresFlags(database), ...args], entry, ipc, temporaryFolder)
       const output = observeOutput(child.stdout, child.exited, (chunk) => { process.stdout.write(chunk) })
       return { child, output }
     }),
@@ -102,10 +106,10 @@ const processRequest = (
     )
 
 export const openDeskProcess = Effect.fnUntraced(function* (
-  folder: string, entry: URL = main, args: string[] = [], ipc?: (message: unknown) => void,
+  folder: string, entry: URL = main, args: string[] = [], ipc?: (message: unknown) => void, temporaryFolder?: string,
 ) {
   const database = yield* openTransientPostgres(folder)
-  const { child, output, url } = yield* launchServer(folder, database, entry, args, ipc)
+  const { child, output, url } = yield* launchServer(folder, database, entry, args, ipc, temporaryFolder)
   const { deskCookie, token } = yield* signInDesk(folder, url)
   const request = processRequest(url, output, (_, init) => {
     const headers = new Headers(init?.headers)

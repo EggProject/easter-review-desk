@@ -5,7 +5,7 @@ import { UploadMeta } from "@easter-review-desk/http-contract/reviews/requests"
 import { Context, DateTime, Effect, Schema } from "effect"
 import type { Multipart } from "effect/http"
 import { SqlClient } from "effect/sql"
-import { MediaFinalizer } from "@easter-review-desk/storage/media"
+import { writeWithMedia } from "../../write-transaction.ts"
 import { MissingReview } from "../lifecycle/errors.ts"
 import { openRound } from "../lifecycle/open-round.ts"
 import { earlierDecisions } from "./earlier-decisions.ts"
@@ -23,7 +23,6 @@ export const prepareSave = Effect.fnUntraced(function* (input: UploadMeta, files
   const { storage } = yield* StorageSettings
   const folder = yield* IntakeFolder
   const sql = yield* SqlClient.SqlClient
-  const finalizer = yield* MediaFinalizer
   const { meta, media: staged } = yield* stageUpload(folder, input, files)
   const { reviewId: existingId, summary, issueKey, page } = meta
   if (existingId !== undefined) {
@@ -35,7 +34,10 @@ export const prepareSave = Effect.fnUntraced(function* (input: UploadMeta, files
   const reviewId = existingId ?? randomUUID()
   const content = encodeContent(meta)
   const manifest = encodeMedia(media)
-  return sql.withTransaction(Effect.gen(function* () {
+  const directory = publish === undefined ? undefined : {
+    staged: publish.staged, destination: join(folder, storage.media, publish.directory),
+  }
+  return writeWithMedia(sql, directory, Effect.gen(function* () {
     if (existingId === undefined) yield* sql`INSERT INTO review_identity (id) VALUES (${reviewId})`
     const at = DateTime.formatIso(yield* DateTime.now)
     const [row] = yield* sql`
@@ -51,8 +53,6 @@ export const prepareSave = Effect.fnUntraced(function* (input: UploadMeta, files
     `
     yield* openRound(reviewId, { ...meta, options: meta.options ?? [] })
     const decisions = yield* earlierDecisions(issueKey, page)
-    // Keep all members of a round together and stage on the store's filesystem.
-    if (publish !== undefined) yield* finalizer.finalize(publish.staged, join(folder, storage.media, publish.directory))
     return { reviewId, round, ...(summary === undefined ? {} : { summary }), warnings, earlierDecisions: decisions }
   }))
 })

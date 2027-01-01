@@ -4,10 +4,11 @@ import { SqlClient } from "effect/sql"
 import { hasColumn } from "@easter-review-desk/storage/sql-columns"
 import { LifecycleRefusal } from "./errors.ts"
 import { readItem } from "./item.ts"
+import { writeTransaction } from "../../write-transaction.ts"
 
 export const withdraw = Effect.fnUntraced(function* (reviewId: string, reason: string) {
   const sql = yield* SqlClient.SqlClient
-  return yield* sql.withTransaction(Effect.gen(function* () {
+  return yield* writeTransaction(sql, Effect.gen(function* () {
     const item = yield* readItem(reviewId)
     if (!reason.trim()) return yield* new LifecycleRefusal({ reason: "reason" })
     if (item.status !== "waiting-user" && item.status !== "waiting-agent") {

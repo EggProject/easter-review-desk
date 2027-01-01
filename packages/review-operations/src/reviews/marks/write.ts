@@ -28,7 +28,6 @@ export const writeMark = Effect.fnUntraced(function* (
   const { n } = input
   const agentAt = input.author === "agent" ? DateTime.formatIso(yield* DateTime.now) : undefined
   const write = (picture?: MarkPicture, name?: string) => {
-    if (name !== undefined) record(name)
     const marker = {
       ...Struct.omit(input, ["kind", "color", "shape", "picture", "htmlPage"]), id, note,
       ...markAppearance(input.kind, input),
@@ -43,10 +42,18 @@ export const writeMark = Effect.fnUntraced(function* (
 
   if (target.type === "html" && target.picture !== undefined) {
     const selection = yield* selectionBytes(target.picture)
-    return yield* saveSelection(folder, target.picture, selection, write)
+    return yield* saveSelection(folder, target.picture, selection, (picture, name) => {
+      record(name)
+      return write(picture, name)
+    })
   }
   if (target.type === "image") {
-    const crop = yield* saveCrop(folder, target.name, target.area)
+    // Keep the crop and its recorded name together before the row is written.
+    const crop = yield* Effect.uninterruptible(Effect.gen(function* () {
+      const saved = yield* saveCrop(folder, target.name, target.area)
+      record(saved.name)
+      return saved
+    }))
     return yield* write(crop.picture, crop.name)
   }
   return yield* write()
