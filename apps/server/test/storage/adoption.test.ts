@@ -79,5 +79,7 @@ it.live("rejects a recorded twelfth step with a missed element conversion", () =
     yield* legacy
     yield* runLegacyTwelfth
     const sql = yield* SqlClient.SqlClient
+    yield* sql`UPDATE effect_sql_migrations SET created_at = (SELECT min(at::timestamptz) FROM review_round)
+      WHERE migration_id = 12`
     yield* sql`UPDATE review_intake SET content = ${JSON.stringify(markedPage)}`
   }), "Unconverted element mark after migration 12"))

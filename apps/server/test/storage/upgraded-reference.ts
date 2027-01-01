@@ -56,5 +56,6 @@ export const markedPage = {
 } satisfies UploadMeta
 export const upgradedPage = { ...markedPage, markers: [{ ...element, w: 1, h: 1 }, area] } satisfies UploadMeta
 export const markedText = {
-  ...textItem, markers: [{ ...note, passage: { side: "before", start: 0, end: 3, quote: "Old" } }],
+  ...textItem, before: { ...textItem.before, text: "anchor" },
+  markers: [{ ...note, passage: { side: "before", start: 0, end: 6, quote: "anchor" } }],
 } satisfies UploadMeta

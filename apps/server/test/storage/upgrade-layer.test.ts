@@ -9,9 +9,11 @@ import { SqlClient, SqlConnection } from "effect/sql"
 import { config, storage, storageLayer } from "../../src/config.ts"
 import { MediaFinalizer, saveMedia } from "@easter-review-desk/storage/media"
 import { preferencesResponse } from "@easter-review-desk/identity/identity"
+import { ImageService } from "@easter-review-desk/review-operations/images"
+import { openQueryHttp } from "../queries/http.ts"
 import { openMedia, readBytes } from "@easter-review-desk/storage/files"
 import { readAllSubmissions } from "@easter-review-desk/review-operations/submissions"
-import { assignSubmission, IntakeFolder, readDecisionDetail, readReview } from "@easter-review-desk/review-operations/review-operations"
+import { assignSubmission, IntakeFolder } from "@easter-review-desk/review-operations/review-operations"
 import { releaseInputs } from "./upgrade-fixture.ts"
 import { preferences, upgradedRows } from "./upgraded-reference.ts"
 
@@ -81,8 +83,10 @@ const storedRows = (rows: ReturnType<typeof upgradedRows>) => {
   return Layer.mock(SqlConnection.Connection, {
     executeUnprepared: statement => /^(BEGIN|SAVEPOINT|COMMIT|ROLLBACK)\b/.test(statement)
       ? Effect.succeed([]) : Effect.die("Unexpected statement"),
-    execute: (statement, [, round]) => {
+    execute: (statement, [identifier, round]) => {
       const table = /FROM (\w+)/.exec(statement)?.[1]
+      const byDecision = table === "review_decision" && statement.includes("WHERE d.id")
+      if (table?.startsWith("review_") && identifier !== (byDecision ? decision.id : lifecycle.review_id)) return Effect.succeed([])
       if (table === "review_mark") return Effect.succeed(rows.review_mark.filter(row => round === undefined || row.round === round))
       if (table === "review_intake") return Effect.succeed(rows.review_intake
         .filter(row => round === undefined || row.n === round).map(row => ({ ...row, id: row.decision_id })))
@@ -117,18 +121,32 @@ it.effect("reads the migrated accounts, preferences, limits, rights and review d
     const client = yield* SqlClient.make({
       acquirer: Effect.succeed(connection), compiler: PgClient.makeCompiler(), driver: "test", spanAttributes: [],
     }).pipe(Effect.provide(Reactivity.layer))
-    const data = yield* Effect.all([readReview(review), readDecisionDetail("D-0001"), readAllSubmissions]).pipe(
+    const { request } = yield* openQueryHttp.pipe(
       Effect.provideService(IntakeFolder, folder),
       Effect.provideService(SqlClient.SqlClient, client),
+      Effect.provide(ImageService.layer),
     )
-    const [item, decision, submissions] = data
-    const response = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Json))
-    expect(response(JSON.stringify(item))).toStrictEqual(response(expected.responses.review?.body))
-    expect(response(JSON.stringify(decision))).toStrictEqual(response(expected.responses.decision?.body))
+    for (const [name, path] of [
+      ["review", "/api/reviews/" + review], ["decision", "/api/decisions/D-0001"],
+      ["missing", "/api/reviews/missing"], ["screenshot", media.src],
+    ] as const) {
+      const result = yield* request(path)
+      const body = name === "screenshot"
+        ? Buffer.from(yield* Effect.promise(() => result.arrayBuffer())).toString("base64")
+        : yield* Effect.promise(() => result.text())
+      expect({ status: result.status, contentType: result.headers.get("content-type"), body }, name)
+        .toStrictEqual(expected.responses[name])
+    }
+    const missing = yield* request("/api/decisions/D-0002")
+    expect(missing.status).toBe(404)
+    expect(missing.headers.get("content-type")).toBe("application/json")
+    expect(yield* Effect.promise(() => missing.text())).toBe('{"_tag":"NotFound"}')
+    const submissions = yield* readAllSubmissions.pipe(Effect.provideService(SqlClient.SqlClient, client))
     expect(submissions).toHaveLength(1)
     const [submission] = submissions
     expect(submission?.sessionId).toBeUndefined()
     expect(submission?.marks[0]?.picture.src).toBe(media.src)
+    const response = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Json))
     expect({ ...submission, sessionId: "review-session" }).toStrictEqual(response(expected.responses.assign?.body))
     const { file, size } = yield* openMedia(folder, media.submission + "/" + media.name)
     expect(Buffer.from(yield* readBytes(file, 0, size)).toString("base64")).toBe(media.base64)

@@ -15,7 +15,7 @@ import { inIntakeStore } from "./store.ts"
 const page = markedPage.markers.map(mark => ({ ...mark, extra: "retained" }))
 const rounds = [
   { id: "page", content: { ...markedPage, extra: 42, markers: page } },
-  { id: "text", content: markedText },
+  { id: "text", content: { ...markedText, markers: markedText.markers.map(mark => ({ ...mark, extra: "retained" })) } },
   { id: "unmarked", content: { ...textItem, note: '"anchor"' } },
 ]
 
@@ -36,6 +36,8 @@ it.effect("gives a stored element mark without an area the whole element once at
       yield* sql`INSERT INTO review_intake (review_id, n, page, content, media)
         VALUES (${id}, 1, '', ${JSON.stringify(content)}, '{"files":[],"pictures":[]}')`
     }
+    expect(yield* sql`SELECT review_id FROM review_intake WHERE content LIKE '%"anchor"%' ORDER BY review_id`)
+      .toStrictEqual([{ review_id: "page" }, { review_id: "text" }])
     const [marked, ...others] = rounds
     expect(yield* migrate(migrations.slice(0, 12))).toStrictEqual([[12, "whole-element-marks"]])
     const upgraded = yield* readContents
