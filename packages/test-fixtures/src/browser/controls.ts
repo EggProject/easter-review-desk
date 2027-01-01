@@ -4,6 +4,8 @@ import { createTranslations, defaultLanguage } from "@easter-review-desk/i18n/ru
 import { DeskDialog } from "@easter-review-desk/ui-dialog/dialog"
 import { Effect, Fiber, Layer, Schema } from "effect"
 import { BrowserHost } from "effect/ui/html"
+import { ControlExamples, type ExampleImages } from "./control-examples.ts"
+import { exampleLabels } from "./control-labels.ts"
 
 export function controlLanguage(account: unknown, cached: unknown) {
   return resolvePreference(account, cached, Schema.is(Language), defaultLanguage)
@@ -21,12 +23,18 @@ export async function controlLabels(language: Language) {
   }
 }
 
-export async function mountControls(language: Language) {
+export async function mountControls(language: Language, images?: ExampleImages) {
   const root = document.getElementById("root")
   if (!root) throw new Error("Missing application root")
-  const labels = await controlLabels(language)
+  const onEscape = new URLSearchParams(location.search).get("onEscape")
+  const application = images
+    ? BrowserHost.mount(ControlExamples, {
+      images,
+      ...(onEscape === "refuse" || onEscape === "target" || onEscape === "none" ? { onEscape } : {}),
+      labels: exampleLabels((await createTranslations(language)).getFixedT(language, "web")),
+    }, root)
+    : BrowserHost.mount(DeskDialog, await controlLabels(language), root)
   document.documentElement.lang = language
-  const application = BrowserHost.mount(DeskDialog, labels, root)
   const running = Effect.runFork(Layer.launch(application))
   window.addEventListener("pagehide", () => { Effect.runFork(Fiber.interrupt(running)) }, { once: true })
 }

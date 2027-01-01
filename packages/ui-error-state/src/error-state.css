@@ -1,0 +1,20 @@
+.review-desk-error-state {
+  display: grid;
+  min-height: 16rem;
+  width: 100%;
+  min-width: 0;
+  flex: 1;
+  place-items: center;
+  padding: 1.5rem;
+}
+
+.review-desk-error-card {
+  width: 100%;
+  max-width: 24rem;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.review-desk-error-card .review-desk-error-header {
+  gap: 0.5rem;
+}

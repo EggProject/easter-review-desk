@@ -1,0 +1,6 @@
+.review-desk-decision-note {
+  color: inherit;
+  font-family: var(--type-sans);
+  overflow-wrap: break-word;
+  white-space: pre-wrap;
+}

@@ -1,0 +1,14 @@
+.review-desk-separator {
+  flex-shrink: 0;
+  background-color: var(--border);
+}
+
+.review-desk-separator[data-orientation="horizontal"] {
+  height: 1px;
+  width: 100%;
+}
+
+.review-desk-separator[data-orientation="vertical"] {
+  width: 1px;
+  align-self: stretch;
+}

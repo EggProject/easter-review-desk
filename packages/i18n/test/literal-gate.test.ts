@@ -19,7 +19,7 @@ const literals = [
     source: 'export const message = "A kép mentése sikertelen"',
     reported: 'message = "A kép mentése sikertelen"',
   })),
-  ...["desk-navigation", "review-state", "ui-button", "ui-dialog"].map(name => ({
+  ...["desk-navigation", "review-state", "ui-button", "ui-dialog", "ui-card", "ui-dropdown-menu", "ui-decision-text"].map(name => ({
     path: "packages/" + name + "/src/notification.ts",
     source: 'export const notification = "Mentés sikertelen"',
     reported: 'notification = "Mentés sikertelen"',

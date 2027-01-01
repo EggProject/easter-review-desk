@@ -1,0 +1,177 @@
+.review-desk-sheet-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: var(--overlay);
+  transition: opacity 150ms;
+}
+
+@supports (backdrop-filter: blur(1px)) {
+  .review-desk-sheet-overlay {
+    backdrop-filter: blur(4px);
+  }
+}
+
+.review-desk-sheet-overlay[data-starting-style],
+.review-desk-sheet-overlay[data-ending-style] {
+  opacity: 0;
+}
+
+.review-desk-sheet-content {
+  position: fixed;
+  z-index: 50;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  background: var(--popover);
+  background-clip: padding-box;
+  color: var(--popover-foreground);
+  box-shadow: var(--elevation-lg);
+  font-family: var(--type-sans);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  transition: opacity 200ms ease-in-out, translate 200ms ease-in-out;
+}
+
+.review-desk-sheet-content[data-starting-style],
+.review-desk-sheet-content[data-ending-style] {
+  opacity: 0;
+}
+
+.review-desk-sheet-content[data-side="top"] {
+  top: 0;
+  right: 0;
+  bottom: auto;
+  left: 0;
+  height: auto;
+  border-bottom: 1px solid var(--border);
+}
+
+.review-desk-sheet-content[data-side="bottom"] {
+  top: auto;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: auto;
+  border-top: 1px solid var(--border);
+}
+
+.review-desk-sheet-content[data-side="left"] {
+  top: 0;
+  right: auto;
+  bottom: 0;
+  left: 0;
+  width: 75%;
+  height: 100%;
+  border-right: 1px solid var(--border);
+}
+
+.review-desk-sheet-content[data-side="right"] {
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: auto;
+  width: 75%;
+  height: 100%;
+  border-left: 1px solid var(--border);
+}
+
+.review-desk-sheet-content[data-side="top"][data-starting-style],
+.review-desk-sheet-content[data-side="top"][data-ending-style] {
+  translate: 0 -2.5rem;
+}
+
+.review-desk-sheet-content[data-side="bottom"][data-starting-style],
+.review-desk-sheet-content[data-side="bottom"][data-ending-style] {
+  translate: 0 2.5rem;
+}
+
+.review-desk-sheet-content[data-side="left"][data-starting-style],
+.review-desk-sheet-content[data-side="left"][data-ending-style] {
+  translate: -2.5rem 0;
+}
+
+.review-desk-sheet-content[data-side="right"][data-starting-style],
+.review-desk-sheet-content[data-side="right"][data-ending-style] {
+  translate: 2.5rem 0;
+}
+
+.review-desk-sheet-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  padding: 1rem;
+}
+
+.review-desk-sheet-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: auto;
+  padding: 1rem;
+}
+
+.review-desk-sheet-title {
+  margin: 0;
+  color: var(--foreground);
+  font-family: var(--type-sans);
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.5rem;
+}
+
+.review-desk-sheet-description {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.review-desk-sheet-content button.review-desk-sheet-close[data-slot] {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--corner-control-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  outline: none;
+  cursor: pointer;
+  transition: background-color 150ms, color 150ms, box-shadow 150ms;
+}
+
+.review-desk-sheet-content button.review-desk-sheet-close[data-slot]:hover {
+  background: var(--muted);
+  color: var(--foreground);
+}
+
+.review-desk-sheet-content button.review-desk-sheet-close[data-slot]:is([data-mode="dark"] *):hover {
+  background: color-mix(in oklab, var(--muted) 50%, transparent);
+}
+
+.review-desk-sheet-content button.review-desk-sheet-close[data-slot]:focus-visible {
+  border-color: var(--ring);
+  box-shadow: 0 0 0 3px var(--ring);
+}
+
+.review-desk-sheet-close svg {
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+  pointer-events: none;
+}
+
+@media (min-width: 40rem) {
+  .review-desk-sheet-content[data-side="left"],
+  .review-desk-sheet-content[data-side="right"] {
+    max-width: 24rem;
+  }
+}

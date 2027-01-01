@@ -1,3 +1,4 @@
+import { controlPackages } from "../src/client-fixture.ts"
 import { checks, planner } from "../../../.github/scripts/config.ts"
 import { beforeAll, describe, expect, it } from "@effect/vitest"
 import { Effect } from "effect"
@@ -19,8 +20,7 @@ const testOwners = {
   "packages/theme-styles": "theme-styles",
   "packages/theme-boot": "theme-boot",
   "packages/theme-preferences": "theme-preferences",
-  "packages/ui-button": "ui-button",
-  "packages/ui-dialog": "ui-dialog",
+  ...Object.fromEntries(controlPackages.map(name => ["packages/" + name, name])),
   "packages/deployment-settings": "deployment-settings",
   "packages/image-build": "image-build",
   "packages/upgrade-checks": "upgrade-checks",

@@ -6,7 +6,7 @@
   "extract": {
     "input": [
       "../../apps/web/src/**/*.{ts,tsx}",
-      "../{desk-navigation,review-state,theme-boot,theme-preferences,ui-button,ui-dialog}/src/**/*.{ts,tsx}",
+      "../{desk-navigation,review-state,theme-boot,theme-preferences,ui-*}/src/**/*.{ts,tsx}",
       "../{chrome-integration,extension-sign-in,page-capture,tab-drafts}/src/**/*.{ts,tsx}",
       "../../apps/extension/src/**/*.{ts,tsx}",
       "src/**/*.{ts,tsx}",
@@ -54,6 +54,19 @@
   ],
   "literalGate": {
     "words": [
+      { "pattern": "^(?:review-desk-|alert(?:-(?:title|description|action))?|card(?:-(?:header|title|description|action|content|footer))?|empty(?:-(?:header|title|description|content|icon))?|review-desk-error-(?:state|card|header))$", "reason": "The alert, card and empty-state slots, their class prefix and the error container classes." },
+      { "pattern": "^(?:CompareSliderControl|review-desk-compare-slider(?:-(?:icon|layer|label|handle(?:-drag|-bar)?|grip(?:-icons)?))?)$", "reason": "The image comparison measurement reference and its layer, grip and label classes." },
+      { "pattern": "^(?:Trigger|dropdown-menu-(?:(?:checkbox|radio)-item-indicator|shortcut)|review-desk-dropdown-menu-(?:sub-trigger-icon|indicator|portal|content|sub-content|group|label|item|checkbox-item|radio-item|sub-trigger|radio-group|separator|shortcut))$", "reason": "The dropdown trigger reference, menu slots and menu part classes." },
+      { "pattern": "^(?:sheet-(?:header|footer)|tooltip-(?:positioner|arrow)|review-desk-sheet-(?:trigger|overlay|content|title|description|close|header|footer)|review-desk-tooltip-(?:trigger|positioner|content|arrow|provider))$", "reason": "The sheet and tooltip slots and CSS classes." },
+      { "pattern": "^(?:svg|span|polyline|0 0 24 24|currentColor|20 6 9 17 4 12|9 18 15 12 9 6|m18 15-6-6-6 6|m6 9 6 6 6-6|m15 18-6-6 6-6|m9 18 6-6-6-6)$", "reason": "Element names, SVG geometry, stroke and colour of the shared check and chevrons." },
+      { "pattern": "^(?:review-desk-decision-note|review-desk-logo(?:-normal|-inverse)?|0 0 128 128|0 0 538 128)$", "reason": "The note and logo classes and the original SVG view boxes." },
+      { "pattern": "^(?:breadcrumb(?:-list|-item|-page|-separator|-ellipsis)?|review-desk-breadcrumb-(?:list|item|link|page|separator|ellipsis|more))$", "reason": "The navigation slots and the classes for each breadcrumb part." },
+      { "pattern": "^(?:skeleton|review-desk-(?:badge|skeleton|spinner)|M21 12a9 9 0 1 1-6[.]219-8[.]56)$", "reason": "The skeleton slot, feedback classes and path of the original loading icon." },
+      { "pattern": "^(?:textarea|kbd(?:-group)?|review-desk-(?:input|textarea|label|kbd(?:-group)?|separator))$", "reason": "The field, label, keyboard hint and separator slots and classes." },
+      { "pattern": "^Textarea: the element already handles input, which onUpdate would replace[.] Send the message from onUpdate$", "reason": "The text area rejects two simultaneous input handlers in development." },
+      { "pattern": "^(?:review-desk-direction|direction-provider|review-desk-scroll-area(?:-viewport|-content|-scrollbar|-thumb|-corner)?|scroll-area-(?:content|corner))$", "reason": "The text direction wrapper, scrolling region and scrollbar classes and slots." },
+      { "pattern": "^(?:review-desk-progress(?:-label|-value|-track|-indicator)?|review-desk-avatar(?:-image|-fallback|-badge|-group|-group-count)?|avatar-(?:badge|group|group-count))$", "reason": "The progress and avatar classes and composed part slots." },
+      { "pattern": "^review-desk-(?:checkbox(?:-indicator)?|switch(?:-thumb)?|toggle|collapsible(?:-trigger|-content)?)$", "reason": "The checkbox, switch, toggle and expandable content classes." },
       { "pattern": "^(?:dialog-footer|review-desk-button|desk-dialog(?:-(?:backdrop|viewport|popup|header|title|description|actions))?)$", "reason": "The shared button and dialog classes and the theme selector for the dialog footer." },
       { "pattern": "^(?:deskServerUrl|https?:)$", "reason": "The stored Desk address key and the two URL protocols for page capture." },
       { "pattern": "^(?:MissingDeskAddress|UnreadableSettings|InvalidDeskAddress|AddressRequired|SaveFailed|ConnectionChanged)$", "reason": "Extension storage and connection error discriminants." },

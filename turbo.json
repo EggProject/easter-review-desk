@@ -96,8 +96,8 @@
         "$TURBO_ROOT$/packages/i18n/{config.json,i18next.config.ts,package.json,tsconfig.json}",
         "$TURBO_ROOT$/packages/mark-engine/package.json",
         "$TURBO_ROOT$/packages/theme/package.json",
-        "$TURBO_ROOT$/packages/{mark-anchor,mark-drawing,mark-target,theme-boot,theme-preferences,theme-registry,theme-styles,ui-button,ui-dialog}/src/**",
-        "$TURBO_ROOT$/packages/{mark-anchor,mark-drawing,mark-target,theme-boot,theme-preferences,theme-registry,theme-styles,ui-button,ui-dialog}/{package,tsconfig}.json",
+        "$TURBO_ROOT$/packages/{mark-anchor,mark-drawing,mark-target,theme-boot,theme-preferences,theme-registry,theme-styles,ui-*}/src/**",
+        "$TURBO_ROOT$/packages/{mark-anchor,mark-drawing,mark-target,theme-boot,theme-preferences,theme-registry,theme-styles,ui-*}/{package,tsconfig}.json",
         "$TURBO_ROOT$/packages/{mark-drawing,theme-boot,theme-registry}/config.json",
         "$TURBO_ROOT$/packages/{deployment-settings,image-build,upgrade-checks}/package.json",
         "$TURBO_ROOT$/packages/{deployment-settings,image-build}/src/**",
@@ -337,8 +337,10 @@
     },
     "@easter-review-desk/test-fixtures#typecheck": {
       "inputs": [
-        "$TURBO_ROOT$/packages/{ui-button,ui-dialog}/src/**",
-        "$TURBO_ROOT$/packages/{ui-button,ui-dialog}/package.json",
+        "$TURBO_ROOT$/packages/review-state/src/lib/decision-labels.ts",
+        "$TURBO_ROOT$/packages/review-state/package.json",
+        "$TURBO_ROOT$/packages/ui-*/src/**",
+        "$TURBO_ROOT$/packages/ui-*/package.json",
         "$TURBO_ROOT$/packages/i18n/{config.json,package.json,src/runtime.ts}",
         "$TURBO_ROOT$/packages/{translation-catalogues,translations}/src/**",
         "$TURBO_ROOT$/packages/{translation-catalogues,translations}/package.json",
@@ -374,8 +376,10 @@
     },
     "@easter-review-desk/test-fixtures#lint": {
       "inputs": [
-        "$TURBO_ROOT$/packages/{ui-button,ui-dialog}/src/**",
-        "$TURBO_ROOT$/packages/{ui-button,ui-dialog}/package.json",
+        "$TURBO_ROOT$/packages/review-state/src/lib/decision-labels.ts",
+        "$TURBO_ROOT$/packages/review-state/package.json",
+        "$TURBO_ROOT$/packages/ui-*/src/**",
+        "$TURBO_ROOT$/packages/ui-*/package.json",
         "$TURBO_ROOT$/packages/i18n/{config.json,package.json,src/runtime.ts}",
         "$TURBO_ROOT$/packages/{translation-catalogues,translations}/src/**",
         "$TURBO_ROOT$/packages/{translation-catalogues,translations}/package.json",
@@ -416,8 +420,10 @@
       "passThroughEnv": ["REVIEW_DESK_TEST_CONFIGS"],
       "dependsOn": ["^build"],
       "inputs": [
-        "$TURBO_ROOT$/packages/{ui-button,ui-dialog}/src/**",
-        "$TURBO_ROOT$/packages/{ui-button,ui-dialog}/package.json",
+        "$TURBO_ROOT$/packages/review-state/src/lib/decision-labels.ts",
+        "$TURBO_ROOT$/packages/review-state/package.json",
+        "$TURBO_ROOT$/packages/ui-*/src/**",
+        "$TURBO_ROOT$/packages/ui-*/package.json",
         "$TURBO_ROOT$/packages/i18n/{config.json,package.json,src/runtime.ts}",
         "$TURBO_ROOT$/packages/{translation-catalogues,translations}/src/**",
         "$TURBO_ROOT$/packages/{translation-catalogues,translations}/package.json",
@@ -645,7 +651,7 @@
         "$TURBO_ROOT$/package.json",
         "$TURBO_ROOT$/tsconfig.base.json",
         "$TURBO_ROOT$/apps/extension/src/**/*.{ts,tsx}",
-        "$TURBO_ROOT$/packages/{desk-navigation,review-state,theme-boot,theme-preferences,ui-button,ui-dialog}/src/**/*.{ts,tsx}",
+        "$TURBO_ROOT$/packages/{desk-navigation,review-state,theme-boot,theme-preferences,ui-*}/src/**/*.{ts,tsx}",
         "$TURBO_ROOT$/packages/{chrome-integration,extension-sign-in,page-capture,tab-drafts}/src/**/*.{ts,tsx}",
         "$TURBO_ROOT$/apps/web/src/**/*.{ts,tsx}",
         "$TURBO_ROOT$/docs/evidence/issue-527/ui-literals.json",
@@ -773,7 +779,7 @@
         "$TURBO_ROOT$/.agents/skills/eggproject-design/tokens/*.css",
         "$TURBO_ROOT$/.agents/skills/eggproject-design/assets/fonts/*",
         "$TURBO_ROOT$/apps/web/index.html",
-        "$TURBO_ROOT$/packages/{desk-navigation,review-state,theme-boot,theme-preferences,theme-registry,theme-styles,ui-button,ui-dialog}/src/**/*.{ts,tsx,css,html}",
+        "$TURBO_ROOT$/packages/{desk-navigation,review-state,theme-boot,theme-preferences,theme-registry,theme-styles,ui-*}/src/**/*.{ts,tsx,css,html}",
         "$TURBO_ROOT$/packages/{chrome-integration,extension-sign-in,page-capture,tab-drafts}/src/**/*.{ts,tsx,css,html}",
         "$TURBO_ROOT$/apps/web/src/**/*.{ts,tsx,css,html}",
         "$TURBO_ROOT$/apps/extension/src/**/*.{ts,tsx,css,html}",
@@ -801,7 +807,9 @@
       "inputs": [
         "$TURBO_ROOT$/packages/test-kit/browser/inbox/fixtures/snapshot.json",
         "$TURBO_ROOT$/packages/browser-inputs/{package.json,src/fixture-assets.ts}",
-        "$TURBO_ROOT$/packages/test-fixtures/{package.json,src/browser/controls.ts,src/browser/decision-history/cases.ts}",
+        "$TURBO_ROOT$/packages/test-fixtures/{package.json,src/browser/control*.ts,src/browser/decision-history/cases.ts}",
+        "$TURBO_ROOT$/packages/test-fixtures/src/browser/controls.css",
+        "$TURBO_ROOT$/packages/ui-*/src/**",
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/package.json",
         "$TURBO_ROOT$/tsconfig.base.json",
@@ -1475,6 +1483,546 @@
         ".turbo/vitest-report*.json"
       ]
     },
+    "@easter-review-desk/ui-alert#test": {
+      "env": [
+        "CI",
+        "REVIEW_DESK_TEST_SELECTION"
+      ],
+      "passThroughEnv": [
+        "REVIEW_DESK_TEST_CONFIGS"
+      ],
+      "dependsOn": [
+        "^build"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json"
+      ],
+      "outputs": [
+        ".turbo/vitest-report*.json"
+      ]
+    },
+    "@easter-review-desk/ui-avatar#test": {
+      "env": [
+        "CI",
+        "REVIEW_DESK_TEST_SELECTION"
+      ],
+      "passThroughEnv": [
+        "REVIEW_DESK_TEST_CONFIGS"
+      ],
+      "dependsOn": [
+        "^build"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json"
+      ],
+      "outputs": [
+        ".turbo/vitest-report*.json"
+      ]
+    },
+    "@easter-review-desk/ui-badge#test": {
+      "env": [
+        "CI",
+        "REVIEW_DESK_TEST_SELECTION"
+      ],
+      "passThroughEnv": [
+        "REVIEW_DESK_TEST_CONFIGS"
+      ],
+      "dependsOn": [
+        "^build"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json"
+      ],
+      "outputs": [
+        ".turbo/vitest-report*.json"
+      ]
+    },
+    "@easter-review-desk/ui-breadcrumb#test": {
+      "env": [
+        "CI",
+        "REVIEW_DESK_TEST_SELECTION"
+      ],
+      "passThroughEnv": [
+        "REVIEW_DESK_TEST_CONFIGS"
+      ],
+      "dependsOn": [
+        "^build"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json"
+      ],
+      "outputs": [
+        ".turbo/vitest-report*.json"
+      ]
+    },
+    "@easter-review-desk/ui-card#test": {
+      "env": [
+        "CI",
+        "REVIEW_DESK_TEST_SELECTION"
+      ],
+      "passThroughEnv": [
+        "REVIEW_DESK_TEST_CONFIGS"
+      ],
+      "dependsOn": [
+        "^build"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json"
+      ],
+      "outputs": [
+        ".turbo/vitest-report*.json"
+      ]
+    },
+    "@easter-review-desk/ui-checkbox#test": {
+      "env": [
+        "CI",
+        "REVIEW_DESK_TEST_SELECTION"
+      ],
+      "passThroughEnv": [
+        "REVIEW_DESK_TEST_CONFIGS"
+      ],
+      "dependsOn": [
+        "^build"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json"
+      ],
+      "outputs": [
+        ".turbo/vitest-report*.json"
+      ]
+    },
+    "@easter-review-desk/ui-collapsible#test": {
+      "env": [
+        "CI",
+        "REVIEW_DESK_TEST_SELECTION"
+      ],
+      "passThroughEnv": [
+        "REVIEW_DESK_TEST_CONFIGS"
+      ],
+      "dependsOn": [
+        "^build"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json"
+      ],
+      "outputs": [
+        ".turbo/vitest-report*.json"
+      ]
+    },
+    "@easter-review-desk/ui-compare-slider#test": {
+      "env": [
+        "CI",
+        "REVIEW_DESK_TEST_SELECTION"
+      ],
+      "passThroughEnv": [
+        "REVIEW_DESK_TEST_CONFIGS"
+      ],
+      "dependsOn": [
+        "^build"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json"
+      ],
+      "outputs": [
+        ".turbo/vitest-report*.json"
+      ]
+    },
+    "@easter-review-desk/ui-decision-text#test": {
+      "env": [
+        "CI",
+        "REVIEW_DESK_TEST_SELECTION"
+      ],
+      "passThroughEnv": [
+        "REVIEW_DESK_TEST_CONFIGS"
+      ],
+      "dependsOn": [
+        "^build"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json"
+      ],
+      "outputs": [
+        ".turbo/vitest-report*.json"
+      ]
+    },
+    "@easter-review-desk/ui-direction#test": {
+      "env": [
+        "CI",
+        "REVIEW_DESK_TEST_SELECTION"
+      ],
+      "passThroughEnv": [
+        "REVIEW_DESK_TEST_CONFIGS"
+      ],
+      "dependsOn": [
+        "^build"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json"
+      ],
+      "outputs": [
+        ".turbo/vitest-report*.json"
+      ]
+    },
+    "@easter-review-desk/ui-dropdown-menu#test": {
+      "env": [
+        "CI",
+        "REVIEW_DESK_TEST_SELECTION"
+      ],
+      "passThroughEnv": [
+        "REVIEW_DESK_TEST_CONFIGS"
+      ],
+      "dependsOn": [
+        "^build"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json"
+      ],
+      "outputs": [
+        ".turbo/vitest-report*.json"
+      ]
+    },
+    "@easter-review-desk/ui-empty#test": {
+      "env": [
+        "CI",
+        "REVIEW_DESK_TEST_SELECTION"
+      ],
+      "passThroughEnv": [
+        "REVIEW_DESK_TEST_CONFIGS"
+      ],
+      "dependsOn": [
+        "^build"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json"
+      ],
+      "outputs": [
+        ".turbo/vitest-report*.json"
+      ]
+    },
+    "@easter-review-desk/ui-error-state#test": {
+      "env": [
+        "CI",
+        "REVIEW_DESK_TEST_SELECTION"
+      ],
+      "passThroughEnv": [
+        "REVIEW_DESK_TEST_CONFIGS"
+      ],
+      "dependsOn": [
+        "^build"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json"
+      ],
+      "outputs": [
+        ".turbo/vitest-report*.json"
+      ]
+    },
+    "@easter-review-desk/ui-input#test": {
+      "env": [
+        "CI",
+        "REVIEW_DESK_TEST_SELECTION"
+      ],
+      "passThroughEnv": [
+        "REVIEW_DESK_TEST_CONFIGS"
+      ],
+      "dependsOn": [
+        "^build"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json"
+      ],
+      "outputs": [
+        ".turbo/vitest-report*.json"
+      ]
+    },
+    "@easter-review-desk/ui-kbd#test": {
+      "env": [
+        "CI",
+        "REVIEW_DESK_TEST_SELECTION"
+      ],
+      "passThroughEnv": [
+        "REVIEW_DESK_TEST_CONFIGS"
+      ],
+      "dependsOn": [
+        "^build"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json"
+      ],
+      "outputs": [
+        ".turbo/vitest-report*.json"
+      ]
+    },
+    "@easter-review-desk/ui-label#test": {
+      "env": [
+        "CI",
+        "REVIEW_DESK_TEST_SELECTION"
+      ],
+      "passThroughEnv": [
+        "REVIEW_DESK_TEST_CONFIGS"
+      ],
+      "dependsOn": [
+        "^build"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json"
+      ],
+      "outputs": [
+        ".turbo/vitest-report*.json"
+      ]
+    },
+    "@easter-review-desk/ui-progress#test": {
+      "env": [
+        "CI",
+        "REVIEW_DESK_TEST_SELECTION"
+      ],
+      "passThroughEnv": [
+        "REVIEW_DESK_TEST_CONFIGS"
+      ],
+      "dependsOn": [
+        "^build"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json"
+      ],
+      "outputs": [
+        ".turbo/vitest-report*.json"
+      ]
+    },
+    "@easter-review-desk/ui-review-desk-logo#test": {
+      "env": [
+        "CI",
+        "REVIEW_DESK_TEST_SELECTION"
+      ],
+      "passThroughEnv": [
+        "REVIEW_DESK_TEST_CONFIGS"
+      ],
+      "dependsOn": [
+        "^build"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json"
+      ],
+      "outputs": [
+        ".turbo/vitest-report*.json"
+      ]
+    },
+    "@easter-review-desk/ui-scroll-area#test": {
+      "env": [
+        "CI",
+        "REVIEW_DESK_TEST_SELECTION"
+      ],
+      "passThroughEnv": [
+        "REVIEW_DESK_TEST_CONFIGS"
+      ],
+      "dependsOn": [
+        "^build"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json"
+      ],
+      "outputs": [
+        ".turbo/vitest-report*.json"
+      ]
+    },
+    "@easter-review-desk/ui-separator#test": {
+      "env": [
+        "CI",
+        "REVIEW_DESK_TEST_SELECTION"
+      ],
+      "passThroughEnv": [
+        "REVIEW_DESK_TEST_CONFIGS"
+      ],
+      "dependsOn": [
+        "^build"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json"
+      ],
+      "outputs": [
+        ".turbo/vitest-report*.json"
+      ]
+    },
+    "@easter-review-desk/ui-sheet#test": {
+      "env": [
+        "CI",
+        "REVIEW_DESK_TEST_SELECTION"
+      ],
+      "passThroughEnv": [
+        "REVIEW_DESK_TEST_CONFIGS"
+      ],
+      "dependsOn": [
+        "^build"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json"
+      ],
+      "outputs": [
+        ".turbo/vitest-report*.json"
+      ]
+    },
+    "@easter-review-desk/ui-skeleton#test": {
+      "env": [
+        "CI",
+        "REVIEW_DESK_TEST_SELECTION"
+      ],
+      "passThroughEnv": [
+        "REVIEW_DESK_TEST_CONFIGS"
+      ],
+      "dependsOn": [
+        "^build"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json"
+      ],
+      "outputs": [
+        ".turbo/vitest-report*.json"
+      ]
+    },
+    "@easter-review-desk/ui-spinner#test": {
+      "env": [
+        "CI",
+        "REVIEW_DESK_TEST_SELECTION"
+      ],
+      "passThroughEnv": [
+        "REVIEW_DESK_TEST_CONFIGS"
+      ],
+      "dependsOn": [
+        "^build"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json"
+      ],
+      "outputs": [
+        ".turbo/vitest-report*.json"
+      ]
+    },
+    "@easter-review-desk/ui-switch#test": {
+      "env": [
+        "CI",
+        "REVIEW_DESK_TEST_SELECTION"
+      ],
+      "passThroughEnv": [
+        "REVIEW_DESK_TEST_CONFIGS"
+      ],
+      "dependsOn": [
+        "^build"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json"
+      ],
+      "outputs": [
+        ".turbo/vitest-report*.json"
+      ]
+    },
+    "@easter-review-desk/ui-textarea#test": {
+      "env": [
+        "CI",
+        "REVIEW_DESK_TEST_SELECTION"
+      ],
+      "passThroughEnv": [
+        "REVIEW_DESK_TEST_CONFIGS"
+      ],
+      "dependsOn": [
+        "^build"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json"
+      ],
+      "outputs": [
+        ".turbo/vitest-report*.json"
+      ]
+    },
+    "@easter-review-desk/ui-toggle#test": {
+      "env": [
+        "CI",
+        "REVIEW_DESK_TEST_SELECTION"
+      ],
+      "passThroughEnv": [
+        "REVIEW_DESK_TEST_CONFIGS"
+      ],
+      "dependsOn": [
+        "^build"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json"
+      ],
+      "outputs": [
+        ".turbo/vitest-report*.json"
+      ]
+    },
+    "@easter-review-desk/ui-tooltip#test": {
+      "env": [
+        "CI",
+        "REVIEW_DESK_TEST_SELECTION"
+      ],
+      "passThroughEnv": [
+        "REVIEW_DESK_TEST_CONFIGS"
+      ],
+      "dependsOn": [
+        "^build"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json"
+      ],
+      "outputs": [
+        ".turbo/vitest-report*.json"
+      ]
+    },
     "@easter-review-desk/ui-dialog#test": {
       "env": [
         "CI",
@@ -1793,8 +2341,8 @@
     },
     "@easter-review-desk/test-kit#typecheck": {
       "inputs": [
-        "$TURBO_ROOT$/packages/{ui-button,ui-dialog}/src/**",
-        "$TURBO_ROOT$/packages/{ui-button,ui-dialog}/package.json",
+        "$TURBO_ROOT$/packages/ui-*/src/**",
+        "$TURBO_ROOT$/packages/ui-*/package.json",
         "$TURBO_ROOT$/packages/{event-delivery,identity,review-operations,storage,submission-access}/src/**",
         "$TURBO_ROOT$/packages/{event-delivery,identity,review-operations,storage,submission-access}/{package,tsconfig}.json",
         "$TURBO_ROOT$/vendor/hyper.json",
@@ -2050,9 +2598,9 @@
     },
     "@easter-review-desk/web#typecheck": {
       "inputs": [
-        "$TURBO_ROOT$/packages/{ui-button,ui-dialog}/src/**",
-        "$TURBO_ROOT$/packages/{ui-button,ui-dialog}/package.json",
-        "$TURBO_ROOT$/packages/test-fixtures/src/browser/controls.ts",
+        "$TURBO_ROOT$/packages/ui-*/src/**",
+        "$TURBO_ROOT$/packages/ui-*/package.json",
+        "$TURBO_ROOT$/packages/test-fixtures/src/browser/control*.ts",
         "$TURBO_ROOT$/packages/browser-inputs/{package.json,src/fixture-assets.ts}",
         "$TURBO_ROOT$/packages/test-fixtures/{package.json,src/browser/decision-history/cases.ts}",
         "$TURBO_DEFAULT$",
@@ -2543,9 +3091,9 @@
     },
     "@easter-review-desk/web#lint": {
       "inputs": [
-        "$TURBO_ROOT$/packages/{ui-button,ui-dialog}/src/**",
-        "$TURBO_ROOT$/packages/{ui-button,ui-dialog}/package.json",
-        "$TURBO_ROOT$/packages/test-fixtures/src/browser/controls.ts",
+        "$TURBO_ROOT$/packages/ui-*/src/**",
+        "$TURBO_ROOT$/packages/ui-*/package.json",
+        "$TURBO_ROOT$/packages/test-fixtures/src/browser/control*.ts",
         "$TURBO_ROOT$/packages/browser-inputs/{package.json,src/fixture-assets.ts}",
         "$TURBO_ROOT$/packages/test-fixtures/{package.json,src/browser/decision-history/cases.ts}",
         "$TURBO_DEFAULT$",
@@ -2579,8 +3127,8 @@
     },
     "@easter-review-desk/test-kit#lint": {
       "inputs": [
-        "$TURBO_ROOT$/packages/{ui-button,ui-dialog}/src/**",
-        "$TURBO_ROOT$/packages/{ui-button,ui-dialog}/package.json",
+        "$TURBO_ROOT$/packages/ui-*/src/**",
+        "$TURBO_ROOT$/packages/ui-*/package.json",
         "$TURBO_ROOT$/packages/{event-delivery,identity,review-operations,storage,submission-access}/src/**",
         "$TURBO_ROOT$/packages/{event-delivery,identity,review-operations,storage,submission-access}/{package,tsconfig}.json",
         "$TURBO_ROOT$/vendor/hyper.json",
@@ -2651,6 +3199,315 @@
       ]
     },
     "@easter-review-desk/ui-button#lint": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/eslint.config.mjs",
+        "$TURBO_ROOT$/bun.lock",
+        "$TURBO_ROOT$/packages/i18n/config.json"
+      ]
+    },
+    "@easter-review-desk/ui-alert#lint": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/eslint.config.mjs",
+        "$TURBO_ROOT$/bun.lock",
+        "$TURBO_ROOT$/packages/i18n/config.json"
+      ]
+    },
+    "@easter-review-desk/ui-avatar#lint": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/eslint.config.mjs",
+        "$TURBO_ROOT$/bun.lock",
+        "$TURBO_ROOT$/packages/i18n/config.json"
+      ]
+    },
+    "@easter-review-desk/ui-badge#lint": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/eslint.config.mjs",
+        "$TURBO_ROOT$/bun.lock",
+        "$TURBO_ROOT$/packages/i18n/config.json"
+      ]
+    },
+    "@easter-review-desk/ui-breadcrumb#lint": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/eslint.config.mjs",
+        "$TURBO_ROOT$/bun.lock",
+        "$TURBO_ROOT$/packages/i18n/config.json"
+      ]
+    },
+    "@easter-review-desk/ui-card#lint": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/eslint.config.mjs",
+        "$TURBO_ROOT$/bun.lock",
+        "$TURBO_ROOT$/packages/i18n/config.json"
+      ]
+    },
+    "@easter-review-desk/ui-checkbox#lint": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/eslint.config.mjs",
+        "$TURBO_ROOT$/bun.lock",
+        "$TURBO_ROOT$/packages/i18n/config.json"
+      ]
+    },
+    "@easter-review-desk/ui-collapsible#lint": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/eslint.config.mjs",
+        "$TURBO_ROOT$/bun.lock",
+        "$TURBO_ROOT$/packages/i18n/config.json"
+      ]
+    },
+    "@easter-review-desk/ui-compare-slider#lint": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/eslint.config.mjs",
+        "$TURBO_ROOT$/bun.lock",
+        "$TURBO_ROOT$/packages/i18n/config.json"
+      ]
+    },
+    "@easter-review-desk/ui-decision-text#lint": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/eslint.config.mjs",
+        "$TURBO_ROOT$/bun.lock",
+        "$TURBO_ROOT$/packages/i18n/config.json",
+        "$TURBO_ROOT$/packages/domain-schemas/src/**",
+        "$TURBO_ROOT$/packages/domain-schemas/{package,config}.json",
+        "$TURBO_ROOT$/packages/review-state/package.json",
+        "$TURBO_ROOT$/packages/i18n/{package,config}.json",
+        "$TURBO_ROOT$/packages/i18n/src/runtime.ts",
+        "$TURBO_ROOT$/packages/review-state/src/lib/decision-labels.ts",
+        "$TURBO_ROOT$/packages/translations/package.json",
+        "$TURBO_ROOT$/packages/translations/src/**",
+        "$TURBO_ROOT$/packages/translation-catalogues/package.json",
+        "$TURBO_ROOT$/packages/translation-catalogues/src/**"
+      ]
+    },
+    "@easter-review-desk/ui-direction#lint": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/eslint.config.mjs",
+        "$TURBO_ROOT$/bun.lock",
+        "$TURBO_ROOT$/packages/i18n/config.json"
+      ]
+    },
+    "@easter-review-desk/ui-dropdown-menu#lint": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/eslint.config.mjs",
+        "$TURBO_ROOT$/bun.lock",
+        "$TURBO_ROOT$/packages/i18n/config.json"
+      ]
+    },
+    "@easter-review-desk/ui-empty#lint": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/eslint.config.mjs",
+        "$TURBO_ROOT$/bun.lock",
+        "$TURBO_ROOT$/packages/i18n/config.json"
+      ]
+    },
+    "@easter-review-desk/ui-error-state#lint": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/eslint.config.mjs",
+        "$TURBO_ROOT$/bun.lock",
+        "$TURBO_ROOT$/packages/i18n/config.json",
+        "$TURBO_ROOT$/packages/ui-card/package.json",
+        "$TURBO_ROOT$/packages/ui-card/src/**"
+      ]
+    },
+    "@easter-review-desk/ui-input#lint": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/eslint.config.mjs",
+        "$TURBO_ROOT$/bun.lock",
+        "$TURBO_ROOT$/packages/i18n/config.json"
+      ]
+    },
+    "@easter-review-desk/ui-kbd#lint": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/eslint.config.mjs",
+        "$TURBO_ROOT$/bun.lock",
+        "$TURBO_ROOT$/packages/i18n/config.json"
+      ]
+    },
+    "@easter-review-desk/ui-label#lint": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/eslint.config.mjs",
+        "$TURBO_ROOT$/bun.lock",
+        "$TURBO_ROOT$/packages/i18n/config.json"
+      ]
+    },
+    "@easter-review-desk/ui-progress#lint": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/eslint.config.mjs",
+        "$TURBO_ROOT$/bun.lock",
+        "$TURBO_ROOT$/packages/i18n/config.json"
+      ]
+    },
+    "@easter-review-desk/ui-review-desk-logo#lint": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/eslint.config.mjs",
+        "$TURBO_ROOT$/bun.lock",
+        "$TURBO_ROOT$/packages/i18n/config.json"
+      ]
+    },
+    "@easter-review-desk/ui-scroll-area#lint": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/eslint.config.mjs",
+        "$TURBO_ROOT$/bun.lock",
+        "$TURBO_ROOT$/packages/i18n/config.json"
+      ]
+    },
+    "@easter-review-desk/ui-separator#lint": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/eslint.config.mjs",
+        "$TURBO_ROOT$/bun.lock",
+        "$TURBO_ROOT$/packages/i18n/config.json"
+      ]
+    },
+    "@easter-review-desk/ui-sheet#lint": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/eslint.config.mjs",
+        "$TURBO_ROOT$/bun.lock",
+        "$TURBO_ROOT$/packages/i18n/config.json"
+      ]
+    },
+    "@easter-review-desk/ui-skeleton#lint": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/eslint.config.mjs",
+        "$TURBO_ROOT$/bun.lock",
+        "$TURBO_ROOT$/packages/i18n/config.json"
+      ]
+    },
+    "@easter-review-desk/ui-spinner#lint": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/eslint.config.mjs",
+        "$TURBO_ROOT$/bun.lock",
+        "$TURBO_ROOT$/packages/i18n/config.json"
+      ]
+    },
+    "@easter-review-desk/ui-switch#lint": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/eslint.config.mjs",
+        "$TURBO_ROOT$/bun.lock",
+        "$TURBO_ROOT$/packages/i18n/config.json"
+      ]
+    },
+    "@easter-review-desk/ui-textarea#lint": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/eslint.config.mjs",
+        "$TURBO_ROOT$/bun.lock",
+        "$TURBO_ROOT$/packages/i18n/config.json"
+      ]
+    },
+    "@easter-review-desk/ui-toggle#lint": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/eslint.config.mjs",
+        "$TURBO_ROOT$/bun.lock",
+        "$TURBO_ROOT$/packages/i18n/config.json"
+      ]
+    },
+    "@easter-review-desk/ui-tooltip#lint": {
       "inputs": [
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/package.json",
@@ -2761,9 +3618,9 @@
     },
     "@easter-review-desk/extension#lint": {
       "inputs": [
-        "$TURBO_ROOT$/packages/{ui-button,ui-dialog}/src/**",
-        "$TURBO_ROOT$/packages/{ui-button,ui-dialog}/package.json",
-        "$TURBO_ROOT$/packages/test-fixtures/src/browser/controls.ts",
+        "$TURBO_ROOT$/packages/ui-*/src/**",
+        "$TURBO_ROOT$/packages/ui-*/package.json",
+        "$TURBO_ROOT$/packages/test-fixtures/src/browser/control*.ts",
         "$TURBO_ROOT$/packages/test-fixtures/package.json",
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/package.json",
@@ -2811,6 +3668,261 @@
       ]
     },
     "@easter-review-desk/ui-button#typecheck": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/bun.lock"
+      ]
+    },
+    "@easter-review-desk/ui-alert#typecheck": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/bun.lock"
+      ]
+    },
+    "@easter-review-desk/ui-avatar#typecheck": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/bun.lock"
+      ]
+    },
+    "@easter-review-desk/ui-badge#typecheck": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/bun.lock"
+      ]
+    },
+    "@easter-review-desk/ui-breadcrumb#typecheck": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/bun.lock"
+      ]
+    },
+    "@easter-review-desk/ui-card#typecheck": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/bun.lock"
+      ]
+    },
+    "@easter-review-desk/ui-checkbox#typecheck": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/bun.lock"
+      ]
+    },
+    "@easter-review-desk/ui-collapsible#typecheck": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/bun.lock"
+      ]
+    },
+    "@easter-review-desk/ui-compare-slider#typecheck": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/bun.lock"
+      ]
+    },
+    "@easter-review-desk/ui-decision-text#typecheck": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/bun.lock",
+        "$TURBO_ROOT$/packages/domain-schemas/src/**",
+        "$TURBO_ROOT$/packages/domain-schemas/{package,config}.json",
+        "$TURBO_ROOT$/packages/review-state/package.json",
+        "$TURBO_ROOT$/packages/i18n/{package,config}.json",
+        "$TURBO_ROOT$/packages/i18n/src/runtime.ts",
+        "$TURBO_ROOT$/packages/review-state/src/lib/decision-labels.ts",
+        "$TURBO_ROOT$/packages/translations/package.json",
+        "$TURBO_ROOT$/packages/translations/src/**",
+        "$TURBO_ROOT$/packages/translation-catalogues/package.json",
+        "$TURBO_ROOT$/packages/translation-catalogues/src/**"
+      ]
+    },
+    "@easter-review-desk/ui-direction#typecheck": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/bun.lock"
+      ]
+    },
+    "@easter-review-desk/ui-dropdown-menu#typecheck": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/bun.lock"
+      ]
+    },
+    "@easter-review-desk/ui-empty#typecheck": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/bun.lock"
+      ]
+    },
+    "@easter-review-desk/ui-error-state#typecheck": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/bun.lock",
+        "$TURBO_ROOT$/packages/ui-card/package.json",
+        "$TURBO_ROOT$/packages/ui-card/src/**"
+      ]
+    },
+    "@easter-review-desk/ui-input#typecheck": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/bun.lock"
+      ]
+    },
+    "@easter-review-desk/ui-kbd#typecheck": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/bun.lock"
+      ]
+    },
+    "@easter-review-desk/ui-label#typecheck": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/bun.lock"
+      ]
+    },
+    "@easter-review-desk/ui-progress#typecheck": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/bun.lock"
+      ]
+    },
+    "@easter-review-desk/ui-review-desk-logo#typecheck": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/bun.lock"
+      ]
+    },
+    "@easter-review-desk/ui-scroll-area#typecheck": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/bun.lock"
+      ]
+    },
+    "@easter-review-desk/ui-separator#typecheck": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/bun.lock"
+      ]
+    },
+    "@easter-review-desk/ui-sheet#typecheck": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/bun.lock"
+      ]
+    },
+    "@easter-review-desk/ui-skeleton#typecheck": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/bun.lock"
+      ]
+    },
+    "@easter-review-desk/ui-spinner#typecheck": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/bun.lock"
+      ]
+    },
+    "@easter-review-desk/ui-switch#typecheck": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/bun.lock"
+      ]
+    },
+    "@easter-review-desk/ui-textarea#typecheck": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/bun.lock"
+      ]
+    },
+    "@easter-review-desk/ui-toggle#typecheck": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/bun.lock"
+      ]
+    },
+    "@easter-review-desk/ui-tooltip#typecheck": {
       "inputs": [
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/package.json",
@@ -2909,9 +4021,9 @@
     },
     "@easter-review-desk/extension#typecheck": {
       "inputs": [
-        "$TURBO_ROOT$/packages/{ui-button,ui-dialog}/src/**",
-        "$TURBO_ROOT$/packages/{ui-button,ui-dialog}/package.json",
-        "$TURBO_ROOT$/packages/test-fixtures/src/browser/controls.ts",
+        "$TURBO_ROOT$/packages/ui-*/src/**",
+        "$TURBO_ROOT$/packages/ui-*/package.json",
+        "$TURBO_ROOT$/packages/test-fixtures/src/browser/control*.ts",
         "$TURBO_ROOT$/packages/test-fixtures/package.json",
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/package.json",
@@ -5410,14 +6522,122 @@
       ],
       "cache": false,
       "inputs": [
+        "$TURBO_ROOT$/packages/ui-alert/package.json",
+        "$TURBO_ROOT$/packages/ui-alert/src/alert.css",
+        "$TURBO_ROOT$/packages/ui-alert/src/alert.ts",
+        "$TURBO_ROOT$/packages/ui-alert/tsconfig.json",
+        "$TURBO_ROOT$/packages/ui-avatar/package.json",
+        "$TURBO_ROOT$/packages/ui-avatar/src/avatar.css",
+        "$TURBO_ROOT$/packages/ui-avatar/src/avatar.ts",
+        "$TURBO_ROOT$/packages/ui-avatar/tsconfig.json",
+        "$TURBO_ROOT$/packages/ui-badge/package.json",
+        "$TURBO_ROOT$/packages/ui-badge/src/badge.css",
+        "$TURBO_ROOT$/packages/ui-badge/src/badge.ts",
+        "$TURBO_ROOT$/packages/ui-badge/tsconfig.json",
+        "$TURBO_ROOT$/packages/ui-breadcrumb/package.json",
+        "$TURBO_ROOT$/packages/ui-breadcrumb/src/breadcrumb.css",
+        "$TURBO_ROOT$/packages/ui-breadcrumb/src/breadcrumb.ts",
+        "$TURBO_ROOT$/packages/ui-breadcrumb/tsconfig.json",
         "$TURBO_ROOT$/packages/ui-button/package.json",
         "$TURBO_ROOT$/packages/ui-button/src/button.css",
         "$TURBO_ROOT$/packages/ui-button/src/button.ts",
         "$TURBO_ROOT$/packages/ui-button/tsconfig.json",
+        "$TURBO_ROOT$/packages/ui-card/package.json",
+        "$TURBO_ROOT$/packages/ui-card/src/card.css",
+        "$TURBO_ROOT$/packages/ui-card/src/card.ts",
+        "$TURBO_ROOT$/packages/ui-card/tsconfig.json",
+        "$TURBO_ROOT$/packages/ui-checkbox/package.json",
+        "$TURBO_ROOT$/packages/ui-checkbox/src/checkbox.css",
+        "$TURBO_ROOT$/packages/ui-checkbox/src/checkbox.ts",
+        "$TURBO_ROOT$/packages/ui-checkbox/tsconfig.json",
+        "$TURBO_ROOT$/packages/ui-collapsible/package.json",
+        "$TURBO_ROOT$/packages/ui-collapsible/src/collapsible.css",
+        "$TURBO_ROOT$/packages/ui-collapsible/src/collapsible.ts",
+        "$TURBO_ROOT$/packages/ui-collapsible/tsconfig.json",
+        "$TURBO_ROOT$/packages/ui-compare-slider/package.json",
+        "$TURBO_ROOT$/packages/ui-compare-slider/src/compare-slider.css",
+        "$TURBO_ROOT$/packages/ui-compare-slider/src/compare-slider.ts",
+        "$TURBO_ROOT$/packages/ui-compare-slider/tsconfig.json",
+        "$TURBO_ROOT$/packages/ui-decision-text/package.json",
+        "$TURBO_ROOT$/packages/ui-decision-text/src/decision-text.css",
+        "$TURBO_ROOT$/packages/ui-decision-text/src/decision-text.ts",
+        "$TURBO_ROOT$/packages/ui-decision-text/tsconfig.json",
         "$TURBO_ROOT$/packages/ui-dialog/package.json",
         "$TURBO_ROOT$/packages/ui-dialog/src/dialog.css",
         "$TURBO_ROOT$/packages/ui-dialog/src/dialog.ts",
         "$TURBO_ROOT$/packages/ui-dialog/tsconfig.json",
+        "$TURBO_ROOT$/packages/ui-direction/package.json",
+        "$TURBO_ROOT$/packages/ui-direction/src/direction.css",
+        "$TURBO_ROOT$/packages/ui-direction/src/direction.ts",
+        "$TURBO_ROOT$/packages/ui-direction/tsconfig.json",
+        "$TURBO_ROOT$/packages/ui-dropdown-menu/package.json",
+        "$TURBO_ROOT$/packages/ui-dropdown-menu/src/dropdown-menu.css",
+        "$TURBO_ROOT$/packages/ui-dropdown-menu/src/dropdown-menu.ts",
+        "$TURBO_ROOT$/packages/ui-dropdown-menu/tsconfig.json",
+        "$TURBO_ROOT$/packages/ui-empty/package.json",
+        "$TURBO_ROOT$/packages/ui-empty/src/empty.css",
+        "$TURBO_ROOT$/packages/ui-empty/src/empty.ts",
+        "$TURBO_ROOT$/packages/ui-empty/tsconfig.json",
+        "$TURBO_ROOT$/packages/ui-error-state/package.json",
+        "$TURBO_ROOT$/packages/ui-error-state/src/error-state.css",
+        "$TURBO_ROOT$/packages/ui-error-state/src/error-state.ts",
+        "$TURBO_ROOT$/packages/ui-error-state/tsconfig.json",
+        "$TURBO_ROOT$/packages/ui-input/package.json",
+        "$TURBO_ROOT$/packages/ui-input/src/input.css",
+        "$TURBO_ROOT$/packages/ui-input/src/input.ts",
+        "$TURBO_ROOT$/packages/ui-input/tsconfig.json",
+        "$TURBO_ROOT$/packages/ui-kbd/package.json",
+        "$TURBO_ROOT$/packages/ui-kbd/src/kbd.css",
+        "$TURBO_ROOT$/packages/ui-kbd/src/kbd.ts",
+        "$TURBO_ROOT$/packages/ui-kbd/tsconfig.json",
+        "$TURBO_ROOT$/packages/ui-label/package.json",
+        "$TURBO_ROOT$/packages/ui-label/src/label.css",
+        "$TURBO_ROOT$/packages/ui-label/src/label.ts",
+        "$TURBO_ROOT$/packages/ui-label/tsconfig.json",
+        "$TURBO_ROOT$/packages/ui-progress/package.json",
+        "$TURBO_ROOT$/packages/ui-progress/src/progress.css",
+        "$TURBO_ROOT$/packages/ui-progress/src/progress.ts",
+        "$TURBO_ROOT$/packages/ui-progress/tsconfig.json",
+        "$TURBO_ROOT$/packages/ui-review-desk-logo/package.json",
+        "$TURBO_ROOT$/packages/ui-review-desk-logo/src/review-desk-logo.css",
+        "$TURBO_ROOT$/packages/ui-review-desk-logo/src/review-desk-logo.ts",
+        "$TURBO_ROOT$/packages/ui-review-desk-logo/tsconfig.json",
+        "$TURBO_ROOT$/packages/ui-scroll-area/package.json",
+        "$TURBO_ROOT$/packages/ui-scroll-area/src/scroll-area.css",
+        "$TURBO_ROOT$/packages/ui-scroll-area/src/scroll-area.ts",
+        "$TURBO_ROOT$/packages/ui-scroll-area/tsconfig.json",
+        "$TURBO_ROOT$/packages/ui-separator/package.json",
+        "$TURBO_ROOT$/packages/ui-separator/src/separator.css",
+        "$TURBO_ROOT$/packages/ui-separator/src/separator.ts",
+        "$TURBO_ROOT$/packages/ui-separator/tsconfig.json",
+        "$TURBO_ROOT$/packages/ui-sheet/package.json",
+        "$TURBO_ROOT$/packages/ui-sheet/src/sheet.css",
+        "$TURBO_ROOT$/packages/ui-sheet/src/sheet.ts",
+        "$TURBO_ROOT$/packages/ui-sheet/tsconfig.json",
+        "$TURBO_ROOT$/packages/ui-skeleton/package.json",
+        "$TURBO_ROOT$/packages/ui-skeleton/src/skeleton.css",
+        "$TURBO_ROOT$/packages/ui-skeleton/src/skeleton.ts",
+        "$TURBO_ROOT$/packages/ui-skeleton/tsconfig.json",
+        "$TURBO_ROOT$/packages/ui-spinner/package.json",
+        "$TURBO_ROOT$/packages/ui-spinner/src/spinner.css",
+        "$TURBO_ROOT$/packages/ui-spinner/src/spinner.ts",
+        "$TURBO_ROOT$/packages/ui-spinner/tsconfig.json",
+        "$TURBO_ROOT$/packages/ui-switch/package.json",
+        "$TURBO_ROOT$/packages/ui-switch/src/switch.css",
+        "$TURBO_ROOT$/packages/ui-switch/src/switch.ts",
+        "$TURBO_ROOT$/packages/ui-switch/tsconfig.json",
+        "$TURBO_ROOT$/packages/ui-textarea/package.json",
+        "$TURBO_ROOT$/packages/ui-textarea/src/textarea.css",
+        "$TURBO_ROOT$/packages/ui-textarea/src/textarea.ts",
+        "$TURBO_ROOT$/packages/ui-textarea/tsconfig.json",
+        "$TURBO_ROOT$/packages/ui-toggle/package.json",
+        "$TURBO_ROOT$/packages/ui-toggle/src/toggle.css",
+        "$TURBO_ROOT$/packages/ui-toggle/src/toggle.ts",
+        "$TURBO_ROOT$/packages/ui-toggle/tsconfig.json",
+        "$TURBO_ROOT$/packages/ui-tooltip/package.json",
+        "$TURBO_ROOT$/packages/ui-tooltip/src/tooltip.css",
+        "$TURBO_ROOT$/packages/ui-tooltip/src/tooltip.ts",
+        "$TURBO_ROOT$/packages/ui-tooltip/tsconfig.json",
         "$TURBO_ROOT$/vendor/hyper-{core,effect,openapi}/{LICENSE,package.json}",
         "$TURBO_ROOT$/vendor/hyper-core/src/{accept,adapters/bun,app,bun-routes,client-ip,context,decorate,dispatch,env,error,example,file,group,hash,hyper,index,infer,middleware,projection,request,resource,response,route,router,security,standard-schema,sub-app,timeout,types,url}.ts",
         "$TURBO_ROOT$/vendor/hyper-effect/src/{errors,index,middleware,plugin,route,runtime,schema,services,stream}.ts",
@@ -7589,15 +8809,110 @@
         ".turbo/browser-report-i18n-screens.json"
       ],
       "inputs": [
+        "$TURBO_ROOT$/apps/web/src/components/ui/checkbox.tsx",
+        "$TURBO_ROOT$/apps/web/src/components/ui/collapsible.tsx",
+        "$TURBO_ROOT$/apps/web/test/reference-controls.tsx",
+        "$TURBO_ROOT$/apps/web/test/reference-feedback.tsx",
+        "$TURBO_ROOT$/apps/web/test/reference-fields.tsx",
+        "$TURBO_ROOT$/apps/web/test/reference-overlays.tsx",
+        "$TURBO_ROOT$/packages/test-fixtures/src/browser/control-examples.ts",
+        "$TURBO_ROOT$/packages/test-fixtures/src/browser/control-feedback.ts",
+        "$TURBO_ROOT$/packages/test-fixtures/src/browser/control-fields.ts",
+        "$TURBO_ROOT$/packages/test-fixtures/src/browser/control-labels.ts",
+        "$TURBO_ROOT$/packages/test-fixtures/src/browser/control-overlays.ts",
+        "$TURBO_ROOT$/packages/test-fixtures/src/browser/control-samples.ts",
+        "$TURBO_ROOT$/packages/test-fixtures/src/browser/controls.css",
+        "fixtures/i18n-screens/controls.ts",
         "$TURBO_ROOT$/apps/extension/test/controls.ts",
         "$TURBO_ROOT$/apps/web/test/controls.ts",
         "$TURBO_ROOT$/packages/test-fixtures/src/browser/controls.ts",
+        "$TURBO_ROOT$/packages/ui-alert/package.json",
+        "$TURBO_ROOT$/packages/ui-alert/src/alert.css",
+        "$TURBO_ROOT$/packages/ui-alert/src/alert.ts",
+        "$TURBO_ROOT$/packages/ui-avatar/package.json",
+        "$TURBO_ROOT$/packages/ui-avatar/src/avatar.css",
+        "$TURBO_ROOT$/packages/ui-avatar/src/avatar.ts",
+        "$TURBO_ROOT$/packages/ui-badge/package.json",
+        "$TURBO_ROOT$/packages/ui-badge/src/badge.css",
+        "$TURBO_ROOT$/packages/ui-badge/src/badge.ts",
+        "$TURBO_ROOT$/packages/ui-breadcrumb/package.json",
+        "$TURBO_ROOT$/packages/ui-breadcrumb/src/breadcrumb.css",
+        "$TURBO_ROOT$/packages/ui-breadcrumb/src/breadcrumb.ts",
         "$TURBO_ROOT$/packages/ui-button/package.json",
         "$TURBO_ROOT$/packages/ui-button/src/button.css",
         "$TURBO_ROOT$/packages/ui-button/src/button.ts",
+        "$TURBO_ROOT$/packages/ui-card/package.json",
+        "$TURBO_ROOT$/packages/ui-card/src/card.css",
+        "$TURBO_ROOT$/packages/ui-card/src/card.ts",
+        "$TURBO_ROOT$/packages/ui-checkbox/package.json",
+        "$TURBO_ROOT$/packages/ui-checkbox/src/checkbox.css",
+        "$TURBO_ROOT$/packages/ui-checkbox/src/checkbox.ts",
+        "$TURBO_ROOT$/packages/ui-collapsible/package.json",
+        "$TURBO_ROOT$/packages/ui-collapsible/src/collapsible.css",
+        "$TURBO_ROOT$/packages/ui-collapsible/src/collapsible.ts",
+        "$TURBO_ROOT$/packages/ui-compare-slider/package.json",
+        "$TURBO_ROOT$/packages/ui-compare-slider/src/compare-slider.css",
+        "$TURBO_ROOT$/packages/ui-compare-slider/src/compare-slider.ts",
+        "$TURBO_ROOT$/packages/ui-decision-text/package.json",
+        "$TURBO_ROOT$/packages/ui-decision-text/src/decision-text.css",
+        "$TURBO_ROOT$/packages/ui-decision-text/src/decision-text.ts",
         "$TURBO_ROOT$/packages/ui-dialog/package.json",
         "$TURBO_ROOT$/packages/ui-dialog/src/dialog.css",
         "$TURBO_ROOT$/packages/ui-dialog/src/dialog.ts",
+        "$TURBO_ROOT$/packages/ui-direction/package.json",
+        "$TURBO_ROOT$/packages/ui-direction/src/direction.css",
+        "$TURBO_ROOT$/packages/ui-direction/src/direction.ts",
+        "$TURBO_ROOT$/packages/ui-dropdown-menu/package.json",
+        "$TURBO_ROOT$/packages/ui-dropdown-menu/src/dropdown-menu.css",
+        "$TURBO_ROOT$/packages/ui-dropdown-menu/src/dropdown-menu.ts",
+        "$TURBO_ROOT$/packages/ui-empty/package.json",
+        "$TURBO_ROOT$/packages/ui-empty/src/empty.css",
+        "$TURBO_ROOT$/packages/ui-empty/src/empty.ts",
+        "$TURBO_ROOT$/packages/ui-error-state/package.json",
+        "$TURBO_ROOT$/packages/ui-error-state/src/error-state.css",
+        "$TURBO_ROOT$/packages/ui-error-state/src/error-state.ts",
+        "$TURBO_ROOT$/packages/ui-input/package.json",
+        "$TURBO_ROOT$/packages/ui-input/src/input.css",
+        "$TURBO_ROOT$/packages/ui-input/src/input.ts",
+        "$TURBO_ROOT$/packages/ui-kbd/package.json",
+        "$TURBO_ROOT$/packages/ui-kbd/src/kbd.css",
+        "$TURBO_ROOT$/packages/ui-kbd/src/kbd.ts",
+        "$TURBO_ROOT$/packages/ui-label/package.json",
+        "$TURBO_ROOT$/packages/ui-label/src/label.css",
+        "$TURBO_ROOT$/packages/ui-label/src/label.ts",
+        "$TURBO_ROOT$/packages/ui-progress/package.json",
+        "$TURBO_ROOT$/packages/ui-progress/src/progress.css",
+        "$TURBO_ROOT$/packages/ui-progress/src/progress.ts",
+        "$TURBO_ROOT$/packages/ui-review-desk-logo/package.json",
+        "$TURBO_ROOT$/packages/ui-review-desk-logo/src/review-desk-logo.css",
+        "$TURBO_ROOT$/packages/ui-review-desk-logo/src/review-desk-logo.ts",
+        "$TURBO_ROOT$/packages/ui-scroll-area/package.json",
+        "$TURBO_ROOT$/packages/ui-scroll-area/src/scroll-area.css",
+        "$TURBO_ROOT$/packages/ui-scroll-area/src/scroll-area.ts",
+        "$TURBO_ROOT$/packages/ui-separator/package.json",
+        "$TURBO_ROOT$/packages/ui-separator/src/separator.css",
+        "$TURBO_ROOT$/packages/ui-separator/src/separator.ts",
+        "$TURBO_ROOT$/packages/ui-sheet/package.json",
+        "$TURBO_ROOT$/packages/ui-sheet/src/sheet.css",
+        "$TURBO_ROOT$/packages/ui-sheet/src/sheet.ts",
+        "$TURBO_ROOT$/packages/ui-skeleton/package.json",
+        "$TURBO_ROOT$/packages/ui-skeleton/src/skeleton.css",
+        "$TURBO_ROOT$/packages/ui-skeleton/src/skeleton.ts",
+        "$TURBO_ROOT$/packages/ui-spinner/package.json",
+        "$TURBO_ROOT$/packages/ui-spinner/src/spinner.css",
+        "$TURBO_ROOT$/packages/ui-spinner/src/spinner.ts",
+        "$TURBO_ROOT$/packages/ui-switch/package.json",
+        "$TURBO_ROOT$/packages/ui-switch/src/switch.css",
+        "$TURBO_ROOT$/packages/ui-switch/src/switch.ts",
+        "$TURBO_ROOT$/packages/ui-textarea/package.json",
+        "$TURBO_ROOT$/packages/ui-textarea/src/textarea.css",
+        "$TURBO_ROOT$/packages/ui-textarea/src/textarea.ts",
+        "$TURBO_ROOT$/packages/ui-toggle/package.json",
+        "$TURBO_ROOT$/packages/ui-toggle/src/toggle.css",
+        "$TURBO_ROOT$/packages/ui-toggle/src/toggle.ts",
+        "$TURBO_ROOT$/packages/ui-tooltip/package.json",
+        "$TURBO_ROOT$/packages/ui-tooltip/src/tooltip.css",
+        "$TURBO_ROOT$/packages/ui-tooltip/src/tooltip.ts",
         "browser/inbox/config.ts",
         "config/inbox.json",
         "$TURBO_ROOT$/.github/workflows/ci.yml",
@@ -12447,18 +13762,112 @@
       ],
       "cache": false,
       "inputs": [
+        "$TURBO_ROOT$/apps/web/src/components/ui/checkbox.tsx",
+        "$TURBO_ROOT$/apps/web/src/components/ui/collapsible.tsx",
+        "$TURBO_ROOT$/apps/web/test/reference-controls.tsx",
+        "$TURBO_ROOT$/apps/web/test/reference-feedback.tsx",
+        "$TURBO_ROOT$/apps/web/test/reference-fields.tsx",
+        "$TURBO_ROOT$/apps/web/test/reference-overlays.tsx",
+        "$TURBO_ROOT$/packages/test-fixtures/src/browser/control-examples.ts",
+        "$TURBO_ROOT$/packages/test-fixtures/src/browser/control-feedback.ts",
+        "$TURBO_ROOT$/packages/test-fixtures/src/browser/control-fields.ts",
+        "$TURBO_ROOT$/packages/test-fixtures/src/browser/control-labels.ts",
+        "$TURBO_ROOT$/packages/test-fixtures/src/browser/control-overlays.ts",
+        "$TURBO_ROOT$/packages/test-fixtures/src/browser/control-samples.ts",
+        "$TURBO_ROOT$/packages/test-fixtures/src/browser/controls.css",
         "$TURBO_ROOT$/packages/browser-harness/src/browser/i18n/collect.ts",
         "browser/i18n-screens/config.ts",
         "config/i18n-screens.json",
         "$TURBO_ROOT$/apps/extension/test/controls.ts",
         "$TURBO_ROOT$/apps/web/test/controls.ts",
         "$TURBO_ROOT$/packages/test-fixtures/src/browser/controls.ts",
+        "$TURBO_ROOT$/packages/ui-alert/package.json",
+        "$TURBO_ROOT$/packages/ui-alert/src/alert.css",
+        "$TURBO_ROOT$/packages/ui-alert/src/alert.ts",
+        "$TURBO_ROOT$/packages/ui-avatar/package.json",
+        "$TURBO_ROOT$/packages/ui-avatar/src/avatar.css",
+        "$TURBO_ROOT$/packages/ui-avatar/src/avatar.ts",
+        "$TURBO_ROOT$/packages/ui-badge/package.json",
+        "$TURBO_ROOT$/packages/ui-badge/src/badge.css",
+        "$TURBO_ROOT$/packages/ui-badge/src/badge.ts",
+        "$TURBO_ROOT$/packages/ui-breadcrumb/package.json",
+        "$TURBO_ROOT$/packages/ui-breadcrumb/src/breadcrumb.css",
+        "$TURBO_ROOT$/packages/ui-breadcrumb/src/breadcrumb.ts",
         "$TURBO_ROOT$/packages/ui-button/package.json",
         "$TURBO_ROOT$/packages/ui-button/src/button.css",
         "$TURBO_ROOT$/packages/ui-button/src/button.ts",
+        "$TURBO_ROOT$/packages/ui-card/package.json",
+        "$TURBO_ROOT$/packages/ui-card/src/card.css",
+        "$TURBO_ROOT$/packages/ui-card/src/card.ts",
+        "$TURBO_ROOT$/packages/ui-checkbox/package.json",
+        "$TURBO_ROOT$/packages/ui-checkbox/src/checkbox.css",
+        "$TURBO_ROOT$/packages/ui-checkbox/src/checkbox.ts",
+        "$TURBO_ROOT$/packages/ui-collapsible/package.json",
+        "$TURBO_ROOT$/packages/ui-collapsible/src/collapsible.css",
+        "$TURBO_ROOT$/packages/ui-collapsible/src/collapsible.ts",
+        "$TURBO_ROOT$/packages/ui-compare-slider/package.json",
+        "$TURBO_ROOT$/packages/ui-compare-slider/src/compare-slider.css",
+        "$TURBO_ROOT$/packages/ui-compare-slider/src/compare-slider.ts",
+        "$TURBO_ROOT$/packages/ui-decision-text/package.json",
+        "$TURBO_ROOT$/packages/ui-decision-text/src/decision-text.css",
+        "$TURBO_ROOT$/packages/ui-decision-text/src/decision-text.ts",
         "$TURBO_ROOT$/packages/ui-dialog/package.json",
         "$TURBO_ROOT$/packages/ui-dialog/src/dialog.css",
         "$TURBO_ROOT$/packages/ui-dialog/src/dialog.ts",
+        "$TURBO_ROOT$/packages/ui-direction/package.json",
+        "$TURBO_ROOT$/packages/ui-direction/src/direction.css",
+        "$TURBO_ROOT$/packages/ui-direction/src/direction.ts",
+        "$TURBO_ROOT$/packages/ui-dropdown-menu/package.json",
+        "$TURBO_ROOT$/packages/ui-dropdown-menu/src/dropdown-menu.css",
+        "$TURBO_ROOT$/packages/ui-dropdown-menu/src/dropdown-menu.ts",
+        "$TURBO_ROOT$/packages/ui-empty/package.json",
+        "$TURBO_ROOT$/packages/ui-empty/src/empty.css",
+        "$TURBO_ROOT$/packages/ui-empty/src/empty.ts",
+        "$TURBO_ROOT$/packages/ui-error-state/package.json",
+        "$TURBO_ROOT$/packages/ui-error-state/src/error-state.css",
+        "$TURBO_ROOT$/packages/ui-error-state/src/error-state.ts",
+        "$TURBO_ROOT$/packages/ui-input/package.json",
+        "$TURBO_ROOT$/packages/ui-input/src/input.css",
+        "$TURBO_ROOT$/packages/ui-input/src/input.ts",
+        "$TURBO_ROOT$/packages/ui-kbd/package.json",
+        "$TURBO_ROOT$/packages/ui-kbd/src/kbd.css",
+        "$TURBO_ROOT$/packages/ui-kbd/src/kbd.ts",
+        "$TURBO_ROOT$/packages/ui-label/package.json",
+        "$TURBO_ROOT$/packages/ui-label/src/label.css",
+        "$TURBO_ROOT$/packages/ui-label/src/label.ts",
+        "$TURBO_ROOT$/packages/ui-progress/package.json",
+        "$TURBO_ROOT$/packages/ui-progress/src/progress.css",
+        "$TURBO_ROOT$/packages/ui-progress/src/progress.ts",
+        "$TURBO_ROOT$/packages/ui-review-desk-logo/package.json",
+        "$TURBO_ROOT$/packages/ui-review-desk-logo/src/review-desk-logo.css",
+        "$TURBO_ROOT$/packages/ui-review-desk-logo/src/review-desk-logo.ts",
+        "$TURBO_ROOT$/packages/ui-scroll-area/package.json",
+        "$TURBO_ROOT$/packages/ui-scroll-area/src/scroll-area.css",
+        "$TURBO_ROOT$/packages/ui-scroll-area/src/scroll-area.ts",
+        "$TURBO_ROOT$/packages/ui-separator/package.json",
+        "$TURBO_ROOT$/packages/ui-separator/src/separator.css",
+        "$TURBO_ROOT$/packages/ui-separator/src/separator.ts",
+        "$TURBO_ROOT$/packages/ui-sheet/package.json",
+        "$TURBO_ROOT$/packages/ui-sheet/src/sheet.css",
+        "$TURBO_ROOT$/packages/ui-sheet/src/sheet.ts",
+        "$TURBO_ROOT$/packages/ui-skeleton/package.json",
+        "$TURBO_ROOT$/packages/ui-skeleton/src/skeleton.css",
+        "$TURBO_ROOT$/packages/ui-skeleton/src/skeleton.ts",
+        "$TURBO_ROOT$/packages/ui-spinner/package.json",
+        "$TURBO_ROOT$/packages/ui-spinner/src/spinner.css",
+        "$TURBO_ROOT$/packages/ui-spinner/src/spinner.ts",
+        "$TURBO_ROOT$/packages/ui-switch/package.json",
+        "$TURBO_ROOT$/packages/ui-switch/src/switch.css",
+        "$TURBO_ROOT$/packages/ui-switch/src/switch.ts",
+        "$TURBO_ROOT$/packages/ui-textarea/package.json",
+        "$TURBO_ROOT$/packages/ui-textarea/src/textarea.css",
+        "$TURBO_ROOT$/packages/ui-textarea/src/textarea.ts",
+        "$TURBO_ROOT$/packages/ui-toggle/package.json",
+        "$TURBO_ROOT$/packages/ui-toggle/src/toggle.css",
+        "$TURBO_ROOT$/packages/ui-toggle/src/toggle.ts",
+        "$TURBO_ROOT$/packages/ui-tooltip/package.json",
+        "$TURBO_ROOT$/packages/ui-tooltip/src/tooltip.css",
+        "$TURBO_ROOT$/packages/ui-tooltip/src/tooltip.ts",
         "browser/i18n-screens/shared-controls.ts",
         "$TURBO_ROOT$/.github/workflows/ci.yml",
         "$TURBO_ROOT$/apps/extension/config.json",

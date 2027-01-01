@@ -4,6 +4,16 @@ import graph from "../../../turbo.json" with { type: "json" }
 import { planner } from "../../../.github/scripts/config.ts"
 import type { Fixture } from "./fixture.ts"
 
+// Expected clients are independent of workspace discovery and the generated task graph.
+export const controlPackages = [
+  "ui-alert", "ui-avatar", "ui-badge", "ui-breadcrumb", "ui-button",
+  "ui-card", "ui-checkbox", "ui-collapsible", "ui-compare-slider", "ui-decision-text",
+  "ui-dialog", "ui-direction", "ui-dropdown-menu", "ui-empty", "ui-error-state",
+  "ui-input", "ui-kbd", "ui-label", "ui-progress", "ui-review-desk-logo",
+  "ui-scroll-area", "ui-separator", "ui-sheet", "ui-skeleton", "ui-spinner",
+  "ui-switch", "ui-textarea", "ui-toggle", "ui-tooltip",
+]
+
 export const webTest = "apps/web/test/capture/client.test.ts"
 export const extensionTest = "apps/extension/test/capture/client.test.ts"
 export const webScreen = "apps/web/src/screens/inbox.ts"

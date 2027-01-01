@@ -1,3 +1,4 @@
+import { controlPackages } from "../src/client-fixture.ts"
 import ledger from "../../../.github/scripts/test-inputs.json" with { type: "json" }
 import { checks, ci, planner, telemetry } from "../../../.github/scripts/config.ts"
 import { readFileSync, writeFileSync } from "node:fs"
@@ -32,7 +33,7 @@ const packages = [
   "@easter-review-desk/domain-schemas", "@easter-review-desk/http-contract", "@easter-review-desk/frame-messages",
   "@easter-review-desk/extension-messages", "@easter-review-desk/mcp-contract",
   "@easter-review-desk/theme-boot", "@easter-review-desk/theme-preferences",
-  "@easter-review-desk/ui-button", "@easter-review-desk/ui-dialog",
+  ...controlPackages.map(name => "@easter-review-desk/" + name),
   "@easter-review-desk/theme-registry", "@easter-review-desk/theme-styles",
   "@easter-review-desk/desk-navigation", "@easter-review-desk/review-state",
   "@easter-review-desk/deployment-settings", "@easter-review-desk/image-build", "@easter-review-desk/upgrade-checks",

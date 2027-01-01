@@ -1,0 +1,86 @@
+.review-desk-badge {
+  display: inline-flex;
+  box-sizing: border-box;
+  width: fit-content;
+  height: 1.25rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  overflow: hidden;
+  padding: 0.125rem 0.5rem;
+  border: 1px solid transparent;
+  border-radius: var(--corner-4xl);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1rem;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: all 150ms;
+}
+
+.review-desk-badge > svg {
+  width: 0.75rem;
+  height: 0.75rem;
+  pointer-events: none;
+}
+
+.review-desk-badge:has([data-icon="inline-end"]) { padding-right: 0.375rem; }
+.review-desk-badge:has([data-icon="inline-start"]) { padding-left: 0.375rem; }
+
+.review-desk-badge:focus-visible {
+  border-color: var(--ring);
+  box-shadow: 0 0 0 3px var(--ring);
+}
+
+.review-desk-badge[data-variant="default"] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+a.review-desk-badge[data-variant="default"]:hover {
+  background: color-mix(in oklab, var(--primary) 80%, transparent);
+}
+
+.review-desk-badge[data-variant="secondary"] {
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+}
+
+a.review-desk-badge[data-variant="secondary"]:hover {
+  background: color-mix(in oklab, var(--secondary) 80%, transparent);
+}
+
+.review-desk-badge[data-variant="destructive"] {
+  background: color-mix(in oklab, var(--destructive) 10%, transparent);
+  color: var(--destructive);
+}
+
+[data-mode="dark"] .review-desk-badge[data-variant="destructive"],
+a.review-desk-badge[data-variant="destructive"]:hover {
+  background: color-mix(in oklab, var(--destructive) 20%, transparent);
+}
+
+.review-desk-badge[aria-invalid="true"] { border-color: var(--destructive); }
+
+.review-desk-badge[data-variant="outline"] {
+  border-color: var(--border);
+  color: var(--foreground);
+}
+
+.review-desk-badge[data-variant="ghost"]:hover,
+a.review-desk-badge[data-variant="outline"]:hover {
+  background: var(--muted);
+  color: var(--muted-foreground);
+}
+
+[data-mode="dark"] .review-desk-badge[data-variant="ghost"]:hover {
+  background: color-mix(in oklab, var(--muted) 50%, transparent);
+}
+
+.review-desk-badge[data-variant="link"] {
+  color: var(--primary-text);
+  text-underline-offset: 0.25rem;
+}
+
+.review-desk-badge[data-variant="link"]:hover { text-decoration: underline; }

@@ -7,6 +7,7 @@ import { Effect } from "effect"
 import ts from "typescript"
 import { vi } from "vitest"
 import { undeclaredFiles } from "../../../../.github/scripts/check/task-inputs.ts"
+import workspaceManifest from "../../../../package.json" with { type: "json" }
 import taskGraphSettings from "../../../../turbo.json" with { type: "json" }
 import { browserPlan } from "../../../../.github/scripts/affected/browser-plan.ts"
 import { affectedTasks, taskGraph } from "../../../../.github/scripts/affected/turbo-tasks.ts"
@@ -21,7 +22,7 @@ import { config as driver } from "../../browser/chrome-driver/config.ts"
 import { config as smoke } from "../../browser/ci-browser-smoke/config.ts"
 import { settings as themeScreens } from "../../browser/theme-screens/settings.ts"
 
-function importedInputs(suite: string, snapshotText?: string) {
+function readInputs(suite: string, snapshotText?: string) {
   const uploadSource = suite === "batch-marking"
     ? readFileSync(new URL("../../browser/batch-marking/fixture.ts", import.meta.url), "utf8")
     : suite === "image-variants"
@@ -67,6 +68,16 @@ const suiteConfigs = new Set([
   "sse-reconnect", "submission-tools", "submissions", "text-diff", "theme-screens",
   "video-marks",
 ])
+
+// Inspect the checkout once per suite. A changed fixture has its own dependency graph.
+const suiteFiles = new Map(browserSuites().map(suite => [suite, Object.freeze(readInputs(suite))]))
+
+function importedInputs(suite: string, snapshotText?: string) {
+  if (snapshotText !== undefined) return readInputs(suite, snapshotText)
+  const files = suiteFiles.get(suite)
+  if (!files) throw new Error(`Unknown suite ${suite}`)
+  return files
+}
 
 function discoverConfiguration(suite: string): string[] {
   const files = importedInputs(suite)
@@ -184,7 +195,6 @@ function verifyInputs(suite: string, inputs: readonly string[], snapshotText?: s
   for (const input of configurationInputs(suite)) expected.add(input)
   const exact = new Set(inputs)
   const patterns = inputs.filter((input) => /[*?\[{}()]/.test(input))
-  const missing = [...expected].filter((file) => !exact.has(file) && !patterns.some((input) => matchesGlob(file, input)))
   const extra = inputs.filter((input) => !shared.includes(input)).flatMap((input) => {
     if (/[*?\[]/.test(input)) return [input]
     const fromRoot = input.startsWith(rootPrefix)
@@ -193,22 +203,22 @@ function verifyInputs(suite: string, inputs: readonly string[], snapshotText?: s
     const paths = file.includes("{") ? globSync(file, { cwd }) : [file]
     const files = paths.filter((path) => statSync(join(cwd, path), { throwIfNoEntry: false })?.isFile())
       .map((path) => fromRoot ? rootPrefix + path : path)
+    // The paths expanded for the extra-file check also prove which inputs are present.
+    for (const path of files) exact.add(path)
     return files.length === 0 ? [input] : files.filter((path) =>
       !expected.has(path) && !shared.some((pattern) => matchesGlob(path, pattern)))
   }).sort()
+  const missing = [...expected].filter((file) => !exact.has(file) && !patterns.some((input) => matchesGlob(file, input)))
   if (missing.length > 0 || extra.length > 0) {
     throw new Error(`${suite} inputs: missing [${missing.join(", ")}], extra [${extra.join(", ")}]`)
   }
 }
 
-it.effect("declares exactly the transitive inputs of every suite", () => Effect.sync(() => {
-  const configText = readFileSync(config, "utf8")
-  const registrations = browserEntries(configText, "tasks", "@easter-review-desk/test-kit#browser:")
-  expect(registrations.map(([suite]) => suite).sort()).toEqual(browserSuites())
-  for (const [suite, definition] of registrations) {
-    verifyInputs(suite, inputsFor(JSON.parse(definition)))
-  }
-}))
+it.effect.each(browserSuites())("declares exactly the transitive inputs of %s", (suite) =>
+  Effect.sync(() => {
+    const tasks: Readonly<Record<string, unknown>> = taskGraphSettings.tasks
+    verifyInputs(suite, inputsFor(tasks["@easter-review-desk/test-kit#browser:" + suite]))
+  }))
 
 it.effect("rejects a missing transport input and accepts the restored graph", () => Effect.sync(() => {
   const suite = "assembled-mcp"
@@ -574,6 +584,20 @@ it.effect.each(["events", "submissions", "tasks"])(
   }),
 )
 
+const controlNames = workspaceManifest.workspaces.filter(path => path.startsWith("packages/ui-"))
+  .map(path => path.slice("packages/ui-".length))
+
+it.effect("invalidates the web tests for the shared controls stylesheet and each control source", () => Effect.sync(() => {
+  const tests = ["@easter-review-desk/web#test"]
+  const sources = [
+    "packages/test-fixtures/src/browser/controls.css",
+    ...controlNames.flatMap(name => ["ts", "css"].map(extension => "packages/ui-" + name + "/src/" + name + "." + extension)),
+  ]
+  for (const file of sources) {
+    expect(affected(tests, [file], true).map(task => task.taskId), file).toEqual(tests)
+  }
+}))
+
 const sampleTasks = [
   ...serverPackages.map(name => {
     const entry = name === "submission-access" ? "targets" : name
@@ -588,7 +612,7 @@ const sampleTasks = [
     outputs: [".turbo/vitest-report*.json"] },
   { directory: "packages/upgrade-checks", kind: "test", paths: ["test/upgrade-checks.test.ts", "src/upgrade-checks.ts", "src/deploy/check.ts"],
     outputs: [".turbo/vitest-report*.json"] },
-  ...["button", "dialog"].map(name => ({
+  ...controlNames.map(name => ({
     directory: "packages/ui-" + name, kind: "test", paths: ["test/" + name + ".test.ts", "src/" + name + ".ts", "src/" + name + ".css"],
     outputs: [".turbo/vitest-report*.json"]
   })),
@@ -648,7 +672,7 @@ it.effect("ships registered build sources and the production server's workspace 
     "packages/translation-catalogues/**", "packages/translations/**", "packages/catalogue-checks/package.json",
     "packages/desk-navigation/**", "packages/review-state/**", "packages/i18n/**", "packages/theme/**",
     "packages/theme-registry/**", "packages/theme-styles/**", "packages/theme-boot/**", "packages/theme-preferences/**",
-    "packages/ui-button/**", "packages/ui-dialog/**",
+    ...controlNames.map(name => "packages/ui-" + name + "/**"),
     "packages/contract/package.json", "packages/contract/openapi.json",
     "packages/mark-engine/package.json", ...packages.map(directory => directory + "/**")]) {
     expect(included).toContain("!" + path)
@@ -664,7 +688,7 @@ it.effect("ships registered build sources and the production server's workspace 
   expect(instructions.filter(line => line.includes("/src/packages/contract/"))).toEqual([
     "COPY --from=deps /src/packages/contract/openapi.json ./packages/contract/openapi.json",
   ])
-  for (const name of ["desk-navigation", "review-state", "theme", "theme-styles", "theme-boot", "theme-preferences", "ui-button", "ui-dialog"]) {
+  for (const name of ["desk-navigation", "review-state", "theme", "theme-styles", "theme-boot", "theme-preferences", ...controlNames.map(name => "ui-" + name)]) {
     expect(instructions.some(line => line.includes("/src/packages/" + name + "/"))).toBe(false)
   }
   expect(instructions.some(line => line.includes("/src/packages/mark-engine/"))).toBe(false)

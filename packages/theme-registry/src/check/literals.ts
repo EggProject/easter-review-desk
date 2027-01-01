@@ -175,7 +175,9 @@ export function applicationLiterals(root: string) {
     "apps/web", "apps/extension", "packages/desk-navigation", "packages/review-state",
     "packages/chrome-integration", "packages/extension-sign-in", "packages/page-capture", "packages/tab-drafts",
     "packages/theme-boot", "packages/theme-preferences", "packages/theme-registry", "packages/theme-styles",
-    "packages/ui-button", "packages/ui-dialog",
+    ...readdirSync(join(root, "packages"), { withFileTypes: true })
+      .filter(entry => entry.isDirectory() && entry.name.startsWith("ui-"))
+      .map(entry => "packages/" + entry.name),
   ]) {
     const folder = join(root, workspace, "src")
     for (const entry of readdirSync(folder, { recursive: true, withFileTypes: true })) {

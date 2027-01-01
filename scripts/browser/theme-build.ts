@@ -70,6 +70,9 @@ async function buildCopy(destination: string, variant: Page) {
           await writeFile(join(directory, "src/entrypoints", page, "main.tsx"), 'import "../../../test/controls.ts"\n')
         }
       } else {
+        for (const file of ["reference-controls.tsx", "reference-feedback.tsx", "reference-fields.tsx", "reference-overlays.tsx"]) {
+          await cp(join(root, project, "test", file), join(directory, "test", file))
+        }
         await writeFile(join(directory, "src/main.tsx"), 'import "../test/controls.ts"\n')
       }
     } else {

@@ -6,6 +6,7 @@ import { fontLicenses, themeSheets } from "@easter-review-desk/theme-styles/them
 import { themeConfig } from "@easter-review-desk/theme-registry/theme-registry"
 import { styleImports, themeList, themeRegistry } from "../../../.github/scripts/affected/style-inputs.ts"
 import { resolvedModuleSpecifier } from "../../../scripts/quality/package-inputs.ts"
+import manifest from "../../../package.json" with { type: "json" }
 import hyper from "../../../vendor/hyper.json" with { type: "json" }
 import { fixtureAssets, type ThumbnailLimits } from "./fixture-assets.ts"
 import { modulePath, workspaceRoot, workspaces } from "./browser-inputs.ts"
@@ -251,8 +252,8 @@ export function importedInputs(suite: string, files: SuiteFiles, snapshotText?: 
       ...["deployment-settings", "image-build", "upgrade-checks", "test-kit",
         "chrome-integration", "extension-sign-in", "page-capture", "tab-drafts",
         "browser-harness", "browser-inputs", "test-fixtures", "planner-tests"].map(name => `packages/${name}/package.json`),
-      ...["button", "dialog"].flatMap(name => ["package.json", "tsconfig.json", `src/${name}.ts`, `src/${name}.css`]
-        .map(file => `packages/ui-${name}/${file}`)),
+      ...manifest.workspaces.filter(path => path.startsWith("packages/ui-")).flatMap(directory =>
+        globSync(directory + "/{package.json,tsconfig.json,src/**/*.{ts,css}}", { cwd: workspaceRoot })),
       ...["Dockerfile", "Dockerfile.dockerignore", "compose.yaml", "local.env"].map((name) => `apps/deploy/docker/${name}`))
   }
   if (suite === "session-announcement") entries.push("scripts/browser/submissions-project.ts")

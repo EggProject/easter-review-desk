@@ -1,0 +1,12 @@
+.review-desk-logo {
+  color: var(--foreground);
+}
+
+.review-desk-logo-inverse,
+[data-mode="dark"] .review-desk-logo-normal {
+  display: none;
+}
+
+[data-mode="dark"] .review-desk-logo-inverse {
+  display: block;
+}

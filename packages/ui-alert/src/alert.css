@@ -1,0 +1,91 @@
+.review-desk-alert {
+  position: relative;
+  display: grid;
+  width: 100%;
+  gap: 0.125rem;
+  border: 1px solid var(--border);
+  border-radius: var(--corner-lg);
+  padding: 0.5rem 0.625rem;
+  text-align: left;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  color: var(--card-foreground);
+  background: var(--card);
+  --alert-description: var(--muted-foreground);
+}
+
+.review-desk-alert[data-variant="danger"] {
+  color: var(--status-danger-fg);
+  background: var(--status-danger-bg);
+  --alert-description: currentColor;
+}
+
+.review-desk-alert[data-variant="warning"] {
+  border-color: var(--status-warning);
+  color: var(--status-warning-fg);
+  background: var(--status-warning-bg);
+  --alert-description: currentColor;
+}
+
+.review-desk-alert[data-variant="destructive"] {
+  color: var(--destructive);
+  --alert-description: color-mix(in oklab, var(--destructive) 90%, transparent);
+}
+
+.review-desk-alert:has(> svg) {
+  grid-template-columns: auto 1fr;
+  column-gap: 0.5rem;
+}
+
+.review-desk-alert > svg {
+  grid-row: span 2;
+  translate: 0 0.125rem;
+  color: currentColor;
+}
+
+.review-desk-alert > svg:not([class*="size-"]) {
+  width: 1rem;
+  height: 1rem;
+}
+
+.review-desk-alert-title {
+  font-weight: 500;
+}
+
+.review-desk-alert:has(> svg) .review-desk-alert-title {
+  grid-column-start: 2;
+}
+
+.review-desk-alert-description {
+  color: var(--alert-description);
+  text-wrap: balance;
+}
+
+@media (width >= 48rem) {
+  .review-desk-alert-description {
+    text-wrap: pretty;
+  }
+}
+
+.review-desk-alert-description p:not(:last-child) {
+  margin-bottom: 1rem;
+}
+
+:is(.review-desk-alert-title, .review-desk-alert-description) a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+:is(.review-desk-alert-title, .review-desk-alert-description) a:hover {
+  color: var(--foreground);
+}
+
+.review-desk-alert:has(.review-desk-alert-action) {
+  padding-right: 4.5rem;
+}
+
+.review-desk-alert-action {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+}
