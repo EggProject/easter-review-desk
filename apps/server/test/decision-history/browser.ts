@@ -1,5 +1,5 @@
 import { serveHistory } from "@easter-review-desk/test-fixtures/server/decision-history/serve"
-import { config as settings } from "../../src/config.ts"
+import { config as settings } from "../../src/settings.ts"
 import { Effect } from "effect"
 import { openQueryHttp } from "../queries/http.ts"
 import { openBatchStore } from "../reviews/batch/store.ts"

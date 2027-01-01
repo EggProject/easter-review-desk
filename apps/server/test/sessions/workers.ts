@@ -1,4 +1,4 @@
-import { announceSession } from "../../src/mcp/session/client.ts"
+import { announceSession } from "@easter-review-desk/hyper-transport/mcp/session/client"
 
 export const workers = ["worker-22", "worker-27"] as const
 

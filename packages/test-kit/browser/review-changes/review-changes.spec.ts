@@ -9,8 +9,8 @@ import { expect } from "@playwright/test"
 import { test } from "@easter-review-desk/browser-harness/browser/pinned-theme"
 import { startService, type StartedService } from "@easter-review-desk/browser-harness/browser-harness"
 import { handler } from "../../../../apps/server/test/mcp/tools/handler.ts"
-import { registerReviewAnnotate } from "../../../../apps/server/src/mcp/tools/review-annotate/register.ts"
-import { registerReviewWithdraw } from "../../../../apps/server/src/mcp/tools/review-withdraw/register.ts"
+import { registerReviewAnnotate } from "@easter-review-desk/hyper-transport/mcp/tools/review-annotate/register"
+import { registerReviewWithdraw } from "@easter-review-desk/hyper-transport/mcp/tools/review-withdraw/register"
 import { annotateCase, withdrawCase } from "./cases.ts"
 
 const evidence = new URL(`../../../../docs/evidence/${scenario.evidence}/`, import.meta.url)

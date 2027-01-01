@@ -1,10 +1,10 @@
+import { config as transportSettings, config } from "../../../../src/settings.ts"
 import { contractConfig } from "@easter-review-desk/domain-schemas/config"
 import { expect } from "@effect/vitest"
 import { CLIENT_INFO_META_KEY, createMcpHandler, isJSONRPCResponse, McpServer } from "@modelcontextprotocol/server"
 import { Effect } from "effect"
-import { config } from "../../../../src/config.ts"
-import { transfers } from "../../../../src/mcp/media/transfers.ts"
-import { register } from "../../../../src/mcp/registration/register.ts"
+import { transfers } from "@easter-review-desk/hyper-transport/mcp/media/transfers"
+import { register } from "@easter-review-desk/hyper-transport/mcp/registration/register"
 import { meta } from "../follow/wire.ts"
 
 export const instant = Date.UTC(2026, 0, 3, 12)
@@ -12,13 +12,13 @@ const address = "https://desk.example.invalid"
 
 export function goldenWire(dispatch: (request: Request) => Promise<Response>) {
   const request = (path: string, init?: RequestInit) => dispatch(new Request(new URL(path, address), init))
-  const files = transfers(address, "decision-wire-test", () => instant)
+  const files = transfers(transportSettings.mcp, address, "decision-wire-test", () => instant)
   const send = Object.assign((init: RequestInit, path: string) => request(path, init), { files })
   const mcp = createMcpHandler(() => {
     const server = new McpServer({ name: "review-desk", version: contractConfig.taskVersion }, {
       supportedProtocolVersions: [config.mcp.protocolVersion],
     })
-    register(server, send, address)
+    register(server, send, address, config.mcp.skillUri)
     return server
   }, { legacy: "reject" })
 

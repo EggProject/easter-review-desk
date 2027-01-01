@@ -1,4 +1,4 @@
-import { config } from "../../../../src/config.ts"
+import { config } from "../../../../src/settings.ts"
 import { config as kit } from "@easter-review-desk/browser-harness/config"
 import { Effect } from "effect"
 import { openSubmissionHttp } from "../../../submissions/http.ts"

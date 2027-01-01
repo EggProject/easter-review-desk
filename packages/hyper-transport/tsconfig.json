@@ -1,0 +1,16 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "types": [
+      "bun",
+      "node"
+    ],
+    "strict": true,
+    "exactOptionalPropertyTypes": true
+  },
+  "include": [
+    "build-frame.ts",
+    "src/**/*.ts",
+    "test/**/*.ts"
+  ]
+}

@@ -1,17 +1,14 @@
+import { config as settings, type ServerConfig, apiPrefix, ConflictingAuthority, type ListenerRole, requestTrust } from "../settings.ts"
 import { LiveEvents } from "@easter-review-desk/event-delivery/live"
 import { access } from "./identity.ts"
 import { openIdentity } from "@easter-review-desk/identity/identity"
-import { SubmissionPrincipal } from "@easter-review-desk/identity/principal"
+import { collectOperations, server as createServer } from "@easter-review-desk/hyper-transport/server"
 import { htmlPrefix, frameBindingPath } from "@easter-review-desk/frame-messages/frame-messages"
-import { config as settings } from "../config.ts"
 import { Clock, Context, Effect, Layer, Schema } from "effect"
-import { HttpRouter } from "effect/http"
-import type { ServerConfig } from "./config.ts"
 import { prepareStore } from "./prepare.ts"
-import { apiPrefix, ConflictingAuthority, type ListenerRole, requestTrust } from "./request-trust.ts"
-import { RouteFactory, routes } from "./routes.ts"
+import { RouteFactory, routeServices } from "./routes.ts"
 import { services } from "./services.ts"
-import { loadStatic } from "./static.ts"
+import { loadStatic } from "./settings.ts"
 
 // Keep the transport ceiling separate from multipart upload policy.
 export const transport = Object.freeze({
@@ -39,10 +36,8 @@ export const serve = (config: ServerConfig, observe?: (request: Request) => void
   const context = yield* Layer.build(services(config.dataFolder, Layer.succeedContext(store)))
   const clock = yield* Clock.Clock
 
-  const dispatch: {
-    trust?: ReturnType<typeof requestTrust>
-    handle?: (request: Request, pathname: string) => Response | Promise<Response>
-  } = {}
+  const listeners = new WeakMap<Request, ListenerRole>()
+  let handle: ((request: Request) => Promise<Response>) | undefined
   const listen = (port: number, role: ListenerRole) => Effect.acquireRelease(
     Effect.try({
       try: () => Bun.serve({
@@ -50,11 +45,9 @@ export const serve = (config: ServerConfig, observe?: (request: Request) => void
         port,
         ...transport,
         fetch: (request): Response | Promise<Response> => {
-          const { trust } = dispatch
-          if (trust === undefined || trust instanceof ConflictingAuthority) return new Response(null, { status: 503 })
-          const pathname = trust.check(request, role)
-          if (pathname instanceof Response) return pathname
-          return dispatch.handle?.(request, pathname) ?? new Response(null, { status: 503 })
+          if (!handle) return new Response(null, { status: 503 })
+          listeners.set(request, role)
+          return handle(request)
         },
       }),
       catch: (cause) => new ListenerBindingFailed({ host: config.host, port, cause }),
@@ -63,42 +56,52 @@ export const serve = (config: ServerConfig, observe?: (request: Request) => void
   )
   const server = yield* listen(config.port, config.htmlPort === undefined ? "shared" : "desk")
   const trust = requestTrust(config, Number(server.url.port || "80"))
-  dispatch.trust = trust
   if (trust instanceof ConflictingAuthority) return yield* trust
   if (config.htmlPort !== undefined) yield* listen(config.htmlPort, "html")
 
   const register = yield* RouteFactory
   const routerFailure = (cause: unknown) => new RouterInitializationFailed({ cause })
-  const web = yield* Effect.acquireRelease(
-    Effect.try({
-      try: () => HttpRouter.toWebHandler(routes(config.dataFolder, trust.desk, register).pipe(
-        Layer.provideMerge(Layer.succeedContext(Context.add(context, Clock.Clock, clock))),
-      )),
-      catch: routerFailure,
-    }),
-    ({ dispose }) => Effect.promise(dispose),
-  )
-  yield* Effect.tryPromise({
-    try: web.ready,
-    catch: routerFailure,
-  })
+  const environment = yield* Layer.build(routeServices.pipe(
+    Layer.provideMerge(Layer.succeedContext(Context.add(context, Clock.Clock, clock))),
+  ))
+  const operations = yield* Effect.suspend(() => collectOperations(register(config.dataFolder, trust.desk).pipe(
+    Layer.provide(Layer.succeedContext(environment)),
+  ))).pipe(Effect.catchDefect((cause) => Effect.fail(routerFailure(cause))))
 
   const { auth, secret } = yield* openIdentity(config, trust.desk, settings)
-  const desk = Context.make(SubmissionPrincipal, "desk")
-  const extension = Context.make(SubmissionPrincipal, "extension")
+  const internal = new WeakMap<Request, "desk" | "extension">()
+  const forward = async (request: Request, principal: "desk" | "extension" = "desk"): Promise<Response> => {
+    if (!handle) return new Response(null, { status: 503 })
+    internal.set(request, principal)
+    return handle(request)
+  }
   const authorize = access(auth, secret, trust.desk.origin, config.htmlOrigin ?? trust.desk.origin,
-    (request) => web.handler(request, desk), () => clock.currentTimeMillisUnsafe(), Context.get(context, LiveEvents).publishPreferences)
-  dispatch.handle = async (request, pathname) => {
-    const response = await authorize(request, pathname, () => {
+    forward, () => clock.currentTimeMillisUnsafe(), Context.get(context, LiveEvents).publishPreferences)
+  const check = Effect.fnUntraced(function* (request: Request) {
+    const principal = internal.get(request)
+    if (principal) {
+      internal.delete(request)
+      return principal
+    }
+    const role = listeners.get(request)
+    if (!role) return new Response(null, { status: 403 })
+    const pathname = trust.check(request, role)
+    if (pathname instanceof Response) return pathname
+    const response = yield* Effect.promise(() => authorize(request, pathname, () => {
       observe?.(request)
-      return web.handler(request, extension)
-    })
+      return forward(request, "extension")
+    }))
     if (response) return response
     observe?.(request)
-    return pathname.startsWith(apiPrefix) || pathname.startsWith(htmlPrefix) || pathname === frameBindingPath
-      ? web.handler(request, desk)
-      : staticResponse(request.method, pathname, request.headers)
-  }
+    if (pathname.startsWith(apiPrefix) || pathname.startsWith(htmlPrefix) || pathname === frameBindingPath) return "desk" as const
+    return staticResponse(request.method, pathname, request.headers)
+  })
+  const web = yield* createServer(Layer.succeedContext(environment), operations, settings.maxRequestBytes,
+    check, settings.tests.disableLogger).pipe(Effect.catchDefect((cause) => Effect.fail(routerFailure(cause))))
+  yield* Effect.acquireRelease(
+    Effect.sync(() => { handle = web.fetch }),
+    () => Effect.sync(() => { handle = undefined }),
+  )
   yield* Effect.sync(() => { console.log(JSON.stringify({ url: server.url.origin })) })
   return yield* Effect.never
 }))

@@ -47,7 +47,7 @@ const rootPrefix = "$TURBO_ROOT$/"
 
 // These entry points reach storage, HTTP MCP, web settings and the installed extension.
 const applications = [
-  { app: "server", sources: ["config.ts"] },
+  { app: "server", sources: ["settings.ts"] },
   { app: "web", sources: ["config.ts"] },
   { app: "review-state", sources: ["config.ts", "lib/review-logic.ts", "lib/mark-colors.ts"] },
   { app: "extension", sources: ["config/settings.ts"] },
@@ -82,7 +82,7 @@ function discoverConfiguration(suite: string): string[] {
       const base = app === "review-state" ? rootPrefix + "packages/review-state/" : `${rootPrefix}apps/${app}/`
       const buildsWeb = app === "web" && files.includes(`${rootPrefix}apps/web/build-options.ts`)
       if (!buildsWeb && !sources.some((file) => files.includes(`${base}src/${file}`))) return []
-      const decoder = app === "extension" ? "src/config/settings.ts" : "src/config.ts"
+      const decoder = app === "server" ? "src/settings.ts" : app === "extension" ? "src/config/settings.ts" : "src/config.ts"
       return [`${base}config.json`, base + decoder]
     }),
   ]
@@ -210,6 +210,15 @@ it.effect("declares exactly the transitive inputs of every suite", () => Effect.
   }
 }))
 
+it.effect("rejects a missing transport input and accepts the restored graph", () => Effect.sync(() => {
+  const suite = "assembled-mcp"
+  const transport = rootPrefix + "packages/hyper-transport/src/server.ts"
+  const inputs = taskGraphSettings.tasks["@easter-review-desk/test-kit#browser:assembled-mcp"].inputs
+  const incomplete = inputs.filter((item) => !matchesGlob(transport, item))
+  expect(() => { verifyInputs(suite, incomplete) }).toThrow(transport)
+  verifyInputs(suite, inputs)
+}))
+
 it.effect("selects every browser task for either shared configuration path alone", () => Effect.sync(() => {
   const ids = browserSuites().map((suite) => `@easter-review-desk/test-kit#browser:${suite}`)
   for (const path of ["packages/browser-harness/config/shared.json", "packages/browser-harness/src/config.ts"]) {
@@ -290,7 +299,7 @@ it.effect("rejects a missing runtime read and an extra fixture or component", ()
   for (const settings of ["$TURBO_ROOT$/apps/web/config.json", "$TURBO_ROOT$/packages/review-state/config.json"]) {
     expect(() => { verifyInputs("app-shell", inputs.filter((input) => input !== settings)) }).toThrow(settings)
   }
-  for (const extra of ["config/image-pair.json", "$TURBO_ROOT$/apps/server/src/mcp/config/server.ts"]) {
+  for (const extra of ["config/image-pair.json", "$TURBO_ROOT$/packages/hyper-transport/src/mcp/config/server.ts"]) {
     expect(() => { verifyInputs("app-shell", [...inputs, extra]) }).toThrow(extra)
   }
   const manifestPath = "$TURBO_ROOT$/apps/web/components.json"
@@ -637,7 +646,7 @@ it.effect("ships registered build sources and the production server's workspace 
     expect(instructions.filter(line => line.includes("/src/" + directory + "/"))).toEqual([])
   }
   expect(instructions).toContain("COPY --from=build /src/apps/web/dist ./apps/web/dist")
-  expect(instructions).toContain("COPY --from=build /src/apps/server/dist/html ./apps/server/dist/html")
+  expect(instructions).toContain("COPY --from=build /src/packages/hyper-transport/dist/html ./packages/hyper-transport/dist/html")
   expect(instructions.filter(line => line.includes("/src/packages/contract/"))).toEqual([
     "COPY --from=deps /src/packages/contract/openapi.json ./packages/contract/openapi.json",
   ])

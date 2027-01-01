@@ -1,3 +1,6 @@
+import { collectOperations } from "@easter-review-desk/hyper-transport/operations"
+import { apiRoutes } from "@easter-review-desk/hyper-transport/routes"
+import { HttpServer } from "effect/http"
 import { contractConfig } from "@easter-review-desk/domain-schemas/config"
 import { mkdtempDisposableSync, readdirSync, readFileSync, writeFileSync } from "node:fs"
 import * as files from "node:fs/promises"
@@ -7,7 +10,7 @@ import { pathToFileURL } from "node:url"
 import { writeDocument } from "../../scripts/openapi/write.ts"
 import { expect, it } from "@effect/vitest"
 import { vi } from "vitest"
-import { Effect, JsonPointer, Predicate } from "effect"
+import { Effect, JsonPointer, Layer, Predicate } from "effect"
 import { HttpApi, HttpApiSchema, OpenApi } from "effect/http-api"
 import { ReviewDeskApi } from "@easter-review-desk/http-contract/http-contract"
 import { serializeOpenApi } from "@easter-review-desk/http-contract/openapi/serialize"
@@ -261,3 +264,20 @@ it("declares only the reachable request decoding errors for event and query oper
   expect(Object.keys(paths["/api/events"]?.get?.responses ?? {})).toStrictEqual(["200"])
   expect(Object.keys(paths["/api/sessions/{sessionId}/reviews"]?.get?.responses ?? {})).toStrictEqual(["200"])
 })
+
+it.live("checks the operations installed by the production handlers against the complete published contract", () =>
+  Effect.scoped(Effect.gen(function* () {
+    using directory = mkdtempDisposableSync(join(tmpdir(), "review-desk-registration-"))
+    const handlers = yield* collectOperations(apiRoutes(directory.path).pipe(Layer.provide(HttpServer.layerServices)))
+    const actual = handlers.map(({ method, path }) => method + " " + path.replace(/:(\w+)/g, "{$1}").replace(/\/$/, ""))
+    expect(actual.sort()).toStrictEqual([...expectedRoutes].sort())
+    const document = OpenApi.fromApi(ReviewDeskApi)
+    const published = readFileSync(new URL("../../openapi.json", import.meta.url), "utf8")
+    expect(serializeOpenApi(document)).toBe(published)
+    for (const route of actual) {
+      const [method, path] = route.split(" ")
+      if (!method || !path) throw new Error("Missing registered method or path")
+      const operation = document.paths[path]
+      expect(operation, route).toHaveProperty(method.toLowerCase())
+    }
+  })))

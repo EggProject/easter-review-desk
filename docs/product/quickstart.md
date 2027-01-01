@@ -11,7 +11,7 @@ bun install --frozen-lockfile
 bun run build --filter='!./apps/deploy'
 ```
 
-A szűrő a kiadott Docker image-ek próbaépítését hagyja ki. A szűrő nélküli `bun run build` ezt is lefuttatja, és ahhoz futó Docker kell. Csak a bővítményt a `bun run build:extension` fordítja le, a `bun run zip:extension` pedig ZIP-be is csomagolja. A [gyökérből indított build](../../package.json#L52-L54) a [webalkalmazást](../../apps/web/package.json#L10-L11) és a [bővítményt](../../apps/extension/package.json#L6) is elkészíti. A szerver az [apps/web/dist](../../apps/server/src/runtime/static.ts#L7) tartalmát szolgálja ki. A szerver a Desk címén, a `/mcp` útvonalon fogadja az eszközhívásokat.
+A szűrő a kiadott Docker image-ek próbaépítését hagyja ki. A szűrő nélküli `bun run build` ezt is lefuttatja, és ahhoz futó Docker kell. Csak a bővítményt a `bun run build:extension` fordítja le, a `bun run zip:extension` pedig ZIP-be is csomagolja. A [gyökérből indított build](../../package.json#L52-L54) a [webalkalmazást](../../apps/web/package.json#L10-L11) és a [bővítményt](../../apps/extension/package.json#L6) is elkészíti. A szerver az [apps/web/dist](../../apps/server/src/runtime/settings.ts#L4) tartalmát szolgálja ki. A szerver a Desk címén, a `/mcp` útvonalon fogadja az eszközhívásokat.
 
 
 ## Chrome
@@ -48,7 +48,7 @@ A [helyi telepítő](../deployment/docker.md#indítás) először a PostgreSQL-t
 
 Élő oldali beküldéshez nem kell külön kapcsoló. A szerver egy Chrome-bővítmény eredetéről érkező írások közül csak a `POST /api/submissions/` kérést engedi át.
 
-[Az adatbázis kapcsolói](../../packages/storage/src/runtime/database-config.ts) · [A szerver kapcsolói](../../apps/server/src/runtime/config.ts) · [Engedélyezett kérések](../../apps/server/src/runtime/request-trust.ts#L12-L47)
+[Az adatbázis kapcsolói](../../packages/storage/src/runtime/database-config.ts) · [A szerver kapcsolói](../../packages/hyper-transport/src/runtime/config.ts) · [Engedélyezett kérések](../../packages/hyper-transport/src/runtime/request-trust.ts#L45-L59)
 
 ## HTML-csomag feltöltése
 

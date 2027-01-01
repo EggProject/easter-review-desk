@@ -1,6 +1,6 @@
 import { UploadMeta } from "@easter-review-desk/http-contract/reviews/requests"
 import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
-import { config } from "../../../src/config.ts"
+import { config } from "../../../src/settings.ts"
 import { expect, it } from "@effect/vitest"
 import { Effect, FileSystem, Schema } from "effect"
 import { SqlClient } from "effect/sql"

@@ -1,9 +1,8 @@
+import { storageLayer, type ServerConfig } from "../settings.ts"
 import { migrate, MigrationFailure, storeLayer, type StoreMigrator } from "@easter-review-desk/storage/storage"
 import { BunFileSystem } from "@effect/platform-bun"
 import { Context, Effect, Layer } from "effect"
 import { Migrator, type SqlClient, SqlError } from "effect/sql"
-import { storageLayer } from "../config.ts"
-import type { ServerConfig } from "./config.ts"
 import { MigrationPlan, startup } from "./store.ts"
 
 type Store = ReturnType<typeof storeLayer>

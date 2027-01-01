@@ -1,3 +1,6 @@
+import { verifyOperationEffects } from "./operation-effects.ts"
+import { orderedWrites } from "./operation-writes.ts"
+import { replayRelease } from "./operation-fixtures.ts"
 import { BunFileSystem } from "@effect/platform-bun"
 import { DecisionDetail, DecisionResults, SessionReviews } from "@easter-review-desk/http-contract/queries/shapes"
 import { SnapshotResponse } from "@easter-review-desk/http-contract/reviews/responses"
@@ -16,6 +19,8 @@ import { rows } from "../tasks/database.ts"
 import { start } from "./process.ts"
 import { openResponses } from "./responses.ts"
 import { reviewResponses } from "./review-responses.ts"
+
+it.effect("maps HTTP and MCP writes to the owning services and state", () => Effect.sync(verifyOperationEffects))
 
 it.live("exercises every operation and checks ordered post-commit events on the production listener", () =>
   Effect.scoped(Effect.gen(function* () {
@@ -40,7 +45,9 @@ it.live("exercises every operation and checks ordered post-commit events on the 
     expect(submitted.id).not.toBe(target.id)
     expect(yield* Effect.promise(() => rows(folder, "SELECT id FROM submission ORDER BY id = $1 DESC", target.id))).toStrictEqual([{ id: target.id }, { id: submitted.id }])
     const assignment = "/api/submissions/{submissionId}/assignment"
+    const beforeInvalid = yield* Effect.promise(() => rows(folder, "SELECT id FROM submission ORDER BY id"))
     yield* check("POST", "/api/submissions", 400, "/api/submissions", { ...sample, issueKey: "" })
+    expect(yield* Effect.promise(() => rows(folder, "SELECT id FROM submission ORDER BY id"))).toStrictEqual(beforeInvalid)
     yield* check("PATCH", assignment, 404, "/api/submissions/missing/assignment", cartTargets)
     const assigned = Schema.decodeUnknownSync(Submission)(yield* json(yield* check(
       "PATCH", assignment, 200, `/api/submissions/${target.id}/assignment`, cartTargets,
@@ -113,3 +120,11 @@ it.live("exercises every operation and checks ordered post-commit events on the 
     yield* check("POST", cancel, 404, "/api/tasks/missing/cancel")
     proveCoverage()
   })).pipe(Effect.provide(BunFileSystem.layer)))
+
+it.live("replays the v0.61.0 requests and checks stored results after all migrations", () =>
+  Effect.scoped(replayRelease).pipe(Effect.provide(BunFileSystem.layer)))
+
+it.live.each([{ rollback: true }, { rollback: false }])(
+  "orders dependent writes before publication while another review commits, rollback=$rollback",
+  ({ rollback }) => orderedWrites(rollback),
+)

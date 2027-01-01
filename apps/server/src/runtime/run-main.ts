@@ -1,7 +1,7 @@
 import { BunRuntime } from "@effect/platform-bun"
 import { MigrationFailure } from "@easter-review-desk/storage/storage"
 import { Cause, Effect, Runtime } from "effect"
-import { fixtureLogs } from "../config.ts"
+import { fixtureLogs } from "../settings.ts"
 
 // stdout carries the startup protocol. Report failures inside the stderr logger
 // scope, before runMain restores its default logger for teardown.

@@ -1,4 +1,4 @@
-import { storage } from "../../src/config.ts"
+import { storage } from "../../src/settings.ts"
 import { join } from "node:path"
 import { expect, it } from "@effect/vitest"
 import { Deferred, Effect, Fiber, FileSystem } from "effect"
@@ -47,6 +47,8 @@ for (const { name, path, init, kind } of [
       expect(commented.status, "comment during the measuring").toBe(200)
       expect(yield* next, "live event during the measuring").toMatchObject({ kind: "comment", reviewId: existing.reviewId })
 
+      const independent = yield* upload(request, form({ ...textItem, title: "Independent upload" }), "during measurement")
+      expect(yield* next).toMatchObject({ kind: "review", review: { id: independent.reviewId } })
       yield* step.release
       const response = yield* Fiber.join(sending)
       expect(response.status, "the measured write").toBe(200)

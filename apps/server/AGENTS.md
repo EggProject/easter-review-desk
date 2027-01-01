@@ -10,9 +10,9 @@ build, and sends live updates to the open window.
 
 ## Owns
 
-- The HTTP endpoints for reviews, submissions, sessions, tasks, HTML and live updates.
-- The runtime that connects the five server packages, serves the built client and starts the listener.
-- The server exposes Streamable HTTP at `/mcp`. Keep OAuth in Better Auth, tool registration in `src/mcp` and transport tests in `test/mcp`.
+- The process that serves the HTTP and MCP handlers from `@easter-review-desk/hyper-transport`.
+- The runtime that connects the server packages, serves the built client and starts the listener.
+- The server exposes Streamable HTTP at `/mcp`. Keep OAuth in Better Auth, tool registration in `../../packages/hyper-transport/src/mcp` and transport tests in `test/mcp`.
   Use the SDK's stateless transport for Codex clients initializing with 2025-06-18.
   Preserve 2026-07-28 discovery and apply the same OAuth resource and scope checks to both paths.
 
@@ -35,8 +35,8 @@ build, and sends live updates to the open window.
 
 ## Layout
 
-- `src/http` groups handlers by route. `src/html` serves HTML files and binds frames.
-- `src/mcp` registers the tools and adapts their requests and responses.
+- `../../packages/hyper-transport/src/http` groups handlers by route. `../../packages/hyper-transport/src/html` serves HTML files and binds frames.
+- `../../packages/hyper-transport/src/mcp` registers the tools and adapts their requests and responses.
 - `src/runtime` configures the services, migrations and listeners. Supply the web build and the OpenAPI document as files.
 - `test/` holds the server and integration suites. Keep the decision log suite in `test/decision-history`.
 
@@ -102,8 +102,8 @@ Follow the root type assertion ban and unit test every exported type guard as sp
 ## Page loads and uploads
 
 - The Desk snapshot and the event subscription share one lock with every publishing write. Unpacking,
-  hashing and decoding an upload or a submission runs before that lock, under a second one-permit
-  semaphore of `LiveEvents`, so one is prepared at a time and pages load meanwhile. A disconnect
+  hashing and decoding run before that lock. HTTP and MCP writers share a lock per review.
+  Independent uploads and submissions can prepare their files concurrently. A disconnect
   stops the preparation after the running decoder or file write and leaves no staged file. An
   archive is extracted as one such step. Saving a mark still decodes its picture under the lock.
 - The HTML ticket is kept in the memory of the process, not in the database. It passes once, and a
@@ -277,7 +277,7 @@ server, and requires a non-zero exit that names the flag or the cause.
 ## Server settings
 
 Edit [config.json](config.json) and restart the process. The server decodes the JSON
-with Effect Schema in [src/config.ts](src/config.ts). Every field is required.
+with Effect Schema in [the transport decoder](../../packages/hyper-transport/src/config.ts) through [the server settings](src/settings.ts). Every field is required.
 Use null for an unset optional listener value. Unknown keys fail startup. Explicit
 CLI flags override their matching listener values once. The data directory is
 always required on the command line. Add `--port 0` to the [server command](#postgresql-connection) for an available port.

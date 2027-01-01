@@ -1,5 +1,5 @@
 import { bundleExternals } from "../../runtime/bundle-assets.ts"
-import { config } from "../../../src/config.ts"
+import { config } from "../../../src/settings.ts"
 import { fileURLToPath } from "node:url"
 import { paneFixture } from "./settings.ts"
 

@@ -1,5 +1,5 @@
 import { openTestPostgres, postgresFlags, testDatabase } from "./postgres.ts"
-import { config as settings } from "../../src/config.ts"
+import { config as settings } from "../../src/settings.ts"
 import { readdir } from "node:fs/promises"
 import { join } from "node:path"
 import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
@@ -9,7 +9,7 @@ import { HttpRouter } from "effect/http"
 import { vi } from "vitest"
 import { RouteFactory } from "../../src/runtime/routes.ts"
 import { serve } from "../../src/runtime/serve.ts"
-import { spawnEntry } from "./process.ts"
+import { openProcess, spawnEntry } from "./process.ts"
 
 const host = settings.listener.host
 
@@ -94,3 +94,25 @@ it.live("rejects a known authority collision before creating the data directory"
     expect(error).toMatchObject({ _tag: "ConflictingAuthority" })
     expect(yield* Effect.promise(() => readdir(folder))).toStrictEqual([])
   })))
+
+it.live("emits exactly one readiness line and keeps stdout clear while serving authenticated requests", () =>
+  Effect.gen(function* () {
+    const output: string[] = []
+    const stdout = vi.spyOn(process.stdout, "write").mockImplementation((chunk) => {
+      output.push(String(chunk))
+      return true
+    })
+    try {
+      yield* Effect.scoped(Effect.gen(function* () {
+        const { request } = yield* openProcess(yield* tempFolder)
+        for (const path of ["/openapi.json", "/api/preferences", "/api/decisions"]) {
+          const response = yield* request(path)
+          expect(response.status).toBe(200)
+          yield* Effect.promise(() => response.arrayBuffer())
+        }
+      }))
+      expect(output.join("")).toBe("")
+    } finally {
+      stdout.mockRestore()
+    }
+  }))

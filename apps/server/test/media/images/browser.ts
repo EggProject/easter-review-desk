@@ -1,5 +1,5 @@
 import { readArea, serveImages } from "@easter-review-desk/test-fixtures/server/media/images/serve"
-import { storage } from "../../../src/config.ts"
+import { storage } from "../../../src/settings.ts"
 import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"

@@ -1,8 +1,7 @@
-import { config as settings } from "../../src/config.ts"
+import { config as settings, runServerCommand, type ServerConfig } from "../../src/settings.ts"
 import { resolve } from "node:path"
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
-import { runServerCommand, type ServerConfig } from "../../src/runtime/config.ts"
 
 const postgres = ["--postgres-host=db.internal", "--postgres-database=desk", "--postgres-user=desk",
   "--postgres-password-file=/run/secrets/postgres-password"]

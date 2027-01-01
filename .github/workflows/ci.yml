@@ -271,7 +271,7 @@ jobs:
         if: steps.build.outputs.groups != '[]' && needs.plan.outputs.install == 'true' || steps.verify_plan.outputs.groups > 0
         run: |
           paths=(.turbo/selection.txt)
-          for entry in packages/test-kit/dist/browser apps/web/dist apps/web/test/dist apps/server/dist apps/extension/.output; do
+          for entry in packages/test-kit/dist/browser apps/web/dist apps/web/test/dist apps/server/dist packages/hyper-transport/dist/html apps/extension/.output; do
             if [[ -d "$entry" ]]; then paths+=("$entry"); fi
           done
           entries=()

@@ -1,6 +1,6 @@
 import { serveSubmissions, uploadCart } from "@easter-review-desk/test-fixtures/server/submissions/serve"
 import { runMain } from "../../src/runtime/run-main.ts"
-import { config as settings } from "../../src/config.ts"
+import { config as settings } from "../../src/settings.ts"
 import { Effect } from "effect"
 import { IntakeFolder } from "@easter-review-desk/review-operations/review-operations"
 import { webIntake } from "../reviews/intake/http.ts"

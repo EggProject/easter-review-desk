@@ -1,6 +1,6 @@
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
-import { deliverReview } from "../../../../src/mcp/tools/review-send/delivery.ts"
+import { deliverReview } from "@easter-review-desk/hyper-transport/mcp/tools/review-send/delivery"
 
 it.effect("returns notified when the open Desk confirms the saved item", () =>
   Effect.promise(async () => {

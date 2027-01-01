@@ -1,11 +1,9 @@
+import { config as settings, runServerCommand, type ServerConfig, requestTrust, ConflictingAuthority } from "../settings.ts"
 import { openIdentity } from "@easter-review-desk/identity/identity"
 import { seedAdministrator } from "@easter-review-desk/identity/seed"
 import { Effect } from "effect"
-import { config as settings } from "../config.ts"
-import { runServerCommand, type ServerConfig } from "./config.ts"
 import { prepareStore } from "./prepare.ts"
 import { runMain } from "./run-main.ts"
-import { requestTrust, ConflictingAuthority } from "./request-trust.ts"
 
 export const seed = (config: ServerConfig, email: string) => Effect.scoped(Effect.gen(function* () {
   const trust = requestTrust(config, config.port)

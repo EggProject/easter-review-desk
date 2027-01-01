@@ -1,5 +1,5 @@
 import { join } from "node:path"
-import { storage } from "../../../src/config.ts"
+import { storage } from "../../../src/settings.ts"
 import { expect, it } from "@effect/vitest"
 import { DecisionDetail } from "@easter-review-desk/http-contract/queries/shapes"
 import type { UploadMeta } from "@easter-review-desk/http-contract/reviews/requests"

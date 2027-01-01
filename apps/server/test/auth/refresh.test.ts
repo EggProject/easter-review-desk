@@ -6,7 +6,7 @@ import { TestClock } from "effect/testing"
 import { decodeJwt } from "jose"
 import { vi } from "vitest"
 import { identity, type Identity } from "@easter-review-desk/identity/identity"
-import { config } from "../../src/config.ts"
+import { config } from "../../src/settings.ts"
 
 const origin = "http://localhost"
 const callback = "https://client.invalid/callback"

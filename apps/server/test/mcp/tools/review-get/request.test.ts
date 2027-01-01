@@ -1,10 +1,11 @@
+import { config as transportSettings } from "../../../../src/settings.ts"
 import { reviewsRoutes } from "@easter-review-desk/http-contract/reviews/group"
 import { config as kit } from "@easter-review-desk/browser-harness/config"
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { randomUUID } from "node:crypto"
-import { transfers } from "../../../../src/mcp/media/transfers.ts"
-import { readServer } from "../../../../src/mcp/tools/review-get/server.ts"
+import { transfers } from "@easter-review-desk/hyper-transport/mcp/media/transfers"
+import { readServer } from "@easter-review-desk/hyper-transport/mcp/tools/review-get/server"
 
 it.live("resolves the route and forwards the method, headers and body over HTTP", () =>
   Effect.promise(async () => {
@@ -24,7 +25,7 @@ it.live("resolves the route and forwards the method, headers and body over HTTP"
     try {
       const body = '{"screen":"inbox"}'
       const request = Object.assign((init: RequestInit, path: string) => fetch(new URL(path, server.url), init), {
-        files: transfers(server.url.origin, randomUUID(), Date.now),
+        files: transfers(transportSettings.mcp, server.url.origin, randomUUID(), Date.now),
       })
       const response = await readServer(reviewsRoutes.withdraw.replace(":reviewId", "r1") + "?source=desk", {
         method: "POST",

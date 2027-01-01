@@ -1,18 +1,18 @@
+import { config as transportSettings, config } from "../../src/settings.ts"
 import { randomUUID } from "node:crypto"
 import { expect, it } from "@effect/vitest"
 import { Clock, Effect, Schema } from "effect"
 import { TestClock } from "effect/testing"
-import { config } from "../../src/config.ts"
-import { FileInfo, transfers } from "../../src/mcp/media/transfers.ts"
+import { fileInfo, transfers } from "@easter-review-desk/hyper-transport/mcp/media/transfers"
 
 it.effect("consumes signed uploads once and expires both transfer directions", () => Effect.gen(function* () {
   const clock = yield* Clock.Clock
-  const files = transfers("http://localhost", randomUUID(), () => clock.currentTimeMillisUnsafe())
+  const files = transfers(transportSettings.mcp, "http://localhost", randomUUID(), () => clock.currentTimeMillisUnsafe())
   const session = randomUUID()
   const bytes = new Uint8Array([1, 2, 3])
   const info = { name: "a'b.png", type: "image/png", size: bytes.length }
-  expect(Schema.is(FileInfo)({ ...info, size: config.mcp.maxBytes + 1 })).toBe(false)
-  expect(Schema.is(FileInfo)({ ...info, type: "text/plain" })).toBe(false)
+  expect(Schema.is(fileInfo(transportSettings.mcp))({ ...info, size: config.mcp.maxBytes + 1 })).toBe(false)
+  expect(Schema.is(fileInfo(transportSettings.mcp))({ ...info, type: "text/plain" })).toBe(false)
   const issue = () => Effect.promise(() => files.issue(info, session))
   const dispatch = (req: Request) => {
     expect(new URL(req.url).pathname).toBe("/api/media/crop.png")

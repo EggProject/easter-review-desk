@@ -1,7 +1,7 @@
 import { serveLifecycle } from "@easter-review-desk/test-fixtures/server/reviews/lifecycle/serve"
 import { config as kit } from "@easter-review-desk/browser-harness/config"
 import { runMain } from "../../../src/runtime/run-main.ts"
-import { config as settings, fixtureLogs } from "../../../src/config.ts"
+import { config as settings, fixtureLogs } from "../../../src/settings.ts"
 import { ReviewParams } from "@easter-review-desk/http-contract/reviews/requests"
 import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
 import { BunHttpServer } from "@effect/platform-bun"

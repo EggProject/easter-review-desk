@@ -1,4 +1,4 @@
-import { storage } from "../../../src/config.ts"
+import { storage } from "../../../src/settings.ts"
 import { join } from "node:path"
 import { expect, it } from "@effect/vitest"
 import { Effect, FileSystem } from "effect"

@@ -14,6 +14,7 @@ Review Desk is a review workspace for screenshots, HTML pages, text and video, w
 | `@easter-review-desk/identity` | `packages/identity` |
 | `@easter-review-desk/submission-access` | `packages/submission-access` |
 | `@easter-review-desk/event-delivery` | `packages/event-delivery` |
+| `@easter-review-desk/hyper-transport` | `packages/hyper-transport` |
 | `@easter-review-desk/review-operations` | `packages/review-operations` |
 | `@easter-review-desk/deploy` | `apps/deploy` |
 | `@easter-review-desk/extension` | `apps/extension` |

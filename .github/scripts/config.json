@@ -50,6 +50,8 @@
       { "previous": "apps/server/test/storage/wal.test.ts", "current": "apps/server/test/storage/upgrade.test.ts" }
     ],
     "noTestInputs": [
+      "docs/evidence/issue-122/chrome.png",
+      "docs/evidence/issue-122/chrome-dark.png",
       ".release-please-manifest.json",
       "CONTRIBUTING.md",
       "AI_POLICY.md",

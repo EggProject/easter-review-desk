@@ -1,13 +1,13 @@
-import { config as settings, fixtureLogs } from "../../../src/config.ts"
+import { config as settings, fixtureLogs } from "../../../src/settings.ts"
 import { Clock, Context, Effect, Layer } from "effect"
 import { HttpRouter, HttpServer } from "effect/http"
 import { HttpApiBuilder } from "effect/http-api"
 import { SqlClient } from "effect/sql"
-import { deskRoutes } from "../../../src/http/desk-routes.ts"
-import { lifecycleApi } from "../../../src/http/lifecycle/api.ts"
-import { commentHandler } from "../../../src/http/lifecycle/comment.ts"
-import { decideHandler } from "../../../src/http/lifecycle/decide.ts"
-import { withdrawHandler } from "../../../src/http/lifecycle/withdraw.ts"
+import { deskRoutes } from "@easter-review-desk/hyper-transport/http/desk-routes"
+import { lifecycleApi } from "@easter-review-desk/hyper-transport/http/lifecycle/api"
+import { commentHandler } from "@easter-review-desk/hyper-transport/http/lifecycle/comment"
+import { decideHandler } from "@easter-review-desk/hyper-transport/http/lifecycle/decide"
+import { withdrawHandler } from "@easter-review-desk/hyper-transport/http/lifecycle/withdraw"
 
 const lifecycleHandlers = HttpApiBuilder.group(lifecycleApi, "reviews", (group) => group
   .handle("decide", decideHandler)

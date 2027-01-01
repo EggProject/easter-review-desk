@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto"
 import { frameBindingPath, htmlPrefix } from "@easter-review-desk/frame-messages/frame-messages"
 import { openIdentity } from "@easter-review-desk/identity/identity"
 import { htmlSession } from "@easter-review-desk/identity/html"
-import { isExtensionOrigin, config as settings } from "../../src/config.ts"
+import { isExtensionOrigin, config as settings } from "../../src/settings.ts"
 
 function cookie(response: Response) {
   const value = response.headers.get("set-cookie")?.split(";")[0]
