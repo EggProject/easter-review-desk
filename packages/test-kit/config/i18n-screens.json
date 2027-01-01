@@ -1,5 +1,7 @@
 {
   "extension": {
+    "panel": { "width": 360, "height": 640 },
+    "shortPanel": { "width": 360, "height": 166 },
     "locales": {
       "hu": {
         "locale": "hu-HU",

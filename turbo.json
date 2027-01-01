@@ -12447,6 +12447,9 @@
       ],
       "cache": false,
       "inputs": [
+        "$TURBO_ROOT$/packages/browser-harness/src/browser/i18n/collect.ts",
+        "browser/i18n-screens/config.ts",
+        "config/i18n-screens.json",
         "$TURBO_ROOT$/apps/extension/test/controls.ts",
         "$TURBO_ROOT$/apps/web/test/controls.ts",
         "$TURBO_ROOT$/packages/test-fixtures/src/browser/controls.ts",

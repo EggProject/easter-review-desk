@@ -11,6 +11,7 @@ import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { catalogues } from "../app-routes/decision-language.ts"
 import { workerFor } from "../live-page-marks/harness.ts"
+import { extensionSettings } from "./config.ts"
 
 declare const chrome: { storage: { local: { set(values: Record<string, string>): Promise<void> } } }
 
@@ -59,7 +60,7 @@ export async function withControlExtension(
     }, { key: settings.storageKey, language })
     for (const name of ["options", "sidepanel"]) {
       const page = await loaded.context.newPage()
-      if (name === "sidepanel") await page.setViewportSize({ width: 360, height: 640 })
+      if (name === "sidepanel") await page.setViewportSize(extensionSettings.panel)
       await page.addInitScript(({ key, mode }) => {
         localStorage.setItem(key, mode)
       }, { key: themeConfig.modeStorageKey, mode })
@@ -108,6 +109,17 @@ export async function checkControls(page: Page, language: Language, mode: Mode) 
   await expect(confirm).toBeFocused()
   await page.keyboard.press("Tab")
   await expect(dismiss).toBeFocused()
+  if (page.url().endsWith("/sidepanel.html")) {
+    await page.setViewportSize(extensionSettings.shortPanel)
+    await expect(popup).toBeInViewport({ ratio: 1 })
+    await expect(popup).toHaveCSS("overflow-y", "auto")
+    await popup.getByRole("heading").scrollIntoViewIfNeeded()
+    await expect(popup.getByRole("heading")).toBeInViewport({ ratio: 1 })
+    await page.keyboard.press("Tab")
+    await expect(confirm).toBeFocused()
+    await expect(confirm).toBeInViewport({ ratio: 1 })
+    await page.setViewportSize(extensionSettings.panel)
+  }
   await page.keyboard.press("Escape")
   await expect(popup).toHaveCount(0)
   await expect(trigger).toBeFocused()
