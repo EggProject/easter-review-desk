@@ -25,7 +25,7 @@
 {"number":133,"title":"Összetett űrlapok és menük","requires":[132,131]}
 {"number":134,"title":"Jelölés és döntés a bírálatban","requires":[131,132,133]}
 {"number":135,"title":"Képek és sorozatok bírálata","requires":[133,132,134]}
-{"number":136,"title":"HTML-oldalak és változatok bírálata","requires":[133,134,131,132]}
+{"number":136,"title":"HTML-oldalak és változatok bírálata","requires":[133,134,131,132,135]}
 {"number":137,"title":"Szöveg, videó és bírálati útvonal","requires":[136,135,134,133,132]}
 {"number":138,"title":"A bővítmény két nézete","requires":[133,132]}
 {"number":139,"title":"A Desk navigációja és listái","requires":[134,131,132,133]}
