@@ -109,11 +109,11 @@ export async function registerExtensionClient(
         WHERE "clientId" = ${extensionClientId} RETURNING "clientId"
       `.execute(transaction)
       if (updated.rows.length !== 1) throw new Error("Extension callback registration failed")
-      await sql`
-        UPDATE extension_connection SET state = 'revoked'
-        WHERE client_id = ${extensionClientId} AND state = 'active'
-          AND installation NOT IN (${new URL(origins[0]).hostname}, ${new URL(origins[1]).hostname})
-      `.execute(transaction)
+      const retired = sql`client_id = ${extensionClientId} AND state = 'active'
+        AND installation NOT IN (${new URL(origins[0]).hostname}, ${new URL(origins[1]).hostname})`
+      await sql`UPDATE extension_connection SET state = 'revoked' WHERE ${retired}`.execute(transaction)
+      const remaining = await sql`SELECT 1 FROM extension_connection WHERE ${retired} LIMIT 1`.execute(transaction)
+      if (remaining.rows.length) throw new Error("Extension connection revocation failed")
     }
 
     await sql`

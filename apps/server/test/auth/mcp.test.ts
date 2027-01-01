@@ -264,7 +264,18 @@ it.live("rotates the unpacked callback without transferring its connections or d
     }
     const next = "chrome-extension://" + "d".repeat(32)
     const replacement = { ...config, auth: { ...config.auth, extensionOrigins: [installedOrigin, next] as const } }
-    const reopen = () => Effect.promise(() => identity(database, origin, secret, Date.now, replacement))
+    const reopen = () => Effect.tryPromise(() => identity(database, origin, secret, Date.now, replacement))
+    yield* Effect.promise(() => pglite.exec(`
+      CREATE FUNCTION skip_revocation() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN RETURN NULL; END $$;
+      CREATE TRIGGER skip_revocation BEFORE UPDATE ON extension_connection FOR EACH ROW EXECUTE FUNCTION skip_revocation();
+    `))
+    const failure = yield* Effect.flip(Effect.as(reopen(), "Unexpected successful callback rotation"))
+    expect(failure.cause).toEqual(new Error("Extension connection revocation failed"))
+    const unchanged = yield* Effect.promise(() => pglite.query(
+      `SELECT "redirectUris" FROM "oauthClient" WHERE "clientId" = $1`, [extensionClientId]))
+    expect(unchanged.rows).toEqual([{ redirectUris: extensionRedirects }])
+    yield* Effect.promise(() => pglite.exec("DROP TRIGGER skip_revocation ON extension_connection"))
     yield* reopen()
     yield* reopen()
     const rows = yield* Effect.promise(() => pglite.query(
