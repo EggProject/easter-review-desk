@@ -243,3 +243,328 @@ it.live("matches the previous router's HTML wildcard behavior while keeping acce
     }
     deny = false
   })))
+
+it.live("matches FindMyWay paths across methods with decoding and parameter limits", () =>
+  Effect.scoped(Effect.gen(function* () {
+    const review = HttpRouter.route("GET", "/api/reviews/:reviewId", (request) =>
+      Effect.gen(function* () {
+        const { params } = yield* HttpRouter.RouteContext
+        return HttpServerResponse.text(`${params.reviewId ?? ""}|${request.url}`)
+      }))
+    const decide = HttpRouter.route("POST", "/api/reviews/:reviewId/decisions", (request) =>
+      Effect.gen(function* () {
+        const { params } = yield* HttpRouter.RouteContext
+        const body = yield* request.text
+        return HttpServerResponse.text(`${params.reviewId ?? ""}|${request.method}|${request.url}|${body}`)
+      }))
+    const named = HttpRouter.route("GET", "/named/:id", (request) =>
+      Effect.gen(function* () {
+        const { params } = yield* HttpRouter.RouteContext
+        return HttpServerResponse.text(`${params.id ?? ""}|${request.url}`)
+      }))
+    const files = HttpRouter.route("GET", "/files/*", (request) =>
+      Effect.gen(function* () {
+        const { params } = yield* HttpRouter.RouteContext
+        return HttpServerResponse.text(`${params["*"] ?? ""}|${request.url}`)
+      }))
+    const html = HttpRouter.route("GET", "/html/:reviewId/:round/*", (request) =>
+      Effect.gen(function* () {
+        const { params } = yield* HttpRouter.RouteContext
+        return HttpServerResponse.text(`${params.reviewId ?? ""}|${params.round ?? ""}|${params["*"] ?? ""}|${request.url}`)
+      }))
+    const app = yield* server(Layer.empty, [review, decide, named, files, html], Number.MAX_SAFE_INTEGER,
+      () => Effect.succeed("desk" as const), true)
+
+    const longWildcard = "a".repeat(101) + "/B"
+    const getCases: ReadonlyArray<readonly [string, number, string]> = [
+      ["/api/Reviews/MiXeD", 200, "MiXeD|/api/Reviews/MiXeD"],
+      ["/api/review%73/MiXeD", 200, "MiXeD|/api/review%73/MiXeD"],
+      ["/api//reviews///MiXeD/", 200, "MiXeD|/api//reviews///MiXeD/"],
+      ["/api/Reviews/Reviews", 200, "Reviews|/api/Reviews/Reviews"],
+      ["/api/reviews/MiXeD?q=//A%2F", 200, "MiXeD|/api/reviews/MiXeD?q=//A%2F"],
+      ["/api/reviews/ok?keep=%", 200, "ok|/api/reviews/ok?keep=%"],
+      ["/named/a%2Fb", 200, "a/b|/named/a%2Fb"],
+      ["/named/a%3Bb", 200, "a;b|/named/a%3Bb"],
+      ["/named/a%252Fb", 200, "a%2Fb|/named/a%252Fb"],
+      ["/named/%zz", 404, ""],
+      ["/named/%E0%A4%A", 404, ""],
+      ["/named/%C3%28", 404, ""],
+      ["/files/%zz", 404, ""],
+      ["/html/Ab/1/style.css;v=2", 200, "Ab|1|style.css|/html/Ab/1/style.css;v=2"],
+      ["/files/Reviews//API", 200, "Reviews/API|/files/Reviews//API"],
+      ["/files/" + longWildcard, 200, longWildcard + "|/files/" + longWildcard],
+      ["/api/reviews/k%C3%A9t%5Coldal", 200, "két\\oldal|/api/reviews/k%C3%A9t%5Coldal"],
+      ["/api/reviews/k%C3%A9t%5COldal", 200, "két\\Oldal|/api/reviews/k%C3%A9t%5COldal"],
+      ["/api/reviews/%5C", 200, "\\|/api/reviews/%5C"],
+      ["/api/reviews/%5C%5C", 200, "\\\\|/api/reviews/%5C%5C"],
+      ["/api/reviews/%00", 200, "\u0000|/api/reviews/%00"],
+    ]
+    for (const [address, status, body] of getCases) {
+      const response = yield* Effect.promise(() => app.fetch(new Request("http://localhost" + address)))
+      expect(response.status).toBe(status)
+      expect(yield* Effect.promise(() => response.text())).toBe(body)
+    }
+
+    const hundred = "a".repeat(100)
+    const exactResponse = yield* Effect.promise(() => app.fetch(new Request("http://localhost/api/reviews/" + hundred)))
+    expect(exactResponse.status).toBe(200)
+    expect(yield* Effect.promise(() => exactResponse.text())).toBe(hundred + "|/api/reviews/" + hundred)
+    const overResponse = yield* Effect.promise(() => app.fetch(new Request("http://localhost/api/reviews/" + "a".repeat(101))))
+    expect(overResponse.status).toBe(404)
+    const emoji100 = "😀".repeat(50)
+    const emoji100Address = "/named/" + encodeURIComponent(emoji100)
+    const emoji100Response = yield* Effect.promise(() => app.fetch(new Request("http://localhost" + emoji100Address)))
+    expect(emoji100Response.status).toBe(200)
+    expect(yield* Effect.promise(() => emoji100Response.text())).toBe(emoji100 + "|" + emoji100Address)
+    const emojiOver = "/named/" + encodeURIComponent("😀".repeat(51))
+    const emojiOverResponse = yield* Effect.promise(() => app.fetch(new Request("http://localhost" + emojiOver)))
+    expect(emojiOverResponse.status).toBe(404)
+
+    const postCases: ReadonlyArray<readonly [string, string]> = [
+      ["/api/reviews//MiXeD/decisions", "MiXeD"],
+      ["/api/review%73/MiXeD/decisions", "MiXeD"],
+      ["/API/REVIEWS/MiXeD/DECISIONS", "MiXeD"],
+    ]
+    for (const [address, reviewId] of postCases) {
+      const response = yield* Effect.promise(() => app.fetch(new Request("http://localhost" + address, {
+        method: "POST",
+        headers: { "content-type": "application/json", "content-length": "2" },
+        body: "{}",
+      })))
+      expect(response.status).toBe(200)
+      expect(yield* Effect.promise(() => response.text())).toBe(`${reviewId}|POST|${address}|{}`)
+    }
+
+    const headResponse = yield* Effect.promise(() => app.fetch(new Request("http://localhost/api/Reviews/MiXeD", { method: "HEAD" })))
+    expect(headResponse.status).toBe(200)
+    expect(yield* Effect.promise(() => headResponse.text())).toBe("")
+  })))
+
+it.live("omits the wildcard parameter when the HTML wildcard is empty", () =>
+  Effect.scoped(Effect.gen(function* () {
+    const html = HttpRouter.route("GET", "/html/:reviewId/:round/*", Effect.gen(function* () {
+      const { params } = yield* HttpRouter.RouteContext
+      return HttpServerResponse.text(JSON.stringify({
+        keys: Object.keys(params).sort(),
+        wildcard: Object.hasOwn(params, "*"),
+      }))
+    }))
+    const app = yield* server(Layer.empty, [html], Number.MAX_SAFE_INTEGER,
+      () => Effect.succeed("desk" as const), true)
+    for (const [address, keys, wildcard] of [
+      ["/html/Ab/1/", ["reviewId", "round"], false],
+      ["/html/Ab/1/style.css", ["*", "reviewId", "round"], true],
+    ] as const) {
+      const response = yield* Effect.promise(() => app.fetch(new Request("http://localhost" + address)))
+      expect(response.status).toBe(200)
+      expect(yield* Effect.promise(() => response.text())).toBe(JSON.stringify({ keys, wildcard }))
+    }
+  })))
+
+it.live("keeps method override inputs inert and checks access once on the original request", () =>
+  Effect.scoped(Effect.gen(function* () {
+    const checks: Request[] = []
+    let deny = false
+    let getCalls = 0
+    let postCalls = 0
+    const getRoute = HttpRouter.route("GET", "/api/reviews/:reviewId", (request) =>
+      Effect.gen(function* () {
+        getCalls += 1
+        const { params } = yield* HttpRouter.RouteContext
+        return HttpServerResponse.text(`${request.method}:${params.reviewId ?? ""}`)
+      }))
+    const postRoute = HttpRouter.route("POST", "/api/reviews/:reviewId", (request) =>
+      Effect.gen(function* () {
+        postCalls += 1
+        const { params } = yield* HttpRouter.RouteContext
+        return HttpServerResponse.text(`${request.method}:${params.reviewId ?? ""}`)
+      }))
+    const app = yield* server(Layer.empty, [getRoute, postRoute], Number.MAX_SAFE_INTEGER, (request) => {
+      checks.push(request)
+      return Effect.succeed(deny ? new Response(null, { status: 403 }) : "desk" as const)
+    }, true)
+
+    const overrides: ReadonlyArray<readonly [string, Record<string, string>]> = [
+      ["?_method=POST", {}],
+      ["", { "x-http-method-override": "POST" }],
+      ["", { "x-http-method": "POST" }],
+      ["", { "x-method-override": "POST" }],
+    ]
+    for (const [query, headers] of overrides) {
+      for (const rejected of [false, true]) {
+        deny = rejected
+        checks.length = 0
+        getCalls = 0
+        postCalls = 0
+        const request = new Request("http://localhost/api/Reviews/MiXeD" + query, { method: "GET", headers })
+        const response = yield* Effect.promise(() => app.fetch(request))
+        expect(response.status).toBe(rejected ? 403 : 200)
+        expect(yield* Effect.promise(() => response.text())).toBe(rejected ? "" : "GET:MiXeD")
+        expect(getCalls).toBe(rejected ? 0 : 1)
+        expect(postCalls).toBe(0)
+        expect(checks).toHaveLength(1)
+        expect(checks[0]).toBe(request)
+      }
+    }
+
+    deny = false
+    checks.length = 0
+    getCalls = 0
+    postCalls = 0
+    const postRequest = new Request("http://localhost/api/reviews/MiXeD?_method=GET", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+    })
+    const postResponse = yield* Effect.promise(() => app.fetch(postRequest))
+    expect(postResponse.status).toBe(200)
+    expect(yield* Effect.promise(() => postResponse.text())).toBe("POST:MiXeD")
+    expect(getCalls).toBe(0)
+    expect(postCalls).toBe(1)
+    expect(checks).toHaveLength(1)
+    expect(checks[0]).toBe(postRequest)
+  })))
+
+it.live("checks access before rejecting malformed paths without reading the body", () =>
+  Effect.scoped(Effect.gen(function* () {
+    const checks: Request[] = []
+    let deny = false
+    let handlerCalls = 0
+    const decide = HttpRouter.route("POST", "/api/reviews/:reviewId/decisions", Effect.sync(() => {
+      handlerCalls += 1
+      return HttpServerResponse.empty({ status: 200 })
+    }))
+    const app = yield* server(Layer.empty, [decide], Number.MAX_SAFE_INTEGER, (request) => {
+      checks.push(request)
+      return Effect.succeed(deny ? new Response(null, { status: 403 }) : "desk" as const)
+    }, true)
+
+    for (const address of ["/api/reviews/%zz/decisions", "/api/reviews/%E0%A4%A/decisions"]) {
+      for (const rejected of [false, true]) {
+        deny = rejected
+        checks.length = 0
+        handlerCalls = 0
+        const request = new Request("http://localhost" + address, { method: "POST", body: "{}" })
+        const response = yield* Effect.promise(() => app.fetch(request))
+        expect(response.status).toBe(rejected ? 403 : 404)
+        expect(yield* Effect.promise(() => response.text())).toBe("")
+        expect(handlerCalls).toBe(0)
+        expect(checks).toHaveLength(1)
+        expect(checks[0]).toBe(request)
+      }
+    }
+  })))
+
+it.live("gives a non-canonical write the limited body, original URL, query, principal and signal", () =>
+  Effect.scoped(Effect.gen(function* () {
+    const controller = new AbortController()
+    let observedSignal: AbortSignal | undefined
+    const decide = HttpRouter.route("POST", "/api/reviews/:reviewId/decisions", (request) =>
+      Effect.gen(function* () {
+        const { params } = yield* HttpRouter.RouteContext
+        const principal = yield* SubmissionPrincipal
+        const parsed = yield* HttpServerRequest.ParsedSearchParams
+        const body = yield* request.text
+        const source = request.source
+        if (source instanceof NativeRequest) observedSignal = source.signal
+        const signalPreserved = observedSignal !== undefined && !observedSignal.aborted
+        const query = Array.isArray(parsed.q) ? parsed.q.join(",") : parsed.q ?? ""
+        return HttpServerResponse.text([
+          params.reviewId ?? "", principal, request.method, request.url, request.originalUrl,
+          query, String(signalPreserved), body,
+        ].join("|"))
+      }))
+    const app = yield* server(Layer.empty, [decide], Number.MAX_SAFE_INTEGER,
+      () => Effect.succeed("desk" as const), true)
+    const address = "/api/Revie%77s//DECISIONS/DECISIONS?q=//A%2F"
+    const body = "{\"decision\":\"ok\"}"
+    const request = StreamingRequestBody("http://localhost" + address, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body,
+      signal: controller.signal,
+    })
+    request.headers.set("content-length", String(Buffer.byteLength(body)))
+    const response = yield* Effect.promise(() => app.fetch(request))
+    expect(response.status).toBe(200)
+    expect(yield* Effect.promise(() => response.text())).toBe([
+      "DECISIONS", "desk", "POST", address, "http://localhost" + address, "//A/", "true", body,
+    ].join("|"))
+    controller.abort()
+    expect(observedSignal?.aborted).toBe(true)
+  })))
+
+it.live("reads a streamed write once on a non-canonical path and enforces the size limit on read", () =>
+  Effect.scoped(Effect.gen(function* () {
+    const checks: Request[] = []
+    const events: string[] = []
+    let handlerCalls = 0
+    const decide = HttpRouter.route("POST", "/api/reviews/:reviewId/decisions", (request) =>
+      Effect.gen(function* () {
+        handlerCalls += 1
+        events.push("handler")
+        const { params } = yield* HttpRouter.RouteContext
+        const outcome = yield* request.text.pipe(Effect.match({
+          onFailure: () => ({ ok: false, text: "" }),
+          onSuccess: (text: string) => ({ ok: true, text }),
+        }))
+        events.push(outcome.ok ? "read-ok" : "read-failed")
+        return outcome.ok
+          ? HttpServerResponse.text(`${params.reviewId ?? ""}|${outcome.text}`)
+          : HttpServerResponse.empty({ status: 413 })
+      }))
+    const app = yield* server(Layer.empty, [decide], 4, (request) => {
+      checks.push(request)
+      return Effect.succeed("desk" as const)
+    }, true)
+    yield* Effect.acquireRelease(
+      Effect.sync(() => { vi.stubGlobal("Request", StreamingRequestBody) }),
+      () => Effect.sync(() => { vi.unstubAllGlobals() }),
+    )
+    const address = "/api/Revie%77s//DECISIONS/DECISIONS?q=//A%2F"
+
+    const streamRequest = (chunks: readonly string[]) => {
+      let index = 0
+      const body = new ReadableStream<Uint8Array>({
+        pull(controller) {
+          events.push("pull")
+          const chunk = chunks[index]
+          index += 1
+          if (chunk === undefined) controller.close()
+          else controller.enqueue(new TextEncoder().encode(chunk))
+        },
+      }, { highWaterMark: 0 })
+      return StreamingRequestBody("http://localhost" + address, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body,
+      })
+    }
+
+    checks.length = 0
+    events.length = 0
+    handlerCalls = 0
+    const successRequest = streamRequest(["da", "ta"])
+    expect(events).toEqual([])
+    const successResponse = yield* Effect.promise(() => app.fetch(successRequest))
+    expect(successResponse.status).toBe(200)
+    expect(yield* Effect.promise(() => successResponse.text())).toBe("DECISIONS|data")
+    expect(handlerCalls).toBe(1)
+    expect(checks).toHaveLength(1)
+    expect(checks[0]).toBe(successRequest)
+    expect(events).toContain("handler")
+    expect(events).toContain("read-ok")
+
+    checks.length = 0
+    events.length = 0
+    handlerCalls = 0
+    const overRequest = streamRequest(["sam", "ple"])
+    expect(events).toEqual([])
+    const overResponse = yield* Effect.promise(() => app.fetch(overRequest))
+    expect(overResponse.status).toBe(413)
+    expect(yield* Effect.promise(() => overResponse.text())).toBe("")
+    expect(handlerCalls).toBe(1)
+    expect(checks).toHaveLength(1)
+    expect(checks[0]).toBe(overRequest)
+    expect(events).toContain("handler")
+    expect(events).toContain("read-failed")
+  })))
