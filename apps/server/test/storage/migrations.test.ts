@@ -22,7 +22,7 @@ const history = Effect.gen(function* () {
   }
 })
 
-it.effect("commits all fifteen numbered steps and checksums once on an empty store and retains them across reopen", () =>
+it.effect("commits all sixteen numbered steps and checksums once on an empty store and retains them across reopen", () =>
   Effect.gen(function* () {
     const folder = yield* tempFolder
     const before = yield* withStore(folder, Effect.gen(function* () {
@@ -33,7 +33,7 @@ it.effect("commits all fifteen numbered steps and checksums once on an empty sto
       expect(steps).toStrictEqual([
         [1, "review"], [2, "lifecycle"], [3, "intake"], [4, "marks"], [5, "batch"], [6, "tasks"],
         [7, "submissions"], [8, "task-updated-at"], [9, "sessions"], [10, "no-option-label"],
-        [11, "batch-summary"], [12, "whole-element-marks"], [13, "better-auth"], [14, "login-attempts"], [15, "eggproject-theme"],
+        [11, "batch-summary"], [12, "whole-element-marks"], [13, "better-auth"], [14, "login-attempts"], [15, "eggproject-theme"], [16, "extension-connection"],
       ])
       const committed = yield* history
       expect(committed.metadata).toMatchObject([{ version: 1, adopted: 0 }])
@@ -54,7 +54,7 @@ it.effect("commits all fifteen numbered steps and checksums once on an empty sto
     }))
   }))
 
-it.effect("adopts the original first review migration and applies only steps two through fifteen", () =>
+it.effect("adopts the original first review migration and applies only steps two through sixteen", () =>
   Effect.gen(function* () {
     const folder = yield* tempFolder
     yield* withStore(folder, Effect.gen(function* () {
@@ -90,14 +90,14 @@ it.effect("uses the active schema name literally when upgrading separate schemas
       yield* sql`CREATE SCHEMA "12345"`
       for (const name of ["review tests", "mixed.dot", "Desk", "12345"]) {
         yield* sql`SELECT set_config('search_path', quote_ident(${name}), false)`
-        expect(yield* migrate(migrations)).toHaveLength(15)
-        expect((yield* history).entries).toHaveLength(15)
+        expect(yield* migrate(migrations)).toHaveLength(16)
+        expect((yield* history).entries).toHaveLength(16)
         expect(yield* migrate(migrations)).toStrictEqual([])
       }
     }))
   }))
 
-it.effect.each([11, 12, 13, 14, 15])("rolls back the schema, adoption and checksums after staging step %i", last =>
+it.effect.each([11, 12, 13, 14, 15, 16])("rolls back the schema, adoption and checksums after staging step %i", last =>
   Effect.gen(function* () {
     const folder = yield* tempFolder
     yield* withStore(folder, Effect.gen(function* () {
@@ -124,12 +124,15 @@ it.effect.each([11, 12, 13, 14, 15])("rolls back the schema, adoption and checks
     }))
     yield* withStore(folder, Effect.gen(function* () {
       expect(yield* releaseSchema).toEqual([])
-      expect(yield* migrate(migrations)).toHaveLength(15)
-      expect((yield* history).entries).toHaveLength(15)
+      expect(yield* migrate(migrations)).toHaveLength(16)
+      expect((yield* history).entries).toHaveLength(16)
     }))
   }))
 
-it.effect.each(["empty", "v0.61.0"] as const)("resumes the full upgrade after interruption at step fifteen on %s", source =>
+it.effect.each([
+  { source: "empty", step: 15 }, { source: "v0.61.0", step: 15 },
+  { source: "empty", step: 16 }, { source: "v0.61.0", step: 16 },
+] as const)("resumes the full upgrade after interruption at step $step on $source", ({ source, step: interruptedStep }) =>
   Effect.gen(function* () {
     const folder = yield* tempFolder
     const { records } = yield* releaseInputs
@@ -143,8 +146,9 @@ it.effect.each(["empty", "v0.61.0"] as const)("resumes the full upgrade after in
       const interrupted = StoreMigrator.of({
         ...store,
         apply: step => store.apply(step).pipe(Effect.tap(entry => Effect.gen(function* () {
-          if (entry.id !== 15) return
-          expect(entry.checksum).toBe(issuedChecksums[3])
+          if (entry.id !== interruptedStep) return
+          expect(entry.checksum).toBe(issuedChecksums[interruptedStep === 15 ? 3 : 4])
+          if (interruptedStep === 16) expect(yield* sql`SELECT * FROM extension_connection`).toStrictEqual([])
           expect(yield* sql`SELECT theme FROM "user" ORDER BY email`).toStrictEqual(empty ? [] :
             [{ theme: "eggproject" }, { theme: "eggproject" }, { theme: null }])
           return yield* Effect.interrupt

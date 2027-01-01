@@ -15,7 +15,7 @@ export const authDatabase = Effect.gen(function* () {
   return { type: "postgres" as const, dialect: new PGliteDialect({ pglite }) }
 })
 
-export const createAccount = Effect.fnUntraced(function* (auth: Identity) {
+export const createAccount = Effect.fnUntraced(function* (auth: Pick<Identity, "api">) {
   const body = { email: randomUUID() + "@example.invalid", password: randomUUID() }
   const { user } = yield* Effect.promise(() => auth.api.createUser({ body: { ...body, name: "Reader" } }))
   const response = yield* Effect.promise(() => auth.api.signInEmail({ body, asResponse: true }))

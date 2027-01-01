@@ -3,7 +3,7 @@ import { base, textItem } from "@easter-review-desk/test-fixtures/server/reviews
 import type { Records } from "./release-records.ts"
 
 export const pending = [
-  [12, "whole-element-marks"], [13, "better-auth"], [14, "login-attempts"], [15, "eggproject-theme"],
+  [12, "whole-element-marks"], [13, "better-auth"], [14, "login-attempts"], [15, "eggproject-theme"], [16, "extension-connection"],
 ] as const
 
 export const issuedChecksums = [
@@ -11,17 +11,29 @@ export const issuedChecksums = [
   "16bebb1ac47bd1c5af386554625184ce02f6c2acf7459ce59b7ae42bb57bb85d",
   "5b5d6c36f7d164938fcfc586e1b0ed0ca42b2ce90bf62aef63ef0db751bae940",
   "b49dca504124fd19e2bb244cafd600293e9ea02a7eb73cd790761e9c177d9ff9",
+  "34bb3001941b8034497801cefd026b62cbb508241fd20f1e954caebe364cbe86",
 ] as const
 
-// The release already has the identity and attempt tables. Only the history schema changes.
+// The release already has the identity and attempt tables. Append connection DDL in catalog order.
 export const upgradedSchema = (records: typeof Records.Type) => records.schema.flatMap(statement => {
   if (statement.startsWith("CREATE TABLE effect_sql_migrations ")) return [
     "CREATE TABLE desk_migration_history (version integer NOT NULL, adopted integer NOT NULL, digest text NOT NULL)",
     statement.slice(0, -1) + ", checksum text)",
+    "CREATE TABLE extension_connection (issuer text NOT NULL, jti text NOT NULL, client_id text NOT NULL, resource text NOT NULL, account_id text NOT NULL, installation text NOT NULL, expires_at timestamp with time zone NOT NULL, state text NOT NULL)",
   ]
   if (statement.startsWith("ALTER TABLE effect_sql_migrations ")) return [
     "ALTER TABLE desk_migration_history ADD CONSTRAINT desk_migration_history_pkey PRIMARY KEY (version)",
     "ALTER TABLE desk_migration_history ADD CONSTRAINT desk_migration_history_version_check CHECK ((version = 1))",
+    statement,
+    "ALTER TABLE extension_connection ADD CONSTRAINT extension_connection_installation_check CHECK ((installation ~ '^[a-p]{32}$'::text))",
+    "ALTER TABLE extension_connection ADD CONSTRAINT extension_connection_issuer_check CHECK ((issuer <> ''::text))",
+    "ALTER TABLE extension_connection ADD CONSTRAINT extension_connection_jti_check CHECK ((jti <> ''::text))",
+    "ALTER TABLE extension_connection ADD CONSTRAINT extension_connection_pkey PRIMARY KEY (issuer, jti)",
+    "ALTER TABLE extension_connection ADD CONSTRAINT extension_connection_state_check CHECK ((state = ANY (ARRAY['active'::text, 'revoked'::text])))",
+  ]
+  if (statement.startsWith("ALTER TABLE follow_task ") && statement.includes(" FOREIGN KEY ")) return [
+    "ALTER TABLE extension_connection ADD CONSTRAINT extension_connection_account_id_fkey FOREIGN KEY (account_id) REFERENCES \"user\"(id) ON DELETE CASCADE",
+    "ALTER TABLE extension_connection ADD CONSTRAINT extension_connection_client_id_resource_fkey FOREIGN KEY (client_id, resource) REFERENCES \"oauthClientResource\"(\"clientId\", \"resourceId\") ON DELETE CASCADE",
     statement,
   ]
   return [statement]

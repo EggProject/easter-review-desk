@@ -1,4 +1,4 @@
-import { identitySettings } from "@easter-review-desk/identity/settings"
+import { extensionOrigin, extensionScheme, identitySettings } from "@easter-review-desk/identity/settings"
 import { hostName, portNumber, segment, storageSettings } from "@easter-review-desk/storage/settings"
 import { Result, Schema, SemVer } from "effect"
 
@@ -28,9 +28,6 @@ export const compatible = ({ deskOrigin, htmlOrigin, port, htmlPort }: {
 const unique = (values: readonly string[]) => new Set(values).size === values.length
 const local = Schema.Literals(["localhost", "127.0.0.1", "[::1]"])
 const path = Schema.String.check(Schema.isPattern(/^\/[a-zA-Z0-9_-]+(?:\.[a-zA-Z0-9_-]+)*$/))
-const extensionScheme = "chrome-extension://"
-const extensionOrigin = Schema.String.check(Schema.makeFilter((value) =>
-  value.startsWith(extensionScheme) && /^[a-p]{32}$/.test(value.slice(extensionScheme.length))))
 export const isExtensionOrigin = Schema.is(extensionOrigin)
 export const tokenBytes = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 64 }))
 

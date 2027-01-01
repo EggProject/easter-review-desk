@@ -2,6 +2,7 @@ import { frameBindingPath, htmlPrefix } from "@easter-review-desk/frame-messages
 import { eventsRoutes } from "@easter-review-desk/http-contract/events/group"
 import { preferencesPath } from "@easter-review-desk/http-contract/preferences/preferences"
 import { patchPreferences, preferencesResponse, type PreferencesWrite } from "./preferences/handler.ts"
+import { exchangeToken } from "./extension-exchange.ts"
 import { htmlSession, redeemPath } from "./html.ts"
 import type { Identity } from "./identity.ts"
 
@@ -36,6 +37,9 @@ export function authorize(auth: Identity, secret: string, desk: string, html: st
     if (discovery.has(path)) return auth.handler(request)
     if (!path.startsWith(apiPrefix)) return
     const key = request.headers.get("x-api-key")
+    if (path === "/api/auth/oauth2/token" && request.method === "POST" && key === null) {
+      return exchangeToken(auth, desk, request)
+    }
     if (key !== null || isExtensionOrigin(request.headers.get("origin") ?? "")) {
       const allowed = request.method === "POST" && path === submissionPath ||
         request.method === "GET" && (path === eventsRoutes.stream || path === preferencesPath)

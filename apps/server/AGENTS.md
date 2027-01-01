@@ -132,8 +132,15 @@ and frame binding. Both listeners share one process and data folder. See the
 [tailnet deployment guide](../../docs/deployment/tailnet.md) for the complete command.
 
 The released extension with a valid API key can read `GET /api/events` and `GET /api/preferences`.
-For writes, the origin check allows `chrome-extension://` with a 32-letter (a–p) ID
-only on `POST /api/submissions/`. No flag names the extension.
+For `POST /api/submissions/`, the origin check accepts a Chrome origin with a 32-letter (a–p) ID matching the submission settings.
+
+On the Desk listener, `POST /api/auth/oauth2/token` accepts a Chrome origin
+only when it matches one of the two entries in `auth.extensionOrigins`.
+The [Chrome measurements](../../docs/evidence/issue-130/manifest.json) identify
+the installed and unpacked builds. Verify both with `chrome.identity.getRedirectURL()`
+when the package or its installation path changes. Never infer a new registration
+from a request. Keep the HTML listener separate.
+The application still submits with a key until the extension switches to OAuth.
 
 An extension may omit both targets. An empty identifier returns 400. Every supplied session and issue must appear in the shared Desk snapshot when the operation saves the submission. If either target is missing, return 403 without storing the submission or publishing an event. Desk sessions can still introduce labels.
 
@@ -301,6 +308,7 @@ always required on the command line. Add `--port 0` to the [server command](#pos
 | `archiveBatchChunks` | Streamed ZIP writes group 1 through 64 chunks. The default 64 preserves the original upper bound on buffered chunks. |
 | `mediaReadBytes` | Read at most this many bytes at a time from the open media file. Use a positive safe integer. The default is 65,536 bytes. The last read stops at the end of the requested range. |
 | `maxRequestBytes` | Positive safe integer, initially 9007199254740991 bytes. This transport limit must accommodate multipart overhead and ZIP files. The contract still requires ZIP above 5,000,000 bytes. |
+| `auth.extensionOrigins` | Two distinct exact Chrome origins. Each maps to its own `https://<id>.chromiumapp.org/` callback for the public client. |
 | `extension.origin`, `extension.method`, `extension.submissionSuffix` | `chrome-extension://` allows valid Chrome IDs. Append one valid ID to restrict access to that extension. Only POST and the slash suffix on the contract submission route are accepted. |
 | `frame.keyBytes`, `frame.tokenBytes` | Random HMAC key of 32 bytes (32 to 64) and independent random identifier of 16 bytes. The identifier must pass the contract FrameToken schema before listeners start. |
 | `frame.cacheControl`, `frame.sandbox`, `frame.contentTypeOptions` | `no-store`, `sandbox allow-scripts`, `nosniff`. Cache control can add `, private`. The sandbox can add `; object-src 'none'`. Binding replies use the same cache rule. |

@@ -84,7 +84,7 @@ it.live.each([7, 8])("upgrades production schema %i and reopens without replay o
       { migration_id: 11, name: "batch-summary" },
       { migration_id: 12, name: "whole-element-marks" },
       { migration_id: 13, name: "better-auth" }, { migration_id: 14, name: "login-attempts" },
-      { migration_id: 15, name: "eggproject-theme" },
+      { migration_id: 15, name: "eggproject-theme" }, { migration_id: 16, name: "extension-connection" },
     ]
     expect(expected.history).toMatchObject(expectedHistory)
     const task = seededTask(before.tasks, prefix)

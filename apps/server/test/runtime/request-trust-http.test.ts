@@ -13,17 +13,13 @@ import { json } from "@easter-review-desk/test-fixtures/server/reviews/intake/re
 import { cartSubmission } from "../submissions/cart.ts"
 import { rows } from "../tasks/database.ts"
 import { openProcess } from "./process.ts"
+import { checkTokenTrust, refused } from "./extension-trust.ts"
 
 const desk = "https://desk.tail.ts.net:8443"
 const html = "html.tail.ts.net"
 const extensionId = "a".repeat(32)
 const extension = `chrome-extension://${extensionId}`
 const flags = [`--desk-origin=${desk}`, `--html-origin=https://${html}`]
-
-const refused = Effect.fnUntraced(function* (response: Response, reason: "UntrustedOrigin" | "UntrustedHost") {
-  expect(response.status).toBe(403)
-  expect(yield* Effect.promise(() => response.text())).toBe(JSON.stringify({ _tag: "RequestRefused", reason }))
-})
 
 it.live("enforces Host, write Origin and frame isolation on one production listener", () =>
   Effect.scoped(Effect.gen(function* () {
@@ -102,4 +98,11 @@ it.live("enforces Host, write Origin and frame isolation on one production liste
     const verified = yield* bind(desk)
     expect(verified.status).toBe(204)
     expect(verified.headers.get("access-control-allow-origin")).toBe(desk)
+  })))
+
+it.live("allows the registered extension origins to exchange OAuth codes on a shared listener", () =>
+  Effect.scoped(Effect.gen(function* () {
+    const folder = yield* tempFolder
+    const { url } = yield* openProcess(folder, undefined, flags)
+    yield* checkTokenTrust(url, desk, html)
   })))

@@ -14,7 +14,15 @@ Kapcsolódó oldalak:
 
 ## A bővítmény hozzáférése
 
-A [v0.61.0 szervere](https://github.com/EggProject/easter-review-desk/blob/07b2b301eaaa2378a0a09186f944762f517b1268/apps/server/src/auth/access.ts) a bővítmény kulcsával fogad beküldést, és engedi az események és a kulcs tulajdonosához tartozó beállítások olvasását. A beállítások módosításához Desk-munkamenet kell. A jelenlegi szerveren az [azonosítási csomag ellenőrzi a kulcsot](../../packages/identity/src/auth/access.ts#L39-L47).
+A [v0.61.0 szervere](https://github.com/EggProject/easter-review-desk/blob/07b2b301eaaa2378a0a09186f944762f517b1268/apps/server/src/auth/access.ts) a bővítmény kulcsával fogad beküldést, és engedi az események és a kulcs tulajdonosához tartozó beállítások olvasását. A beállítások módosításához Desk-munkamenet kell. A jelenlegi szerveren az [azonosítási csomag ellenőrzi a kulcsot](../../packages/identity/src/auth/access.ts).
+
+### A regisztrált bővítmény kódbeváltása
+
+A szerver [beállítása](../../apps/server/config.json) két pontos Chrome-eredetet tartalmaz az `auth.extensionOrigins` mezőben. A [mérés](../evidence/issue-130/manifest.json) a telepített és a kicsomagolt változat azonosítóját és visszahívási címét rögzíti. A kicsomagolt változat azonosítója a könyvtár helyétől is függhet. Költözéskor ellenőrizd újra a Chrome által adott azonosítót és a `chrome.identity.getRedirectURL()` eredményét. A regisztrált eredet módosítása után a következő szerverindítás visszavonja a lecserélt azonosítóhoz tartozó kapcsolatokat. A változatlan azonosítóval létrehozott kapcsolatok megmaradnak.
+
+A nyilvános kliens azonosítójában a `review-desk-extension@` előtag után a Desk eredete áll. A kliens egyetlen erőforrása ezen a címen az `/api/extension`. A Desk a `POST /api/auth/oauth2/token` kérésnél ellenőrzi a bővítmény eredetét, a visszahívási címet, a klienst, az erőforrást és az egyszer használható kód S256-os igazolását. A fiókról csak az azonosítót és az e-mail-címet adja vissza. A három alapjog mellett a képszámkorlát módosítását külön lehet kérni.
+
+A szerver minden sikeres belépéshez külön kapcsolatot rögzít az ellenőrzött kibocsátó és tokenazonosító alapján. A nyers tokent nem menti a kapcsolatok közé. Ha a mentés elmarad, a kliens nem kap tokent. A bővítmény felületének átállásáig a kiadott változat a fenti kulccsal működik.
 
 ### Az OAuth-átállás után
 

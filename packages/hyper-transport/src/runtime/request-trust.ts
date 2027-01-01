@@ -8,6 +8,7 @@ import type { ServerConfig } from "./config.ts"
 
 export const apiPrefix = `${queriesPrefix}/`
 export const submissionPath = (settings: Settings) => submissionsRoutes.submit + settings.extension.submissionSuffix
+const extensionTokenPath = "/api/auth/oauth2/token"
 
 export class ConflictingAuthority extends Schema.TaggedError<ConflictingAuthority>()("ConflictingAuthority", {
   authority: Schema.String,
@@ -55,6 +56,8 @@ export const requestTrust = (settings: Settings) => (config: Omit<ServerConfig, 
     if (origin === null || origin === target.origin) return pathname
     if (request.method === extension.method && pathname === submissionPath(settings) &&
       origin.startsWith(extension.origin) && isExtensionOrigin(origin)) return pathname
+    if (request.method === "POST" && pathname === extensionTokenPath && target !== html &&
+      settings.auth.extensionOrigins.includes(origin)) return pathname
     return refuse("UntrustedOrigin")
   }
   return { desk, check }

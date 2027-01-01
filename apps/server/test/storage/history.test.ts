@@ -84,3 +84,17 @@ it.live("refuses to start without the theme migration on a fourteen-step store",
 it.live("rejects a substitute theme conversion with the original checksum", () =>
   expectRefusal(migrate(migrations.slice(0, 14)), "Invalid release at migration 15", migrations.map(step =>
     step.id === 15 ? { ...step, run: Effect.die("Changed step must not run") } : step)))
+
+it.live("rejects a changed connection table before starting authentication", () =>
+  expectRefusal(Effect.gen(function* () {
+    yield* migrate(migrations)
+    const sql = yield* SqlClient.SqlClient
+    yield* sql`ALTER TABLE extension_connection ADD COLUMN token TEXT`
+  }), "Unexpected schema after migration 16 (extension-connection)"))
+
+it.live("refuses a connection migration whose checksum no longer matches the release", () =>
+  expectRefusal(Effect.gen(function* () {
+    yield* migrate(migrations)
+    const sql = yield* SqlClient.SqlClient
+    yield* sql`UPDATE effect_sql_migrations SET checksum = NULL WHERE migration_id = 16`
+  }), "Invalid checksum for migration 16 (extension-connection)"))
