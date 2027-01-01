@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises"
 import { expect, it } from "@effect/vitest"
 import { Effect, Schema } from "effect"
-import { containsMachinePath } from "./prebuild.ts"
+import { containsMachinePath } from "./portable-diagnostics.ts"
 
 const decode = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Struct({
   reactRuntime: Schema.String, bareRuntime: Schema.String, subpath: Schema.String, diagnostic: Schema.String,

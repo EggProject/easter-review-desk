@@ -1,86 +1,32 @@
 import { spawnSync } from "node:child_process"
-import { realpathSync } from "node:fs"
 import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
-import { fileURLToPath, pathToFileURL } from "node:url"
+import { fileURLToPath } from "node:url"
 import type { Plugin } from "vite"
 import { Schema } from "effect"
+import {
+  buildWarningsProbePrefix,
+  compilerRuntimeProbePrefix,
+  makePortable,
+  makePortableError,
+  portableLocationsFor,
+  portableSharedLocations,
+} from "./portable-diagnostics.ts"
 
 const web = resolve(fileURLToPath(new URL("../", import.meta.url)))
-const workspace = resolve(web, "../..")
 const testDirectory = resolve(fileURLToPath(new URL("./", import.meta.url)))
 const output = join(testDirectory, "dist")
 const prebuildFile = fileURLToPath(import.meta.url)
 
-const buildWarningsProbePrefix = "web-build-warnings-"
-const compilerRuntimeProbePrefix = "compiler-runtime-"
 const compilerRuntimeProbeFlag = "--compiler-runtime-probe"
 
-type Location = readonly [from: string, to: string]
-
-function pathForms(directory: string): string[] {
-  const resolved = resolve(directory)
-  const real = realpathSync(resolved)
-  const paths = resolved === real ? [resolved] : [resolved, real]
-  return paths.flatMap((path) => [path, pathToFileURL(path).href])
-}
-
-function portablePathLocations(directory: string, portableName: string): Location[] {
-  return pathForms(directory).map((path): Location => [path, portableName])
-}
-
-const sharedLocations = [
-  ...portablePathLocations(web, "<web>"),
-  ...portablePathLocations(workspace, "<workspace>"),
-  ...portablePathLocations(tmpdir(), "<temp>"),
-]
-
-function portableLocationsFor(root: string): Location[] {
-  return [...portablePathLocations(root, "<probe>"), ...sharedLocations]
-    .sort(([left], [right]) => right.length - left.length)
-}
-
-function escapeRegularExpression(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
-}
-
-const machinePathPatterns = [workspace, web, testDirectory, tmpdir()]
-  .flatMap(pathForms)
-  .map((fragment) => new RegExp(
-    `(?<![A-Za-z0-9._-])${escapeRegularExpression(fragment)}(?![A-Za-z0-9._-])`,
-  ))
-const probeDirectoryPattern = new RegExp(
-  `(?<![A-Za-z0-9_-])` +
-    `(?:${escapeRegularExpression(buildWarningsProbePrefix)}|${escapeRegularExpression(compilerRuntimeProbePrefix)})` +
-    `[A-Za-z0-9_-]{6,}(?![A-Za-z0-9_-])`,
-)
-
-export function containsMachinePath(text: string): boolean {
-  return machinePathPatterns.some((pattern) => pattern.test(text)) || probeDirectoryPattern.test(text)
-}
-
-const ansiSequencePattern = `(?:${String.fromCharCode(27)}\\[[0-9;]*m)*`
-const viteTimestampPattern = new RegExp(
-  `(^|\\n)(${ansiSequencePattern})\\d{1,2}[:.]\\d{1,2}[:.]\\d{1,2}` +
-    `(?:[^\\S\\r\\n]*[A-Za-z.]{1,4}){0,2}` +
-    `(?=${ansiSequencePattern}[^\\S\\r\\n]?${ansiSequencePattern}\\[vite\\])`,
-  "g",
-)
-const viteBuildFailureDurationPattern =
-  /(Build failed in )(?:[0-9]+(?:\.[0-9]+)?(?:ms|s)|[0-9]+m(?: [0-9]+s)?)/g
-const viteTemporaryConfigPattern = /(vite\.config\.[cm]?[jt]s)\.timestamp-\d+-[0-9a-f]+(\.[cm]?[jt]s)/g
-
-function normalizeVolatileViteText(text: string): string {
-  return text
-    .replace(viteBuildFailureDurationPattern, "$1<duration>")
-    .replace(viteTemporaryConfigPattern, "$1.timestamp-<random>$2")
-    .replace(viteTimestampPattern, "$1$2<time>")
-}
-
-function makePortable(text: string, locations: readonly Location[]): string {
-  const replaced = locations.reduce((current, [from, to]) => current.replaceAll(from, to), text)
-  return normalizeVolatileViteText(replaced)
+async function createProbeDirectory(prefix: string): Promise<string> {
+  try {
+    return await mkdtemp(join(tmpdir(), prefix))
+  } catch {
+    throw new Error("The probe directory could not be created")
+  }
 }
 
 type CompilerRuntimeProbeResult = {
@@ -125,9 +71,9 @@ const decodeRuntimeResult = Schema.decodeUnknownSync(Schema.fromJsonString(Schem
 })))
 
 async function compilerRuntime() {
-  const root = await mkdtemp(join(tmpdir(), compilerRuntimeProbePrefix))
+  const root = await createProbeDirectory(compilerRuntimeProbePrefix)
+  const locations = portableLocationsFor(root)
   try {
-    const locations = portableLocationsFor(root)
     const entry = join(root, "entry.js")
     const resultFile = join(root, "result.json")
     await writeFile(entry, 'import "./directive.js";\n')
@@ -137,14 +83,18 @@ async function compilerRuntime() {
       [prebuildFile, compilerRuntimeProbeFlag, root, resultFile],
       { cwd: web, encoding: "utf8" },
     )
-    if (child.error) throw new Error(makePortable(child.error.message, locations))
+    if (child.error) throw child.error
     process.stdout.write(makePortable(child.stdout, locations))
     process.stderr.write(makePortable(child.stderr, locations))
-    if (child.status !== 0) throw new Error(makePortable(child.stderr || "compiler runtime probe failed", locations))
+    if (child.status !== 0) throw new Error(child.stderr || "compiler runtime probe failed")
     const result = decodeRuntimeResult(makePortable(await readFile(resultFile, "utf8"), locations))
     await writeFile(join(output, "compiler-runtime.json"), JSON.stringify(result))
+  } catch (error) {
+    throw makePortableError(error, locations)
   } finally {
-    await rm(root, { force: true, recursive: true })
+    await rm(root, { force: true, recursive: true }).catch((error: unknown) => {
+      throw makePortableError(error, locations)
+    })
   }
 }
 
@@ -152,9 +102,9 @@ async function buildWarnings() {
   // Each probe uses the product Vite configuration. All clean controls have identical inputs.
   await Promise.all(["clean", "rolldown", "circular dependency", "rolldown plugin", "warn", "warnOnce", "chunk size"].map(
     async (source) => {
-      const root = await mkdtemp(join(tmpdir(), buildWarningsProbePrefix))
+      const root = await createProbeDirectory(buildWarningsProbePrefix)
+      const locations = portableLocationsFor(root)
       try {
-        const locations = portableLocationsFor(root)
         const config = join(root, "vite.config.mts")
         const directive = join(root, "directive.js")
         await symlink(join(web, "node_modules"), join(root, "node_modules"))
@@ -199,8 +149,12 @@ export default (env) => {
           stdout: makePortable(stdout, locations),
           stderr: makePortable(stderr, locations),
         }))
+      } catch (error) {
+        throw makePortableError(error, locations)
       } finally {
-        await rm(root, { force: true, recursive: true })
+        await rm(root, { force: true, recursive: true }).catch((error: unknown) => {
+          throw makePortableError(error, locations)
+        })
       }
     },
   ))
@@ -212,24 +166,25 @@ async function runPrebuild() {
   await compilerRuntime()
 }
 
-function isMainModule(): boolean {
-  const invoked = process.argv[1]
-  if (invoked === undefined) return false
-  try {
-    return realpathSync(resolve(invoked)) === realpathSync(prebuildFile)
-  } catch {
-    return resolve(invoked) === prebuildFile
-  }
-}
-
 const probeArguments = process.argv.slice(2)
-if (probeArguments[0] === compilerRuntimeProbeFlag) {
-  const probeRoot = probeArguments[1]
-  const probeResultFile = probeArguments[2]
-  if (probeRoot === undefined || probeResultFile === undefined) {
-    throw new Error("The compiler runtime probe needs a root directory and a result file")
+
+try {
+  if (probeArguments[0] === compilerRuntimeProbeFlag) {
+    const probeRoot = probeArguments[1]
+    const probeResultFile = probeArguments[2]
+    if (probeRoot === undefined || probeResultFile === undefined) {
+      throw new Error("The compiler runtime probe needs a root directory and a result file")
+    }
+    try {
+      await runCompilerRuntimeProbe(probeRoot, probeResultFile)
+    } catch (error) {
+      throw makePortableError(error, portableLocationsFor(probeRoot))
+    }
+  } else {
+    await runPrebuild()
   }
-  await runCompilerRuntimeProbe(probeRoot, probeResultFile)
-} else if (isMainModule()) {
-  await runPrebuild()
+} catch (error) {
+  const failure = makePortableError(error, portableSharedLocations())
+  process.stderr.write(`${failure.message}\n`)
+  process.exitCode = 1
 }

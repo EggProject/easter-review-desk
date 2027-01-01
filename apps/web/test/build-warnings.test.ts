@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises"
 import { expect, it } from "@effect/vitest"
 import { Effect, Schema } from "effect"
-import { containsMachinePath } from "./prebuild.ts"
+import { containsMachinePath } from "./portable-diagnostics.ts"
 
 const decode = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Struct({
   source: Schema.String, signal: Schema.NullOr(Schema.String), status: Schema.NullOr(Schema.Int),
@@ -46,4 +46,12 @@ it.live.each(cases)("$source fails a real build and accepts the clean control", 
         expect(result.stdout.includes("ordinary warning text"), "clean control keeps its ordinary warning text").toBe(true)
       }
     }
+  }))
+
+it.live("rejects a parent reference before a portable probe location", () =>
+  Effect.sync(() => {
+    expect(containsMachinePath("../<probe>/directive.js"), "one parent reference before the probe is rejected").toBe(true)
+    expect(containsMachinePath("../../../../<probe>/entry.js"), "repeated parent references before the probe are rejected").toBe(true)
+    expect(containsMachinePath("../other/<probe>/entry.js"), "a parent reference earlier in the path is rejected").toBe(true)
+    expect(containsMachinePath("<probe>/directive.js"), "a portable probe path without parent references is accepted").toBe(false)
   }))
