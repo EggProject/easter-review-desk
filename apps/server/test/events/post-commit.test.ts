@@ -3,6 +3,7 @@ import { Submission } from "@easter-review-desk/domain-schemas/submission"
 import { CommentResponse } from "@easter-review-desk/http-contract/reviews/responses"
 import { expect, it } from "@effect/vitest"
 import { Effect, Schema } from "effect"
+import { SqlClient } from "effect/sql"
 import recordedEvents from "../../../../packages/contract/test/http/events/samples.json"
 import assignments from "../../../../packages/contract/test/http/submissions/samples.json"
 import tasks from "../../../../packages/contract/test/http/tasks/samples.json"
@@ -14,6 +15,8 @@ import { inBatchStore } from "../reviews/batch/store.ts"
 import { decide, form, json, textItem, upload } from "@easter-review-desk/test-fixtures/server/reviews/intake/requests"
 import { changeMark } from "../reviews/marks/requests.ts"
 import { textItem as markItem, textMark } from "../reviews/marks/samples.ts"
+import { cartSubmission } from "../submissions/cart.ts"
+import { savedRecord, write } from "../submissions/requests.ts"
 import { openFrames } from "./frames.ts"
 import { openEventHttp } from "./http.ts"
 
@@ -86,4 +89,38 @@ it.effect("publishes overlapping decision requests in transaction order to both 
       expect(yield* first, `first consumer: ${decision.id}`).toStrictEqual({ kind: "decision", decision })
       expect(yield* second, `second consumer: ${decision.id}`).toStrictEqual({ kind: "decision", decision })
     }
+  })))
+
+it.effect("streams submission creation and reassignment readably in commit order", () =>
+  inBatchStore(() => Effect.gen(function* () {
+    const { request } = yield* openEventHttp
+    const next = yield* openFrames(request)
+    expect((yield* next).kind, "first SSE frame").toBe("snapshot")
+    const sample = yield* Effect.promise(cartSubmission)
+    const created = yield* savedRecord(yield* write(request, "POST", "", sample))
+    expect(yield* next, "frame 2: submission").toStrictEqual({ kind: "submission", submission: created })
+    const createdSnapshot = yield* Effect.scoped(Effect.flatMap(openFrames(request), (first) => first))
+    expect(createdSnapshot).toMatchObject({ kind: "snapshot", state: { submissions: [created] } })
+    const target = { sessionId: "worker-27", issueKey: "SHOP-101" }
+    const assigned = yield* savedRecord(yield* write(request, "PATCH", `${created.id}/assignment`, target))
+    expect(assigned).toStrictEqual({ ...created, ...target })
+    expect(yield* next, "frame 3: reassignment").toStrictEqual({ kind: "submission", submission: assigned })
+    const assignedSnapshot = yield* Effect.scoped(Effect.flatMap(openFrames(request), (first) => first))
+    expect(assignedSnapshot).toMatchObject({ kind: "snapshot", state: { submissions: [assigned] } })
+  })))
+
+it.effect("emits no event for a rolled back write and keeps the next commit in order", () =>
+  inBatchStore(() => Effect.gen(function* () {
+    const { request, events } = yield* openEventHttp
+    const sql = yield* SqlClient.SqlClient
+    const next = yield* openFrames(request)
+    expect((yield* next).kind, "first SSE frame").toBe("snapshot")
+    const failure = yield* Effect.flip(publishAfterCommit(
+      sql.withTransaction(Effect.andThen(sql`INSERT INTO session (id) VALUES ('rolled-back')`, Effect.fail("rollback"))),
+      () => Effect.succeed({ kind: "preferences" as const }),
+    ).pipe(Effect.provideService(LiveEvents, events)))
+    expect(failure).toBe("rollback")
+    expect(yield* sql`SELECT id FROM session WHERE id = 'rolled-back'`).toStrictEqual([])
+    const saved = yield* savedRecord(yield* write(request, "POST", "", yield* Effect.promise(cartSubmission)))
+    expect(yield* next, "frame 2: only the committed write").toStrictEqual({ kind: "submission", submission: saved })
   })))

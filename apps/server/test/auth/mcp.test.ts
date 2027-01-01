@@ -43,15 +43,16 @@ const checkToolsAndOpenSession = (request: (method: string, parameters?: Record<
 
 it.effect("publishes OAuth metadata and checks bearer claims before SDK discovery", () => Effect.gen(function* () {
   const { route, sign } = yield* createProtectedRoute
-  const get = (path: string) => Effect.promise(async () => {
-    const response = await route(new Request(origin + path), path)
+  const get = (path: string) => Effect.gen(function* () {
+    const response = yield* route(new Request(origin + path), path)
     expect(response?.status).toBe(200)
-    const value: unknown = await response?.json()
+    if (!response) throw new Error("Missing discovery response")
+    const value: unknown = yield* Effect.promise(() => response.json())
     return value
   })
-  const discover = (token?: string, version: string = config.mcp.protocolVersion, method = "server/discover", extra: Record<string, unknown> = {}) => Effect.promise(async () => {
+  const discover = (token?: string, version: string = config.mcp.protocolVersion, method = "server/discover", extra: Record<string, unknown> = {}) => Effect.gen(function* () {
     const params = { ...extra, _meta: { [PROTOCOL_VERSION_META_KEY]: version, [CLIENT_CAPABILITIES_META_KEY]: {} } }
-    const response = await route(new Request(resource, {
+    const response = yield* route(new Request(resource, {
       method: "POST",
       headers: {
         "content-type": "application/json", accept: "application/json, text/event-stream",
@@ -101,8 +102,8 @@ it.effect("publishes OAuth metadata and checks bearer claims before SDK discover
 it.effect("authenticates Codex, reads the skill and opens a Review Desk session on MCP 2025-06-18", () => Effect.gen(function* () {
   const { route, sign } = yield* createProtectedRoute
   const protocolVersion = "2025-06-18"
-  const post = (message: Record<string, unknown>, token?: string) => Effect.promise(async () => {
-    const response = await route(new Request(resource, {
+  const post = (message: Record<string, unknown>, token?: string) => Effect.gen(function* () {
+    const response = yield* route(new Request(resource, {
       method: "POST",
       headers: {
         "content-type": "application/json", accept: "application/json, text/event-stream",

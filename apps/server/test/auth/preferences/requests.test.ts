@@ -1,9 +1,10 @@
 import { randomUUID } from "node:crypto"
 import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
 import { expect, it } from "@effect/vitest"
-import { Effect } from "effect"
+import { Deferred, Effect, Fiber } from "effect"
 import { SqlClient } from "effect/sql"
 import { openFrames } from "../../events/frames.ts"
+import { withSnapshotBoundary } from "../../events/snapshot-boundary.ts"
 import { inBatchStore, openBatchStore } from "../../reviews/batch/store.ts"
 import { cartSubmission } from "../../submissions/cart.ts"
 import { savedRecord, write } from "../../submissions/requests.ts"
@@ -88,8 +89,12 @@ it.live("reads the key owner's preferences, rejects bad keys and hides unregiste
     const first = yield* createAccount(auth)
     const second = yield* createAccount(auth)
     expect(yield* readPreferences(yield* patch(saved, first.session, url))).toStrictEqual(saved)
-    expect(yield* readPreferences(yield* get(first.key))).toStrictEqual(saved)
-    expect(yield* readPreferences(yield* get(second.key))).toStrictEqual(defaults)
+    for (const headers of [first.session, first.key]) {
+      expect(yield* readPreferences(yield* get(headers))).toStrictEqual(saved)
+    }
+    for (const headers of [second.session, second.key]) {
+      expect(yield* readPreferences(yield* get(headers))).toStrictEqual(defaults)
+    }
     expect(yield* readPreferences(yield* get({ ...first.session, ...second.key, origin: extension }))).toStrictEqual(defaults)
     expect((yield* get({ "x-api-key": "invalid" })).status).toBe(401)
     yield* Effect.promise(() => auth.api.deleteApiKey({ headers: new Headers(second.session), body: { keyId: second.keyId } }))
@@ -100,3 +105,31 @@ it.live("reads the key owner's preferences, rejects bad keys and hides unregiste
       expect(yield* readPreferences(yield* get(headers))).toStrictEqual({ ...saved, theme: null })
     }
   })))
+
+it.live("commits a valid preferences update behind the snapshot boundary and publishes once in order", () =>
+  inBatchStore((folder) => withSnapshotBoundary((boundary) => Effect.gen(function* () {
+    const commitEntered = yield* Deferred.make<undefined>()
+    const { auth, get, patch, url, authenticated } = yield* openPreferencesServer(folder, randomUUID(), undefined, {
+      wrapSql: () => boundary.client,
+      onPreferencesCommit: () => Deferred.succeed(commitEntered, undefined).pipe(Effect.asVoid),
+    })
+    const { session } = yield* createAccount(auth)
+    const streaming = yield* Effect.forkChild(openFrames(authenticated(session)))
+    yield* boundary.snapshotStarted
+    const invalid = yield* patch({ theme: "klasszikus" }, session, url)
+    expect(invalid.status).toBe(400)
+    expect(yield* Deferred.isDone(commitEntered)).toBe(false)
+    const patching = yield* Effect.forkChild(patch({ theme: "eggproject" }, session, url))
+    yield* Deferred.await(commitEntered)
+    expect(patching.pollUnsafe()).toBeUndefined()
+    expect(yield* readPreferences(yield* get(session))).toStrictEqual(defaults)
+    yield* boundary.release
+    const next = yield* Fiber.join(streaming)
+    expect(yield* readPreferences(yield* Fiber.join(patching))).toStrictEqual({ ...defaults, theme: "eggproject" })
+    expect((yield* next).kind).toBe("snapshot")
+    expect(yield* next).toStrictEqual({ kind: "preferences" })
+    const submission = yield* savedRecord(yield* write(
+      authenticated(session), "POST", "", yield* Effect.promise(cartSubmission),
+    ))
+    expect(yield* next).toStrictEqual({ kind: "submission", submission })
+  }))))

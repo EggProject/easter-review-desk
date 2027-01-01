@@ -75,8 +75,9 @@ export const serve = (config: ServerConfig, observe?: (request: Request) => void
     internal.set(request, principal)
     return handle(request)
   }
+  const live = Context.get(context, LiveEvents)
   const authorize = access(auth, secret, trust.desk.origin, config.htmlOrigin ?? trust.desk.origin,
-    forward, () => clock.currentTimeMillisUnsafe(), Context.get(context, LiveEvents).publishPreferences)
+    forward, () => clock.currentTimeMillisUnsafe(), live.commit)
   const check = Effect.fnUntraced(function* (request: Request) {
     const principal = internal.get(request)
     if (principal) {
@@ -87,10 +88,10 @@ export const serve = (config: ServerConfig, observe?: (request: Request) => void
     if (!role) return new Response(null, { status: 403 })
     const pathname = trust.check(request, role)
     if (pathname instanceof Response) return pathname
-    const response = yield* Effect.promise(() => authorize(request, pathname, () => {
+    const response = yield* authorize(request, pathname, () => {
       observe?.(request)
       return forward(request, "extension")
-    }))
+    })
     if (response) return response
     observe?.(request)
     if (pathname.startsWith(apiPrefix) || pathname.startsWith(htmlPrefix) || pathname === frameBindingPath) return "desk" as const

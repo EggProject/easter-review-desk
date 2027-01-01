@@ -7,11 +7,10 @@ type Event = typeof LiveEvent.Type
 export type CommittedEvent = Exclude<Event, { kind: "snapshot" }>
 
 export class LiveEvents extends Context.Service<LiveEvents, {
-  readonly publishPreferences: () => void
   readonly stream: Stream.Stream<Event, never, SqlClient.SqlClient>
   readonly commit: <A, E, R, R2>(
     write: Effect.Effect<A, E, R>,
-    event: (saved: A) => Effect.Effect<CommittedEvent, never, R2>,
+    event: (saved: A) => Effect.Effect<CommittedEvent | null, never, R2>,
   ) => Effect.Effect<A, E, R | R2>
 }>()("server/events/LiveEvents") {
   static readonly layer = Layer.effect(LiveEvents, Effect.gen(function* () {
@@ -20,10 +19,8 @@ export class LiveEvents extends Context.Service<LiveEvents, {
     const order = yield* Semaphore.make(1)
 
     return LiveEvents.of({
-      // Preferences are read separately on every snapshot. Only the invalidation goes on the unbounded bus.
-      publishPreferences: () => { PubSub.publishUnsafe(bus, { kind: "preferences" }) },
       stream: Stream.unwrap(order.withPermit(Effect.gen(function* () {
-        // The snapshot and subscription must share a boundary with every publishing write.
+        // The snapshot and subscription share one boundary with every publishing write.
         const state = yield* readDeskSnapshot.pipe(Effect.orDie)
         const subscription = yield* PubSub.subscribe(bus)
         return Stream.succeed<Event>({ kind: "snapshot", state }).pipe(
@@ -32,7 +29,7 @@ export class LiveEvents extends Context.Service<LiveEvents, {
       }))),
       commit: (write, event) => order.withPermit(Effect.uninterruptible(
         write.pipe(Effect.tap((saved) => event(saved).pipe(
-          Effect.flatMap((change) => PubSub.publish(bus, change)),
+          Effect.flatMap((change) => change === null ? Effect.void : PubSub.publish(bus, change)),
         ))),
       )),
     })

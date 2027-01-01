@@ -1,4 +1,7 @@
 import { connect } from "@easter-review-desk/test-fixtures/server/mcp/integration/http"
+import { join } from "node:path"
+import { writeZip } from "@easter-review-desk/test-fixtures/server/uploads/archive/zip-writer"
+import { member } from "@easter-review-desk/test-fixtures/server/reviews/intake/assets"
 import samples from "../../../../../packages/contract/test/mcp/tools.json" with { type: "json" }
 import { openSession } from "../session.ts"
 import { SqlClient } from "effect/sql"
@@ -141,4 +144,30 @@ it.live("finds the saved decision from another session and excludes the other ou
       }] } })
       check(await call(rpc, "decisions_search", { outcome: "rejected" }), { content: [], structuredContent: { decisions: [] } })
     }))
+  })))
+
+it.live("saves a new whole-element HTML mark through review_send with a unit area", () =>
+  Effect.scoped(Effect.gen(function* () {
+    const folder = yield* tempFolder
+    const { address, settle } = yield* start(folder, 0, entries.server)
+    const archive = join(folder, "page.zip")
+    const html = new TextEncoder().encode('<!doctype html><button id="action">Continue</button>')
+    yield* writeZip(archive, [member("index.html", html)])
+    const review = {
+      kind: "html", title: "Whole element", question: "Mozog a gomb?", upload: archive,
+      html: { flavor: "mockup", widths: [390], panes: [{ id: "a", label: "Before", folder: ".", entry: "index.html" }] },
+      markers: [{ n: 1, note: "Az egész elem.", sideId: "a", width: 390, anchor: { selector: "#action" } }],
+    }
+    let id = ""
+    yield* Effect.promise(() => connect(address, "worker-27", async (rpc) => {
+      const frame = await settle(call(rpc, "review_send", review))
+      const result = Schema.decodeUnknownSync(Schema.Struct({
+        structuredContent: Schema.Struct({ id: Schema.NonEmptyString }),
+      }))(body(frame))
+      id = result.structuredContent.id
+    }))
+    expect(yield* Effect.promise(() => stimuli(address, id).snapshot(0))).toMatchObject({
+      id, kind: "html",
+      markers: [{ n: 1, x: 0, y: 0, w: 1, h: 1, anchor: { selector: "#action" } }],
+    })
   })))

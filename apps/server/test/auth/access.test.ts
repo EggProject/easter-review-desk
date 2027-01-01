@@ -1,4 +1,5 @@
-import { storage, submissionPath } from "../../src/settings.ts"
+import { config, storage, submissionPath } from "../../src/settings.ts"
+import { createHash, randomBytes, randomUUID } from "node:crypto"
 import { lstat, readdir, readFile } from "node:fs/promises"
 import { join } from "node:path"
 import { form, textItem, upload } from "@easter-review-desk/test-fixtures/server/reviews/intake/requests"
@@ -13,7 +14,9 @@ import { eventsRoutes } from "@easter-review-desk/http-contract/events/group"
 import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
 import { expect, it } from "@effect/vitest"
 import { Effect, Schema } from "effect"
+import { openIdentity } from "@easter-review-desk/identity/identity"
 import { openProcess } from "../runtime/process.ts"
+import { testDatabase } from "../runtime/postgres.ts"
 
 it.live("keeps the HTML credential separate and checks the Desk session after logout", () =>
   Effect.scoped(Effect.gen(function* () {
@@ -151,4 +154,62 @@ it.live("reads shared targets and serves the original text when a review contain
         submissions: [saved],
       },
     })
+  })))
+
+it.live("delivers the raw body once to Better Auth and preserves cookies and redirects", () =>
+  Effect.scoped(Effect.gen(function* () {
+    const folder = yield* tempFolder
+    const { url } = yield* openProcess(folder)
+    const callback = "https://client.invalid/callback"
+    const resource = new URL("/mcp", url).href
+    const scope = config.mcp.scope + " offline_access"
+    const account = yield* Effect.scoped(Effect.gen(function* () {
+      const { auth } = yield* openIdentity({ dataFolder: folder, database: testDatabase(folder) }, url, config)
+      const email = randomUUID() + "@example.invalid"
+      const password = randomUUID()
+      yield* Effect.promise(() => auth.api.createUser({ body: { email, password, name: "Reader", role: "admin" } }))
+      const signed = yield* Effect.promise(() => auth.api.signInEmail({ body: { email, password }, asResponse: true }))
+      const cookie = Schema.decodeUnknownSync(Schema.NonEmptyString)(signed.headers.get("set-cookie")?.split(";")[0])
+      const client = yield* Effect.promise(() => auth.api.adminCreateOAuthClient({
+        headers: new Headers({ cookie }),
+        body: {
+          redirect_uris: [callback], scope, grant_types: ["authorization_code", "refresh_token"],
+          token_endpoint_auth_method: "none", resources: [resource],
+        },
+      }))
+      return { email, password, clientId: client.client_id }
+    }))
+    const raw = (path: string, init?: RequestInit) => Effect.promise(() => fetch(new URL(path, url), init))
+    const encoded = new TextEncoder().encode(JSON.stringify({ email: account.email, password: account.password }))
+    const streaming: RequestInit & { duplex?: "half" } = {
+      method: "POST",
+      headers: { "content-type": "application/json", origin: url.origin },
+      body: new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(encoded)
+          controller.close()
+        },
+      }),
+      duplex: "half",
+    }
+    const signed = yield* raw("/api/auth/sign-in/email", streaming)
+    expect(signed.status).toBe(200)
+    const header = signed.headers.get("set-cookie")
+    expect(header).toMatch(/HttpOnly/i)
+    const cookie = Schema.decodeUnknownSync(Schema.NonEmptyString)(header?.split(";")[0])
+    const session = yield* raw("/api/auth/get-session", { headers: { cookie } })
+    expect(session.status).toBe(200)
+    expect(yield* Effect.promise(() => session.json())).toMatchObject({ user: { email: account.email } })
+    const verifier = randomBytes(32).toString("base64url")
+    const query = new URLSearchParams({
+      client_id: account.clientId, resource, redirect_uri: callback, response_type: "code", scope,
+      state: randomUUID(), code_challenge_method: "S256",
+      code_challenge: createHash("sha256").update(verifier).digest("base64url"),
+    })
+    const authorize = yield* raw("/api/auth/oauth2/authorize?" + query.toString(), {
+      headers: { cookie }, redirect: "manual",
+    })
+    expect(authorize.status).toBe(302)
+    const location = Schema.decodeUnknownSync(Schema.NonEmptyString)(authorize.headers.get("location"))
+    expect(new URL(location, url).pathname).toBe("/consent")
   })))
