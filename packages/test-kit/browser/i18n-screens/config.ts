@@ -3,6 +3,8 @@ import input from "../../config/i18n-screens.json" with { type: "json" }
 import { fixtureFields } from "@easter-review-desk/browser-harness/browser/i18n/collect"
 
 const text = Schema.NonEmptyString
+const dimension = Schema.Int.check(Schema.isGreaterThan(0))
+const viewport = Schema.Struct({ width: dimension, height: dimension })
 const locale = Schema.Struct({ locale: text, linux: text })
 const fixture = Schema.Union([
   text, Schema.Struct({ text, field: Schema.Literals(fixtureFields) }),
@@ -10,6 +12,8 @@ const fixture = Schema.Union([
 export type Fixture = typeof fixture.Type
 const configuration = Schema.Struct({
   extension: Schema.Struct({
+    panel: viewport,
+    shortPanel: viewport,
     locales: Schema.Struct({ hu: locale, en: locale }),
     notes: Schema.Tuple([text, text]),
   }),

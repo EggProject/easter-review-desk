@@ -42,6 +42,8 @@ Review Desk is a review workspace for screenshots, HTML pages, text and video, w
 | `@easter-review-desk/theme-styles` | `packages/theme-styles` |
 | `@easter-review-desk/theme-boot` | `packages/theme-boot` |
 | `@easter-review-desk/theme-preferences` | `packages/theme-preferences` |
+| `@easter-review-desk/ui-button` | `packages/ui-button` |
+| `@easter-review-desk/ui-dialog` | `packages/ui-dialog` |
 | `@easter-review-desk/i18n` | `packages/i18n` |
 | `@easter-review-desk/deployment-settings` | `packages/deployment-settings` |
 | `@easter-review-desk/image-build` | `packages/image-build` |

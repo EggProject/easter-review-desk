@@ -6,6 +6,8 @@ Application tests supply storage, identity, handlers and the protocol version.
 - `src/test-fixtures.ts` validates the shared MCP upload and expected decision.
 - `src/server` builds requests, archives, sample records and fixture responses.
 - `src/browser` prepares uploads, browser accounts and scenario settings.
+  The test builds of the web and extension clients use `browser/controls` to
+  resolve a language, translate the dialog and mount it with BrowserHost.
 - `src/prototype`, `src/review-flows` and `src/extension-flows` consume the test kit's samples.
 
 Keep application imports out of this package. Pass each service or handler at

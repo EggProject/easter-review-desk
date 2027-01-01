@@ -8,8 +8,10 @@ const folders = new Map<string, string>()
 for (const name of await readdir(output)) {
   if (name === "extension.status") continue
   const folder = join(output, name)
-  if (name === "extension-probe") {
-    if (!(await Bun.file(join(folder, "manifest.json")).exists())) throw new Error("Missing extension probe manifest")
+  if (name === "extension-probe" || name === "extension-controls") {
+    for (const file of ["manifest.json", "options.html", "sidepanel.html"]) {
+      if (!(await Bun.file(join(folder, file)).exists())) throw new Error(`Missing ${name}/${file}`)
+    }
     continue
   }
   if (!(await Bun.file(join(folder, name === "app-shell" ? "frame-host.html" : "index.html")).exists())) {

@@ -1,3 +1,4 @@
+import { checkControls, openControlWeb, withControlExtension } from "./shared-controls.ts"
 import type { Language } from "@easter-review-desk/domain-schemas/domain-schemas"
 import { expect, type Page } from "@playwright/test"
 import { queue } from "@easter-review-desk/test-fixtures/review-flows/shell-navigation/queue"
@@ -147,3 +148,19 @@ test("reports the overwritten Hungarian attribute before the first English rende
   await expect(checkSamples("startup", "en", samples, undefined)).rejects.toThrow("en/startup")
   expect(unexpected("en", (await collect(page)).history)).toEqual([])
 })
+
+for (const language of ["hu", "en"] as const) {
+  for (const mode of ["light", "dark"] as const) {
+    test("shared Effect UI controls on web in " + language + " " + mode, async ({ page }) => {
+      await openControlWeb(page, language, mode)
+      await checkControls(page, language, mode)
+    })
+
+    test("shared Effect UI controls in both extension pages in " + language + " " + mode, async () => {
+      await withControlExtension(language, mode, async (page, url) => {
+        await page.goto(url)
+        await checkControls(page, language, mode)
+      })
+    })
+  }
+}

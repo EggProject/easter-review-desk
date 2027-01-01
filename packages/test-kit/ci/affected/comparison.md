@@ -10,7 +10,8 @@ Fix the expectations from the imported modules and the files each test reads
 before inspecting the selection. Run the same edit on both sides of the move.
 In the small Git fixture each client has one `test/capture/client.test.ts`
 file and one browser suite. The web client uses `inbox` and the extension uses
-`extension-capture`. Both import the dialog. The unrelated control is
+`extension-capture`. Both import the dialog in `ui-dialog`. Its button starts
+in that package and then moves to `ui-button`. The unrelated control is
 `apps/deploy/test/control.test.ts` and its browser suite is `docker-deploy`.
 
 | Changed input in the fixture | Expected files and browser suites | Must stay out |

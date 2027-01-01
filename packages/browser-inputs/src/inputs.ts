@@ -251,6 +251,8 @@ export function importedInputs(suite: string, files: SuiteFiles, snapshotText?: 
       ...["deployment-settings", "image-build", "upgrade-checks", "test-kit",
         "chrome-integration", "extension-sign-in", "page-capture", "tab-drafts",
         "browser-harness", "browser-inputs", "test-fixtures", "planner-tests"].map(name => `packages/${name}/package.json`),
+      ...["button", "dialog"].flatMap(name => ["package.json", "tsconfig.json", `src/${name}.ts`, `src/${name}.css`]
+        .map(file => `packages/ui-${name}/${file}`)),
       ...["Dockerfile", "Dockerfile.dockerignore", "compose.yaml", "local.env"].map((name) => `apps/deploy/docker/${name}`))
   }
   if (suite === "session-announcement") entries.push("scripts/browser/submissions-project.ts")
@@ -258,10 +260,11 @@ export function importedInputs(suite: string, files: SuiteFiles, snapshotText?: 
     entries.push(...["index.html", "style.css", "app.js"].map((name) => `${kit}browser/live-page-marks/${name}`))
   }
   if (suite === "theme-screens") {
-    entries.push("scripts/browser/theme-build.ts", files.probe)
+    entries.push(files.probe)
     entries.push(...globSync("docs/design/logo/opus/2/*.{svg,png}", { cwd: workspaceRoot }))
   }
   if (suite === "theme-screens" || suite === "i18n-screens") {
+    entries.push("scripts/browser/theme-build.ts", "apps/web/test/controls.ts", "apps/extension/test/controls.ts")
     entries.push(...["ures", "sajat", "media", "meta"].map((name) => `${kit}fixtures/theme-screens/frames/${name}.html`))
   }
   const inputs = dependencies(entries, files.staticFiles)

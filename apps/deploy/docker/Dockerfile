@@ -12,7 +12,9 @@ ARG BUN_IMAGE
 FROM --platform=$BUILDPLATFORM ${BUN_IMAGE} AS build
 WORKDIR /src
 COPY . .
-RUN bun install --frozen-lockfile --ignore-scripts \
+RUN lock="$(sha256sum bun.lock)" \
+ && bun install --frozen-lockfile --ignore-scripts \
+ && test "$lock" = "$(sha256sum bun.lock)" \
  && bun run --cwd apps/web build:application \
  && bun run --cwd packages/hyper-transport build
 
@@ -21,12 +23,14 @@ FROM --platform=$BUILDPLATFORM ${BUN_IMAGE} AS deps
 ARG TARGETARCH
 WORKDIR /src
 COPY . .
-RUN case "$TARGETARCH" in \
+RUN lock="$(sha256sum bun.lock)" \
+ && case "$TARGETARCH" in \
       amd64) cpu=x64 ;; \
       arm64) cpu=arm64 ;; \
       *) echo "Unsupported platform: $TARGETARCH" >&2; exit 1 ;; \
     esac \
- && bun install --frozen-lockfile --ignore-scripts --filter ./ --filter @easter-review-desk/server --os=linux --cpu="$cpu"
+ && bun install --frozen-lockfile --ignore-scripts --filter ./ --filter @easter-review-desk/server --os=linux --cpu="$cpu" \
+ && test "$lock" = "$(sha256sum bun.lock)"
 
 FROM ${BUN_IMAGE} AS runtime
 WORKDIR /app

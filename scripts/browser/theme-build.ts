@@ -43,10 +43,13 @@ export default ${extension
 `
 }
 
-async function buildCopy(destination: string, variant: "light" | "dark" | "extension") {
+type Page = "light" | "dark" | "extension" | "web-controls" | "extension-controls"
+
+async function buildCopy(destination: string, variant: Page) {
   const folder = await mkdtemp(join(tmpdir(), "browser-theme-"))
   try {
-    const extension = variant === "extension"
+    const extension = variant === "extension" || variant === "extension-controls"
+    const controlsPage = variant === "web-controls" || variant === "extension-controls"
     const project = extension ? "apps/extension" : "apps/web"
     const directory = join(folder, project)
     const inputs = extension
@@ -58,8 +61,20 @@ async function buildCopy(destination: string, variant: "light" | "dark" | "exten
     await cp(join(root, "tsconfig.base.json"), join(folder, "tsconfig.base.json"))
     await linkDependencies(folder, "")
     await linkDependencies(folder, project)
-    const wrapper = "probe.config.ts"
-    await writeFile(join(directory, wrapper), probeConfiguration(extension))
+    // Only the isolated build mounts the new controls at the production entrypoints.
+    const wrapper = controlsPage ? (extension ? "wxt.config.ts" : "vite.config.ts") : "probe.config.ts"
+    if (controlsPage) {
+      await cp(join(root, project, "test/controls.ts"), join(directory, "test/controls.ts"))
+      if (extension) {
+        for (const page of ["options", "sidepanel"]) {
+          await writeFile(join(directory, "src/entrypoints", page, "main.tsx"), 'import "../../../test/controls.ts"\n')
+        }
+      } else {
+        await writeFile(join(directory, "src/main.tsx"), 'import "../test/controls.ts"\n')
+      }
+    } else {
+      await writeFile(join(directory, wrapper), probeConfiguration(extension))
+    }
     const output = join(directory, extension ? config.extensionBuild : "dist")
     if (extension) {
       // The extension's Tailwind sources include the web app's shared controls.
@@ -69,14 +84,20 @@ async function buildCopy(destination: string, variant: "light" | "dark" | "exten
     } else {
       const policy = "scripts/warnings/vite.mts"
       await cp(join(root, policy), join(folder, policy))
-      await writeFile(join(directory, "config.json"), JSON.stringify({ ...webSettings, theme: variant }))
+      await writeFile(join(directory, "config.json"), JSON.stringify(controlsPage ? webSettings : { ...webSettings, theme: variant }))
       execFileSync("bun", [...bundleArgs(output, bundleSettings), "--config", wrapper], { cwd: directory, stdio: "inherit" })
     }
     await access(join(output, extension ? "manifest.json" : "index.html"))
-    await cp(output, join(destination, extension ? "extension-probe" : `web-boot-${variant}`), { recursive: true })
+    const name = controlsPage ? variant : extension ? "extension-probe" : `web-boot-${variant}`
+    await cp(output, join(destination, name), { recursive: true })
   } finally {
     await rm(folder, { recursive: true, force: true })
   }
+}
+
+export async function buildControlPages(destination: string) {
+  await buildCopy(destination, "web-controls")
+  await buildCopy(destination, "extension-controls")
 }
 
 export async function buildThemePages(destination: string) {

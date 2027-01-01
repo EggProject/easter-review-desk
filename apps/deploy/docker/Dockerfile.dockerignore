@@ -47,6 +47,8 @@
 !packages/theme-styles/**
 !packages/theme-boot/**
 !packages/theme-preferences/**
+!packages/ui-button/**
+!packages/ui-dialog/**
 !vendor/hyper-core/**
 !vendor/hyper-effect/**
 !vendor/hyper-openapi/**
