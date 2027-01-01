@@ -10,6 +10,10 @@ export function withMarkPictures<A>(
     if (!response.ok) throw new Error(`${src}: a kivágott kép nem olvasható. HTTP ${String(response.status)}.`)
     const bytes = Buffer.from(await response.arrayBuffer())
     if (!bytes.length) throw new Error(`${src}: a kivágott kép nem olvasható. A kép üres.`)
+    const length = response.headers.get("content-length")
+    if (length !== null && bytes.length !== Number(length)) {
+      throw new Error(`${src}: a kivágott kép nem olvasható. A kép hiányos.`)
+    }
     return { path, bytes }
   })
 }

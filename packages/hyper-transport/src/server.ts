@@ -4,6 +4,7 @@ import { RequestAccess } from "./services.ts"
 import { Effect, Layer, ManagedRuntime } from "effect"
 import type { Operation } from "./operations.ts"
 import { respond } from "./transport.ts"
+import { requestLifetime } from "./request-lifetime.ts"
 
 export { collectOperations } from "./operations.ts"
 
@@ -109,17 +110,7 @@ export const server = Effect.fnUntraced(function* <R>(
   access: RequestAccess["Service"],
   disableLogger: boolean,
 ) {
-  const stopping = new AbortController()
-  const requests = new Set<Promise<Response>>()
-  const streams = new Set<Promise<undefined>>()
-  const trackStream = () => {
-    const closed = Promise.withResolvers<undefined>()
-    streams.add(closed.promise)
-    return () => {
-      streams.delete(closed.promise)
-      closed.resolve(undefined)
-    }
-  }
+  const lifetime = requestLifetime()
   const roles = new WeakMap<Request, AccessRole>()
   const requestMetadata = new WeakMap<Request, RequestMetadata>()
   const staticWords = new Map<string, string>()
@@ -190,7 +181,7 @@ export const server = Effect.fnUntraced(function* <R>(
       const decodedParams = routeParams(params, ctx.decodedSegments, namedIndexes, wildcardIndex)
       if (decodedParams === null) return Effect.succeed(new Response(null, { status: 404 }))
       return respond(route, copyRequestWithUrl(req, ctx.originalUrl), decodedParams, principal,
-        disableLogger, stopping.signal, trackStream)
+        disableLogger, lifetime.signal, lifetime.trackStream)
     }
     const targets: Array<{ readonly target: string; readonly internal: boolean }> = [{ target: path, internal: false }]
     if (wildcard) {
@@ -218,13 +209,7 @@ export const server = Effect.fnUntraced(function* <R>(
     }
   }
   const built = application.build()
-  // Hyper handles fetches on the listener owned by the application. Its
-  // close method only drains listeners that Hyper started itself.
-  yield* Effect.addFinalizer(() => Effect.promise(async () => {
-    stopping.abort()
-    await Promise.allSettled(requests)
-    await Promise.all(streams)
-  }))
+  yield* Effect.addFinalizer(() => Effect.promise(() => lifetime.close()))
   const dispatch = async (request: Request) => {
     const rawPath = requestPathname(request)
     const segments = splitPathSegments(rawPath)
@@ -244,15 +229,6 @@ export const server = Effect.fnUntraced(function* <R>(
   }
   return {
     routes: built.routeList.filter(({ meta }) => !meta.internal),
-    fetch: async (request: Request) => {
-      if (stopping.signal.aborted) return new Response(null, { status: 503 })
-      const response = dispatch(request)
-      requests.add(response)
-      try {
-        return await response
-      } finally {
-        requests.delete(response)
-      }
-    },
+    fetch: (request: Request) => lifetime.fetch(request, dispatch),
   }
 })

@@ -853,61 +853,78 @@ it.effect("validates the full discovery subtree even when reading an older revis
   ]) expect(() => decode({ ...discovery, ...change })).toThrow()
 }))
 
-it.effect("uses a retired npm check only for deletions from its merge base directory", () => withFixtureEffect(fixture => {
-  const settings = ".github/scripts/config.json"
-  const graph = turboConfig(fixture.root)
-  const name = "prototype"
-  const directory = "docs/" + name
-  const page = directory + "/index.html"
-  const neighbor = directory + "-next/index.html"
-  const previous = {
-    ...ci, checks: { ...ci.checks, [name]: name },
-    root: { ...ci.root, [name]: directory, [name + "Steps"]: [["ci"], ["run", "build"]] },
-  }
-  fixture.write(page, "original")
-  fixture.write(settings, JSON.stringify(previous))
-  const direct = Object.fromEntries(Object.entries(graph.tasks).filter(([task]) => !task.startsWith("//#check:")))
-  fixture.write(ci.planner.graph, JSON.stringify({ ...graph, tasks: direct }))
-  const standalone = fixture.commit("run root checks directly before Turbo cached them")
-  fixture.write(ci.planner.graph, JSON.stringify(graph))
-  const missingTask = fixture.commit("directory without its task")
-  fixture.write(ci.planner.graph, JSON.stringify({ ...graph, tasks: { ...graph.tasks, ["//#check:" + name]: {} } }))
-  fixture.write(settings, JSON.stringify(ci))
-  const missingCheck = fixture.commit("task without its root check")
-  fixture.write(settings, JSON.stringify({ ...previous, root: { ...previous.root, [name + "Steps"]: [["run"]] } }))
-  const missingScript = fixture.commit("npm step without a script")
-  fixture.write(settings, JSON.stringify({ ...previous, root: { ...previous.root, [name + "Steps"]: [["run", "--help"]] } }))
-  const invalidScript = fixture.commit("npm option instead of a script")
-  fixture.write(settings, JSON.stringify(previous))
-  const base = fixture.commit("npm check for the documentation package")
-  fixture.write(neighbor, "different directory")
-  const adjacent = fixture.commit("neighboring package")
-  fixture.git("rm", neighbor)
-  fixture.write(ci.planner.graph, JSON.stringify(graph))
-  fixture.write(settings, JSON.stringify(ci))
-  fixture.append(page, "changed")
-  const changed = fixture.commit("orphaned page")
-  fixture.git("rm", page)
-  const removed = fixture.commit("remove package and check")
-  const added = directory + "/new.html"
-  fixture.write(added, "original")
-  const renamed = fixture.commit("same bytes at an unclassified path")
+describe("uses a retired npm check only for deletions from its merge base directory", () => {
+  const history = Effect.gen(function* () {
+    const fixture = yield* scopedFixture
+    const settings = ".github/scripts/config.json"
+    const graph = turboConfig(fixture.root)
+    const name = "prototype"
+    const directory = "docs/" + name
+    const page = directory + "/index.html"
+    const neighbor = directory + "-next/index.html"
+    const previous = {
+      ...ci, checks: { ...ci.checks, [name]: name },
+      root: { ...ci.root, [name]: directory, [name + "Steps"]: [["ci"], ["run", "build"]] },
+    }
+    fixture.write(page, "original")
+    fixture.write(settings, JSON.stringify(previous))
+    const direct = Object.fromEntries(Object.entries(graph.tasks).filter(([task]) => !task.startsWith("//#check:")))
+    fixture.write(ci.planner.graph, JSON.stringify({ ...graph, tasks: direct }))
+    const standalone = fixture.commit("run root checks directly before Turbo cached them")
+    fixture.write(ci.planner.graph, JSON.stringify(graph))
+    const missingTask = fixture.commit("directory without its task")
+    fixture.write(ci.planner.graph, JSON.stringify({ ...graph, tasks: { ...graph.tasks, ["//#check:" + name]: {} } }))
+    fixture.write(settings, JSON.stringify(ci))
+    const missingCheck = fixture.commit("task without its root check")
+    fixture.write(settings, JSON.stringify({ ...previous, root: { ...previous.root, [name + "Steps"]: [["run"]] } }))
+    const missingScript = fixture.commit("npm step without a script")
+    fixture.write(settings, JSON.stringify({ ...previous, root: { ...previous.root, [name + "Steps"]: [["run", "--help"]] } }))
+    const invalidScript = fixture.commit("npm option instead of a script")
+    fixture.write(settings, JSON.stringify(previous))
+    const base = fixture.commit("npm check for the documentation package")
+    fixture.write(neighbor, "different directory")
+    const adjacent = fixture.commit("neighboring package")
+    fixture.git("rm", neighbor)
+    fixture.write(ci.planner.graph, JSON.stringify(graph))
+    fixture.write(settings, JSON.stringify(ci))
+    fixture.append(page, "changed")
+    const changed = fixture.commit("orphaned page")
+    fixture.git("rm", page)
+    const removed = fixture.commit("remove package and check")
+    const added = directory + "/new.html"
+    fixture.write(added, "original")
+    const renamed = fixture.commit("same bytes at an unclassified path")
+    return {
+      root: fixture.root, name, page, neighbor, added,
+      standalone, missingTask, missingCheck, missingScript, invalidScript, base, adjacent, changed, removed, renamed,
+    }
+  })
+  let revisions: Effect.Success<typeof history>
+  beforeAll(() => Effect.gen(function* () {
+    revisions = yield* history
+  }))
+
   for (const [from, to, input] of [
-    [missingTask, removed, page], [missingCheck, removed, page], [missingScript, removed, page],
-    [invalidScript, removed, page], [adjacent, removed, neighbor], [base, changed, page], [base, renamed, added],
+    ["missingTask", "removed", "page"], ["missingCheck", "removed", "page"], ["missingScript", "removed", "page"],
+    ["invalidScript", "removed", "page"], ["adjacent", "removed", "neighbor"], ["base", "changed", "page"],
+    ["base", "renamed", "added"],
   ] as const) {
-    const invalid = select(fixture.root, [ci.planner.selectionFlag, from, to])
-    expect(invalid.status, invalid.stderr).toBe(2)
-    expect(invalid.stderr).toContain("Unclassified test input " + input)
+    it.effect(`rejects the unclassified ${input} between ${from} and ${to}`, () => Effect.sync(() => {
+      const invalid = select(revisions.root, [ci.planner.selectionFlag, revisions[from], revisions[to]])
+      expect(invalid.status, invalid.stderr).toBe(2)
+      expect(invalid.stderr).toContain("Unclassified test input " + revisions[input])
+    }))
   }
-  for (const from of [standalone, base]) {
+  for (const from of ["standalone", "base"] as const) {
     for (const flag of [ci.planner.planFlag, ci.planner.selectionFlag]) {
-      const result = select(fixture.root, [flag, from, removed])
-      expect(result.status, result.stderr).toBe(0)
-      expect(result.checks).not.toContain(name)
+      it.effect(`drops the retired check from ${from} with ${flag}`, () => Effect.sync(() => {
+        const result = select(revisions.root, [flag, revisions[from], revisions.removed])
+        expect(result.status, result.stderr).toBe(0)
+        expect(result.checks).not.toContain(revisions.name)
+      }))
     }
   }
-}))
+})
 
 it.effect("keeps a removed npm package in selection without requiring it in the current cache", () =>
   withFixtureEffect(async fixture => {
