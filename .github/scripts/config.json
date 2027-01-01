@@ -52,6 +52,8 @@
     "noTestInputs": [
       "docs/evidence/issue-122/chrome.png",
       "docs/evidence/issue-122/chrome-dark.png",
+      "docs/evidence/issue-124/chrome.png",
+      "docs/evidence/issue-124/chrome-dark.png",
       ".release-please-manifest.json",
       "CONTRIBUTING.md",
       "AI_POLICY.md",
