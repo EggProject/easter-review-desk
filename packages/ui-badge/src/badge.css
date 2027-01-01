@@ -30,7 +30,7 @@
 
 .review-desk-badge:focus-visible {
   border-color: var(--ring);
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+  box-shadow: 0 0 0 3px var(--ring);
 }
 
 .review-desk-badge[data-variant="default"] {
@@ -62,16 +62,6 @@ a.review-desk-badge[data-variant="destructive"]:hover {
 }
 
 .review-desk-badge[aria-invalid="true"] { border-color: var(--destructive); }
-
-.review-desk-badge[aria-invalid="true"]:focus-visible,
-.review-desk-badge[data-variant="destructive"]:focus-visible {
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--destructive) 20%, transparent);
-}
-
-[data-mode="dark"] .review-desk-badge[aria-invalid="true"]:focus-visible,
-[data-mode="dark"] .review-desk-badge[data-variant="destructive"]:focus-visible {
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--destructive) 40%, transparent);
-}
 
 .review-desk-badge[data-variant="outline"] {
   border-color: var(--border);

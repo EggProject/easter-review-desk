@@ -5,12 +5,7 @@ import { Html } from "effect/ui/html"
 import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing"
 import { Locator, TestHost } from "effect/ui/testing"
 import { CollapsibleToggleReason } from "effect/ui/kit"
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleEvents,
-  CollapsibleTrigger
-} from "../src/collapsible.ts"
+import { Collapsible, CollapsibleEvents } from "../src/collapsible.ts"
 
 const HarnessProps = Schema.Struct({
   initialOpen: Schema.optional(Schema.Boolean),
@@ -56,14 +51,10 @@ const Harness = Html.component({
         view: (collapsible) =>
           collapsible.root(h.div).children(
             collapsible
-              .trigger(
-                CollapsibleTrigger(h).attr("data-trigger-extra", "yes")
-              )
+              .trigger(h.button.attr("data-trigger-extra", "yes"))
               .children("More keys"),
             collapsible
-              .panel(
-                CollapsibleContent(h).attr("data-content-extra", "yes")
-              )
+              .panel(h.div.attr("data-content-extra", "yes"))
               ?.children(h.p("Only visible when open"))
           )
       }),

@@ -141,6 +141,37 @@ async function checkOverlays(page: Page, language: Language) {
   return { menuBounds, sheetBounds, closeBounds, tooltipBounds }
 }
 
+async function focusRing(element: Locator) {
+  await element.focus()
+  await expect(element).toBeFocused()
+  const appearance = await element.evaluate(async node => {
+    const style = getComputedStyle(node)
+    await Promise.all(node.getAnimations().map(animation => animation.finished))
+    // Tailwind pads its shadow list with transparent zero-width shadows.
+    const rings = style.boxShadow.split(/(?<=px), /).filter(shadow => shadow.endsWith(" 3px"))
+    return { rings, outline: style.outlineStyle, border: style.borderColor }
+  })
+  expect(appearance.rings).toHaveLength(1)
+  return appearance
+}
+
+async function checkFocusRings(page: Page, viewport: Locator) {
+  const slider = await focusRing(page.getByRole("slider"))
+  const scroll = await focusRing(viewport)
+  const badge = page.locator('[data-slot="badge"]')
+  await badge.evaluate(node => { node.setAttribute("tabindex", "0") })
+  try {
+    const normal = await focusRing(badge)
+    await badge.evaluate(node => { node.setAttribute("aria-invalid", "true") })
+    return { slider, scroll, normal, invalid: await focusRing(badge) }
+  } finally {
+    await badge.evaluate(node => {
+      node.removeAttribute("tabindex")
+      node.removeAttribute("aria-invalid")
+    })
+  }
+}
+
 async function checkImages(page: Page, language: Language) {
   const slider = page.getByRole("slider", { name: catalogues[language].editors.variants.current })
   await expect(slider).toHaveAttribute("aria-valuenow", "50")
@@ -181,6 +212,7 @@ export async function checkControlEvents(page: Page, language: Language) {
   await page.mouse.wheel(0, await viewport.evaluate(node => node.scrollHeight))
   await expect.poll(() => viewport.evaluate(node => node.scrollTop)).toBeGreaterThan(0)
   const overlays = await checkOverlays(page, language)
+  const rings = await checkFocusRings(page, viewport)
   await checkImages(page, language)
-  return { fields, overlays }
+  return { fields, overlays, rings }
 }

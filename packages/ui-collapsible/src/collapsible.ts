@@ -48,13 +48,3 @@ export const Collapsible = Html.component({
       })
     })
 })
-
-export const CollapsibleTrigger = <Msg>(h: Html.H<Msg>) =>
-  h.button
-    .class("review-desk-collapsible-trigger")
-    .attrs({ "data-slot": "collapsible-trigger" })
-
-export const CollapsibleContent = <Msg>(h: Html.H<Msg>) =>
-  h.div
-    .class("review-desk-collapsible-content")
-    .attrs({ "data-slot": "collapsible-content" })
