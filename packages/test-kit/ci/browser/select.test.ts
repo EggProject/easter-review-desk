@@ -79,8 +79,8 @@ const cases = [
   { path: "docs/evidence/issue-81/ci-browser-smoke.png", expected: ["ci-browser-smoke"] },
   { path: "packages/test-kit/ci/browser/select.test.ts", expected: [] },
   { path: "packages/hyper-transport/src/mcp/index.ts", expected: [] },
-  { path: "packages/hyper-transport/src/mcp/registration/register.ts", expected: ["assembled-mcp", "auth-flows", "docker-deploy", "extension-flows", "i18n-screens", "live-page-submit", "server-restart", "submissions", "theme-screens"] },
-  { path: "packages/hyper-transport/src/mcp/tasks/receiver.ts", expected: ["assembled-mcp", "auth-flows", "docker-deploy", "extension-flows", "i18n-screens", "live-page-submit", "server-restart", "submissions", "theme-screens"] },
+  { path: "packages/hyper-transport/src/mcp/registration/register.ts", expected: ["app-routes", "assembled-mcp", "auth-flows", "docker-deploy", "extension-flows", "i18n-screens", "live-page-submit", "server-restart", "submissions", "theme-screens"] },
+  { path: "packages/hyper-transport/src/mcp/tasks/receiver.ts", expected: ["app-routes", "assembled-mcp", "auth-flows", "docker-deploy", "extension-flows", "i18n-screens", "live-page-submit", "server-restart", "submissions", "theme-screens"] },
   { path: "packages/test-kit/fixtures/assembled-mcp/pair.json", expected: ["assembled-mcp"] },
   { path: "packages/test-kit/goldens/assembled-mcp/decision.json", expected: ["assembled-mcp"] },
   { path: "docs/evidence/issue-78/assembled-mcp/assembled-mcp-decision.png", expected: [] },
@@ -142,7 +142,7 @@ const cases = [
     "auth-flows", "docker-deploy", "extension-capture", "extension-flows", "html-capture-errors", "html-mark-capture",
     "i18n-screens", "live-page-marks", "live-page-submit", "theme-screens",
   ] },
-  { path: "packages/hyper-transport/src/mcp/session/register.ts", expected: ["assembled-mcp", "auth-flows", "docker-deploy", "extension-flows", "i18n-screens", "live-page-submit", "review-send", "server-restart", "submissions", "theme-screens"] },
+  { path: "packages/hyper-transport/src/mcp/session/register.ts", expected: ["app-routes", "assembled-mcp", "auth-flows", "docker-deploy", "extension-flows", "i18n-screens", "live-page-submit", "review-send", "server-restart", "submissions", "theme-screens"] },
   { path: "apps/server/test/reviews/batch/store.ts", expected: [
     "app-routes", "arrival-notification", "arrival-report", "batch-marking", "batch-results",
     "batch-storage", "decision-history", "extension-flows", "html-capture-errors", "html-mark-capture", "html-variants",
@@ -203,7 +203,7 @@ const cases = [
     "app-routes", "extension-flows", "i18n-screens", "review-flows", "review-send", "server-mark-reload", "text-diff", "theme-screens",
   ] },
   { path: "apps/server/test/submissions/cart.ts", expected: [
-    "auth-flows", "extension-flows", "i18n-screens", "live-page-submit", "session-announcement", "submission-storage", "submission-tools", "submissions", "theme-screens",
+    "app-routes", "auth-flows", "extension-flows", "i18n-screens", "live-page-submit", "session-announcement", "submission-storage", "submission-tools", "submissions", "theme-screens",
   ] },
   ...[15, 16].map((number) => ({
     path: `${media}/picture-${String(number)}.svg`, expected: ["app-shell", "extension-flows", "i18n-screens", "image-pair", "review-flows", "server-restart", "theme-screens"],
@@ -215,7 +215,7 @@ const cases = [
   { path: `${media}/picture-28.svg`, expected: ["batch-editor", "batch-results", "extension-flows", "i18n-screens", "review-flows", "server-restart", "theme-screens"] },
   { path: `${media}/recording.mp4`, expected: ["app-routes", "extension-flows", "i18n-screens", "media-http", "review-flows", "server-mark-reload", "server-restart", "theme-screens", "video-marks"] },
   { path: `${media}/picture-55.png`, expected: [
-    "auth-flows", "extension-flows", "i18n-screens", "live-page-submit", "session-announcement", "submission-storage", "submission-tools", "submissions", "theme-screens",
+    "app-routes", "auth-flows", "extension-flows", "i18n-screens", "live-page-submit", "session-announcement", "submission-storage", "submission-tools", "submissions", "theme-screens",
   ] },
   { path: "apps/server/test/runtime/prebuild.ts", expected: ["assembled-mcp", "server-restart", "session-announcement"] },
   { path: "packages/hyper-transport/src/runtime/request-trust.ts", expected: [
