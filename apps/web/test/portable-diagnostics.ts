@@ -2,6 +2,7 @@ import { realpathSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { relative, resolve } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
+import { Schema } from "effect"
 
 export const buildWarningsProbePrefix = "web-build-warnings-"
 export const compilerRuntimeProbePrefix = "compiler-runtime-"
@@ -147,4 +148,18 @@ export function containsMachinePath(text: string): boolean {
   return locations.some((location) => text.includes(location)) ||
     probeDirectoryPattern.test(text) ||
     containsParentReferenceBeforeProbe(text)
+}
+
+const decodeRuntimeResult = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Struct({
+  reactRuntime: Schema.String, bareRuntime: Schema.String, subpath: Schema.String, diagnostic: Schema.String,
+})))
+
+export function decodePortableRuntimeResult(contents: string, locations: readonly PortableLocation[]) {
+  const result = decodeRuntimeResult(contents)
+  return {
+    reactRuntime: makePortable(result.reactRuntime, locations),
+    bareRuntime: makePortable(result.bareRuntime, locations),
+    subpath: makePortable(result.subpath, locations),
+    diagnostic: makePortable(result.diagnostic, locations),
+  }
 }

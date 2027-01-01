@@ -4,10 +4,10 @@ import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import type { Plugin } from "vite"
-import { Schema } from "effect"
 import {
   buildWarningsProbePrefix,
   compilerRuntimeProbePrefix,
+  decodePortableRuntimeResult,
   makePortable,
   makePortableError,
   portableLocationsFor,
@@ -66,10 +66,6 @@ async function runCompilerRuntimeProbe(root: string, resultFile: string): Promis
   await writeFile(resultFile, JSON.stringify(result))
 }
 
-const decodeRuntimeResult = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Struct({
-  reactRuntime: Schema.String, bareRuntime: Schema.String, subpath: Schema.String, diagnostic: Schema.String,
-})))
-
 async function compilerRuntime() {
   const root = await createProbeDirectory(compilerRuntimeProbePrefix)
   const locations = portableLocationsFor(root)
@@ -87,7 +83,7 @@ async function compilerRuntime() {
     process.stdout.write(makePortable(child.stdout, locations))
     process.stderr.write(makePortable(child.stderr, locations))
     if (child.status !== 0) throw new Error(child.stderr || "compiler runtime probe failed")
-    const result = decodeRuntimeResult(makePortable(await readFile(resultFile, "utf8"), locations))
+    const result = decodePortableRuntimeResult(await readFile(resultFile, "utf8"), locations)
     await writeFile(join(output, "compiler-runtime.json"), JSON.stringify(result))
   } catch (error) {
     throw makePortableError(error, locations)

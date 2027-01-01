@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises"
 import { expect, it } from "@effect/vitest"
 import { Effect, Schema } from "effect"
-import { containsMachinePath } from "./portable-diagnostics.ts"
+import { containsMachinePath, decodePortableRuntimeResult } from "./portable-diagnostics.ts"
 
 const decode = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Struct({
   reactRuntime: Schema.String, bareRuntime: Schema.String, subpath: Schema.String, diagnostic: Schema.String,
@@ -24,3 +24,22 @@ it.live("resolves the bare Video.js runtime import and preserves subpaths and di
   expect(diagnostic.includes("<probe>/"), "diagnostic names the probe directory portably").toBe(true)
   expect(/\[MODULE_LEVEL_DIRECTIVE\].*"use memo".*directive\.js/.test(diagnostic), "diagnostic keeps the code, text, file and order").toBe(true)
 }))
+
+it.effect("keeps quoted paths out of compiler results without changing the directive", () =>
+  Effect.sync(() => {
+    const workspace = '/checkout "one"'
+    const probe = 'temp "two"/compiler-runtime-abcdef'
+    const runtime = workspace + "/node_modules/react/compiler-runtime.js"
+    const contents = JSON.stringify({
+      reactRuntime: runtime,
+      bareRuntime: runtime,
+      subpath: workspace + "/node_modules/react-compiler-runtime/dist/index.js",
+      diagnostic: '[MODULE_LEVEL_DIRECTIVE] "use memo" ' + probe + "/directive.js:1:1",
+    })
+    expect(decodePortableRuntimeResult(contents, [[workspace, "<workspace>"], [probe, "<probe>"]])).toEqual({
+      reactRuntime: "<workspace>/node_modules/react/compiler-runtime.js",
+      bareRuntime: "<workspace>/node_modules/react/compiler-runtime.js",
+      subpath: "<workspace>/node_modules/react-compiler-runtime/dist/index.js",
+      diagnostic: '[MODULE_LEVEL_DIRECTIVE] "use memo" <probe>/directive.js:1:1',
+    })
+  }))
