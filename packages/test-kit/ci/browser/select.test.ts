@@ -96,7 +96,7 @@ const cases = [
     "app-shell", "auth-flows", "docker-deploy", "extension-capture", "extension-flows", "html-capture-errors",
     "html-mark-capture", "i18n-screens", "live-page-marks", "live-page-submit", "theme-screens",
   ] },
-  { path: "apps/web/src/components/ui/checkbox.tsx", expected: ["app-shell"] },
+  { path: "apps/web/src/components/ui/checkbox.tsx", expected: ["app-shell", "i18n-screens", "theme-screens"] },
   { path: "apps/web/src/screens/review-image.tsx", expected: [
     "app-routes", "app-shell", "assembled-mcp", "auth-flows", "docker-deploy", "extension-flows", "i18n-screens", "image-pair", "inbox", "live-page-marks", "live-page-submit",
     "review-changes", "review-flows", "review-send", "server-mark-reload", "server-restart", "session-announcement",
