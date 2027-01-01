@@ -7,6 +7,7 @@ import { Effect } from "effect"
 import ts from "typescript"
 import { vi } from "vitest"
 import { undeclaredFiles } from "../../../../.github/scripts/check/task-inputs.ts"
+import workspaceManifest from "../../../../package.json" with { type: "json" }
 import taskGraphSettings from "../../../../turbo.json" with { type: "json" }
 import { browserPlan } from "../../../../.github/scripts/affected/browser-plan.ts"
 import { affectedTasks, taskGraph } from "../../../../.github/scripts/affected/turbo-tasks.ts"
@@ -574,6 +575,9 @@ it.effect.each(["events", "submissions", "tasks"])(
   }),
 )
 
+const controlNames = workspaceManifest.workspaces.filter(path => path.startsWith("packages/ui-"))
+  .map(path => path.slice("packages/ui-".length))
+
 const sampleTasks = [
   ...serverPackages.map(name => {
     const entry = name === "submission-access" ? "targets" : name
@@ -588,7 +592,7 @@ const sampleTasks = [
     outputs: [".turbo/vitest-report*.json"] },
   { directory: "packages/upgrade-checks", kind: "test", paths: ["test/upgrade-checks.test.ts", "src/upgrade-checks.ts", "src/deploy/check.ts"],
     outputs: [".turbo/vitest-report*.json"] },
-  ...["button", "dialog"].map(name => ({
+  ...controlNames.map(name => ({
     directory: "packages/ui-" + name, kind: "test", paths: ["test/" + name + ".test.ts", "src/" + name + ".ts", "src/" + name + ".css"],
     outputs: [".turbo/vitest-report*.json"]
   })),
@@ -648,7 +652,7 @@ it.effect("ships registered build sources and the production server's workspace 
     "packages/translation-catalogues/**", "packages/translations/**", "packages/catalogue-checks/package.json",
     "packages/desk-navigation/**", "packages/review-state/**", "packages/i18n/**", "packages/theme/**",
     "packages/theme-registry/**", "packages/theme-styles/**", "packages/theme-boot/**", "packages/theme-preferences/**",
-    "packages/ui-button/**", "packages/ui-dialog/**",
+    ...controlNames.map(name => "packages/ui-" + name + "/**"),
     "packages/contract/package.json", "packages/contract/openapi.json",
     "packages/mark-engine/package.json", ...packages.map(directory => directory + "/**")]) {
     expect(included).toContain("!" + path)
@@ -664,7 +668,7 @@ it.effect("ships registered build sources and the production server's workspace 
   expect(instructions.filter(line => line.includes("/src/packages/contract/"))).toEqual([
     "COPY --from=deps /src/packages/contract/openapi.json ./packages/contract/openapi.json",
   ])
-  for (const name of ["desk-navigation", "review-state", "theme", "theme-styles", "theme-boot", "theme-preferences", "ui-button", "ui-dialog"]) {
+  for (const name of ["desk-navigation", "review-state", "theme", "theme-styles", "theme-boot", "theme-preferences", ...controlNames.map(name => "ui-" + name)]) {
     expect(instructions.some(line => line.includes("/src/packages/" + name + "/"))).toBe(false)
   }
   expect(instructions.some(line => line.includes("/src/packages/mark-engine/"))).toBe(false)

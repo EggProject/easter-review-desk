@@ -1,0 +1,91 @@
+.review-desk-checkbox {
+  box-sizing: border-box;
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--input);
+  border-radius: var(--corner-checkbox);
+  background-color: transparent;
+  color: inherit;
+  appearance: none;
+  outline: none;
+  transition:
+    color 150ms cubic-bezier(0.4, 0, 0.2, 1),
+    background-color 150ms cubic-bezier(0.4, 0, 0.2, 1),
+    border-color 150ms cubic-bezier(0.4, 0, 0.2, 1),
+    outline-color 150ms cubic-bezier(0.4, 0, 0.2, 1),
+    text-decoration-color 150ms cubic-bezier(0.4, 0, 0.2, 1),
+    fill 150ms cubic-bezier(0.4, 0, 0.2, 1),
+    stroke 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.review-desk-checkbox::after {
+  content: "";
+  position: absolute;
+  inset-inline: -0.75rem;
+  inset-block: -0.5rem;
+}
+
+.review-desk-checkbox:is([data-mode="dark"] *) {
+  background-color: color-mix(in oklab, var(--input) 30%, transparent);
+}
+
+.review-desk-checkbox[data-checked] {
+  border-color: var(--primary);
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.review-desk-checkbox:is([data-mode="dark"] *)[data-checked] {
+  background-color: var(--primary);
+}
+
+.review-desk-checkbox:disabled,
+.review-desk-checkbox[data-disabled] {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.review-desk-checkbox[aria-invalid="true"] {
+  border-color: var(--destructive);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--destructive) 20%, transparent);
+}
+
+.review-desk-checkbox:is([data-mode="dark"] *)[aria-invalid="true"] {
+  border-color: color-mix(in oklab, var(--destructive) 50%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--destructive) 40%, transparent);
+}
+
+.review-desk-checkbox[aria-invalid="true"][aria-checked="true"] {
+  border-color: var(--primary);
+}
+
+.review-desk-checkbox:focus-visible {
+  border-color: var(--ring);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+}
+
+.review-desk-checkbox-indicator {
+  display: grid;
+  place-content: center;
+  color: currentColor;
+  transition-property: none;
+}
+
+.review-desk-checkbox-indicator[data-unchecked] {
+  display: none;
+}
+
+.review-desk-checkbox-indicator > svg {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  display: block;
+  width: 0.875rem;
+  height: 0.875rem;
+}

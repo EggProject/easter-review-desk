@@ -1,0 +1,100 @@
+.review-desk-switch {
+  box-sizing: border-box;
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 9999px;
+  background-color: transparent;
+  color: inherit;
+  appearance: none;
+  outline: none;
+  transition: all 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.review-desk-switch::after {
+  content: "";
+  position: absolute;
+  inset-inline: -0.75rem;
+  inset-block: -0.5rem;
+}
+
+.review-desk-switch[data-size="default"] {
+  width: 32px;
+  height: 18.4px;
+}
+
+.review-desk-switch[data-size="sm"] {
+  width: 24px;
+  height: 14px;
+}
+
+.review-desk-switch[data-checked] {
+  background-color: var(--primary);
+}
+
+.review-desk-switch[data-unchecked] {
+  background-color: var(--input);
+}
+
+.review-desk-switch:is([data-mode="dark"] *)[data-unchecked] {
+  background-color: color-mix(in oklab, var(--input) 80%, transparent);
+}
+
+.review-desk-switch:disabled,
+.review-desk-switch[data-disabled] {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.review-desk-switch[aria-invalid="true"] {
+  border-color: var(--destructive);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--destructive) 20%, transparent);
+}
+
+.review-desk-switch:is([data-mode="dark"] *)[aria-invalid="true"] {
+  border-color: color-mix(in oklab, var(--destructive) 50%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--destructive) 40%, transparent);
+}
+
+.review-desk-switch:focus-visible {
+  border-color: var(--ring);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+}
+
+.review-desk-switch-thumb {
+  pointer-events: none;
+  display: block;
+  border-radius: 9999px;
+  background-color: var(--background);
+  transition: transform 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.review-desk-switch[data-size="default"] .review-desk-switch-thumb {
+  width: 1rem;
+  height: 1rem;
+}
+
+.review-desk-switch[data-size="sm"] .review-desk-switch-thumb {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
+.review-desk-switch-thumb[data-checked] {
+  transform: translateX(calc(100% - 2px));
+}
+
+.review-desk-switch-thumb[data-unchecked] {
+  transform: translateX(0);
+}
+
+.review-desk-switch:is([data-mode="dark"] *) .review-desk-switch-thumb[data-unchecked] {
+  background-color: var(--foreground);
+}
+
+.review-desk-switch:is([data-mode="dark"] *) .review-desk-switch-thumb[data-checked] {
+  background-color: var(--primary-foreground);
+}

@@ -1,0 +1,93 @@
+.review-desk-card {
+  --card-spacing: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: var(--card-spacing);
+  overflow: hidden;
+  border-radius: var(--corner-xl);
+  padding-block: var(--card-spacing);
+  background: var(--card);
+  color: var(--card-foreground);
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--foreground) 10%, transparent);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.review-desk-card[data-size="sm"] {
+  --card-spacing: 0.75rem;
+}
+
+.review-desk-card:has([data-slot="card-footer"]) {
+  padding-bottom: 0;
+}
+
+.review-desk-card:has(> img:first-child) {
+  padding-top: 0;
+}
+
+.review-desk-card > img:first-child {
+  border-radius: var(--corner-xl) var(--corner-xl) 0 0;
+}
+
+.review-desk-card > img:last-child {
+  border-end-start-radius: var(--corner-xl);
+  border-end-end-radius: var(--corner-xl);
+}
+
+.review-desk-card-header {
+  container: card-header / inline-size;
+  display: grid;
+  grid-auto-rows: min-content;
+  align-items: start;
+  gap: 0.25rem;
+  border-radius: var(--corner-xl) var(--corner-xl) 0 0;
+  padding-inline: var(--card-spacing);
+}
+
+.review-desk-card-header:has([data-slot="card-action"]) {
+  grid-template-columns: 1fr auto;
+}
+
+.review-desk-card-header:has([data-slot="card-description"]) {
+  grid-template-rows: auto auto;
+}
+
+.review-desk-card-header.border-b {
+  padding-bottom: var(--card-spacing);
+}
+
+.review-desk-card-title {
+  font-family: var(--type-sans);
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.375;
+}
+
+.review-desk-card[data-size="sm"] .review-desk-card-title {
+  font-size: 0.875rem;
+}
+
+.review-desk-card-description {
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.review-desk-card-action {
+  grid-column-start: 2;
+  grid-row: 1 / span 2;
+  place-self: start end;
+}
+
+.review-desk-card-content {
+  padding-inline: var(--card-spacing);
+}
+
+.review-desk-card-footer {
+  display: flex;
+  align-items: center;
+  border-top: 1px solid var(--border);
+  border-radius: 0 0 var(--corner-xl) var(--corner-xl);
+  padding: var(--card-spacing);
+  background: color-mix(in oklab, var(--muted) 50%, transparent);
+}

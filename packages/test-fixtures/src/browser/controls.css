@@ -1,0 +1,81 @@
+@import "@easter-review-desk/ui-alert/alert.css";
+@import "@easter-review-desk/ui-avatar/avatar.css";
+@import "@easter-review-desk/ui-badge/badge.css";
+@import "@easter-review-desk/ui-breadcrumb/breadcrumb.css";
+@import "@easter-review-desk/ui-card/card.css";
+@import "@easter-review-desk/ui-checkbox/checkbox.css";
+@import "@easter-review-desk/ui-collapsible/collapsible.css";
+@import "@easter-review-desk/ui-compare-slider/compare-slider.css";
+@import "@easter-review-desk/ui-decision-text/decision-text.css";
+@import "@easter-review-desk/ui-direction/direction.css";
+@import "@easter-review-desk/ui-dropdown-menu/dropdown-menu.css";
+@import "@easter-review-desk/ui-empty/empty.css";
+@import "@easter-review-desk/ui-error-state/error-state.css";
+@import "@easter-review-desk/ui-input/input.css";
+@import "@easter-review-desk/ui-kbd/kbd.css";
+@import "@easter-review-desk/ui-label/label.css";
+@import "@easter-review-desk/ui-progress/progress.css";
+@import "@easter-review-desk/ui-review-desk-logo/review-desk-logo.css";
+@import "@easter-review-desk/ui-scroll-area/scroll-area.css";
+@import "@easter-review-desk/ui-separator/separator.css";
+@import "@easter-review-desk/ui-sheet/sheet.css";
+@import "@easter-review-desk/ui-skeleton/skeleton.css";
+@import "@easter-review-desk/ui-spinner/spinner.css";
+@import "@easter-review-desk/ui-switch/switch.css";
+@import "@easter-review-desk/ui-textarea/textarea.css";
+@import "@easter-review-desk/ui-toggle/toggle.css";
+@import "@easter-review-desk/ui-tooltip/tooltip.css";
+
+/* The two renderers use the same test surface. Each package styles its own parts. */
+.control-examples {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  align-items: start;
+  gap: 1.5rem;
+  max-width: 72rem;
+  margin-inline: auto;
+  padding: 1rem;
+}
+
+.control-example-group {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.control-example-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.control-example-logo {
+  width: 8.5rem;
+  height: auto;
+}
+
+.control-example-scroll {
+  height: 5rem;
+}
+
+.control-example-skeleton {
+  width: 100%;
+  height: 1.25rem;
+}
+
+.control-example-group [data-example="compare-slider"] [role="slider"] {
+  height: 10rem;
+}
+
+.control-example-image {
+  display: grid;
+  place-items: center;
+  height: 10rem;
+  width: 100%;
+  background: var(--muted);
+}
+
+.control-example-image[data-side="after"] {
+  background: var(--accent);
+}

@@ -1,0 +1,162 @@
+.review-desk-compare-slider {
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  outline: none;
+  color: var(--foreground);
+  font-family: var(--type-sans);
+  transition: all 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.review-desk-compare-slider[data-orientation="horizontal"] {
+  width: 100%;
+}
+
+.review-desk-compare-slider[data-orientation="vertical"] {
+  height: 100%;
+}
+
+.review-desk-compare-slider:focus-visible {
+  border-color: var(--ring);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+}
+
+.review-desk-compare-slider-layer {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.review-desk-compare-slider-handle {
+  position: absolute;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+}
+
+.review-desk-compare-slider-handle[data-orientation="horizontal"] {
+  top: 0;
+  left: var(--slider-thumb-position, 50%);
+  width: 2.5rem;
+  height: 100%;
+  translate: -50% 0;
+}
+
+.review-desk-compare-slider-handle[data-orientation="vertical"] {
+  top: var(--slider-thumb-position, 50%);
+  left: 0;
+  width: 100%;
+  height: 2.5rem;
+  translate: 0 -50%;
+}
+
+.review-desk-compare-slider-handle-drag {
+  cursor: grab;
+}
+
+.review-desk-compare-slider-handle-drag:active,
+.review-desk-compare-slider-handle-drag[data-dragging] {
+  cursor: grabbing;
+}
+
+.review-desk-compare-slider-handle-bar {
+  position: absolute;
+  background-color: var(--background);
+}
+
+.review-desk-compare-slider-handle[data-orientation="horizontal"] .review-desk-compare-slider-handle-bar {
+  top: 0;
+  left: 50%;
+  width: 0.25rem;
+  height: 100%;
+  translate: -50% 0;
+}
+
+.review-desk-compare-slider-handle[data-orientation="vertical"] .review-desk-compare-slider-handle-bar {
+  top: 50%;
+  left: 0;
+  width: 100%;
+  height: 0.25rem;
+  translate: 0 -50%;
+}
+
+.review-desk-compare-slider-grip {
+  position: relative;
+  z-index: 50;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 2.75rem;
+  height: 2.75rem;
+  aspect-ratio: 1 / 1;
+  padding: 0.5rem;
+  border-radius: 9999px;
+  background-color: var(--background);
+}
+
+.review-desk-compare-slider-grip-icons {
+  display: flex;
+  align-items: center;
+}
+
+.review-desk-compare-slider-handle[data-orientation="vertical"] .review-desk-compare-slider-grip-icons {
+  flex-direction: column;
+}
+
+.review-desk-compare-slider-icon {
+  width: 1rem;
+  height: 1rem;
+  color: var(--muted-foreground);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  user-select: none;
+}
+
+.review-desk-compare-slider-label {
+  position: absolute;
+  z-index: 20;
+  box-sizing: border-box;
+  border: 1px solid var(--border);
+  border-radius: var(--corner-lg);
+  background-color: color-mix(in oklab, var(--background) 80%, transparent);
+  padding: 0.25rem 0.75rem;
+  color: var(--foreground);
+  font-family: var(--type-sans);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1rem;
+}
+
+@supports (backdrop-filter: blur(1px)) {
+  .review-desk-compare-slider-label {
+    backdrop-filter: blur(8px);
+  }
+}
+
+.review-desk-compare-slider-label[data-side="before"] {
+  top: 0.5rem;
+  left: 0.5rem;
+}
+
+.review-desk-compare-slider-label[data-side="after"] {
+  top: 0.5rem;
+  right: 0.5rem;
+}
+
+.review-desk-compare-slider[data-orientation="vertical"] .review-desk-compare-slider-label[data-side="after"] {
+  top: auto;
+  right: auto;
+  bottom: 0.5rem;
+  left: 0.5rem;
+}

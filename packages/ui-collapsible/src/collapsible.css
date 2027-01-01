@@ -1,0 +1,25 @@
+.review-desk-collapsible {
+  display: block;
+}
+
+.review-desk-collapsible-trigger {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border: 0 solid var(--border);
+  border-radius: 0;
+  background-color: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  opacity: 1;
+  appearance: button;
+}
+
+.review-desk-collapsible-content {
+  display: block;
+}
+
+.review-desk-collapsible-content[hidden]:not([hidden="until-found"]) {
+  display: none;
+}
