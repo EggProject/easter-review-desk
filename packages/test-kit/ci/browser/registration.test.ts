@@ -545,6 +545,15 @@ const markingPackages = ["mark-anchor", "mark-drawing", "mark-target"]
 const serverPackages = ["storage", "identity", "submission-access", "event-delivery", "review-operations"]
 const contractPackages = ["domain-schemas", "http-contract", "frame-messages", "extension-messages", "mcp-contract"]
 
+it.effect("tracks the shared controls fixture in the web tests and both client checks", () => Effect.sync(() => {
+  const readers = [
+    "@easter-review-desk/web#test", "@easter-review-desk/web#typecheck", "@easter-review-desk/web#lint",
+    "@easter-review-desk/extension#typecheck", "@easter-review-desk/extension#lint",
+  ]
+  const fixture = "packages/test-fixtures/src/browser/controls.ts"
+  expect(affected(readers, [fixture], true).map(({ taskId }) => taskId)).toEqual(readers)
+}))
+
 it.effect("tracks the browser account type and its export map in both deployment checks", () => Effect.sync(() => {
   const checks = ["@easter-review-desk/deploy#lint", "@easter-review-desk/deploy#typecheck"]
   const readers = (file: string) => affected(checks, [file], true).map(({ taskId }) => taskId)

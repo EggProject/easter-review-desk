@@ -801,7 +801,7 @@
       "inputs": [
         "$TURBO_ROOT$/packages/test-kit/browser/inbox/fixtures/snapshot.json",
         "$TURBO_ROOT$/packages/browser-inputs/{package.json,src/fixture-assets.ts}",
-        "$TURBO_ROOT$/packages/test-fixtures/{package.json,src/browser/decision-history/cases.ts}",
+        "$TURBO_ROOT$/packages/test-fixtures/{package.json,src/browser/controls.ts,src/browser/decision-history/cases.ts}",
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/package.json",
         "$TURBO_ROOT$/tsconfig.base.json",
