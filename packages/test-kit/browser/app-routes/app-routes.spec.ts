@@ -10,6 +10,8 @@ import { fileURLToPath } from "node:url"
 import { expect, type Locator, type Page } from "@playwright/test"
 import { LIST_SELECTOR } from "../inbox/read.ts"
 import { file, postComment, postDecision, readDecisionDetail, readDeskReviews, submitSample, uploadReview, type UploadFile } from "@easter-review-desk/test-fixtures/browser/app-routes/api"
+import { authenticate } from "@easter-review-desk/browser-harness/browser/login"
+import { startProductionDesk } from "../live-page-submit/service.ts"
 import { deskTest } from "./harness.ts"
 import { archiveHtmlItem, png, pairItem, textItem, type FixtureItem } from "./fixtures.ts"
 import {
@@ -68,14 +70,38 @@ async function expectBuiltStartPage(page: Page, bundle: string): Promise<void> {
   }
 }
 
+test("compares the authenticated direct item page and its assets with the web build", async ({ deskBundle, page }) => {
+  const desk = await startProductionDesk()
+  try {
+    await authenticate(page.context(), desk.url)
+    const item = textItem({ title: "Közvetlen megnyitás", question: "Megnyílik a tétel?" })
+    const { reviewId } = await uploadReview(desk.url, item.meta, item.files)
+    const address = new URL("/", desk.url)
+    address.searchParams.set("review", reviewId)
+    await openDeskPage(page, address.href, deskConditions)
+    await expectCleanViewer(page, "Közvetlen megnyitás")
+    expect(new URL(page.url()).searchParams.get("review")).toBe(reviewId)
+    await expectBuiltStartPage(page, deskBundle)
+  } finally {
+    await desk.stop()
+  }
+})
+
 test("serves the built app at the root and shows the waiting queue", async ({ deskUrl, page, request }) => {
   const root = await request.get(deskUrl)
   expect(root.status()).toBe(200)
+  const html = await root.text()
+  const script = /<script type="module"[^>]+src="(\/assets\/[^"]+\.js)"/u.exec(html)?.[1]
+  expect(script, "compiled script reference in index.html").toBeDefined()
+  if (script !== undefined) {
+    const asset = await request.get(`${deskUrl}${script}`)
+    expect(asset.status()).toBe(200)
+    expect(asset.headers()["content-type"]).toContain("javascript")
+  }
   const pair = await pairItem({ title: "Várakozó képpár", question: "Rendben van a képpár?" })
   const { meta } = textItem({ title: "Várakozó szöveg", question: "Elfogadod a szöveget?" })
   const { reviewId: pairId } = await uploadReview(deskUrl, pair.meta, pair.files, "2026-12-11T19:00:00.000Z")
   const { reviewId } = await uploadReview(deskUrl, meta, [], "2026-12-11T19:01:00.000Z")
-
   await openDeskPage(page, `${deskUrl}/`, deskConditions)
   await expectScreen(page, "Várakozók")
   await expect(page.locator(LIST_SELECTOR)).toBeVisible()
@@ -84,7 +110,7 @@ test("serves the built app at the root and shows the waiting queue", async ({ de
   await capture(page, "app-inbox.png", defaults.scenarios.desktopWidth, fileURLToPath(evidenceUrl(suite.deskEvidence)))
 })
 
-test("opens a saved text item from its direct review address", async ({ deskUrl, deskBundle, page }) => {
+test("opens a saved text item from its direct review address", async ({ deskUrl, page }) => {
   const item = textItem({
     title: "A szállítási díj szövege",
     question: "A díjak szövege egyértelmű?",
@@ -93,8 +119,6 @@ test("opens a saved text item from its direct review address", async ({ deskUrl,
   })
   const { reviewId } = await uploadReview(deskUrl, item.meta, item.files, "2026-12-11T19:00:00.000Z")
   await openDeskPage(page, `${deskUrl}/?review=${encodeURIComponent(reviewId)}`, deskConditions)
-  expect(new URL(page.url()).searchParams.get("review")).toBe(reviewId)
-  await expectBuiltStartPage(page, deskBundle)
   await expectCleanViewer(page, "A szállítási díj szövege")
   await expectScreen(page, "A szállítási díj szövege")
   await expect(page.getByTestId("text-columns")).toBeVisible()
