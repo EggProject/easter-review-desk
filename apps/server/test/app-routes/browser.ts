@@ -43,7 +43,7 @@ process.on("SIGINT", terminate)
 
 try {
   const serve = (dataFolder: string) => Effect.gen(function* () {
-    const staticResponse = yield* loadStatic(webFolder)
+    const staticResponse = yield* loadStatic(webFolder, undefined, "")
     const services = yield* Effect.context<
       FileSystem.FileSystem | SqlClient.SqlClient | IntakeFolder | ImageService | MediaFinalizer | StorageSettings
     >()

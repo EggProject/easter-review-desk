@@ -4,10 +4,38 @@ import { pathToFileURL } from "node:url"
 import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
 import { expect, it } from "@effect/vitest"
 import { Effect } from "effect"
+import { form, textItem, upload } from "@easter-review-desk/test-fixtures/server/reviews/intake/requests"
 import { bundle as dist, document, loadStatic } from "../../src/runtime/settings.ts"
 import { bundleDirectory } from "./bundle-assets.ts"
 import { entry } from "./bundled-entry.ts"
-import { start } from "./process.ts"
+import { openProcess, start } from "./process.ts"
+
+const host = "127.0.0.1"
+const configuredDesk = "https://review.example:8443"
+const configuredHtml = "https://review.example:10000"
+const configuredSplit = [`--desk-origin=${configuredDesk}`, `--html-origin=${configuredHtml}`]
+
+const listener = (port: number) => Effect.acquireRelease(
+  Effect.sync(() => Bun.serve({ hostname: host, port, fetch: () => new Response(null, { status: 204 }) })),
+  (server) => Effect.promise(() => server.stop(true)),
+)
+
+const startPageReferences = (html: string): readonly string[] => {
+  const paths = new Set<string>()
+  for (const match of html.matchAll(/\b(?:src|href)="([^"]+)"/g)) {
+    const value = match[1]
+    if (value === undefined) continue
+    let url: URL
+    try {
+      url = new URL(value, "http://build.invalid/")
+    } catch {
+      continue
+    }
+    if (url.origin !== "http://build.invalid" || url.pathname === "/") continue
+    paths.add(url.pathname)
+  }
+  return [...paths]
+}
 
 it.live("resolves the bundled server's web and OpenAPI paths to the production artifacts", () =>
   Effect.scoped(Effect.gen(function* () {
@@ -39,29 +67,48 @@ it.live("identifies each missing artifact and preserves filesystem failures", ()
     })
   })))
 
-it.live("serves the built application, referenced assets and generated OpenAPI from a fresh process", () =>
+it.live("serves a direct item link with the configured distinct HTML origin on separate listeners", () =>
+  Effect.scoped(Effect.gen(function* () {
+    const folder = yield* tempFolder
+    const htmlPort = yield* Effect.scoped(Effect.map(listener(0), (server) => Number(server.url.port)))
+    const { request } = yield* openProcess(folder, undefined, ["--html-port", String(htmlPort), ...configuredSplit])
+    const index = yield* Effect.promise(() => Bun.file(new URL(settings.static.index, dist)).text())
+    const { reviewId } = yield* upload(request, form(textItem), "distinct HTML origin review")
+    const meta = `<meta name="review-desk-html-origin" content="${configuredHtml}" />`
+    const response = yield* request(`${settings.static.rootPath}?review=${encodeURIComponent(reviewId)}`, {
+      headers: { "accept-encoding": "identity" },
+    })
+    expect(response.status).toBe(200)
+    expect(response.headers.get("content-type")).toMatch(/^text\/html\b/)
+    expect(yield* Effect.promise(() => response.text())).toBe(index.replace("</head>", `${meta}</head>`))
+  })))
+
+it.live("serves the built application, referenced files and generated OpenAPI from a fresh process", () =>
   Effect.scoped(Effect.gen(function* () {
     const request = yield* start(yield* tempFolder, entry)
     const index = yield* Effect.promise(() => Bun.file(new URL(settings.static.index, dist)).text())
-    for (const path of [`${settings.static.rootPath}?review=saved`, settings.static.indexPath]) {
-      const response = yield* request(path)
-      expect(response.status).toBe(200)
-      expect(response.headers.get("content-type")).toMatch(/^text\/html\b/)
-      expect(yield* Effect.promise(() => response.text())).toBe(index.replace("</head>", '<meta name="review-desk-html-origin" content="" /></head>'))
+    const { reviewId } = yield* upload(request, form(textItem), "direct review link")
+    const plainRequest = { headers: { "accept-encoding": "identity" } }
+    for (const path of [`${settings.static.rootPath}?review=${encodeURIComponent(reviewId)}`, settings.static.indexPath]) {
+      const response = yield* request(path, plainRequest)
+      expect(response.status, path).toBe(200)
+      expect(response.headers.get("content-type"), path).toMatch(/^text\/html\b/)
+      expect(yield* Effect.promise(() => response.text()), path).toBe(index.replace("</head>", '<meta name="review-desk-html-origin" content="" /></head>'))
     }
-    const assets = [...index.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map((match) => match[1])
-    expect(assets.length).toBeGreaterThan(0)
-    for (const path of assets) {
-      if (path === undefined) throw new Error("Missing asset path in the built index")
+    const references = startPageReferences(index)
+    expect(references.length).toBeGreaterThan(0)
+    for (const path of references) {
       const file = Bun.file(new URL(path.slice(1), dist))
-      const response = yield* request(path)
-      expect(response.status).toBe(200)
-      expect(response.headers.get("content-type")).toBe(file.type)
+      const response = yield* request(path, plainRequest)
+      expect(response.status, path).toBe(200)
+      expect(response.headers.get("content-type"), path).toBe(file.type)
       const actual = yield* Effect.promise(() => response.bytes())
       const expected = yield* Effect.promise(() => file.bytes())
       expect(Buffer.compare(actual, expected), path).toBe(0)
     }
-    const openapi = yield* request(settings.static.documentPath)
+    const assets = references.filter((path) => path.startsWith("/assets/"))
+    expect(assets.length).toBeGreaterThan(0)
+    const openapi = yield* request(settings.static.documentPath, plainRequest)
     expect(openapi.status).toBe(200)
     expect(openapi.headers.get("content-type")).toMatch(/^application\/json\b/)
     expect(yield* Effect.promise(() => openapi.text())).toBe(yield* Effect.promise(() => Bun.file(document).text()))
@@ -78,7 +125,7 @@ it.live("serves the built application, referenced assets and generated OpenAPI f
     expect([saved.status, saved.headers.get("content-type"), saved.headers.get("content-encoding")]).toEqual([304, null, null])
 
     // What the sign-in page needs before its first screen, compressed. A lost split of the Desk exceeds the limit.
-    const needed = [settings.static.indexPath, ...assets.filter((path) => path !== undefined)]
+    const needed = [settings.static.indexPath, ...assets]
     const sizes = yield* Effect.promise(() => Promise.all([...new Set(needed)].map(async (path) =>
       Bun.gzipSync(await Bun.file(new URL(path.slice(1), dist)).bytes(), { level: settings.delivery.gzipLevel }).length)))
     expect(sizes.reduce((sum, size) => sum + size, 0)).toBeLessThan(settings.tests.signInBytes)
