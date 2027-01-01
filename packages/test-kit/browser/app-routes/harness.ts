@@ -5,7 +5,11 @@ import { startDeskServer } from "./server.ts"
 
 export function deskTest() {
   let bundle = ""
-  const test = base.extend<{ deskUrl: string }>({
+  const test = base.extend<{ deskUrl: string; deskBundle: string }>({
+    deskBundle: async ({}, use) => {
+      if (bundle === "") throw new Error("Missing built application bundle")
+      await use(bundle)
+    },
     deskUrl: async ({}, use) => {
       const server = await startDeskServer(bundle)
       try {

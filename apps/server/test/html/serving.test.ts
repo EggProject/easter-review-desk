@@ -153,19 +153,31 @@ it.live("verifies the frame signal for its resolved review, round and decoded pa
     const verified = yield* verify(binding)
     expect(verified.status).toBe(204)
     expect(verified.headers.get("access-control-allow-origin")).toBe(new URL(desk).origin)
+    expect(verified.headers.get("access-control-allow-credentials")).toBe("true")
+    expect(verified.headers.get("vary")).toBe("Origin")
+    expect(verified.headers.get("cache-control")).toBe("no-store")
+    expect(yield* Effect.promise(() => verified.text())).toBe("")
     for (const origin of ["null", html, "https://foreign.example"]) {
-      expect((yield* verify(binding, origin)).status).toBe(403)
+      const refused = yield* verify(binding, origin)
+      expect(refused.status, origin).toBe(403)
+      expect(refused.headers.get("access-control-allow-origin"), origin).toBeNull()
     }
     const missing = yield* Effect.promise(() => fetch(new URL(frameBindingPath, html), {
       method: "POST", body: JSON.stringify(binding),
     }))
     expect(missing.status).toBe(403)
-    for (const claim of [
-      { ...binding, path: "index.html" },
-      { ...binding, reviewId: "other-review" },
-      { ...binding, round: round + 1 },
-      { ...binding, token: second.token },
-    ]) expect((yield* verify(claim)).status).toBe(400)
+    expect(missing.headers.get("access-control-allow-origin")).toBeNull()
+    for (const mismatch of [
+      { path: "index.html" },
+      { reviewId: "other-review" },
+      { round: round + 1 },
+      { token: second.token },
+    ]) {
+      const rejected = yield* verify({ ...binding, ...mismatch })
+      const field = Object.keys(mismatch).join()
+      expect(rejected.status, field).toBe(400)
+      expect(rejected.headers.get("access-control-allow-origin"), field).toBe(new URL(desk).origin)
+    }
     const body = JSON.stringify(binding)
     const padded = (length: number) => body + " ".repeat(length - body.length)
     expect((yield* verifyBody(padded(frameReceiptLimit))).status).toBe(204)

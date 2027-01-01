@@ -4,11 +4,14 @@ import { config as defaults } from "@easter-review-desk/browser-harness/config"
 import { screenshotAnimations } from "../../playwright.config.ts"
 import { reviewsRoutes } from "@easter-review-desk/http-contract/reviews/group"
 import { evidenceUrl, suite } from "./config.ts"
-import { mkdir } from "node:fs/promises"
+import { mkdir, readFile } from "node:fs/promises"
+import { extname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { expect, type Locator, type Page } from "@playwright/test"
 import { LIST_SELECTOR } from "../inbox/read.ts"
 import { file, postComment, postDecision, readDecisionDetail, readDeskReviews, submitSample, uploadReview, type UploadFile } from "@easter-review-desk/test-fixtures/browser/app-routes/api"
+import { authenticate } from "@easter-review-desk/browser-harness/browser/login"
+import { startProductionDesk } from "../live-page-submit/service.ts"
 import { deskTest } from "./harness.ts"
 import { archiveHtmlItem, png, pairItem, textItem, type FixtureItem } from "./fixtures.ts"
 import {
@@ -22,6 +25,67 @@ import {
   waitForInboxRows,
 } from "./reads.ts"
 const test = deskTest()
+
+const expectedMediaTypes = new Map<string, RegExp>([
+  [".css", /^text\/css\b/],
+  [".ico", /^image\/(?:x-icon|vnd\.microsoft\.icon)\b/],
+  [".js", /^text\/javascript\b/],
+  [".png", /^image\/png\b/],
+  [".svg", /^image\/svg\+xml\b/],
+])
+
+async function expectBuiltStartPage(page: Page, bundle: string): Promise<void> {
+  const address = page.url()
+  const plainRequest = { headers: { "accept-encoding": "identity" } }
+  const response = await page.request.get(address, plainRequest)
+  expect(response.status(), address).toBe(200)
+  expect(response.headers()["content-type"], address).toMatch(/^text\/html\b/)
+  const built = await readFile(join(bundle, "index.html"), "utf8")
+  const expectedHtml = built.replace("</head>", '<meta name="review-desk-html-origin" content="" /></head>')
+  const html = await response.text()
+  expect(html, "start page with the production HTML origin meta").toBe(expectedHtml)
+  expect(html.match(/<meta name="review-desk-html-origin" content="" \/>/g), "inserted HTML origin meta").toHaveLength(1)
+  await expect(page.locator('meta[name="review-desk-html-origin"]')).toHaveAttribute("content", "")
+  const references = await page.evaluate((source) => {
+    const start = new DOMParser().parseFromString(source, "text/html")
+    const paths = new Set<string>()
+    for (const element of start.querySelectorAll("script[src], link[href]")) {
+      const value = element.getAttribute("src") ?? element.getAttribute("href")
+      if (!value) continue
+      const url = new URL(value, location.href)
+      if (url.origin === location.origin && url.pathname !== "/") paths.add(url.pathname)
+    }
+    return [...paths]
+  }, html)
+  expect(references.length, "built page references").toBeGreaterThan(0)
+  for (const path of references) {
+    const file = join(bundle, path.slice(1))
+    const expected = await readFile(file)
+    const media = expectedMediaTypes.get(extname(file))
+    if (media === undefined) throw new Error(`Unknown media type for ${path}`)
+    const asset = await page.request.get(new URL(address).origin + path, plainRequest)
+    expect(asset.status(), path).toBe(200)
+    expect(asset.headers()["content-type"], path).toMatch(media)
+    expect(Buffer.compare(await asset.body(), expected), path).toBe(0)
+  }
+}
+
+test("compares the authenticated direct item page and its assets with the web build", async ({ deskBundle, page }) => {
+  const desk = await startProductionDesk()
+  try {
+    await authenticate(page.context(), desk.url)
+    const item = textItem({ title: "Közvetlen megnyitás", question: "Megnyílik a tétel?" })
+    const { reviewId } = await uploadReview(desk.url, item.meta, item.files)
+    const address = new URL("/", desk.url)
+    address.searchParams.set("review", reviewId)
+    await openDeskPage(page, address.href, deskConditions)
+    await expectCleanViewer(page, "Közvetlen megnyitás")
+    expect(new URL(page.url()).searchParams.get("review")).toBe(reviewId)
+    await expectBuiltStartPage(page, deskBundle)
+  } finally {
+    await desk.stop()
+  }
+})
 
 test("serves the built app at the root and shows the waiting queue", async ({ deskUrl, page, request }) => {
   const root = await request.get(deskUrl)
