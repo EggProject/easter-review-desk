@@ -21,7 +21,7 @@ export async function exchangeToken(auth: Identity, desk: string, request: Reque
   if (form.size !== 6 || form.get("grant_type") !== "authorization_code" || form.get("client_id") !== extensionClientId(desk) ||
     !form.get("code") || !/^[A-Za-z0-9._~-]{43,128}$/.test(form.get("code_verifier") ?? "") ||
     form.get("resource") !== extensionResource(desk) || form.get("redirect_uri") !== extensionRedirect(origin) ||
-    request.headers.has("authorization") || request.headers.has("cookie")) return error(400)
+    request.headers.has("authorization") || request.headers.has("cookie") || request.headers.has("dpop")) return error(400)
 
   const response = await auth.handler(request)
   if (!response.ok) return response

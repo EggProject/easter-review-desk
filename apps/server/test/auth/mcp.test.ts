@@ -209,6 +209,51 @@ it.effect("registers the public extension OAuth client with one exclusive resour
   expect(links).toEqual([{ clientId: extensionClientId, resourceId: extensionResource }])
 }))
 
+it.live("rejects incomplete or repeated extension scopes before authorization and before accepting consent", () =>
+  Effect.scoped(Effect.gen(function* () {
+    const { auth } = yield* createProtectedRoute
+    const { cookie } = yield* createReader(auth)
+    const query = new URLSearchParams({
+      client_id: extensionClientId, resource: extensionResource, redirect_uri: installedRedirect,
+      response_type: "code", state: randomUUID(), prompt: "consent",
+      code_challenge_method: "S256", code_challenge: randomBytes(32).toString("base64url"),
+    })
+    const authorize = (method: "GET" | "POST") => Effect.promise(() => auth.handler(new Request(
+      issuer + "/oauth2/authorize" + (method === "GET" ? "?" + query.toString() : ""),
+      { method, headers: { cookie, origin }, ...(method === "POST" ? { body: query } : {}) },
+    )))
+    const invalidScope = Effect.fnUntraced(function* (response: Response) {
+      expect(response.status).toBe(400)
+      expect(response.headers.has("location")).toBe(false)
+      const error: unknown = yield* Effect.promise(() => response.json())
+      expect(error).toMatchObject({ error: "invalid_scope" })
+    })
+    for (const scope of [extensionScopes[0], [...extensionScopes, extensionScopes[1]].join(" "), ""]) {
+      query.set("scope", scope)
+      yield* invalidScope(yield* authorize("GET"))
+      yield* invalidScope(yield* authorize("POST"))
+    }
+    query.set("scope", extensionScopes.join(" "))
+    query.delete("resource")
+    for (const method of ["GET", "POST"] as const) {
+      const missing = yield* authorize(method)
+      expect(missing.status).toBe(400)
+      const error: unknown = yield* Effect.promise(() => missing.json())
+      expect(error).toMatchObject({ error: "invalid_target" })
+    }
+    query.set("resource", extensionResource)
+    const consent = yield* authorize("GET")
+    const target = new URL(required(consent.headers.get("location")), origin)
+    expect(target.pathname).toBe("/consent")
+    for (const scope of [extensionScopes[0], [...extensionScopes, extensionScopes[0]].join(" ")]) {
+      const response = yield* Effect.promise(() => auth.handler(new Request(issuer + "/oauth2/consent", {
+        method: "POST", headers: { cookie, origin, "content-type": "application/json" },
+        body: JSON.stringify({ accept: true, scope, oauth_query: target.search.slice(1) }),
+      })))
+      yield* invalidScope(response)
+    }
+  })))
+
 it.live("rotates the unpacked callback without transferring its connections or disturbing the installed build", () =>
   Effect.scoped(Effect.gen(function* () {
     const { auth, route, database, secret, pglite } = yield* createProtectedRoute
@@ -309,6 +354,12 @@ it.effect("returns the minimal account field only for the extension authorizatio
   const issuedExtension = extensionToken(yield* Effect.promise(() => extensionResponse.json()))
   expect(issuedExtension.account).toEqual({ id: user.id, email: user.email })
   expect(issuedExtension.scope.split(" ").sort()).toEqual([...extensionScopes].sort())
+  for (const method of ["GET", "PATCH"]) {
+    const path = "/api/preferences"
+    const headers = { authorization: "Bearer " + issuedExtension.access_token }
+    const preferences = yield* route(new Request(origin + path, { method, headers }), path)
+    expect(preferences?.status).toBe(401)
+  }
   const crossResourceQuery = new URLSearchParams({
     client_id: extensionClientId,
     redirect_uri: installedRedirect,

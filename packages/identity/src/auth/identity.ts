@@ -15,6 +15,16 @@ import { extensionClientId, extensionResource, extensionScopes, permitsExtension
 import { registerExtensionClient } from "./extension-registration.ts"
 
 const login = Schema.Struct({ email: Schema.NonEmptyString })
+const authorization = Schema.Struct({
+  client_id: Schema.String, scope: Schema.optional(Schema.Unknown), resource: Schema.optional(Schema.Unknown),
+})
+const consent = Schema.Struct({ accept: Schema.Literal(true), oauth_query: Schema.String, scope: Schema.optional(Schema.Unknown) })
+
+function requireExtensionScopes(scope: unknown) {
+  if (typeof scope !== "string" || !permitsExtensionGrant(scope.split(" "))) {
+    throw new APIError("BAD_REQUEST", { error: "invalid_scope" })
+  }
+}
 
 async function prepareIdentity(
   database: NonNullable<BetterAuthOptions["database"]>,
@@ -59,8 +69,26 @@ async function prepareIdentity(
     ],
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
-        if (ctx.path !== "/sign-in/email") return
         const body: unknown = ctx.body
+        if (ctx.path === "/oauth2/authorize") {
+          const input: unknown = ctx.method === "POST" ? body : ctx.query
+          if (Schema.is(authorization)(input) && input.client_id === extensionClientId(baseURL)) {
+            requireExtensionScopes(input.scope)
+            if (typeof input.resource !== "string" || !input.resource) {
+              throw new APIError("BAD_REQUEST", { error: "invalid_target" })
+            }
+          }
+          return
+        }
+        if (ctx.path === "/oauth2/consent" && Schema.is(consent)(body)) {
+          const query = new URLSearchParams(body.oauth_query)
+          if (query.get("client_id") === extensionClientId(baseURL)) {
+            requireExtensionScopes(query.get("scope"))
+            if (body.scope !== undefined) requireExtensionScopes(body.scope)
+          }
+          return
+        }
+        if (ctx.path !== "/sign-in/email") return
         if (!Schema.is(login)(body)) throw new APIError("BAD_REQUEST")
         if (!await counter.reserve(body.email.toLowerCase(), now())) throw new APIError("FORBIDDEN", { message: "A belépés átmenetileg zárolva van." })
       }),
