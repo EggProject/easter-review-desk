@@ -2,13 +2,14 @@ import type { Comment } from "@easter-review-desk/domain-schemas/review"
 import type { CommentRequest } from "@easter-review-desk/http-contract/reviews/requests"
 import { DateTime, Effect, Schema } from "effect"
 import { SqlClient } from "effect/sql"
+import { writeTransaction } from "../../write-transaction.ts"
 import { readItem } from "./item.ts"
 
 export const commentId = (reviewId: string, n: number) => `c-${reviewId}-${String(n)}`
 
 export const comment = Effect.fnUntraced(function* (reviewId: string, { author, text }: CommentRequest) {
   const sql = yield* SqlClient.SqlClient
-  return yield* sql.withTransaction(Effect.gen(function* () {
+  return yield* writeTransaction(sql, Effect.gen(function* () {
     yield* readItem(reviewId)
     const at = DateTime.formatIso(yield* DateTime.now)
     const [row] = yield* sql`

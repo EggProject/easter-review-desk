@@ -4,6 +4,7 @@ import { RequestAccess } from "./services.ts"
 import { Effect, Layer, ManagedRuntime } from "effect"
 import type { Operation } from "./operations.ts"
 import { respond } from "./transport.ts"
+import { requestLifetime } from "./request-lifetime.ts"
 
 export { collectOperations } from "./operations.ts"
 
@@ -109,6 +110,7 @@ export const server = Effect.fnUntraced(function* <R>(
   access: RequestAccess["Service"],
   disableLogger: boolean,
 ) {
+  const lifetime = requestLifetime()
   const roles = new WeakMap<Request, AccessRole>()
   const requestMetadata = new WeakMap<Request, RequestMetadata>()
   const staticWords = new Map<string, string>()
@@ -178,7 +180,8 @@ export const server = Effect.fnUntraced(function* <R>(
       const principal: AccessRole = ctx.submissionPrincipal === "desk" ? "desk" : "extension"
       const decodedParams = routeParams(params, ctx.decodedSegments, namedIndexes, wildcardIndex)
       if (decodedParams === null) return Effect.succeed(new Response(null, { status: 404 }))
-      return respond(route, copyRequestWithUrl(req, ctx.originalUrl), decodedParams, principal, disableLogger)
+      return respond(route, copyRequestWithUrl(req, ctx.originalUrl), decodedParams, principal,
+        disableLogger, lifetime.signal, lifetime.trackStream)
     }
     const targets: Array<{ readonly target: string; readonly internal: boolean }> = [{ target: path, internal: false }]
     if (wildcard) {
@@ -206,24 +209,26 @@ export const server = Effect.fnUntraced(function* <R>(
     }
   }
   const built = application.build()
+  yield* Effect.addFinalizer(() => Effect.promise(() => lifetime.close()))
+  const dispatch = async (request: Request) => {
+    const rawPath = requestPathname(request)
+    const segments = splitPathSegments(rawPath)
+    if (segments === null) {
+      requestMetadata.set(request, { original: request, invalid: true, decodedSegments: undefined })
+      return built.fetch(request)
+    }
+    const targetUrl = requestUrlWithPath(request, rawPath, matchingPath(segments, staticWords))
+    if (targetUrl === request.url) {
+      requestMetadata.set(request, { original: request, invalid: false, decodedSegments: undefined })
+      return built.fetch(request)
+    }
+    const decodedSegments = segments.map(({ decoded }) => decoded)
+    const matchingRequest = copyRequestWithUrl(request, targetUrl)
+    requestMetadata.set(matchingRequest, { original: request, invalid: false, decodedSegments })
+    return built.fetch(matchingRequest)
+  }
   return {
     routes: built.routeList.filter(({ meta }) => !meta.internal),
-    fetch: async (request: Request) => {
-      const rawPath = requestPathname(request)
-      const segments = splitPathSegments(rawPath)
-      if (segments === null) {
-        requestMetadata.set(request, { original: request, invalid: true, decodedSegments: undefined })
-        return built.fetch(request)
-      }
-      const targetUrl = requestUrlWithPath(request, rawPath, matchingPath(segments, staticWords))
-      if (targetUrl === request.url) {
-        requestMetadata.set(request, { original: request, invalid: false, decodedSegments: undefined })
-        return built.fetch(request)
-      }
-      const decodedSegments = segments.map(({ decoded }) => decoded)
-      const matchingRequest = copyRequestWithUrl(request, targetUrl)
-      requestMetadata.set(matchingRequest, { original: request, invalid: false, decodedSegments })
-      return built.fetch(matchingRequest)
-    },
+    fetch: (request: Request) => lifetime.fetch(request, dispatch),
   }
 })

@@ -28,7 +28,6 @@ export const writeMark = Effect.fnUntraced(function* (
   const { n } = input
   const agentAt = input.author === "agent" ? DateTime.formatIso(yield* DateTime.now) : undefined
   const write = (picture?: MarkPicture, name?: string) => {
-    if (name !== undefined) record(name)
     const marker = {
       ...Struct.omit(input, ["kind", "color", "shape", "picture", "htmlPage"]), id, note,
       ...markAppearance(input.kind, input),
@@ -41,13 +40,18 @@ export const writeMark = Effect.fnUntraced(function* (
     `.pipe(Effect.as(marker))
   }
 
-  if (target.type === "html" && target.picture !== undefined) {
-    const selection = yield* selectionBytes(target.picture)
-    return yield* saveSelection(folder, target.picture, selection, write)
-  }
-  if (target.type === "image") {
-    const crop = yield* saveCrop(folder, target.name, target.area)
-    return yield* write(crop.picture, crop.name)
+  const capture = target.type === "html" && target.picture !== undefined
+    ? saveSelection(folder, target.picture, yield* selectionBytes(target.picture))
+    : target.type === "image" ? saveCrop(folder, target.name, target.area) : undefined
+  if (capture) {
+    // Record ownership only after the file operation finishes. Keep the
+    // following row insert interruptible while it waits on the database.
+    const saved = yield* Effect.uninterruptible(Effect.gen(function* () {
+      const result = yield* capture
+      record(result.name)
+      return result
+    }))
+    return yield* write(saved.picture, saved.name)
   }
   return yield* write()
 })

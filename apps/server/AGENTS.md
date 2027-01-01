@@ -299,6 +299,7 @@ always required on the command line. Add `--port 0` to the [server command](#pos
 | `storage.pictureExtension`, `storage.noFollow` | Stored submission keys require `.png` and media reads require `true` for symlink protection. |
 | `archiveWriteConcurrency` | Positive integer limiting simultaneous exclusive writes of buffered ZIP members. Defaults to 4, capped by the available parallelism. |
 | `archiveBatchChunks` | Streamed ZIP writes group 1 through 64 chunks. The default 64 preserves the original upper bound on buffered chunks. |
+| `mediaReadBytes` | Read at most this many bytes at a time from the open media file. Use a positive safe integer. The default is 65,536 bytes. The last read stops at the end of the requested range. |
 | `maxRequestBytes` | Positive safe integer, initially 9007199254740991 bytes. This transport limit must accommodate multipart overhead and ZIP files. The contract still requires ZIP above 5,000,000 bytes. |
 | `extension.origin`, `extension.method`, `extension.submissionSuffix` | `chrome-extension://` allows valid Chrome IDs. Append one valid ID to restrict access to that extension. Only POST and the slash suffix on the contract submission route are accepted. |
 | `frame.keyBytes`, `frame.tokenBytes` | Random HMAC key of 32 bytes (32 to 64) and independent random identifier of 16 bytes. The identifier must pass the contract FrameToken schema before listeners start. |

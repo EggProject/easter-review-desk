@@ -54,7 +54,7 @@ export function transfers(limits: Settings["mcp"], desk: string, secret: string,
       }).catch(() => undefined)
       const id = verified?.payload.sub
       if (!id) return refused()
-      if (request.method === "GET") return dispatch(new Request(desk + id))
+      if (request.method === "GET") return dispatch(new Request(desk + id, { signal: request.signal }))
       const slot = pending.get(id)
       if (!slot || slot.claimed || request.method !== "PUT") return refused()
       slot.claimed = true

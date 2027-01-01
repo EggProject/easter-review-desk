@@ -1,6 +1,7 @@
 import { config as settings, type ServerConfig, apiPrefix, ConflictingAuthority, type ListenerRole, requestTrust } from "../settings.ts"
 import { LiveEvents } from "@easter-review-desk/event-delivery/live"
 import { access } from "./identity.ts"
+import { stopIncompleteBodyOnShutdown } from "./incoming.ts"
 import { openIdentity } from "@easter-review-desk/identity/identity"
 import { collectOperations, server as createServer } from "@easter-review-desk/hyper-transport/server"
 import { htmlPrefix, frameBindingPath } from "@easter-review-desk/frame-messages/frame-messages"
@@ -36,6 +37,7 @@ export const serve = (config: ServerConfig, observe?: (request: Request) => void
   const context = yield* Layer.build(services(config.dataFolder, Layer.succeedContext(store)))
   const clock = yield* Clock.Clock
 
+  const stopping = new AbortController()
   const listeners = new WeakMap<Request, ListenerRole>()
   let handle: ((request: Request) => Promise<Response>) | undefined
   const listen = (port: number, role: ListenerRole) => Effect.acquireRelease(
@@ -46,8 +48,9 @@ export const serve = (config: ServerConfig, observe?: (request: Request) => void
         ...transport,
         fetch: (request): Response | Promise<Response> => {
           if (!handle) return new Response(null, { status: 503 })
-          listeners.set(request, role)
-          return handle(request)
+          const input = stopIncompleteBodyOnShutdown(request, stopping.signal)
+          listeners.set(input, role)
+          return handle(input)
         },
       }),
       catch: (cause) => new ListenerBindingFailed({ host: config.host, port, cause }),
@@ -101,7 +104,10 @@ export const serve = (config: ServerConfig, observe?: (request: Request) => void
     check, settings.tests.disableLogger).pipe(Effect.catchDefect((cause) => Effect.fail(routerFailure(cause))))
   yield* Effect.acquireRelease(
     Effect.sync(() => { handle = web.fetch }),
-    () => Effect.sync(() => { handle = undefined }),
+    () => Effect.sync(() => {
+      handle = undefined
+      stopping.abort()
+    }),
   )
   yield* Effect.sync(() => { console.log(JSON.stringify({ url: server.url.origin })) })
   return yield* Effect.never

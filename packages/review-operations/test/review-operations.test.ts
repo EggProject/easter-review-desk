@@ -18,7 +18,7 @@ import sharp from "sharp"
 
 const settings = Layer.succeed(StorageSettings, {
   database: { postgres: { collation: "C", port: 5432, maxConnections: 1 } },
-  archiveWriteConcurrency: 1, archiveBatchChunks: 1,
+  archiveWriteConcurrency: 1, archiveBatchChunks: 1, mediaReadBytes: 1024,
   storage: {
     media: "assets", intakePrefix: ".intake-", archivePrefix: ".archive-", submissionPrefix: ".post-",
     payload: "payload", singleFile: "single", pictures: "images", pictureExtension: ".png", noFollow: true,

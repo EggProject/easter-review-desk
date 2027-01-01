@@ -38,3 +38,16 @@ it.live("reports an empty media response with the source path and reason", () =>
     await expect(withMarkPictures(read, (download) => download(src)))
       .rejects.toThrow(`${src}: a kivágott kép nem olvasható. A kép üres.`)
   }))
+
+it.live("rejects a picture stream that ends before its announced length", () =>
+  Effect.promise(async () => {
+    const src = mediaPrefix + "interrupted.png"
+    const read = Object.assign(() => Promise.resolve(new Response(new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new Uint8Array([137, 80]))
+        controller.close()
+      },
+    }), { headers: { "content-length": "4" } })), { files: files() })
+    await expect(withMarkPictures(read, (download) => download(src)))
+      .rejects.toThrow(`${src}: a kivágott kép nem olvasható. A kép hiányos.`)
+  }))

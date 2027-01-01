@@ -3,6 +3,7 @@ import { join } from "node:path"
 import { Effect, FileSystem } from "effect"
 import { SqlClient } from "effect/sql"
 import { IntakeFolder } from "../intake/save.ts"
+import { writeTransaction } from "../../write-transaction.ts"
 
 export interface MarkCaptures {
   readonly folder: string
@@ -17,9 +18,7 @@ export const withMarkTransaction = Effect.fnUntraced(function* <A, E, R>(
   const fs = yield* FileSystem.FileSystem
   const folder = yield* IntakeFolder
   const names: Array<string> = []
-  // A failed commit may have persisted the rows that refer to these captures.
-  return yield* sql.withTransaction(write({ folder, record: (name) => { names.push(name) } }).pipe(
-    Effect.onError(() => Effect.forEach(names,
-      (name) => fs.remove(join(folder, storage.media, name), { force: true }).pipe(Effect.orDie), { discard: true })),
-  )).pipe(Effect.uninterruptible)
+  const discardFreshFiles = () => Effect.forEach(names,
+    (name) => fs.remove(join(folder, storage.media, name), { force: true }).pipe(Effect.orDie), { discard: true })
+  return yield* writeTransaction(sql, write({ folder, record: (name) => { names.push(name) } }), discardFreshFiles)
 })

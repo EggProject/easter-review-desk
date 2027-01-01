@@ -7,7 +7,7 @@ import { SqlClient } from "effect/sql"
 import sharp from "sharp"
 import { hash, member, picture, readMedia, zipFile } from "@easter-review-desk/test-fixtures/server/reviews/intake/assets"
 import { webIntake } from "./http.ts"
-import { base, form, json, upload, uploadHeaders } from "@easter-review-desk/test-fixtures/server/reviews/intake/requests"
+import { base, decide, form, json, upload, uploadHeaders } from "@easter-review-desk/test-fixtures/server/reviews/intake/requests"
 import { readState } from "./state.ts"
 import { inIntakeStore } from "./store.ts"
 
@@ -38,6 +38,35 @@ const refused = Effect.fnUntraced(function* (response: Response) {
   expect(response.status, JSON.stringify(result)).toBe(422)
   return Schema.decodeUnknownSync(UploadRefused)(result)
 })
+
+const durableState = Effect.fnUntraced(function* (folder: string) {
+  const fs = yield* FileSystem.FileSystem
+  const sql = yield* SqlClient.SqlClient
+  const media = join(folder, storage.media)
+  const paths = (yield* fs.readDirectory(media, { recursive: true })).sort()
+  return {
+    items: yield* sql`SELECT * FROM review_identity ORDER BY id`,
+    rounds: yield* sql`SELECT * FROM review_round ORDER BY review_id, n`,
+    intake: yield* sql`SELECT * FROM review_intake ORDER BY review_id, n`,
+    lifecycle: yield* sql`SELECT * FROM review_lifecycle ORDER BY review_id`,
+    decisions: yield* sql`SELECT * FROM review_decision ORDER BY id`,
+    comments: yield* sql`SELECT * FROM review_comment ORDER BY review_id, n`,
+    marks: yield* sql`SELECT * FROM review_mark ORDER BY review_id, round, n`,
+    frames: yield* sql`SELECT * FROM review_frame_result ORDER BY review_id, round, frame_id`,
+    tasks: yield* sql`SELECT * FROM follow_task ORDER BY task_id`,
+    media: yield* Effect.forEach(paths, (path) => Effect.gen(function* () {
+      const file = join(media, path)
+      const info = yield* fs.stat(file)
+      return { path, type: info.type, hash: info.type === "File" ? hash(yield* fs.readFile(file)) : null }
+    })),
+  }
+})
+
+const temporaryMediaEntries = (media: ReadonlyArray<{ readonly path: string }>) =>
+  media.filter(({ path }) => path.split("/").some((part) =>
+    part.startsWith(storage.intakePrefix) || part.startsWith(storage.archivePrefix) ||
+    part.startsWith(storage.submissionPrefix) || part.endsWith(".tmp") || part.endsWith(".part")))
+    .map(({ path }) => path)
 
 it.effect.each([4_999_999, 5_000_000])("accepts %i raw bytes and refuses 5,000,001, multiple files and HTML without a ZIP", (size) =>
   inIntakeStore((folder) => Effect.gen(function* () {
@@ -70,6 +99,37 @@ it.effect.each([4_999_999, 5_000_000])("accepts %i raw bytes and refuses 5,000,0
       const error = yield* refused(yield* request("/api/reviews/", { method: "POST", headers: uploadHeaders, body }))
       expect(error, label).toMatchObject({ reason: "zip", message: "The upload must be a ZIP." })
       expect(yield* counts(folder), label).toStrictEqual({ items: 1, rounds: 1, media: 1 })
+    }
+  })))
+
+it.effect("refuses 5,000,001 raw bytes after a decided upload with the complete history intact and no temporary or partial files", () =>
+  inIntakeStore((folder) => Effect.gen(function* () {
+    const request = yield* webIntake
+    const exact = new Uint8Array(5_000_000).fill(43)
+    const first = yield* upload(request, form(video, ["card.mp4", new Blob([exact])]), "exact content limit")
+    const stored = yield* readState(first.reviewId)
+    expect(yield* readMedia(join(folder, storage.media), stored.media.files, "card.mp4")).toMatchObject({
+      bytes: Buffer.from(exact), hash: hash(exact),
+    })
+    yield* decide(request, first.reviewId, "Keep the recording.")
+    const before = yield* durableState(folder)
+    expect(before.items).toHaveLength(1)
+    expect(before.rounds).toHaveLength(1)
+    expect(before.decisions).toHaveLength(1)
+    expect(temporaryMediaEntries(before.media)).toStrictEqual([])
+    const oversized = new Blob([new Uint8Array(5_000_001)])
+    for (const [label, meta] of [
+      ["new review", video],
+      ["correction", { ...video, reviewId: first.reviewId }],
+    ] as const) {
+      const response = yield* request("/api/reviews/", { method: "POST", headers: uploadHeaders, body: form(meta, ["card.mp4", oversized]) })
+      const result = yield* json(response)
+      expect(response.status, label).toBe(422)
+      expect(response.headers.get("content-type")?.split(";")[0], label).toBe("application/json")
+      expect(result, label).toStrictEqual({ _tag: "UploadRefused", reason: "zip", message: "The upload must be a ZIP." })
+      const after = yield* durableState(folder)
+      expect(after, label).toStrictEqual(before)
+      expect(temporaryMediaEntries(after.media), label).toStrictEqual([])
     }
   })))
 

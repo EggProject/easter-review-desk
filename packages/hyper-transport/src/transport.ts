@@ -6,7 +6,8 @@ import type { Operation } from "./operations.ts"
 import { apiPrefix } from "./runtime/request-trust.ts"
 
 export const respond = Effect.fnUntraced(function* <R>(
-  route: Operation<R>, request: Request, params: Readonly<Record<string, string>>, principal: "desk" | "extension", disableLogger: boolean,
+  route: Operation<R>, request: Request, params: Readonly<Record<string, string>>, principal: "desk" | "extension",
+  disableLogger: boolean, stopping: AbortSignal, trackStream: () => () => void,
 ) {
   const run = route.path.startsWith(apiPrefix)
     ? Effect.flatMap(checkWriteHeaders, (response) => response === undefined ? route.handler : Effect.succeed(response))
@@ -20,12 +21,18 @@ export const respond = Effect.fnUntraced(function* <R>(
     }),
   )
   let result: Response | undefined
-  yield* HttpEffect.toHandled(operation, (_, response) =>
+  // Install this first so it runs after every finalizer of the request,
+  // including when ownership of the scope passes to the response body.
+  let finished: (() => void) | undefined
+  const onClose = Effect.addFinalizer(() => Effect.sync(() => { finished?.() }))
+  yield* HttpEffect.toHandled(Effect.andThen(onClose, operation), (_, response) =>
     Effect.contextWith((context) => {
       const withoutBody = request.method === "HEAD"
-      const output = HttpServerResponse.omitsBody(response, withoutBody)
-        ? response : HttpEffect.scopeTransferToStream(response)
-      result = HttpServerResponse.toWeb(output, { withoutBody, context, signal: request.signal })
+      const streaming = response.body._tag === "Stream" && !HttpServerResponse.omitsBody(response, withoutBody)
+      if (streaming) finished = trackStream()
+      const output = streaming ? HttpEffect.scopeTransferToStream(response) : response
+      const signal = streaming ? AbortSignal.any([request.signal, stopping]) : request.signal
+      result = HttpServerResponse.toWeb(output, { withoutBody, context, signal })
       return Effect.void
     }), disableLogger ? HttpMiddleware.withLoggerDisabled : HttpMiddleware.logger).pipe(
       Effect.provideService(HttpServerRequest.HttpServerRequest, HttpServerRequest.fromWeb(request)),

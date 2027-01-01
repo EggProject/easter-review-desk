@@ -17,17 +17,19 @@ export function access(auth: Identity, secret: string, desk: string, html: strin
     file: (request) => files.handle(request, dispatch),
   })
   return (request: Request, path: string, submit?: () => Promise<Response>) => Effect.gen(function* () {
-    const result = yield* Effect.promise(() => route(request, path, submit))
+    const result = yield* Effect.uninterruptible(Effect.promise(() => route(request, path, submit)))
     if (typeof result !== "function") return result
-    // The adapter invokes this callback with a checked-out connection.
-    return yield* Effect.tryPromise({
-      try: (signal) => result((write) => Effect.runPromise(commitPreferences(
+    // Signal cancellation immediately, then wait for the checked-out
+    // connection and the publication permit before the request can close.
+    return yield* Effect.callback<Response>((resume, signal) => {
+      const settled = result((write) => Effect.runPromise(commitPreferences(
         Effect.promise(write),
         (user): Effect.Effect<CommittedEvent | null> => Effect.succeed(user === null ? null : { kind: "preferences" }),
-      ), { signal })),
-      catch: (cause) => cause,
-    }).pipe(
-      Effect.catch(() => Effect.succeed(new Response(null, { status: 500, headers: { "cache-control": "no-store" } }))),
-    )
+      ), { signal })).then(
+        (response) => { resume(Effect.succeed(response)) },
+        () => { resume(Effect.succeed(new Response(null, { status: 500, headers: { "cache-control": "no-store" } }))) },
+      )
+      return Effect.promise(() => settled)
+    })
   })
 }

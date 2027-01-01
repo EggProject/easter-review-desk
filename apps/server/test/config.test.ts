@@ -82,6 +82,7 @@ it("refuses invalid settings before serving", () => {
     ...[{ port: 0 }, { port: 65536 }, { maxConnections: 2 }, { collation: "en_US" }]
       .map((value) => ({ database: { postgres: { ...config.database.postgres, ...value } } })),
     { archiveWriteConcurrency: 0 }, { archiveWriteConcurrency: -1 }, { archiveWriteConcurrency: 1.5 },
+    { mediaReadBytes: 0 }, { mediaReadBytes: 1.5 }, { mediaReadBytes: 2 ** 53 },
     { archiveBatchChunks: 0 }, { archiveBatchChunks: 65 }, { archiveBatchChunks: 1.5 },
     ...[{ pairConcurrency: 1 }, { fanoutConcurrency: 1 }, { blockBytes: 0 }, { blockBytes: config.tests.recordingBytes + 1 },
       { recordingBytes: config.tests.bunBodyLimit }, { multipartBytes: config.tests.recordingBytes },

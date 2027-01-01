@@ -5,7 +5,7 @@ import { DateTime, Effect } from "effect"
 import { SqlClient } from "effect/sql"
 import { checkTargets } from "@easter-review-desk/submission-access/targets"
 import { readSharedTargets } from "../queries/shared-targets.ts"
-import { MediaFinalizer } from "@easter-review-desk/storage/media"
+import { writeWithMedia } from "../write-transaction.ts"
 import { stagePictures } from "./media.ts"
 import { SubmissionRefusal, SubmissionTargetDenied } from "./refusal.ts"
 import { encodeMarks } from "./rows.ts"
@@ -18,12 +18,11 @@ export const prepareSubmission = Effect.fnUntraced(function* (
     return yield* new SubmissionRefusal({ reason: "empty-assignment-target", message: "Assignment targets must be non-empty." })
   }
   const sql = yield* SqlClient.SqlClient
-  const finalizer = yield* MediaFinalizer
   const id = randomUUID()
   const pictures = yield* stagePictures(folder, id, marks)
   const sentAt = DateTime.formatIso(yield* DateTime.now)
   const saved: Submission = { ...input, id, sentAt, marks: pictures.marks }
-  return sql.withTransaction(Effect.gen(function* () {
+  return writeWithMedia(sql, pictures, Effect.gen(function* () {
     if (principal === "extension" && (input.sessionId !== undefined || input.issueKey !== undefined)) {
       // Lock in intake order and keep all target sources stable until commit.
       yield* sql`LOCK TABLE review_intake, review_lifecycle, submission IN SHARE ROW EXCLUSIVE MODE`
@@ -34,8 +33,6 @@ export const prepareSubmission = Effect.fnUntraced(function* (
       VALUES (${id}, ${saved.pageUrl}, ${saved.pageTitle}, ${sentAt}, ${encodeMarks(saved.marks)},
               ${saved.issueKey ?? null}, ${saved.sessionId ?? null})
     `
-    // Keep every picture in one rename and let the database commit only after it succeeds.
-    yield* finalizer.finalize(pictures.staged, pictures.destination)
     return saved
   })).pipe(Effect.catchTags({ SqlError: Effect.die, PlatformError: Effect.die }))
 })
