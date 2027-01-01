@@ -579,6 +579,10 @@ const sampleTasks = [
     outputs: [".turbo/vitest-report*.json"] },
   { directory: "packages/upgrade-checks", kind: "test", paths: ["test/upgrade-checks.test.ts", "src/upgrade-checks.ts", "src/deploy/check.ts"],
     outputs: [".turbo/vitest-report*.json"] },
+  ...["button", "dialog"].map(name => ({
+    directory: "packages/ui-" + name, kind: "test", paths: ["test/" + name + ".test.ts", "src/" + name + ".ts", "src/" + name + ".css"],
+    outputs: [".turbo/vitest-report*.json"]
+  })),
   ...[...contractPackages, ...markingPackages, ...extensionPackages, "theme-registry", "theme-styles", "theme-boot", "theme-preferences", "desk-navigation", "review-state", "translations", "catalogue-checks", "browser-harness", "browser-inputs", "test-fixtures"].map(name => ({
     directory: "packages/" + name, kind: "test", paths: ["test/" + name + ".test.ts", "src/" + name + ".ts"],
     outputs: [".turbo/vitest-report*.json"],
@@ -635,6 +639,7 @@ it.effect("ships registered build sources and the production server's workspace 
     "packages/translation-catalogues/**", "packages/translations/**", "packages/catalogue-checks/package.json",
     "packages/desk-navigation/**", "packages/review-state/**", "packages/i18n/**", "packages/theme/**",
     "packages/theme-registry/**", "packages/theme-styles/**", "packages/theme-boot/**", "packages/theme-preferences/**",
+    "packages/ui-button/**", "packages/ui-dialog/**",
     "packages/contract/package.json", "packages/contract/openapi.json",
     "packages/mark-engine/package.json", ...packages.map(directory => directory + "/**")]) {
     expect(included).toContain("!" + path)
@@ -650,7 +655,7 @@ it.effect("ships registered build sources and the production server's workspace 
   expect(instructions.filter(line => line.includes("/src/packages/contract/"))).toEqual([
     "COPY --from=deps /src/packages/contract/openapi.json ./packages/contract/openapi.json",
   ])
-  for (const name of ["desk-navigation", "review-state", "theme", "theme-styles", "theme-boot", "theme-preferences"]) {
+  for (const name of ["desk-navigation", "review-state", "theme", "theme-styles", "theme-boot", "theme-preferences", "ui-button", "ui-dialog"]) {
     expect(instructions.some(line => line.includes("/src/packages/" + name + "/"))).toBe(false)
   }
   expect(instructions.some(line => line.includes("/src/packages/mark-engine/"))).toBe(false)

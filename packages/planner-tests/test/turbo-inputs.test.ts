@@ -10,7 +10,7 @@ import { isRecord } from "@easter-review-desk/browser-harness/guards"
 import { workspaceRoot } from "../src/planner-tests.ts"
 import { readBrowserMatrix, readSelection, readSummary } from "../../../.github/scripts/commits/local-ci-plan.ts"
 import { planConsumers, run, select, turboBin, withFixtureEffect } from "../src/fixture.ts"
-import { buttonBuild, clientFixture, extensionTask, extensionTest, themeBuild, webBuild, webTask, webTest } from "../src/client-fixture.ts"
+import { buttonBuild, clientFixture, extensionTask, extensionTest, dialogBuild, webBuild, webTask, webTest } from "../src/client-fixture.ts"
 
 it.effect("reads the root inputs of the task graph and matches changed paths against them", () =>
   Effect.sync(() => {
@@ -97,13 +97,13 @@ it.effect("restores selected outputs, reruns uncached tasks and invalidates tran
     expect(expected).toEqual([extensionTask, webTask])
     expect(selection.tasks.filter(id => id.endsWith("#test")).sort()).toEqual(expected)
     const execute = () => cachedTasks(fixture.root, expected, environment)
-    const outputs = ["packages/mark-drawing/dist/label", "packages/theme-styles/dist/label",
+    const outputs = ["packages/ui-button/dist/label", "packages/ui-dialog/dist/label",
       "apps/web/dist/label", "apps/extension/dist/label", "apps/web/dist/test", "apps/extension/dist/test"]
     fixture.write(".turbo/runs/.keep", "")
     const cold = execute()
     for (const file of outputs) rmSync(join(fixture.root, file))
     const warm = execute()
-    const cacheable = [buttonBuild, themeBuild, webBuild, "@easter-review-desk/extension#build", extensionTask]
+    const cacheable = [buttonBuild, dialogBuild, webBuild, "@easter-review-desk/extension#build", extensionTask]
     for (const task of cacheable) {
       expect(cold.get(task), task).toBe("MISS")
       expect(warm.get(task), task).toBe("HIT")

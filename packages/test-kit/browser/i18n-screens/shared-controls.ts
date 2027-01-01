@@ -1,0 +1,114 @@
+import { fixtureAddress } from "@easter-review-desk/browser-harness/config"
+import { launchChromeWithExtension } from "@easter-review-desk/browser-harness/browser/extension-loader"
+import { withRelease } from "@easter-review-desk/browser-harness/browser/rendered"
+import type { Language } from "@easter-review-desk/domain-schemas/domain-schemas"
+import { preferencesPath } from "@easter-review-desk/http-contract/preferences/preferences"
+import settings from "@easter-review-desk/i18n/config.json" with { type: "json" }
+import { themeConfig, type Mode } from "@easter-review-desk/theme-registry/theme-registry"
+import { expect, type Page } from "@playwright/test"
+import { readFile } from "node:fs/promises"
+import { join } from "node:path"
+import { fileURLToPath } from "node:url"
+import { catalogues } from "../app-routes/decision-language.ts"
+import { workerFor } from "../live-page-marks/harness.ts"
+
+declare const chrome: { storage: { local: { set(values: Record<string, string>): Promise<void> } } }
+
+const builds = fileURLToPath(new URL("../../../../dist/browser/", import.meta.url))
+
+export async function openControlWeb(
+  page: Page, language: Language, mode: Mode, path: "/" | "/login" | "/consent" = "/",
+) {
+  const directory = join(builds, "web-controls")
+  const index = await readFile(join(directory, "index.html"), "utf8")
+  const html = index.replace("<head>", '<head><meta name="review-desk-html-origin" content="">')
+  const requests: string[] = []
+  const started = Promise.withResolvers<undefined>()
+  await page.route(fixtureAddress + "/**", async route => {
+    const request = route.request()
+    const { pathname } = new URL(request.url())
+    if (pathname === path) return route.fulfill({ contentType: "text/html", body: html })
+    if (pathname === "/api/html-ticket" || pathname === preferencesPath) {
+      requests.push(request.method() + " " + pathname)
+      // Neither request receives a response until the other one has started.
+      if (requests.includes("POST /api/html-ticket") && requests.includes("GET " + preferencesPath)) started.resolve(undefined)
+      if (path !== "/") return route.abort()
+      await started.promise
+      if (pathname === preferencesPath) return route.fulfill({ json: { language, mode, theme: themeConfig.default } })
+      return route.fulfill({ body: "test-session" })
+    }
+    if (pathname === "/html/.session") {
+      requests.push(request.method() + " " + pathname)
+      return route.fulfill({ status: request.postData() === "test-session" ? 204 : 400 })
+    }
+    return route.fulfill({ path: join(directory, pathname) })
+  })
+  await page.goto(fixtureAddress + path)
+  await expect(page.locator("#splash")).toHaveCount(0)
+  return requests
+}
+
+export async function withControlExtension(
+  language: Language, mode: Mode, check: (page: Page, url: string) => Promise<void>,
+) {
+  const loaded = await launchChromeWithExtension(join(builds, "extension-controls"))
+  await withRelease(async () => {
+    const worker = await workerFor(loaded.context, loaded.extensionId)
+    await worker.evaluate(async ({ key, language }) => {
+      await chrome.storage.local.set({ [key]: language })
+    }, { key: settings.storageKey, language })
+    for (const name of ["options", "sidepanel"]) {
+      const page = await loaded.context.newPage()
+      if (name === "sidepanel") await page.setViewportSize({ width: 360, height: 640 })
+      await page.addInitScript(({ key, mode }) => {
+        localStorage.setItem(key, mode)
+      }, { key: themeConfig.modeStorageKey, mode })
+      await check(page, "chrome-extension://" + loaded.extensionId + "/" + name + ".html")
+      await page.close()
+    }
+  }, () => loaded.close())
+}
+
+export async function checkControls(page: Page, language: Language, mode: Mode) {
+  const { cancel, batch } = catalogues[language].editors
+  const root = page.locator("html")
+  await expect(root).toHaveAttribute("lang", language)
+  await expect(root).toHaveAttribute("data-theme", themeConfig.default)
+  await expect(root).toHaveAttribute("data-mode", mode)
+  const trigger = page.getByRole("button", { name: batch.ok, exact: true })
+  await expect(trigger).toHaveClass("review-desk-button")
+  await page.keyboard.press("Tab")
+  await expect(trigger).toBeFocused()
+  await page.keyboard.press("Enter")
+  const popup = page.getByRole("dialog", { name: batch.clearComment })
+  await expect(popup).toHaveClass("desk-dialog-popup")
+  await expect(popup).toHaveAccessibleDescription(batch.clearHint)
+  await expect(popup).toHaveAttribute("aria-modal", "true")
+  const dismiss = popup.getByRole("button", { name: cancel })
+  const confirm = popup.getByRole("button", { name: batch.confirmDelete })
+  await expect(dismiss).toBeFocused()
+  await expect(dismiss).toHaveAttribute("data-variant", "outline")
+  await expect(confirm).toHaveClass("review-desk-button")
+  await expect(confirm).toHaveAttribute("data-variant", "default")
+  await expect(confirm).toHaveCSS("font-family", /Roboto/)
+  expect(await confirm.evaluate(async button => {
+    await document.fonts.ready
+    return [...document.fonts].some(face => face.family === "Roboto" && face.status === "loaded")
+      && button.scrollWidth <= button.clientWidth
+      && document.documentElement.scrollWidth <= window.innerWidth
+  })).toBe(true)
+  await page.keyboard.press("Shift+Tab")
+  await expect(confirm).toBeFocused()
+  await page.keyboard.press("Tab")
+  await expect(dismiss).toBeFocused()
+  await page.keyboard.press("Escape")
+  await expect(popup).toHaveCount(0)
+  await expect(trigger).toBeFocused()
+  await page.keyboard.press("Space")
+  await expect(dismiss).toBeFocused()
+  await page.keyboard.press("Tab")
+  await expect(confirm).toBeFocused()
+  await page.keyboard.press("Enter")
+  await expect(popup).toHaveCount(0)
+  await expect(trigger).toBeFocused()
+}

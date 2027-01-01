@@ -1,0 +1,95 @@
+.desk-dialog {
+  display: contents;
+}
+
+.desk-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  background: var(--overlay);
+  transition: opacity 100ms;
+}
+
+@supports (backdrop-filter: blur(1px)) {
+  .desk-dialog-backdrop {
+    backdrop-filter: blur(4px);
+  }
+}
+
+.desk-dialog-backdrop[data-starting-style],
+.desk-dialog-backdrop[data-ending-style] {
+  opacity: 0;
+}
+
+.desk-dialog-viewport {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+}
+
+.desk-dialog-popup {
+  box-sizing: border-box;
+  display: grid;
+  gap: 1rem;
+  width: 100%;
+  padding: 1rem;
+  border-radius: var(--corner-xl);
+  background: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--foreground) 10%, transparent);
+  font-family: var(--type-sans);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  outline: none;
+  transition: opacity 100ms, scale 100ms;
+}
+
+.desk-dialog-popup[data-starting-style],
+.desk-dialog-popup[data-ending-style] {
+  opacity: 0;
+  scale: 0.95;
+}
+
+.desk-dialog-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.desk-dialog-title {
+  margin: 0;
+  font-family: var(--type-sans);
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.desk-dialog-description {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.desk-dialog-actions {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 0.5rem;
+  margin: 0 -1rem -1rem;
+  padding: 1rem;
+  border-top: 1px solid var(--border);
+  border-radius: 0 0 var(--corner-xl) var(--corner-xl);
+  background: color-mix(in srgb, var(--muted) 50%, transparent);
+}
+
+@media (min-width: 40rem) {
+  .desk-dialog-popup {
+    max-width: 24rem;
+  }
+
+  .desk-dialog-actions {
+    flex-direction: row;
+    justify-content: flex-end;
+  }
+}

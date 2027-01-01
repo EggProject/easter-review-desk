@@ -6,7 +6,7 @@
   "extract": {
     "input": [
       "../../apps/web/src/**/*.{ts,tsx}",
-      "../{desk-navigation,review-state,theme-boot,theme-preferences}/src/**/*.{ts,tsx}",
+      "../{desk-navigation,review-state,theme-boot,theme-preferences,ui-button,ui-dialog}/src/**/*.{ts,tsx}",
       "../{chrome-integration,extension-sign-in,page-capture,tab-drafts}/src/**/*.{ts,tsx}",
       "../../apps/extension/src/**/*.{ts,tsx}",
       "src/**/*.{ts,tsx}",
@@ -54,6 +54,7 @@
   ],
   "literalGate": {
     "words": [
+      { "pattern": "^(?:review-desk-button|desk-dialog(?:-(?:backdrop|viewport|popup|header|title|description|actions))?)$", "reason": "CSS classes of the shared button and dialog." },
       { "pattern": "^(?:deskServerUrl|https?:)$", "reason": "The stored Desk address key and the two URL protocols for page capture." },
       { "pattern": "^(?:MissingDeskAddress|UnreadableSettings|InvalidDeskAddress|AddressRequired|SaveFailed|ConnectionChanged)$", "reason": "Extension storage and connection error discriminants." },
       { "pattern": "^(?:Chrome store pages must remain excluded|The path restriction is shadowed by a host exclusion|Script matches must cover exactly the capture protocols|Missing extension source alias)$", "reason": "WXT configuration and TypeScript alias diagnostics for developers." },

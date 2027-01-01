@@ -1,3 +1,4 @@
+import { checkControlExtensionBoot, checkControlWebBoot } from "./control-startup.ts"
 import { modes, themeConfig } from "@easter-review-desk/theme-registry/theme-registry"
 import { expect, test } from "@playwright/test"
 import { launchChromeWithExtension } from "@easter-review-desk/browser-harness/browser/extension-loader"
@@ -67,3 +68,13 @@ for (const [cache, stored] of [["empty cache", null], ["retired theme", "klasszi
     }
   })
 }
+
+for (const path of ["/", "/login", "/consent"] as const) {
+  test("Effect UI uses the saved mode before web startup at " + path, async ({ page }) => {
+    await checkControlWebBoot(page, path)
+  })
+}
+
+test("Effect UI translates the first button after external MV3 boot", async () => {
+  await checkControlExtensionBoot()
+})

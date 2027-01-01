@@ -96,8 +96,8 @@
         "$TURBO_ROOT$/packages/i18n/{config.json,i18next.config.ts,package.json,tsconfig.json}",
         "$TURBO_ROOT$/packages/mark-engine/package.json",
         "$TURBO_ROOT$/packages/theme/package.json",
-        "$TURBO_ROOT$/packages/{mark-anchor,mark-drawing,mark-target,theme-boot,theme-preferences,theme-registry,theme-styles}/src/**",
-        "$TURBO_ROOT$/packages/{mark-anchor,mark-drawing,mark-target,theme-boot,theme-preferences,theme-registry,theme-styles}/{package,tsconfig}.json",
+        "$TURBO_ROOT$/packages/{mark-anchor,mark-drawing,mark-target,theme-boot,theme-preferences,theme-registry,theme-styles,ui-button,ui-dialog}/src/**",
+        "$TURBO_ROOT$/packages/{mark-anchor,mark-drawing,mark-target,theme-boot,theme-preferences,theme-registry,theme-styles,ui-button,ui-dialog}/{package,tsconfig}.json",
         "$TURBO_ROOT$/packages/{mark-drawing,theme-boot,theme-registry}/config.json",
         "$TURBO_ROOT$/packages/{deployment-settings,image-build,upgrade-checks}/package.json",
         "$TURBO_ROOT$/packages/{deployment-settings,image-build}/src/**",
@@ -337,6 +337,12 @@
     },
     "@easter-review-desk/test-fixtures#typecheck": {
       "inputs": [
+        "$TURBO_ROOT$/packages/{ui-button,ui-dialog}/src/**",
+        "$TURBO_ROOT$/packages/{ui-button,ui-dialog}/package.json",
+        "$TURBO_ROOT$/packages/i18n/{config.json,package.json,src/runtime.ts}",
+        "$TURBO_ROOT$/packages/{translation-catalogues,translations}/src/**",
+        "$TURBO_ROOT$/packages/{translation-catalogues,translations}/package.json",
+        "$TURBO_ROOT$/packages/http-contract/src/http/preferences/resolve.ts",
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/package.json",
         "$TURBO_ROOT$/tsconfig.base.json",
@@ -368,6 +374,12 @@
     },
     "@easter-review-desk/test-fixtures#lint": {
       "inputs": [
+        "$TURBO_ROOT$/packages/{ui-button,ui-dialog}/src/**",
+        "$TURBO_ROOT$/packages/{ui-button,ui-dialog}/package.json",
+        "$TURBO_ROOT$/packages/i18n/{config.json,package.json,src/runtime.ts}",
+        "$TURBO_ROOT$/packages/{translation-catalogues,translations}/src/**",
+        "$TURBO_ROOT$/packages/{translation-catalogues,translations}/package.json",
+        "$TURBO_ROOT$/packages/http-contract/src/http/preferences/resolve.ts",
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/package.json",
         "$TURBO_ROOT$/tsconfig.base.json",
@@ -404,6 +416,12 @@
       "passThroughEnv": ["REVIEW_DESK_TEST_CONFIGS"],
       "dependsOn": ["^build"],
       "inputs": [
+        "$TURBO_ROOT$/packages/{ui-button,ui-dialog}/src/**",
+        "$TURBO_ROOT$/packages/{ui-button,ui-dialog}/package.json",
+        "$TURBO_ROOT$/packages/i18n/{config.json,package.json,src/runtime.ts}",
+        "$TURBO_ROOT$/packages/{translation-catalogues,translations}/src/**",
+        "$TURBO_ROOT$/packages/{translation-catalogues,translations}/package.json",
+        "$TURBO_ROOT$/packages/http-contract/src/http/preferences/resolve.ts",
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/package.json",
         "$TURBO_ROOT$/tsconfig.base.json",
@@ -627,7 +645,7 @@
         "$TURBO_ROOT$/package.json",
         "$TURBO_ROOT$/tsconfig.base.json",
         "$TURBO_ROOT$/apps/extension/src/**/*.{ts,tsx}",
-        "$TURBO_ROOT$/packages/{desk-navigation,review-state,theme-boot,theme-preferences}/src/**/*.{ts,tsx}",
+        "$TURBO_ROOT$/packages/{desk-navigation,review-state,theme-boot,theme-preferences,ui-button,ui-dialog}/src/**/*.{ts,tsx}",
         "$TURBO_ROOT$/packages/{chrome-integration,extension-sign-in,page-capture,tab-drafts}/src/**/*.{ts,tsx}",
         "$TURBO_ROOT$/apps/web/src/**/*.{ts,tsx}",
         "$TURBO_ROOT$/docs/evidence/issue-527/ui-literals.json",
@@ -1437,6 +1455,46 @@
         ".turbo/vitest-report*.json"
       ]
     },
+    "@easter-review-desk/ui-button#test": {
+      "env": [
+        "CI",
+        "REVIEW_DESK_TEST_SELECTION"
+      ],
+      "passThroughEnv": [
+        "REVIEW_DESK_TEST_CONFIGS"
+      ],
+      "dependsOn": [
+        "^build"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json"
+      ],
+      "outputs": [
+        ".turbo/vitest-report*.json"
+      ]
+    },
+    "@easter-review-desk/ui-dialog#test": {
+      "env": [
+        "CI",
+        "REVIEW_DESK_TEST_SELECTION"
+      ],
+      "passThroughEnv": [
+        "REVIEW_DESK_TEST_CONFIGS"
+      ],
+      "dependsOn": [
+        "^build"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json"
+      ],
+      "outputs": [
+        ".turbo/vitest-report*.json"
+      ]
+    },
     "@easter-review-desk/mark-drawing#test": {
       "env": [
         "CI",
@@ -1735,6 +1793,8 @@
     },
     "@easter-review-desk/test-kit#typecheck": {
       "inputs": [
+        "$TURBO_ROOT$/packages/{ui-button,ui-dialog}/src/**",
+        "$TURBO_ROOT$/packages/{ui-button,ui-dialog}/package.json",
         "$TURBO_ROOT$/packages/{event-delivery,identity,review-operations,storage,submission-access}/src/**",
         "$TURBO_ROOT$/packages/{event-delivery,identity,review-operations,storage,submission-access}/{package,tsconfig}.json",
         "$TURBO_ROOT$/vendor/hyper.json",
@@ -1990,6 +2050,9 @@
     },
     "@easter-review-desk/web#typecheck": {
       "inputs": [
+        "$TURBO_ROOT$/packages/{ui-button,ui-dialog}/src/**",
+        "$TURBO_ROOT$/packages/{ui-button,ui-dialog}/package.json",
+        "$TURBO_ROOT$/packages/test-fixtures/src/browser/controls.ts",
         "$TURBO_ROOT$/packages/browser-inputs/{package.json,src/fixture-assets.ts}",
         "$TURBO_ROOT$/packages/test-fixtures/{package.json,src/browser/decision-history/cases.ts}",
         "$TURBO_DEFAULT$",
@@ -2480,6 +2543,9 @@
     },
     "@easter-review-desk/web#lint": {
       "inputs": [
+        "$TURBO_ROOT$/packages/{ui-button,ui-dialog}/src/**",
+        "$TURBO_ROOT$/packages/{ui-button,ui-dialog}/package.json",
+        "$TURBO_ROOT$/packages/test-fixtures/src/browser/controls.ts",
         "$TURBO_ROOT$/packages/browser-inputs/{package.json,src/fixture-assets.ts}",
         "$TURBO_ROOT$/packages/test-fixtures/{package.json,src/browser/decision-history/cases.ts}",
         "$TURBO_DEFAULT$",
@@ -2513,6 +2579,8 @@
     },
     "@easter-review-desk/test-kit#lint": {
       "inputs": [
+        "$TURBO_ROOT$/packages/{ui-button,ui-dialog}/src/**",
+        "$TURBO_ROOT$/packages/{ui-button,ui-dialog}/package.json",
         "$TURBO_ROOT$/packages/{event-delivery,identity,review-operations,storage,submission-access}/src/**",
         "$TURBO_ROOT$/packages/{event-delivery,identity,review-operations,storage,submission-access}/{package,tsconfig}.json",
         "$TURBO_ROOT$/vendor/hyper.json",
@@ -2580,6 +2648,30 @@
         "$TURBO_ROOT$/packages/mark-drawing/src/**",
         "$TURBO_ROOT$/packages/mark-drawing/package.json",
         "$TURBO_ROOT$/packages/mark-drawing/config.json"
+      ]
+    },
+    "@easter-review-desk/ui-button#lint": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/eslint.config.mjs",
+        "$TURBO_ROOT$/bun.lock",
+        "$TURBO_ROOT$/packages/i18n/config.json"
+      ]
+    },
+    "@easter-review-desk/ui-dialog#lint": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/eslint.config.mjs",
+        "$TURBO_ROOT$/bun.lock",
+        "$TURBO_ROOT$/packages/i18n/config.json",
+        "$TURBO_ROOT$/packages/ui-button/src/**",
+        "$TURBO_ROOT$/packages/ui-button/package.json"
       ]
     },
     "@easter-review-desk/mark-drawing#lint": {
@@ -2669,6 +2761,10 @@
     },
     "@easter-review-desk/extension#lint": {
       "inputs": [
+        "$TURBO_ROOT$/packages/{ui-button,ui-dialog}/src/**",
+        "$TURBO_ROOT$/packages/{ui-button,ui-dialog}/package.json",
+        "$TURBO_ROOT$/packages/test-fixtures/src/browser/controls.ts",
+        "$TURBO_ROOT$/packages/test-fixtures/package.json",
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/package.json",
         "$TURBO_ROOT$/tsconfig.base.json",
@@ -2712,6 +2808,26 @@
         "$TURBO_ROOT$/packages/mark-drawing/src/**",
         "$TURBO_ROOT$/packages/mark-drawing/package.json",
         "$TURBO_ROOT$/packages/mark-drawing/config.json"
+      ]
+    },
+    "@easter-review-desk/ui-button#typecheck": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/bun.lock"
+      ]
+    },
+    "@easter-review-desk/ui-dialog#typecheck": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/scripts/quality/empty.ts",
+        "$TURBO_ROOT$/bun.lock",
+        "$TURBO_ROOT$/packages/ui-button/src/**",
+        "$TURBO_ROOT$/packages/ui-button/package.json"
       ]
     },
     "@easter-review-desk/mark-drawing#typecheck": {
@@ -2793,6 +2909,10 @@
     },
     "@easter-review-desk/extension#typecheck": {
       "inputs": [
+        "$TURBO_ROOT$/packages/{ui-button,ui-dialog}/src/**",
+        "$TURBO_ROOT$/packages/{ui-button,ui-dialog}/package.json",
+        "$TURBO_ROOT$/packages/test-fixtures/src/browser/controls.ts",
+        "$TURBO_ROOT$/packages/test-fixtures/package.json",
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/package.json",
         "$TURBO_ROOT$/tsconfig.base.json",
@@ -5290,6 +5410,14 @@
       ],
       "cache": false,
       "inputs": [
+        "$TURBO_ROOT$/packages/ui-button/package.json",
+        "$TURBO_ROOT$/packages/ui-button/src/button.css",
+        "$TURBO_ROOT$/packages/ui-button/src/button.ts",
+        "$TURBO_ROOT$/packages/ui-button/tsconfig.json",
+        "$TURBO_ROOT$/packages/ui-dialog/package.json",
+        "$TURBO_ROOT$/packages/ui-dialog/src/dialog.css",
+        "$TURBO_ROOT$/packages/ui-dialog/src/dialog.ts",
+        "$TURBO_ROOT$/packages/ui-dialog/tsconfig.json",
         "$TURBO_ROOT$/vendor/hyper-{core,effect,openapi}/{LICENSE,package.json}",
         "$TURBO_ROOT$/vendor/hyper-core/src/{accept,adapters/bun,app,bun-routes,client-ip,context,decorate,dispatch,env,error,example,file,group,hash,hyper,index,infer,middleware,projection,request,resource,response,route,router,security,standard-schema,sub-app,timeout,types,url}.ts",
         "$TURBO_ROOT$/vendor/hyper-effect/src/{errors,index,middleware,plugin,route,runtime,schema,services,stream}.ts",
@@ -7461,6 +7589,17 @@
         ".turbo/browser-report-i18n-screens.json"
       ],
       "inputs": [
+        "$TURBO_ROOT$/apps/extension/test/controls.ts",
+        "$TURBO_ROOT$/apps/web/test/controls.ts",
+        "$TURBO_ROOT$/packages/test-fixtures/src/browser/controls.ts",
+        "$TURBO_ROOT$/packages/ui-button/package.json",
+        "$TURBO_ROOT$/packages/ui-button/src/button.css",
+        "$TURBO_ROOT$/packages/ui-button/src/button.ts",
+        "$TURBO_ROOT$/packages/ui-dialog/package.json",
+        "$TURBO_ROOT$/packages/ui-dialog/src/dialog.css",
+        "$TURBO_ROOT$/packages/ui-dialog/src/dialog.ts",
+        "browser/inbox/config.ts",
+        "config/inbox.json",
         "$TURBO_ROOT$/.github/workflows/ci.yml",
         "$TURBO_ROOT$/apps/extension/config.json",
         "$TURBO_ROOT$/apps/extension/package.json",
@@ -12308,6 +12447,16 @@
       ],
       "cache": false,
       "inputs": [
+        "$TURBO_ROOT$/apps/extension/test/controls.ts",
+        "$TURBO_ROOT$/apps/web/test/controls.ts",
+        "$TURBO_ROOT$/packages/test-fixtures/src/browser/controls.ts",
+        "$TURBO_ROOT$/packages/ui-button/package.json",
+        "$TURBO_ROOT$/packages/ui-button/src/button.css",
+        "$TURBO_ROOT$/packages/ui-button/src/button.ts",
+        "$TURBO_ROOT$/packages/ui-dialog/package.json",
+        "$TURBO_ROOT$/packages/ui-dialog/src/dialog.css",
+        "$TURBO_ROOT$/packages/ui-dialog/src/dialog.ts",
+        "browser/i18n-screens/shared-controls.ts",
         "$TURBO_ROOT$/.github/workflows/ci.yml",
         "$TURBO_ROOT$/apps/extension/config.json",
         "$TURBO_ROOT$/apps/extension/package.json",

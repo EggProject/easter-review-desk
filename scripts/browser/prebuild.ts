@@ -191,6 +191,10 @@ export async function produce(names: string[], identity: ReturnType<typeof revis
   await mkdir(join(product, ".."), { recursive: true })
   await mkdir(product)
   await mkdir(output)
+  if (suites.has("theme-screens") || suites.has("i18n-screens")) {
+    const { buildControlPages } = await import("./theme-build.ts")
+    await buildControlPages(output)
+  }
   if (suites.has("theme-screens")) {
     const { buildThemePages } = await import("./theme-build.ts")
     await buildThemePages(output)

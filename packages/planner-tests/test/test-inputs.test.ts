@@ -19,6 +19,8 @@ const testOwners = {
   "packages/theme-styles": "theme-styles",
   "packages/theme-boot": "theme-boot",
   "packages/theme-preferences": "theme-preferences",
+  "packages/ui-button": "ui-button",
+  "packages/ui-dialog": "ui-dialog",
   "packages/deployment-settings": "deployment-settings",
   "packages/image-build": "image-build",
   "packages/upgrade-checks": "upgrade-checks",
