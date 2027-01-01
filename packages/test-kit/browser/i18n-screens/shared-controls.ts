@@ -21,6 +21,7 @@ export async function openControlWeb(
   page: Page, language: Language, mode: Mode, path: "/" | "/login" | "/consent" = "/",
   controls?: "reference" | "shared", onEscape?: "refuse" | "target" | "none",
 ) {
+  if (controls) await page.setViewportSize(extensionSettings.panel)
   const directory = join(builds, "web-controls")
   const index = await readFile(join(directory, "index.html"), "utf8")
   const html = index.replace("<head>", '<head><meta name="review-desk-html-origin" content="">')
@@ -53,6 +54,7 @@ export async function openControlWeb(
 
 export async function withControlExtension(
   language: Language, mode: Mode, check: (page: Page, url: string) => Promise<void>,
+  target?: "options" | "sidepanel",
 ) {
   const loaded = await launchChromeWithExtension(join(builds, "extension-controls"))
   await withRelease(async () => {
@@ -60,7 +62,7 @@ export async function withControlExtension(
     await worker.evaluate(async ({ key, language }) => {
       await chrome.storage.local.set({ [key]: language })
     }, { key: settings.storageKey, language })
-    for (const name of ["options", "sidepanel"]) {
+    for (const name of target ? [target] : ["options", "sidepanel"]) {
       const page = await loaded.context.newPage()
       if (name === "sidepanel") await page.setViewportSize(extensionSettings.panel)
       await page.addInitScript(({ key, mode }) => {

@@ -186,13 +186,16 @@ async function checkImages(page: Page, language: Language) {
   if (!bounds) throw new Error("Missing comparison slider")
   const middle = bounds.y + bounds.height / 2
   await page.mouse.move(bounds.x + bounds.width / 2, middle)
+  const beforeDrag = await slider.getAttribute("aria-valuenow")
+  if (beforeDrag === null) throw new Error("Missing comparison value")
   await page.mouse.down()
   try {
     await page.mouse.move(bounds.x + bounds.width / 4, middle)
   } finally {
     await page.mouse.up()
   }
-  await expect.poll(async () => Math.round(Number(await slider.getAttribute("aria-valuenow")))).toBe(25)
+  await expect(slider).not.toHaveAttribute("aria-valuenow", beforeDrag)
+  expect(Math.round(Number(await slider.getAttribute("aria-valuenow")))).toBe(25)
 }
 
 export async function checkControlEvents(page: Page, language: Language) {
@@ -211,8 +214,17 @@ export async function checkControlEvents(page: Page, language: Language) {
   await expect(collapsible.getByText(navigation.keys.title)).toBeHidden()
   const viewport = page.locator('[data-slot="scroll-area-viewport"]')
   await viewport.hover()
-  await page.mouse.wheel(0, await viewport.evaluate(node => node.scrollHeight))
-  await expect.poll(() => viewport.evaluate(node => node.scrollTop)).toBeGreaterThan(0)
+  const movement = await viewport.evaluateHandle(node => ({
+    scrolled: new Promise<number>(resolve => {
+      node.addEventListener("scroll", () => { resolve(node.scrollTop) }, { once: true })
+    }),
+  }))
+  try {
+    await page.mouse.wheel(0, await viewport.evaluate(node => node.scrollHeight))
+    expect(await movement.evaluate(({ scrolled }) => scrolled)).toBeGreaterThan(0)
+  } finally {
+    await movement.dispose()
+  }
   const overlays = await checkOverlays(page, language)
   const rings = await checkFocusRings(page, viewport)
   await checkImages(page, language)

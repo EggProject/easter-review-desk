@@ -26,16 +26,18 @@ for (const language of ["hu", "en"] as const) {
       }, () => shared.close())
     })
 
-    test("extension controls match the web controls in " + language + " " + mode, async () => {
-      await withControlExtension(language, mode, async (tab, url) => {
-        // Use the same headed Chrome tab so both pages have the same scrollbar and viewport.
-        await openControlWeb(tab, language, mode, "/", "reference")
-        const original = await controlImage(tab, language, mode)
-        const originalStates = await checkControlEvents(tab, language)
-        await tab.goto(url + "?controls=shared")
-        compareControls(original, await controlImage(tab, language, mode))
-        expect(await checkControlEvents(tab, language)).toEqual(originalStates)
+    for (const target of ["options", "sidepanel"] as const) {
+      test(target + " controls match the web controls in " + language + " " + mode, async () => {
+        await withControlExtension(language, mode, async (tab, url) => {
+          // Reuse the reference tab so the extension has the same viewport and scrollbars.
+          await openControlWeb(tab, language, mode, "/", "reference")
+          const original = await controlImage(tab, language, mode)
+          const originalStates = await checkControlEvents(tab, language)
+          await tab.goto(url + "?controls=shared")
+          compareControls(original, await controlImage(tab, language, mode))
+          expect(await checkControlEvents(tab, language)).toEqual(originalStates)
+        }, target)
       })
-    })
+    }
   }
 }
