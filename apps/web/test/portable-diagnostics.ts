@@ -6,13 +6,13 @@ import { fileURLToPath, pathToFileURL } from "node:url"
 export const buildWarningsProbePrefix = "web-build-warnings-"
 export const compilerRuntimeProbePrefix = "compiler-runtime-"
 
-export type PortableLocation = readonly [machineText: string, portableText: string]
+type PortableLocation = readonly [machineText: string, portableText: string]
 
 function repositoryDirectories() {
   const testDirectory = resolve(fileURLToPath(new URL("./", import.meta.url)))
   const web = resolve(testDirectory, "..")
   const workspace = resolve(web, "../..")
-  return { testDirectory, web, workspace }
+  return { web, workspace }
 }
 
 function resolvedDirectoryForms(directory: string): string[] {
@@ -54,7 +54,6 @@ function relativeProbeLocations(probeRoot: string): PortableLocation[] {
   for (const workingDirectory of workingDirectoryForms) {
     for (const probeDirectory of probeRootForms) {
       const relativePath = relative(workingDirectory, probeDirectory)
-      if (!isUsableLocationSource(relativePath)) continue
       if (!probeDirectoryPattern.test(relativePath)) continue
       locations.push([relativePath, "<probe>"])
     }
@@ -136,18 +135,16 @@ function containsParentReferenceBeforeProbe(text: string): boolean {
   while (markerIndex !== -1) {
     const token = text.slice(0, markerIndex).split(/[\s"'`(){}[\],:;]/).at(-1) ?? ""
     const segments = token.split(/[\\/]+/)
-    if (segments.some((segment) => segment === ".." || segment.endsWith(".."))) return true
+    if (segments.some((segment) => segment.endsWith(".."))) return true
     markerIndex = text.indexOf(marker, markerIndex + marker.length)
   }
   return false
 }
 
 export function containsMachinePath(text: string): boolean {
-  const { web, workspace, testDirectory } = repositoryDirectories()
-  const machinePathPatterns = [workspace, web, testDirectory, tmpdir()]
-    .flatMap(fileURLForms)
-    .map((fragment) => new RegExp(escapeRegularExpression(fragment)))
-  return machinePathPatterns.some((pattern) => pattern.test(text)) ||
+  const { workspace } = repositoryDirectories()
+  const locations = [workspace, tmpdir()].flatMap(fileURLForms)
+  return locations.some((location) => text.includes(location)) ||
     probeDirectoryPattern.test(text) ||
     containsParentReferenceBeforeProbe(text)
 }
