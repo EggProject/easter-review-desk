@@ -97,6 +97,8 @@ async function checkOverlays(page: Page, language: Language) {
   const trigger = page.locator('[data-example="dropdown-menu"]').getByRole("button")
   await trigger.press("Enter")
   const menu = page.getByRole("menu")
+  const group = menu.getByRole("group", { name: navigation.decisions, exact: true })
+  await expect(group.getByRole("menuitem")).toHaveCount(2)
   const first = menu.getByRole("menuitem", { name: decision.accept, exact: true })
   const last = menu.getByRole("menuitem", { name: editors.batch.change, exact: true })
   await expect(first).toBeVisible()

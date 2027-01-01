@@ -28,7 +28,8 @@ export const ControlOverlays = Html.component({
   },
   view: (h, model) => {
     const { images, labels, onEscape } = h.props
-    const items = [labels.accept, labels.change].map(label => ({ label, value: label }))
+    const group = "decisions"
+    const items = [labels.accept, labels.change].map(label => ({ group, label, value: label }))
     const image = (side: "before" | "after") => h.div.class("control-example-image").attr("data-side", side).children(
       ReviewDeskLogo(h, { images, variant: side === "before" ? "mark" : "wordmark" }).class("control-example-logo"),
     )
@@ -49,9 +50,12 @@ export const ControlOverlays = Html.component({
             menu.trigger({ element: h.button }).children(labels.decisions),
             onEscape === "target" ? menu.finalFocus(h.button).children(labels.change) : undefined,
             menu.portal(h.div).children(
-              menu.content(h.div).children(items.map(item =>
-                menu.item({ element: h.div, value: item.value }).children(item.label),
-              )),
+              menu.content(h.div).children(
+                menu.group({ element: h.div, group }).children(
+                  menu.label({ element: h.div.attr("hidden", ""), group }).children(labels.decisions),
+                  items.map(item => menu.item({ element: h.div, value: item.value }).children(item.label)),
+                ),
+              ),
             ),
           ),
         }),

@@ -5,7 +5,7 @@ import {
   CompareSlider, CompareSliderAfter, CompareSliderBefore, CompareSliderHandle, CompareSliderLabel,
 } from "../src/components/ui/compare-slider"
 import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
+  DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuTrigger,
 } from "../src/components/ui/dropdown-menu"
 import {
   Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger,
@@ -20,8 +20,10 @@ export function ReferenceOverlays({ labels }: { labels: ExampleLabels }) {
         <DropdownMenu>
           <DropdownMenuTrigger>{labels.decisions}</DropdownMenuTrigger>
           <DropdownMenuContent>
-            <DropdownMenuItem onClick={() => { select(labels.accept) }}>{labels.accept}</DropdownMenuItem>
-            <DropdownMenuItem onClick={() => { select(labels.change) }}>{labels.change}</DropdownMenuItem>
+            <DropdownMenuGroup aria-label={labels.decisions}>
+              <DropdownMenuItem onClick={() => { select(labels.accept) }}>{labels.accept}</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => { select(labels.change) }}>{labels.change}</DropdownMenuItem>
+            </DropdownMenuGroup>
           </DropdownMenuContent>
         </DropdownMenu>
         <output>{selection}</output>
