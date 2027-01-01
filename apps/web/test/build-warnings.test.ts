@@ -1,35 +1,7 @@
-import { realpathSync } from "node:fs"
 import { readFile } from "node:fs/promises"
-import { tmpdir } from "node:os"
-import { basename, resolve } from "node:path"
-import { fileURLToPath, pathToFileURL } from "node:url"
 import { expect, it } from "@effect/vitest"
 import { Effect, Schema } from "effect"
-
-const workspace = resolve(fileURLToPath(new URL("../../../", import.meta.url)))
-const packageDirectory = resolve(fileURLToPath(new URL("../", import.meta.url)))
-const testDirectory = resolve(fileURLToPath(new URL("./", import.meta.url)))
-
-function pathFragments(directory: string): string[] {
-  const resolved = resolve(directory)
-  const real = realpathSync(resolved)
-  const paths = resolved === real ? [resolved] : [resolved, real]
-  return paths.flatMap((path) => [path, pathToFileURL(path).href])
-}
-
-const machinePathFragments = [
-  ...pathFragments(workspace),
-  ...pathFragments(packageDirectory),
-  ...pathFragments(testDirectory),
-  ...pathFragments(tmpdir()),
-  basename(workspace),
-]
-const probeNamePrefixes = ["web-build-warnings-", "compiler-runtime-"]
-
-function containsMachinePath(text: string): boolean {
-  return machinePathFragments.some((fragment) => text.includes(fragment))
-    || probeNamePrefixes.some((prefix) => text.includes(prefix))
-}
+import { containsMachinePath } from "./prebuild.ts"
 
 const decode = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Struct({
   source: Schema.String, signal: Schema.NullOr(Schema.String), status: Schema.NullOr(Schema.Int),
@@ -49,7 +21,9 @@ it.live.each(cases)("$source fails a real build and accepts the clean control", 
   Effect.promise(async () => {
     for (const warning of [false, true]) {
       const probe = warning ? source : "clean"
-      const result = decode(await readFile(new URL(`./dist/${probe}.json`, import.meta.url), "utf8"))
+      const contents = await readFile(new URL(`./dist/${probe}.json`, import.meta.url), "utf8")
+      expect(containsMachinePath(contents), "saved probe file must not contain a machine path").toBe(false)
+      const result = decode(contents)
       for (const text of [result.source, result.signal ?? "", result.stdout, result.stderr]) {
         expect(containsMachinePath(text), "saved probe text must not contain a machine path").toBe(false)
       }

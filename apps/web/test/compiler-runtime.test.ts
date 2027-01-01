@@ -1,35 +1,7 @@
-import { realpathSync } from "node:fs"
 import { readFile } from "node:fs/promises"
-import { tmpdir } from "node:os"
-import { basename, resolve } from "node:path"
-import { fileURLToPath, pathToFileURL } from "node:url"
 import { expect, it } from "@effect/vitest"
 import { Effect, Schema } from "effect"
-
-const workspace = resolve(fileURLToPath(new URL("../../../", import.meta.url)))
-const packageDirectory = resolve(fileURLToPath(new URL("../", import.meta.url)))
-const testDirectory = resolve(fileURLToPath(new URL("./", import.meta.url)))
-
-function pathFragments(directory: string): string[] {
-  const resolved = resolve(directory)
-  const real = realpathSync(resolved)
-  const paths = resolved === real ? [resolved] : [resolved, real]
-  return paths.flatMap((path) => [path, pathToFileURL(path).href])
-}
-
-const machinePathFragments = [
-  ...pathFragments(workspace),
-  ...pathFragments(packageDirectory),
-  ...pathFragments(testDirectory),
-  ...pathFragments(tmpdir()),
-  basename(workspace),
-]
-const probeNamePrefixes = ["web-build-warnings-", "compiler-runtime-"]
-
-function containsMachinePath(text: string): boolean {
-  return machinePathFragments.some((fragment) => text.includes(fragment))
-    || probeNamePrefixes.some((prefix) => text.includes(prefix))
-}
+import { containsMachinePath } from "./prebuild.ts"
 
 const decode = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Struct({
   reactRuntime: Schema.String, bareRuntime: Schema.String, subpath: Schema.String, diagnostic: Schema.String,
@@ -37,7 +9,9 @@ const decode = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Struct({
 
 it.live("resolves the bare Video.js runtime import and preserves subpaths and directive diagnostics", () => Effect.promise(async () => {
   const file = new URL("./dist/compiler-runtime.json", import.meta.url)
-  const { reactRuntime, bareRuntime, subpath, diagnostic } = decode(await readFile(file, "utf8"))
+  const contents = await readFile(file, "utf8")
+  expect(containsMachinePath(contents), "saved compiler runtime file must not contain a machine path").toBe(false)
+  const { reactRuntime, bareRuntime, subpath, diagnostic } = decode(contents)
   for (const text of [reactRuntime, bareRuntime, subpath, diagnostic]) {
     expect(containsMachinePath(text), "saved compiler runtime text must not contain a machine path").toBe(false)
   }
