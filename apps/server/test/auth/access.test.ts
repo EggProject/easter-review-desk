@@ -380,3 +380,38 @@ it.live("keeps a committed preference write when the request aborts afterwards",
     if (stored === undefined) throw new Error("Missing stored response")
     expect(yield* Effect.promise(() => stored.json())).toStrictEqual({ theme: null, mode: "dark", language: null })
   })))
+
+it.live("keeps a disconnected request open until its preference write has finished", () =>
+  Effect.scoped(Effect.gen(function* () {
+    const { auth, secret } = yield* openAuth(yield* tempFolder)
+    const { cookie } = yield* signIn(auth)
+    const clock = yield* Clock.Clock
+    const entered = yield* Deferred.make<undefined>()
+    const release = yield* Deferred.make<undefined>()
+    const finished = yield* Deferred.make<undefined>()
+    const order: string[] = []
+    const record = (event: string) => Effect.sync(() => { order.push(event) })
+    const controller = new AbortController()
+    const route = access(auth, secret, desk, desk, () => { throw new Error("Unexpected dispatch") },
+      () => clock.currentTimeMillisUnsafe(),
+      (write) => Effect.uninterruptible(Effect.gen(function* () {
+        yield* Deferred.succeed(entered, undefined)
+        yield* Deferred.await(release)
+        return yield* write
+      }).pipe(Effect.ensuring(record("write finished").pipe(Effect.andThen(Deferred.succeed(finished, undefined)))))))
+    const path = "/api/preferences"
+    const patch = yield* Effect.forkChild(route(new Request(desk + path, {
+      method: "PATCH", headers: { cookie, origin: desk, "content-type": "application/json" },
+      body: JSON.stringify({ mode: "light" }), signal: controller.signal,
+    }), path).pipe(Effect.ensuring(record("request closed"))))
+    yield* Deferred.await(entered)
+    controller.abort()
+    const stop = yield* Effect.forkChild(Fiber.interrupt(patch), { startImmediately: true })
+    yield* Deferred.succeed(release, undefined)
+    yield* Fiber.join(stop)
+    yield* Deferred.await(finished)
+    expect(order).toEqual(["write finished", "request closed"])
+    const stored = yield* route(new Request(desk + path, { headers: { cookie } }), path)
+    if (stored === undefined) throw new Error("Missing preferences response")
+    expect(yield* Effect.promise(() => stored.json())).toStrictEqual({ theme: null, mode: null, language: null })
+  })))
