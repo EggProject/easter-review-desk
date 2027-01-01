@@ -1,6 +1,6 @@
 import { Schema } from "effect"
-import { Component, View } from "effect/ui"
-import { Html, HtmlCommand } from "effect/ui/html"
+import { View } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { Menu, MenuEvents, MenuProps } from "effect/ui/kit"
 import type { MenuTriggerOptions } from "effect/ui/kit"
 
@@ -46,8 +46,6 @@ interface LabelOptions<B> extends GroupOptions<B> {
   readonly inset?: boolean | undefined
 }
 
-const Trigger = Html.ref("Trigger", "button")
-
 const icon = (points: string) =>
   new Html.Element<never>("svg")
     .attrs({
@@ -64,35 +62,28 @@ const checkIcon = () => icon("20 6 9 17 4 12")
 const chevronRightIcon = () =>
   icon("9 18 15 12 9 6").class("review-desk-dropdown-menu-sub-trigger-icon")
 
-/**
- * A dropdown menu shared by the web application and the Chrome extension.
- *
- * The caller owns the open state of the menu and every submenu, supplies the
- * already translated item labels and the items of the kit's headless `Menu`,
- * and receives the kit's events. Every event goes through to the caller; after
- * an Escape close the component also focuses its trigger, so focus returns to
- * the trigger on hosts where the kit's DOM mount does not run. The parts add
- * the shared styles, the preserved `data-slot` attributes, the inset and
- * destructive variants, the check and chevron icons, and the indicator
- * wrappers.
- */
+/** The caller owns open state. The kit handles dismissal, focus and keyboard navigation. */
 export const DropdownMenu = Html.component({
   name: "DropdownMenu",
   props: MenuProps,
-  model: Schema.Struct({}),
+  model: Schema.Null,
   message: MenuEvents,
   events: MenuEvents
 }).make({
-  init: () => ({}),
-  update: ($, message) => {
-    const next = $.emit(message)
-    return message._tag === "RequestedClose" && message.reason === "escape-key"
-      ? next.run(HtmlCommand.focus(Trigger, () => Component.noop))
-      : next
-  },
+  init: () => null,
+  update: ($, message) => $.emit(message),
   parts: (p) =>
     p.child(Menu, {
-      props: p.props,
+      props: {
+        ...p.props,
+        align: p.props.align ?? "start",
+        alignOffset: p.props.alignOffset ??
+          (p.props.parentItem === undefined ? 0 : -3),
+        side: p.props.side ??
+          (p.props.parentItem === undefined ? "bottom" : "inline-end"),
+        sideOffset: p.props.sideOffset ??
+          (p.props.parentItem === undefined ? 4 : 0)
+      } satisfies MenuProps,
       onEmit: {
         RequestedOpen: (event) => event,
         RequestedClose: (event) => event,
@@ -141,9 +132,7 @@ export const DropdownMenu = Html.component({
         }
 
         const triggerStyle = p.part("button", (b) =>
-          b
-            .attr("data-slot", "dropdown-menu-trigger")
-            .ref(Trigger))
+          b.attr("data-slot", "dropdown-menu-trigger"))
 
         const portalStyle = p.part("div", (b) =>
           b
@@ -379,7 +368,8 @@ export const DropdownMenu = Html.component({
           radioItem,
           submenuTrigger,
           radioGroup,
-          separator
+          separator,
+          finalFocus: menu.finalFocus
         }
       }
     })

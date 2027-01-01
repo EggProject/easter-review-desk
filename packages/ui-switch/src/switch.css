@@ -50,19 +50,25 @@
   opacity: 0.5;
 }
 
+.review-desk-switch:focus-visible {
+  border-color: var(--ring);
+  box-shadow: 0 0 0 3px var(--ring);
+}
+
 .review-desk-switch[aria-invalid="true"] {
   border-color: var(--destructive);
+}
+
+.review-desk-switch[aria-invalid="true"]:not(:focus-visible) {
   box-shadow: 0 0 0 3px color-mix(in oklab, var(--destructive) 20%, transparent);
 }
 
 .review-desk-switch:is([data-mode="dark"] *)[aria-invalid="true"] {
   border-color: color-mix(in oklab, var(--destructive) 50%, transparent);
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--destructive) 40%, transparent);
 }
 
-.review-desk-switch:focus-visible {
-  border-color: var(--ring);
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+.review-desk-switch:is([data-mode="dark"] *)[aria-invalid="true"]:not(:focus-visible) {
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--destructive) 40%, transparent);
 }
 
 .review-desk-switch-thumb {

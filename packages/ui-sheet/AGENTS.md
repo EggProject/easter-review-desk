@@ -16,7 +16,9 @@ panel is open.
   `"bottom"` or `"left"`, `"right"` by default. Its `view` closure receives the
   decorated parts `trigger`, `portal`, `backdrop`, `viewport`, `popup`, `title`,
   `description`, `close`, `initialFocus` and `finalFocus`, plus the kit's plain
-  values such as `open` and `openMethod`.
+  values such as `open` and `openMethod`. The `close` part is a general close
+  button decorated only with `data-slot="sheet-close"`; the caller opts a close
+  button into the corner look with the `review-desk-sheet-close` class.
 - `SheetEvents`: typed `RequestedOpen` (`triggerId`), `RequestedClose`
   (`reason`, a kit `DialogDismissReason`) and `Settled` (`open`). Store the new
   `open` and pass it back as a prop. Escape dismissal, focus trapping, the
@@ -65,6 +67,12 @@ The close button can also stack the shared `Button` from
 `@easter-review-desk/ui-button/button`:
 `Button(h, { element: sheet.close(h.button) }).children(strings.close)`.
 
+A corner close button gets the optional `review-desk-sheet-close` class from
+the caller, for example
+`sheet.close(h.button.class("review-desk-sheet-close")).attr("aria-label", strings.close)`.
+Without that class a close button stays in normal flow, so a corner close and a
+labeled footer close can be rendered together and each closes the sheet.
+
 ## Content and styles
 
 The view closure is the consumer's code: every label, body node and message
@@ -75,9 +83,10 @@ copy.
 Keep the kit's parts and data attributes and do not add focus management of
 your own. Style only this package's `.review-desk-sheet-*` classes and use the
 active theme's CSS variables; never use a fixed colour, a global selector such
-as `html`, `body` or `:root`, or another package's selector. The close button
-styles reset the native button and, through its own `[data-slot]` specificity,
-also win over the shared button variants.
+as `html`, `body` or `:root`, or another package's selector. The
+`.review-desk-sheet-close` styles apply only when the caller adds that class to
+a close part; they reset the native button into the corner control and, through
+the `[data-slot]` selector, also win over the shared button variants.
 
 ## Checks
 

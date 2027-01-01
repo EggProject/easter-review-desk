@@ -55,6 +55,8 @@ const Harness = Html.component({
                 sheet.title(h.h2).children("Edit filters"),
                 sheet.description(h.p).children("Choose which items show.")
               ),
+              sheet.close(h.button.class("review-desk-sheet-close"))
+                .attr("aria-label", "Close panel").children("×"),
               h.p("Filter list"),
               h.button.on("click", HarnessMessage.ClickedApply()).children(
                 "Apply filter"
@@ -103,7 +105,7 @@ describe("Sheet", () => {
       yield* play.expect(Locator.attr("data-slot", "sheet-footer")).toHaveText(
         "Close filters"
       )
-      yield* play.expect(Locator.attr("data-slot", "sheet-close")).toExist()
+      yield* play.expect(close).toHaveAttribute("data-slot", "sheet-close")
 
       const { attrs } = play.root.get(dialog)
       if (attrs === undefined) {
@@ -158,6 +160,52 @@ describe("Sheet", () => {
       expect(play.root.emitted).toStrictEqual([
         SheetEvents.RequestedOpen({ triggerId: "open-filters" }),
         SheetEvents.RequestedClose({ reason: "outside-press" })
+      ])
+    }).pipe(Effect.scoped, Effect.provide(TestHost.layer()))
+  )
+
+  it.effect("keeps the corner close and the footer close usable together", () =>
+    Effect.gen(function*() {
+      const play = yield* HtmlPlay.make(Harness, {})
+      const trigger = HtmlLocator.role("button", { name: "Open filters" })
+      const dialog = HtmlLocator.role("dialog", { name: "Edit filters" })
+      const cornerClose = HtmlLocator.role("button", { name: "Close panel" })
+      const footerClose = HtmlLocator.role("button", {
+        name: "Close filters"
+      })
+
+      yield* play.expect(dialog).toBeAbsent()
+      yield* play.click(trigger)
+      yield* play.expect(dialog).toExist()
+      yield* play.expect(cornerClose).toExist()
+      yield* play.expect(footerClose).toExist()
+      yield* play.expect(cornerClose).toHaveAttributes({
+        type: "button",
+        "data-slot": "sheet-close",
+        class: "review-desk-sheet-close",
+        "aria-label": "Close panel"
+      })
+      yield* play.expect(footerClose).toHaveAttributes({
+        type: "button",
+        "data-slot": "sheet-close",
+        class: false
+      })
+
+      yield* play.click(cornerClose)
+      yield* play.expect(dialog).toBeAbsent()
+      yield* play.expect(trigger).toHaveAttribute("aria-expanded", "false")
+
+      yield* play.click(trigger)
+      yield* play.expect(dialog).toExist()
+      yield* play.click(footerClose)
+      yield* play.expect(dialog).toBeAbsent()
+      yield* play.expect(trigger).toHaveAttribute("aria-expanded", "false")
+
+      expect(play.root.emitted).toStrictEqual([
+        SheetEvents.RequestedOpen({ triggerId: "open-filters" }),
+        SheetEvents.RequestedClose({ reason: "close-press" }),
+        SheetEvents.RequestedOpen({ triggerId: "open-filters" }),
+        SheetEvents.RequestedClose({ reason: "close-press" })
       ])
     }).pipe(Effect.scoped, Effect.provide(TestHost.layer()))
   )

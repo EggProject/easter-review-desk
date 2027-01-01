@@ -3,8 +3,22 @@
 The shared dropdown menu of the web application and the Chrome extension. It
 owns no application state and no copy. It wraps the headless `Menu` of
 `effect/ui/kit`, keeps the kit's events and state contract, and adds the shared
-styles, `data-slot` attributes, inset and destructive item variants, check and
-chevron icons, and indicator wrappers.
+styles, `data-slot` attributes, the original positioning defaults, inset and
+destructive item variants, check and chevron icons, indicator wrappers, and
+the public final focus part.
+
+## Positioning defaults
+
+The original React component placed its root content below the trigger,
+aligned to the start with a 4 px gap, and its submenu content at the right of
+the parent item (the kit's `inline-end`), aligned to the start with a -3 px
+alignment offset and no gap. The package applies these defaults before it
+passes the props to the kit's `Menu`: `align: "start"`, `side: "bottom"`,
+`alignOffset: 0` and `sideOffset: 4` for a root menu, and `align: "start"`,
+`side: "inline-end"`, `alignOffset: -3` and `sideOffset: 0` for a submenu
+(`parentItem` set). Every explicit positioning prop the caller passes wins over
+the default. The stylesheet adds no offsets of its own; the kit's positioner
+writes the resolved position.
 
 ## Public entry
 
@@ -22,8 +36,7 @@ chevron icons, and indicator wrappers.
 
 The `view` closure receives these parts:
 
-- `trigger({ element, ...options })` — the menu button part, with the trigger's
-  ref kept for the Escape focus restoration.
+- `trigger({ element, ...options })` renders the menu button.
 - `portal(element)` and `content(element)` — the top-layer positioner and the
   root popup (`data-slot="dropdown-menu-content"`).
 - `subContent(element)` — the popup of a nested submenu
@@ -41,13 +54,15 @@ The `view` closure receives these parts:
   `dropdownMenu.item({ element: shareMenu.submenuTrigger(h.div), value: "share" })`.
   The resulting item keeps `data-slot="dropdown-menu-sub-trigger"` and the
   chevron icon.
+- `finalFocus(element)` marks the target that receives focus when the menu closes.
 
 All labels, shortcut text and item labels come from the caller already
 translated; the package has no literal text of its own.
 
-After Escape the component restores focus to the trigger through its ref, in
-addition to the kit's own final focus. The kit still owns disabled items,
-keyboard navigation, typeahead, submenu opening, selection and ARIA state.
+The kit moves focus only after the parent has accepted a close. It uses
+the marked target or returns to the trigger. Pass `finalFocus: false` to
+leave the next focus target to the caller. A rejected close keeps focus
+inside the open menu.
 
 ## Styles
 
@@ -94,5 +109,7 @@ Keep the kit's composition and event contract; do not duplicate menu state,
 keyboard handling or ARIA logic, and do not add built-in copy or new
 dependencies. Keep selectors scoped and use theme variables. Tests use
 `@effect/vitest` with `HtmlScene`, `HtmlPlay`, `HtmlLocator` and the real
-Effect components. Run a focused test from this package with
-`mise exec -- bun run test`.
+Effect components. They cover the root and submenu positioning defaults and
+explicit overrides, shared events and keyboard selection. The browser tests
+in the test kit check Escape on the trigger, a chosen final target, an
+explicit opt-out and a parent that declines the close. Run the package tests with `mise exec -- bun run test`.

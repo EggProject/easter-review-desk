@@ -82,7 +82,7 @@ export const Sheet = Html.component({
             "sheet-description"
           )),
         close: p.part(dialog.close, (b) =>
-          b.class("review-desk-sheet-close").attr("data-slot", "sheet-close"))
+          b.attr("data-slot", "sheet-close"))
       })
     })
   }

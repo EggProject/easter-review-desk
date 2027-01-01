@@ -57,6 +57,10 @@ export const Tooltip = Html.component({
         ? $.evolve({ open: false }).emit(TooltipEvents.Closed())
         : $.model
   },
+  onPropsChange: (props, previous) =>
+    props.disabled === true && previous.disabled !== true
+      ? TooltipMessage.RequestedCloseTooltip()
+      : undefined,
   parts: (p, model) => {
     const props = p.props
     const kitProps: KitTooltipProps = {

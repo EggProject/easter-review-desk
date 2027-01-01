@@ -19,7 +19,7 @@ const builds = fileURLToPath(new URL("../../../../dist/browser/", import.meta.ur
 
 export async function openControlWeb(
   page: Page, language: Language, mode: Mode, path: "/" | "/login" | "/consent" = "/",
-  controls?: "reference" | "shared",
+  controls?: "reference" | "shared", onEscape?: "refuse" | "target" | "none",
 ) {
   const directory = join(builds, "web-controls")
   const index = await readFile(join(directory, "index.html"), "utf8")
@@ -45,7 +45,8 @@ export async function openControlWeb(
     }
     return route.fulfill({ path: join(directory, pathname) })
   })
-  await page.goto(fixtureAddress + path + (controls ? "?controls=" + controls : ""))
+  const search = controls ? "?controls=" + controls : ""
+  await page.goto(fixtureAddress + path + search + (onEscape ? "&onEscape=" + onEscape : ""))
   await expect(page.locator("#splash")).toHaveCount(0)
   return requests
 }

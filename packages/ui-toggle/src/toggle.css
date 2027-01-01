@@ -57,18 +57,13 @@
   box-shadow: 0 0 0 1px var(--input), var(--elevation-sm);
 }
 
-.review-desk-toggle[aria-invalid="true"] {
-  border-color: var(--destructive);
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--destructive) 20%, transparent);
-}
-
-.review-desk-toggle:is([data-mode="dark"] *)[aria-invalid="true"] {
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--destructive) 40%, transparent);
-}
-
 .review-desk-toggle:focus-visible {
   border-color: var(--ring);
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+  box-shadow: 0 0 0 3px var(--ring);
+}
+
+.review-desk-toggle[aria-invalid="true"] {
+  border-color: var(--destructive);
 }
 
 .review-desk-toggle:disabled,

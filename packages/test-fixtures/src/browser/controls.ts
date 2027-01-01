@@ -26,9 +26,11 @@ export async function controlLabels(language: Language) {
 export async function mountControls(language: Language, images?: ExampleImages) {
   const root = document.getElementById("root")
   if (!root) throw new Error("Missing application root")
+  const onEscape = new URLSearchParams(location.search).get("onEscape")
   const application = images
     ? BrowserHost.mount(ControlExamples, {
       images,
+      ...(onEscape === "refuse" || onEscape === "target" || onEscape === "none" ? { onEscape } : {}),
       labels: exampleLabels((await createTranslations(language)).getFixedT(language, "web")),
     }, root)
     : BrowserHost.mount(DeskDialog, await controlLabels(language), root)

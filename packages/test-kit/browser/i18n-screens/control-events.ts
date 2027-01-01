@@ -1,21 +1,62 @@
 import type { Language } from "@easter-review-desk/domain-schemas/domain-schemas"
-import { expect, type Page } from "@playwright/test"
+import { expect, type Locator, type Page } from "@playwright/test"
 import { comparisonKeys } from "../../fixtures/i18n-screens/controls.ts"
 import { catalogues } from "../app-routes/decision-language.ts"
+
+async function measure(element: Locator, trigger?: Locator) {
+  await expect(element).not.toHaveAttribute("data-starting-style")
+  await expect(element).toHaveCSS("opacity", "1")
+  const box = await element.evaluate(async node => {
+    const opening = document.getAnimations().filter(animation => animation.effect?.getTiming().iterations !== Infinity)
+    await Promise.allSettled(opening.map(animation => animation.finished))
+    const { x, y, width, height } = node.getBoundingClientRect()
+    return { x, y, width, height }
+  })
+  if (!trigger) return box
+  const origin = await trigger.evaluate(node => {
+    const { x, y } = node.getBoundingClientRect()
+    return { x, y }
+  })
+  return { ...box, x: box.x - origin.x, y: box.y - origin.y }
+}
+
+async function invalidControl(element: Locator) {
+  // Exercise the caller's public invalid state before and during keyboard focus.
+  await element.evaluate(node => { node.setAttribute("aria-invalid", "true") })
+  try {
+    const appearance = () => element.evaluate(async node => {
+      const style = getComputedStyle(node)
+      await Promise.all(node.getAnimations().map(animation => animation.finished))
+      return { border: style.borderColor, shadow: style.boxShadow === "none" ? "none" : "ring" }
+    })
+    const normal = await appearance()
+    await element.page().keyboard.press("Tab")
+    await expect(element).toBeFocused()
+    const focused = await appearance()
+    expect(focused.border).toBe(normal.border)
+    expect(focused.shadow).toBe("ring")
+    return { normal, focused }
+  } finally {
+    await element.evaluate(node => { node.removeAttribute("aria-invalid") })
+  }
+}
 
 async function checkForm(page: Page, language: Language) {
   const { decision, signIn, navigation, editors } = catalogues[language]
   const email = page.getByRole("textbox", { name: signIn.email })
-  await page.locator('label[for="example-email"]').click()
-  await expect(email).toBeFocused()
-  await email.fill("desk@example.test")
   const comment = page.getByRole("textbox", { name: decision.comment })
   const note = decision.comment + "\n" + decision.accept
-  await comment.fill(note)
   const choices = page.locator('[data-example="choices"]')
   const checkbox = choices.getByRole("checkbox", { name: navigation.all })
   const toggle = choices.getByRole("button", { name: decision.accept })
   const active = choices.getByRole("switch", { name: editors.batch.active })
+  await page.keyboard.press("Tab")
+  const invalid = []
+  for (const field of [email, comment, checkbox, active, toggle]) invalid.push(await invalidControl(field))
+  await page.locator('label[for="example-email"]').click()
+  await expect(email).toBeFocused()
+  await email.fill("desk@example.test")
+  await comment.fill(note)
   for (const element of [checkbox, active, toggle]) {
     const attribute = element === toggle ? "aria-pressed" : "aria-checked"
     await expect(element).toHaveAttribute(attribute, "false")
@@ -26,6 +67,29 @@ async function checkForm(page: Page, language: Language) {
   }
   await expect(email).toHaveValue("desk@example.test")
   await expect(comment).toHaveValue(note)
+  return invalid
+}
+
+export async function checkMenuEscape(page: Page, onEscape: "refuse" | "target" | "none") {
+  const { navigation, editors } = catalogues.en
+  const trigger = page.getByRole("button", { name: navigation.decisions, exact: true })
+  await trigger.press("Enter")
+  const menu = page.getByRole("menu")
+  const item = menu.getByRole("menuitem").first()
+  await expect(item).toBeFocused()
+  await page.keyboard.press("Escape")
+  if (onEscape === "refuse") {
+    await expect(menu).toBeVisible()
+    await expect(trigger).toHaveAttribute("aria-expanded", "true")
+    await expect(item).toBeFocused()
+  } else {
+    await expect(menu).toBeHidden()
+    await expect(trigger).toHaveAttribute("aria-expanded", "false")
+    await expect(trigger).not.toBeFocused()
+    if (onEscape === "target") {
+      await expect(page.getByRole("button", { name: editors.batch.change, exact: true })).toBeFocused()
+    }
+  }
 }
 
 async function checkOverlays(page: Page, language: Language) {
@@ -36,6 +100,12 @@ async function checkOverlays(page: Page, language: Language) {
   const first = menu.getByRole("menuitem", { name: decision.accept, exact: true })
   const last = menu.getByRole("menuitem", { name: editors.batch.change, exact: true })
   await expect(first).toBeVisible()
+  await expect(first).toBeFocused()
+  const menuBounds = await measure(menu, trigger)
+  await page.keyboard.press("Escape")
+  await expect(menu).toBeHidden()
+  await expect(trigger).toBeFocused()
+  await trigger.press("Enter")
   await expect(first).toBeFocused()
   await page.keyboard.press("End")
   await expect(last).toBeFocused()
@@ -48,7 +118,10 @@ async function checkOverlays(page: Page, language: Language) {
   const sheet = page.getByRole("dialog", { name: navigation.inbox })
   await expect(sheet).toBeVisible()
   await expect(sheet).toHaveAccessibleDescription(submissions.empty)
-  await expect(sheet.getByRole("button", { name: ui.close })).toBeVisible()
+  const close = sheet.getByRole("button", { name: ui.close })
+  await expect(close).toBeVisible()
+  const sheetBounds = await measure(sheet)
+  const closeBounds = await measure(close)
   await page.keyboard.press("Escape")
   await expect(sheet).toBeHidden()
   await expect(show).toBeFocused()
@@ -58,12 +131,14 @@ async function checkOverlays(page: Page, language: Language) {
   const popup = page.locator('[data-slot="tooltip-content"]')
   await expect(popup).toBeVisible()
   await expect(popup).toHaveText(key.enter)
+  const tooltipBounds = await measure(popup, hint)
   if (new URL(page.url()).searchParams.get("controls") === "shared") {
     await expect(page.getByRole("tooltip")).toHaveText(key.enter)
     await expect(hint).toHaveAccessibleDescription(key.enter)
   }
   await page.keyboard.press("Escape")
   await expect(popup).toBeHidden()
+  return { menuBounds, sheetBounds, closeBounds, tooltipBounds }
 }
 
 async function checkImages(page: Page, language: Language) {
@@ -94,7 +169,7 @@ export async function checkControlEvents(page: Page, language: Language) {
   await expect(page.locator('[data-example="error-state"]').getByRole("alert")).toHaveText(session.title)
   await expect(page.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "50")
   await expect(page.getByRole("status", { name: ui.loading })).toBeVisible()
-  await checkForm(page, language)
+  const fields = await checkForm(page, language)
   const collapsible = page.locator('[data-example="collapsible"]')
   const expand = collapsible.getByRole("button", { name: ui.more })
   await expand.press("Enter")
@@ -105,6 +180,7 @@ export async function checkControlEvents(page: Page, language: Language) {
   await viewport.hover()
   await page.mouse.wheel(0, await viewport.evaluate(node => node.scrollHeight))
   await expect.poll(() => viewport.evaluate(node => node.scrollTop)).toBeGreaterThan(0)
-  await checkOverlays(page, language)
+  const overlays = await checkOverlays(page, language)
   await checkImages(page, language)
+  return { fields, overlays }
 }

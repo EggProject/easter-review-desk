@@ -72,8 +72,10 @@ needs its own accessible name matching or supplementing the tooltip.
 Focusing the trigger with the keyboard opens the tooltip without waiting for
 `delay`; moving focus away closes it. A mouse or pen pointer enters the trigger
 and starts the `delay` timer; the kit's hover area and dismissal stay in place.
-Time-dependent behavior is deterministic with `TestClock`; never wait on real
-time in tests.
+Setting `disabled` while the tooltip is open hides it, clears the wrapper's
+open state and emits `Closed` once to the parent; re-enabling the tooltip does
+not show it again until the next open request. Time-dependent behavior is
+deterministic with `TestClock`; never wait on real time in tests.
 
 Style only this package's `.review-desk-tooltip-*` classes and use the active
 theme's CSS variables. Do not use fixed colours, global selectors such as
@@ -85,8 +87,9 @@ token; side-specific rules keep them aligned.
 
 Follow the root [development rules](../../AGENTS.md) and
 [review guide](../../REVIEW.md). The tests use `@effect/vitest` with
-`HtmlPlay`, `TestHost` and `TestClock` on the real `Tooltip` and its parent
-harness. They cover keyboard focus opening, `aria-describedby` wiring,
-multiple content nodes, hover timing without real waiting, blur closing and
-the typed events. Run the focused test from this package with
-`mise exec -- bun run test`.
+`HtmlPlay`, `HtmlScene`, `HtmlLocator`, `TestHost` and `TestClock` on the real
+`Tooltip` and its parent harness. They cover keyboard focus opening,
+`aria-describedby` wiring, multiple content nodes, hover timing without real
+waiting, blur closing, the typed events and closing once when an open tooltip
+is disabled before it stays closed after re-enabling. Run the focused test from
+this package with `mise exec -- bun run test`.

@@ -52,23 +52,29 @@
   opacity: 0.5;
 }
 
+.review-desk-checkbox:focus-visible {
+  border-color: var(--ring);
+  box-shadow: 0 0 0 3px var(--ring);
+}
+
 .review-desk-checkbox[aria-invalid="true"] {
   border-color: var(--destructive);
+}
+
+.review-desk-checkbox[aria-invalid="true"]:not(:focus-visible) {
   box-shadow: 0 0 0 3px color-mix(in oklab, var(--destructive) 20%, transparent);
 }
 
 .review-desk-checkbox:is([data-mode="dark"] *)[aria-invalid="true"] {
   border-color: color-mix(in oklab, var(--destructive) 50%, transparent);
+}
+
+.review-desk-checkbox:is([data-mode="dark"] *)[aria-invalid="true"]:not(:focus-visible) {
   box-shadow: 0 0 0 3px color-mix(in oklab, var(--destructive) 40%, transparent);
 }
 
 .review-desk-checkbox[aria-invalid="true"][aria-checked="true"] {
   border-color: var(--primary);
-}
-
-.review-desk-checkbox:focus-visible {
-  border-color: var(--ring);
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
 }
 
 .review-desk-checkbox-indicator {

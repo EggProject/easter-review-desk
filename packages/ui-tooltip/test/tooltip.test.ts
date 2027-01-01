@@ -3,7 +3,11 @@ import { Effect, Schema } from "effect"
 import { TestClock } from "effect/testing"
 import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
-import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing"
+import { HtmlLocator, HtmlPlay, HtmlScene } from "effect/ui/html/testing"
+import {
+  Tooltip as KitTooltip,
+  TooltipEvents as KitTooltipEvents
+} from "effect/ui/kit"
 import { Locator, TestHost } from "effect/ui/testing"
 import { Tooltip, TooltipEvents, TooltipProvider } from "../src/tooltip.ts"
 
@@ -148,4 +152,56 @@ describe("Tooltip", () => {
       ])
     }).pipe(Effect.scoped, Effect.provide(TestHost.layer()))
   )
+
+  it.effect("closes once when disabled and stays closed when re-enabled", () =>
+    Effect.gen(function*() {
+      const props = { delay: 0, disabled: false }
+      const scene = yield* HtmlScene.make(Tooltip, props, {
+        elements: Html.vocabulary,
+        view: (tooltip, h) =>
+          h.div.children(
+            tooltip
+              .trigger(
+                h.button.attr("id", "bold-trigger").attr("aria-label", "Bold")
+              )
+              .children("B"),
+            tooltip.positioner(h.div).children(
+              tooltip.popup(h.div).children(
+                tooltip.arrow(h.div),
+                "Make text bold"
+              )
+            )
+          )
+      })
+      const trigger = HtmlLocator.role("button", { name: "Bold" })
+      const tooltip = Locator.attr("data-slot", "tooltip-content")
+      const positioner = Locator.attr("data-slot", "tooltip-positioner")
+
+      scene
+        .expect(tooltip).toHaveAttribute("data-closed")
+        .childEmit(
+          KitTooltip,
+          KitTooltipEvents.RequestedOpen({ triggerId: "bold-trigger" })
+        )
+        .emitted(TooltipEvents.Opened({ triggerId: "bold-trigger" }))
+        .expect(tooltip).toHaveAttribute("data-open")
+        .expect(trigger).toHaveAttribute("data-popup-open")
+        .props({ ...props, disabled: true })
+        .emitted(TooltipEvents.Closed())
+        .expect(tooltip).toHaveAttribute("data-closed")
+        .expect(tooltip).toHaveAttribute("data-open", false)
+        .expect(positioner).toHaveAttribute("data-closed")
+        .expect(trigger).toHaveAttribute("data-popup-open", false)
+        .props({ ...props, disabled: false })
+        .expect(tooltip).toHaveAttribute("data-closed")
+        .expect(tooltip).toHaveAttribute("data-open", false)
+        .expect(trigger).toHaveAttribute("data-popup-open", false)
+        .props({ ...props, disabled: true })
+        .expect(tooltip).toHaveAttribute("data-closed")
+        .props({ ...props, disabled: false })
+        .expect(tooltip).toHaveAttribute("data-closed")
+
+      expect(scene.current.emitted).toStrictEqual([])
+      expect(scene.current.pending).toStrictEqual([])
+    }))
 })

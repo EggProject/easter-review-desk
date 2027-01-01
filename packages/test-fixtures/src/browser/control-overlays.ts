@@ -27,7 +27,7 @@ export const ControlOverlays = Html.component({
     Sheet: ($, { open }) => $.evolve({ sheet: open }),
   },
   view: (h, model) => {
-    const { images, labels } = h.props
+    const { images, labels, onEscape } = h.props
     const items = [labels.accept, labels.change].map(label => ({ label, value: label }))
     const image = (side: "before" | "after") => h.div.class("control-example-image").attr("data-side", side).children(
       ReviewDeskLogo(h, { images, variant: side === "before" ? "mark" : "wordmark" }).class("control-example-logo"),
@@ -35,17 +35,19 @@ export const ControlOverlays = Html.component({
     return h.div.class("control-example-group").children(
       h.div.attr("data-example", "dropdown-menu").children(
         DropdownMenu(h, {
-          props: { open: model.menu, items },
+          props: { open: model.menu, items, ...(onEscape === "none" ? { finalFocus: false } : {}) },
           onEmit: event => {
             switch (event._tag) {
               case "RequestedOpen": return Message.Menu({ open: true })
-              case "RequestedClose": return Message.Menu({ open: false })
+              case "RequestedClose":
+                return onEscape === "refuse" && event.reason === "escape-key" ? undefined : Message.Menu({ open: false })
               case "Picked": return Message.Selected({ value: event.value })
               default: return undefined
             }
           },
           view: menu => h.div(
             menu.trigger({ element: h.button }).children(labels.decisions),
+            onEscape === "target" ? menu.finalFocus(h.button).children(labels.change) : undefined,
             menu.portal(h.div).children(
               menu.content(h.div).children(items.map(item =>
                 menu.item({ element: h.div, value: item.value }).children(item.label),
@@ -72,7 +74,7 @@ export const ControlOverlays = Html.component({
                   sheet.title(h.h2).children(labels.inbox),
                   sheet.description(h.p).children(labels.empty),
                 ),
-                sheet.close(h.button).attr("aria-label", labels.close).children(
+                sheet.close(h.button.class("review-desk-sheet-close")).attr("aria-label", labels.close).children(
                   h.svg.attrs({
                     "aria-hidden": "true", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor",
                     "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round",

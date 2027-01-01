@@ -50,6 +50,10 @@
   gap: 0.75rem;
 }
 
+.control-example-group [data-example="spinner"] {
+  color: var(--primary);
+}
+
 .control-example-logo {
   width: 8.5rem;
   height: auto;
