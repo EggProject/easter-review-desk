@@ -63,7 +63,7 @@ A böngészős tesztek és a gyökér ellenőrzéseinek eredménye is ide kerül
 
 ### Forráskód
 
-[Build](package.json#L4-L15) · [Indítás](apps/server/src/runtime/config.ts#L40-L47) · [Tételtípusok](packages/http-contract/src/http/reviews/requests.ts#L9-L19) · [Műveletek](packages/mcp-contract/src/mcp/tools.ts#L14-L24)
+[Build](package.json#L4-L15) · [Indítás](packages/hyper-transport/src/runtime/config.ts#L34-L46) · [Tételtípusok](packages/http-contract/src/http/reviews/requests.ts#L9-L19) · [Műveletek](packages/mcp-contract/src/mcp/tools.ts#L13-L22)
 
 ## Claude Code
 
