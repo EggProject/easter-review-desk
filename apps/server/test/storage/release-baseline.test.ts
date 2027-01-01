@@ -10,20 +10,19 @@ import { MediaFinalizer } from "@easter-review-desk/storage/media"
 import { migrate } from "@easter-review-desk/storage/storage"
 import { transientTestStore } from "./test-store.ts"
 import { releaseInputs, restoreRelease, verifyRelease } from "./upgrade-fixture.ts"
+import { changedResponses, preferences } from "./upgraded-reference.ts"
 
 it.effect("matches the three original theme states and the submission media reference", () =>
   Effect.asVoid(releaseInputs))
 
 const compare = (folder: string) => Effect.gen(function* () {
-  const records = yield* restoreRelease(folder)
+  yield* restoreRelease(folder)
   yield* migrate(migrations)
   const sql = yield* SqlClient.SqlClient
-  const preferences = sql`SELECT theme, mode, language FROM "user" ORDER BY email`
-  const original = records.rows.user.map(({ theme, mode, language }) => ({ theme, mode, language }))
-  expect(yield* preferences).toStrictEqual(original)
+  const saved = sql`SELECT theme, mode, language FROM "user" ORDER BY email`
+  expect(yield* saved).toStrictEqual([preferences.classic, preferences.current, preferences.unset])
   const review = yield* verifyRelease(folder)
-  expect(yield* preferences).toStrictEqual(original.map(row =>
-    row.theme === "klasszikus" ? { ...row, mode: "light" } : row))
+  expect(yield* saved).toStrictEqual([changedResponses.updated, preferences.current, preferences.unset])
   yield* sql`
     INSERT INTO review_comment (review_id, n, author, text, at)
     VALUES (${review}, 1, 'user', 'Check the title.', '2026-12-23T12:02:00.000Z')`

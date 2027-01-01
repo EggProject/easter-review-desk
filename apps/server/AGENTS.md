@@ -260,9 +260,14 @@ The `docker-deploy` browser suite and the Compose tests refresh an old session w
 connection locks the submission table in the same PostgreSQL database. The submission and task
 tests observe PostgreSQL notifications at commit before querying the stored rows.
 
-`test/storage/upgrade.test.ts` reopens the v0.61.0 fixture and compares its rows, permissions,
-response bodies, errors and media. Keep the migration SQL in `upgrade-pglite.test.ts` and
-the SQL-free media write cases in `upgrade-layer.test.ts`. Check the byte-identical API
+Keep the original v0.61.0 fixture intact. `test/storage/upgrade.test.ts` checks both 11 and 12
+adopted entries, with the original rows and with additional HTML and text marks.
+`upgraded-reference.ts` records the expected schema, themes, responses and mark dimensions.
+Compare all other fields, permissions, errors and media bytes with the original data.
+`migrations.test.ts` interrupts the last step and reopens both an empty and a populated store.
+Use PGlite for migration SQL and the Effect test layer in `upgrade-layer.test.ts` to check
+account data, review and submission readers and media without a database.
+Check the byte-identical API
 responses of persisted and transient clusters against `test/storage/goldens/dialects.json`.
 `test/storage/triggers.test.ts` checks each trigger and a foreign key violation, and
 `test/storage/postgres.test.ts` checks the start-up failures of the PostgreSQL store without a server.

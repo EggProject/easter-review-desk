@@ -12,6 +12,7 @@ import { identityMigration } from "../storage/identity-migrations.ts"
 import { reviewMigration } from "../storage/migrations/review.ts"
 import { migrationChecksum } from "../storage/checksum.ts" with { type: "macro" }
 import { releaseMigration, type ReleasedMigration } from "../storage/release.ts"
+import { themeMigration } from "../storage/theme-migration.ts"
 import { submissionsMigration } from "../submissions/migrations/submissions.ts"
 import { taskUpdatedAtMigration } from "../tasks/migrations/task-updated-at.ts"
 import { tasksMigration } from "../tasks/migrations/tasks.ts"
@@ -35,4 +36,5 @@ export const reviewMigrations = (restore: ArchiveBatch, archiveChecksum: string)
     migrationChecksum("./identity-migrations.ts", "./identity-schema.ts", "./schema.ts", "./constraints.ts")),
   releaseMigration({ id: 14, name: "login-attempts", run: attemptMigration },
     migrationChecksum("./attempt-migration.ts", "./schema.ts")),
+  releaseMigration({ id: 15, name: "eggproject-theme", run: themeMigration }, migrationChecksum("./theme-migration.ts")),
 ]

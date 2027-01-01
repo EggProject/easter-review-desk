@@ -1,12 +1,18 @@
 import { readFile } from "node:fs/promises"
 import { join } from "node:path"
 import { assertGoldenJson } from "@easter-review-desk/browser-harness/effect/golden-json"
+import { ImageService } from "@easter-review-desk/review-operations/images"
+import { IntakeFolder } from "@easter-review-desk/review-operations/review-operations"
+import { member, zipFile } from "@easter-review-desk/test-fixtures/server/reviews/intake/assets"
+import { form, upload } from "@easter-review-desk/test-fixtures/server/reviews/intake/requests"
 import { expect } from "@effect/vitest"
 import { Clock, Effect, FileSystem, Schema } from "effect"
 import { TestClock } from "effect/testing"
 import { storage } from "../../src/config.ts"
+import { openQueryHttp } from "../queries/http.ts"
 import { Records, releasePermissions, releaseRecords, restoreRecords } from "./release-records.ts"
 import { openReleaseServer, releaseResponses } from "./release-responses.ts"
+import { changedResponses, markedPage, markedText } from "./upgraded-reference.ts"
 
 const directory = new URL("../../../../packages/test-kit/fixtures/upgrade-v0-61-0/", import.meta.url)
 const fixture = (name: string) => Effect.promise(() => readFile(new URL(name, directory), "utf8"))
@@ -50,6 +56,14 @@ export const restoreRelease = (folder: string) => Effect.gen(function* () {
   return records
 })
 
+export const uploadMarkedRounds = (folder: string) => Effect.gen(function* () {
+  const { request } = yield* openQueryHttp
+  const archive = yield* zipFile(folder, [member("old/main.html", Buffer.from('<button id="action">Continue</button>'))])
+  const page = yield* upload(request, form(markedPage, ["pages.zip", archive]), "HTML marks")
+  const text = yield* upload(request, form(markedText), "passage")
+  return { page: page.reviewId, text: text.reviewId }
+}).pipe(Effect.provideService(IntakeFolder, folder), Effect.provide(ImageService.layer), Effect.scoped)
+
 export const verifyRelease = (folder: string) => Effect.gen(function* () {
   const { records, media, expected, review } = yield* releaseInputs
   const filesystem = yield* FileSystem.FileSystem
@@ -63,13 +77,12 @@ export const verifyRelease = (folder: string) => Effect.gen(function* () {
   for (const name of ["anonymousReview", "anonymousMedia", "anonymousAssignment", "keyReview"]) {
     expect(results.responses[name]?.status, name).toBe(401)
   }
-  // The retired theme stays in PostgreSQL until #120. The API hides it on reads and mode changes.
   const responses = { ...expected.responses }
-  for (const [name, mode] of Object.entries({ classic: "dark", original: "dark", update: "light", updated: "light" })) {
+  for (const [name, preferences] of Object.entries(changedResponses)) {
     const recorded = expected.responses[name]
     if (!recorded) throw new Error("Missing v0.61.0 response: " + name)
-    expect(recorded.body, name).toBe(JSON.stringify({ theme: "klasszikus", mode, language: "en" }))
-    responses[name] = { ...recorded, body: JSON.stringify({ theme: null, mode, language: "en" }) }
+    expect(recorded.body, name).toBe(JSON.stringify({ theme: "klasszikus", mode: preferences.mode, language: "en" }))
+    responses[name] = { ...recorded, body: JSON.stringify(preferences) }
   }
   assertGoldenJson(results, { ...expected, responses })
   expect(results.responses.screenshot?.body).toBe(media.base64)

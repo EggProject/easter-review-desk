@@ -34,8 +34,10 @@ A missing boundary or checksum on a new step stops startup.
 Step 13 installs the reviewed Better Auth 1.7.32 schema or adopts an exact match.
 It also recognizes two earlier layouts that lack all preference fields or only the language field.
 Step 14 creates or adopts `desk_attempt` and keeps each count and lock expiry.
+Step 15 replaces only the exact value `klasszikus` in `"user".theme` with `eggproject`.
+It leaves nulls, other themes, colour modes and languages unchanged.
 In `src/storage`, keep `identity-migrations.ts`, `identity-schema.ts`, `schema.ts` and `constraints.ts` unchanged for step 13.
-Preserve `attempt-migration.ts` and `schema.ts` for step 14.
+Preserve `attempt-migration.ts` and `schema.ts` for step 14 and `theme-migration.ts` for step 15.
 Compare new versions against the configured adapter and verify adoption before opening authentication.
 
 ## Development

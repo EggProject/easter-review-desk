@@ -62,6 +62,9 @@ export const validateData = Effect.fnUntraced(function* (steps: readonly Release
       WHERE last_updated_at IS NULL OR last_updated_at = '' LIMIT 1`).length) {
     return yield* invalidHistory("Missing task update time after migration 8", 8)
   }
+  if (steps.some(step => step.id === 15) && (yield* sql`SELECT 1 FROM "user" WHERE theme = 'klasszikus' LIMIT 1`).length) {
+    return yield* invalidHistory("Unconverted account theme after migration 15", 15)
+  }
   const checkLabels = steps.some(step => step.id === 10)
   const batchStep = steps.find(step => step.id === 11)
   const checkMarks = steps.some(step => step.id === 12)

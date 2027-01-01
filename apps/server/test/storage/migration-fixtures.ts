@@ -1,9 +1,10 @@
 import { join } from "node:path"
 import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
 import { migrate, StoreMigrator } from "@easter-review-desk/storage/storage"
+import { PgliteMigrator } from "@effect/sql-pglite"
 import { expect } from "@effect/vitest"
 import { Effect, Layer } from "effect"
-import { SqlClient } from "effect/sql"
+import { type Migrator, SqlClient } from "effect/sql"
 import { vi } from "vitest"
 import { config } from "../../src/config.ts"
 import type { ServerConfig } from "../../src/runtime/config.ts"
@@ -14,13 +15,21 @@ import { openTestPostgres, testDatabase } from "../runtime/postgres.ts"
 import { failedStore } from "./migration-layer.ts"
 import { releaseSchema } from "./release-records.ts"
 
+export const runLegacyTwelfth = Effect.gen(function* () {
+  const applied = yield* PgliteMigrator.run({
+    loader: Effect.succeed(migrations.slice(0, 12).map((step): Migrator.ResolvedMigration =>
+      [step.id, step.name, Effect.succeed(step.run)])),
+  })
+  expect(applied).toStrictEqual([[12, "whole-element-marks"]])
+})
+
 export const snapshot = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient
   const tables = yield* sql<{ name: string }>`SELECT table_name AS name FROM information_schema.tables
     WHERE table_schema = current_schema() AND table_type = 'BASE TABLE' ORDER BY table_name`
   const rows = []
   for (const { name } of tables) {
-    rows.push([name, yield* sql`SELECT row_to_json(t)::text AS value FROM ${sql(name)} t ORDER BY 1`])
+    rows.push([name, yield* sql`SELECT row_to_json(t)::text AS value FROM ${sql(name)} t ORDER BY 1`] as const)
   }
   return { schema: yield* releaseSchema, rows }
 })
