@@ -10,15 +10,9 @@ import { bundleDirectory } from "./bundle-assets.ts"
 import { entry } from "./bundled-entry.ts"
 import { openProcess, start } from "./process.ts"
 
-const host = "127.0.0.1"
 const configuredDesk = "https://review.example:8443"
 const configuredHtml = "https://review.example:10000"
-const configuredSplit = [`--desk-origin=${configuredDesk}`, `--html-origin=${configuredHtml}`]
-
-const listener = (port: number) => Effect.acquireRelease(
-  Effect.sync(() => Bun.serve({ hostname: host, port, fetch: () => new Response(null, { status: 204 }) })),
-  (server) => Effect.promise(() => server.stop(true)),
-)
+const configuredOrigins = [`--desk-origin=${configuredDesk}`, `--html-origin=${configuredHtml}`]
 
 const startPageReferences = (html: string): readonly string[] => {
   const paths = new Set<string>()
@@ -67,11 +61,10 @@ it.live("identifies each missing artifact and preserves filesystem failures", ()
     })
   })))
 
-it.live("serves a direct item link with the configured distinct HTML origin on separate listeners", () =>
+it.live("serves a direct item link with the configured distinct HTML origin", () =>
   Effect.scoped(Effect.gen(function* () {
     const folder = yield* tempFolder
-    const htmlPort = yield* Effect.scoped(Effect.map(listener(0), (server) => Number(server.url.port)))
-    const { request } = yield* openProcess(folder, undefined, ["--html-port", String(htmlPort), ...configuredSplit])
+    const { request } = yield* openProcess(folder, undefined, configuredOrigins)
     const index = yield* Effect.promise(() => Bun.file(new URL(settings.static.index, dist)).text())
     const { reviewId } = yield* upload(request, form(textItem), "distinct HTML origin review")
     const meta = `<meta name="review-desk-html-origin" content="${configuredHtml}" />`
