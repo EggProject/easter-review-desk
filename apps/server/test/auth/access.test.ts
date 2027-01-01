@@ -1,4 +1,5 @@
-import { storage, submissionPath } from "../../src/settings.ts"
+import { config, storage, submissionPath } from "../../src/settings.ts"
+import { createHash, randomBytes, randomUUID } from "node:crypto"
 import { lstat, readdir, readFile } from "node:fs/promises"
 import { join } from "node:path"
 import { form, textItem, upload } from "@easter-review-desk/test-fixtures/server/reviews/intake/requests"
@@ -12,8 +13,13 @@ import { uploadBundle } from "../html/bundle.ts"
 import { eventsRoutes } from "@easter-review-desk/http-contract/events/group"
 import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
 import { expect, it } from "@effect/vitest"
-import { Effect, Schema } from "effect"
-import { openProcess } from "../runtime/process.ts"
+import { Clock, Deferred, Effect, Fiber, Schema } from "effect"
+import { Pool } from "pg"
+import { access } from "../../src/runtime/identity.ts"
+import { desk, openAuth, signIn } from "./signed-session.ts"
+import { openIdentity } from "@easter-review-desk/identity/identity"
+import { openDeskProcess, openProcess } from "../runtime/process.ts"
+import { testDatabase } from "../runtime/postgres.ts"
 
 it.live("keeps the HTML credential separate and checks the Desk session after logout", () =>
   Effect.scoped(Effect.gen(function* () {
@@ -48,33 +54,43 @@ it.live("keeps the HTML credential separate and checks the Desk session after lo
 
 it.live("revokes extension access to both submissions and the event stream", () =>
   Effect.scoped(Effect.gen(function* () {
-    const { request, url } = yield* openProcess(yield* tempFolder)
-    const manage = (action: string, body: object) => request("/api/auth/api-key/" + action, {
-      method: "POST", headers: { origin: url.origin, "content-type": "application/json" }, body: JSON.stringify(body),
+    const folder = yield* tempFolder
+    const { request, url } = yield* openDeskProcess(folder)
+    const keys = () => Effect.promise(() => rows(folder, "SELECT id FROM apikey"))
+    expect(yield* keys()).toStrictEqual([])
+    const manageKey = (action: "create" | "delete", values: object) => request(`/api/auth/api-key/${action}`, {
+      method: "POST", headers: { "content-type": "application/json", origin: url.origin }, body: JSON.stringify(values),
     })
-    const created = yield* manage("create", { name: "Browser" })
+    const verifyAccess = (headers: Headers, expectedStream: number, expectedSubmission: number) =>
+      Effect.scoped(Effect.gen(function* () {
+        const stream = yield* Effect.promise((signal) => fetch(new URL(eventsRoutes.stream, url), { headers, signal }))
+        expect(stream.status).toBe(expectedStream)
+        if (stream.ok) {
+          const read = yield* openFrames(() => Effect.succeed(stream))
+          expect(yield* read).toMatchObject({ kind: "snapshot" })
+        } else {
+          yield* Effect.promise(() => stream.text())
+        }
+        const submission = yield* Effect.promise((signal) =>
+          fetch(new URL(submissionPath, url), { method: "POST", headers, signal }))
+        expect(submission.status).toBe(expectedSubmission)
+        yield* Effect.promise(() => submission.text())
+      }))
+
+    const created = yield* manageKey("create", { name: "Browser" })
     expect(created.ok).toBe(true)
-    const value = Schema.decodeUnknownSync(Schema.Struct({ key: Schema.String, id: Schema.String }))(yield* Effect.promise(() => created.json()))
-    const access = (key?: string) => Effect.scoped(Effect.gen(function* () {
-      const headers = new Headers()
-      if (key) headers.set("x-api-key", key)
-      const stream = yield* Effect.promise(() => fetch(new URL(eventsRoutes.stream, url), { headers }))
-      if (stream.ok) {
-        const next = yield* openFrames(() => Effect.succeed(stream))
-        expect(yield* next).toMatchObject({ kind: "snapshot" })
-      } else {
-        yield* Effect.promise(() => stream.text())
-      }
-      const post = yield* Effect.promise(() => fetch(new URL(submissionPath, url), { method: "POST", headers }))
-      yield* Effect.promise(() => post.text())
-      return [stream.status, post.status]
-    }))
-    expect(yield* access()).toEqual([401, 401])
-    expect(yield* access(value.key)).toEqual([200, 415])
-    const deleted = yield* manage("delete", { keyId: value.id })
+    const browser = Schema.decodeUnknownSync(Schema.Struct({
+      key: Schema.NonEmptyString, id: Schema.NonEmptyString,
+    }))(yield* Effect.promise(() => created.json()))
+    expect(yield* keys()).toStrictEqual([{ id: browser.id }])
+    const headers = new Headers({ "x-api-key": browser.key })
+    yield* verifyAccess(new Headers(), 401, 401)
+    yield* verifyAccess(headers, 200, 415)
+    const deleted = yield* manageKey("delete", { keyId: browser.id })
     expect(deleted.ok).toBe(true)
     expect(yield* Effect.promise(() => deleted.json())).toStrictEqual({ success: true })
-    expect(yield* access(value.key)).toEqual([401, 401])
+    yield* verifyAccess(headers, 401, 401)
+    expect(yield* keys()).toStrictEqual([])
   })))
 
 it.live("commits an extension submission only when every selected target still belongs to the Desk", () =>
@@ -151,4 +167,86 @@ it.live("reads shared targets and serves the original text when a review contain
         submissions: [saved],
       },
     })
+  })))
+
+it.live("delivers the raw body once to Better Auth and preserves cookies and redirects", () =>
+  Effect.scoped(Effect.gen(function* () {
+    const folder = yield* tempFolder
+    const { url } = yield* openProcess(folder)
+    const callback = "https://client.invalid/callback"
+    const resource = new URL("/mcp", url).href
+    const scope = config.mcp.scope + " offline_access"
+    const account = yield* Effect.scoped(Effect.gen(function* () {
+      const { auth } = yield* openIdentity({ dataFolder: folder, database: testDatabase(folder) }, url, config)
+      const email = randomUUID() + "@example.invalid"
+      const password = randomUUID()
+      yield* Effect.promise(() => auth.api.createUser({ body: { email, password, name: "Reader", role: "admin" } }))
+      const signed = yield* Effect.promise(() => auth.api.signInEmail({ body: { email, password }, asResponse: true }))
+      const cookie = Schema.decodeUnknownSync(Schema.NonEmptyString)(signed.headers.get("set-cookie")?.split(";")[0])
+      const client = yield* Effect.promise(() => auth.api.adminCreateOAuthClient({
+        headers: new Headers({ cookie }),
+        body: {
+          redirect_uris: [callback], scope, grant_types: ["authorization_code", "refresh_token"],
+          token_endpoint_auth_method: "none", resources: [resource],
+        },
+      }))
+      return { email, password, clientId: client.client_id }
+    }))
+    const raw = (path: string, init?: RequestInit) => Effect.promise(() => fetch(new URL(path, url), init))
+    const encoded = new TextEncoder().encode(JSON.stringify({ email: account.email, password: account.password }))
+    const streaming: RequestInit & { duplex?: "half" } = {
+      method: "POST",
+      headers: { "content-type": "application/json", origin: url.origin },
+      body: new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(encoded)
+          controller.close()
+        },
+      }),
+      duplex: "half",
+    }
+    const signed = yield* raw("/api/auth/sign-in/email", streaming)
+    expect(signed.status).toBe(200)
+    const header = signed.headers.get("set-cookie")
+    expect(header).toMatch(/HttpOnly/i)
+    const cookie = Schema.decodeUnknownSync(Schema.NonEmptyString)(header?.split(";")[0])
+    const session = yield* raw("/api/auth/get-session", { headers: { cookie } })
+    expect(session.status).toBe(200)
+    expect(yield* Effect.promise(() => session.json())).toMatchObject({ user: { email: account.email } })
+    const verifier = randomBytes(32).toString("base64url")
+    const query = new URLSearchParams({
+      client_id: account.clientId, resource, redirect_uri: callback, response_type: "code", scope,
+      state: randomUUID(), code_challenge_method: "S256",
+      code_challenge: createHash("sha256").update(verifier).digest("base64url"),
+    })
+    const authorize = yield* raw("/api/auth/oauth2/authorize?" + query.toString(), {
+      headers: { cookie }, redirect: "manual",
+    })
+    expect(authorize.status).toBe(302)
+    const location = Schema.decodeUnknownSync(Schema.NonEmptyString)(authorize.headers.get("location"))
+    expect(new URL(location, url).pathname).toBe("/consent")
+  })))
+
+it.live("keeps the authentication pool available for sign-out while a preference commit waits", () =>
+  Effect.scoped(Effect.gen(function* () {
+    const { auth, secret } = yield* openAuth(yield* tempFolder)
+    const { cookie } = yield* signIn(auth)
+    const pool = (yield* Effect.promise(() => auth.$context)).options.database
+    if (!(pool instanceof Pool)) throw new Error("Missing PostgreSQL authentication pool")
+    const waiting = yield* Deferred.make<undefined>()
+    const release = yield* Deferred.make<undefined>()
+    const clock = yield* Clock.Clock
+    const route = access(auth, secret, desk, desk, () => { throw new Error("Unexpected dispatch") }, () => clock.currentTimeMillisUnsafe(),
+      (write) => Deferred.succeed(waiting, undefined).pipe(Effect.andThen(Deferred.await(release)), Effect.andThen(write)))
+    const path = "/api/preferences"
+    const patch = yield* Effect.forkChild(route(new Request(desk + path, {
+      method: "PATCH", headers: { cookie, origin: desk, "content-type": "application/json" },
+      body: JSON.stringify({ mode: "light" }),
+    }), path))
+    yield* Effect.gen(function* () {
+      yield* Deferred.await(waiting)
+      expect(pool.totalCount - pool.idleCount, "busy authentication connections").toBe(0)
+      yield* Effect.promise(() => auth.api.signOut({ headers: new Headers({ cookie }), body: {} }))
+    }).pipe(Effect.ensuring(Deferred.succeed(release, undefined)))
+    expect((yield* Fiber.join(patch))?.status).toBe(401)
   })))

@@ -1,7 +1,7 @@
 import { frameBindingPath, htmlPrefix } from "@easter-review-desk/frame-messages/frame-messages"
 import { eventsRoutes } from "@easter-review-desk/http-contract/events/group"
 import { preferencesPath } from "@easter-review-desk/http-contract/preferences/preferences"
-import { patchPreferences, preferencesResponse } from "./preferences/handler.ts"
+import { patchPreferences, preferencesResponse, type PreferencesWrite } from "./preferences/handler.ts"
 import { htmlSession, redeemPath } from "./html.ts"
 import type { Identity } from "./identity.ts"
 
@@ -23,13 +23,12 @@ interface Routes {
   readonly isExtensionOrigin: (origin: string) => boolean
   readonly mcp: (request: Request) => Promise<Response>
   readonly file: (request: Request) => Promise<Response>
-  readonly publishPreferences: () => void
 }
 
 export function authorize(auth: Identity, secret: string, desk: string, html: string,
-  { apiPrefix, submissionPath, isExtensionOrigin, mcp, file, publishPreferences }: Routes) {
+  { apiPrefix, submissionPath, isExtensionOrigin, mcp, file }: Routes) {
   const tickets = htmlSession(auth, secret, html)
-  return async (request: Request, path: string, submit?: () => Promise<Response>): Promise<Response | undefined> => {
+  return async (request: Request, path: string, submit?: () => Promise<Response>): Promise<Response | PreferencesWrite | undefined> => {
     if (path === redeemPath) return tickets.redeem(request, desk)
     if (path.startsWith(htmlPrefix) || path === frameBindingPath) return await tickets.permits(request) ? undefined : denied()
     if (path === "/mcp/file") return file(request)
@@ -53,7 +52,7 @@ export function authorize(auth: Identity, secret: string, desk: string, html: st
     if (!session) return denied()
     if (path === preferencesPath) {
       if (request.method === "GET") return preferencesResponse(session.user)
-      if (request.method === "PATCH") return patchPreferences(auth, request, session.user.id, publishPreferences)
+      if (request.method === "PATCH") return patchPreferences(auth, request, session.session)
     }
     if (path === "/api/html-ticket" && request.method === "POST") {
       return new Response(await tickets.issue(session.session), { headers: { "cache-control": "no-store" } })

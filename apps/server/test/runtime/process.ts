@@ -1,5 +1,5 @@
-import { openTestPostgres, postgresFlags } from "./postgres.ts"
-import { client } from "../auth/client.ts"
+import { openTestPostgres, openTransientPostgres, postgresFlags } from "./postgres.ts"
+import { client, signInDesk } from "../auth/client.ts"
 import { config as settings } from "../../src/settings.ts"
 import type { DatabaseConfig } from "@easter-review-desk/storage/storage"
 import { fileURLToPath } from "node:url"
@@ -92,17 +92,36 @@ export const launchServer = Effect.fnUntraced(function* (
   return { child, output, url }
 })
 
+const processRequest = (
+  url: URL, output: ReturnType<typeof observeOutput>, headers: Effect.Success<ReturnType<typeof client>>["headers"],
+) =>
+  (path: string, init?: RequestInit) =>
+    Effect.raceFirst(
+      Effect.promise((signal) => fetch(new URL(path, url), { ...init, headers: headers(path, init), signal, redirect: "manual" })),
+      Effect.andThen(Effect.orDie(output.finished), Effect.never),
+    )
+
+export const openDeskProcess = Effect.fnUntraced(function* (
+  folder: string, entry: URL = main, args: string[] = [], ipc?: (message: unknown) => void,
+) {
+  const database = yield* openTransientPostgres(folder)
+  const { child, output, url } = yield* launchServer(folder, database, entry, args, ipc)
+  const { deskCookie, token } = yield* signInDesk(folder, url)
+  const request = processRequest(url, output, (_, init) => {
+    const headers = new Headers(init?.headers)
+    headers.set("cookie", deskCookie)
+    return headers
+  })
+  return { request, child, url, credentials: { deskCookie, token } }
+})
+
 export const openProcess = Effect.fnUntraced(function* (
   folder: string, entry: URL = main, args: string[] = [], ipc?: (message: unknown) => void,
 ) {
   const database = yield* openTestPostgres(folder)
   const { child, output, url } = yield* launchServer(folder, database, entry, args, ipc)
   const credentials = yield* client(folder, url, args)
-  const request = (path: string, init?: RequestInit) =>
-    Effect.raceFirst(
-      Effect.promise((signal) => fetch(new URL(path, url), { ...init, headers: credentials.headers(path, init), signal, redirect: "manual" })),
-      Effect.andThen(Effect.orDie(output.finished), Effect.never),
-    )
+  const request = processRequest(url, output, credentials.headers)
   return { request, child, url, credentials }
 })
 

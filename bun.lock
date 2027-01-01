@@ -393,6 +393,7 @@
       "dependencies": {
         "@better-auth/api-key": "1.7.32",
         "@better-auth/cimd": "1.7.32",
+        "@better-auth/core": "1.7.32",
         "@better-auth/kysely-adapter": "1.7.32",
         "@better-auth/mcp": "1.7.32",
         "@easter-review-desk/domain-schemas": "workspace:*",

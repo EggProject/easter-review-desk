@@ -1,5 +1,7 @@
 import { isPreferencesPatch, Preferences } from "@easter-review-desk/http-contract/preferences/preferences"
 import { registeredTheme } from "@easter-review-desk/theme-registry/theme-registry"
+import { isAPIError } from "better-auth/api"
+import { updatePreferences, type CommitPreferences } from "./commit.ts"
 import { Predicate, Record, Schema } from "effect"
 import type { Identity } from "../identity.ts"
 
@@ -12,15 +14,21 @@ export function preferencesResponse(user: object) {
   return Response.json(values, { headers: { "cache-control": "no-store" } })
 }
 
-export async function patchPreferences(auth: Identity, request: Request, userId: string, publish: () => void) {
+export type PreferencesWrite = (commit: CommitPreferences) => Promise<Response>
+
+export async function patchPreferences(
+  auth: Identity, request: Request, session: { readonly id: string; readonly userId: string },
+): Promise<Response | PreferencesWrite> {
   const body: unknown = await request.json().catch(() => undefined)
   if (!isPreferencesPatch(body) || (body.theme !== undefined && !registeredTheme(body.theme))) {
     return new Response(null, { status: 400 })
   }
-  await auth.api.updateUser({ headers: request.headers, body })
-  const user = await (await auth.$context).internalAdapter.findUserById(userId)
-  if (!user) return new Response(null, { status: 401, headers: { "cache-control": "no-store" } })
-  const response = preferencesResponse(user)
-  publish()
-  return response
+  return async (commit) => {
+    const user = await updatePreferences(auth, request, body, session, commit).catch((error: unknown) => {
+      if (isAPIError(error) && error.status === "UNAUTHORIZED") return null
+      throw error
+    })
+    if (!Predicate.isObject(user)) return new Response(null, { status: 401, headers: { "cache-control": "no-store" } })
+    return preferencesResponse(user)
+  }
 }

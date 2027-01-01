@@ -4,8 +4,9 @@ import { PgliteClient } from "@effect/sql-pglite"
 import { preferencesPath } from "@easter-review-desk/http-contract/preferences/preferences"
 import { expect } from "@effect/vitest"
 import { Clock, Effect, Schema } from "effect"
+import { SqlClient } from "effect/sql"
 import { PGliteDialect } from "kysely"
-import { access } from "../../../src/runtime/identity.ts"
+import { access, type PreferencesCommit } from "../../../src/runtime/identity.ts"
 import { identity, type Identity } from "@easter-review-desk/identity/identity"
 import { makeEventHttp } from "../../events/http.ts"
 
@@ -23,24 +24,38 @@ export const createAccount = Effect.fnUntraced(function* (auth: Identity) {
   return { id: user.id, session: { cookie }, key: { "x-api-key": key.key }, keyId: key.id }
 })
 
+export interface PreferencesServerOptions {
+  readonly snapshotClient?: SqlClient.SqlClient
+  readonly onPreferencesCommit?: () => Effect.Effect<void>
+}
+
 export const openPreferencesServer = Effect.fnUntraced(function* (
   folder: string, secret: string = randomUUID(), afterAuthorization?: (request: Request) => Promise<Response>,
+  options: PreferencesServerOptions = {},
 ) {
   const clock = yield* Clock.Clock
   const now = () => clock.currentTimeMillisUnsafe()
   const database = yield* authDatabase
-  const { url, events, request } = yield* makeEventHttp((incoming, _, forward) => Effect.promise(async () => {
+  const http = makeEventHttp((incoming, _, forward) => Effect.gen(function* () {
     const path = check(incoming)
     if (path instanceof Response) return path
-    return await authorize(incoming, path, () => forward(incoming, "extension")) ?? (afterAuthorization ?? forward)(incoming)
+    const response = yield* authorize(incoming, path, () => forward(incoming, "extension"))
+    if (response !== undefined) return response
+    return yield* Effect.promise(() => (afterAuthorization ?? forward)(incoming))
   }))
+  const { url, events, request } = yield* (options.snapshotClient === undefined
+    ? http : Effect.provideService(http, SqlClient.SqlClient, options.snapshotClient))
   const { hostname, port } = new URL(url)
   const trust = requestTrust({ host: hostname, port: Number(port), dataFolder: folder }, Number(port))
   if (trust instanceof ConflictingAuthority) return yield* trust
   const { check } = trust
   const auth = yield* Effect.promise(() => identity(database, url, secret, now, config))
+  const onCommit = options.onPreferencesCommit
+  const commitPreferences: PreferencesCommit = onCommit === undefined
+    ? events.commit
+    : (write, event) => Effect.andThen(onCommit(), events.commit(write, event))
   const authorize = access(auth, secret, url, url,
-    () => { throw new Error("Unexpected MCP dispatch") }, now, events.publishPreferences)
+    () => { throw new Error("Unexpected MCP dispatch") }, now, commitPreferences)
   const get = (headers: HeadersInit = {}) => request(preferencesPath, { headers })
   const patch = (body: unknown, headers: Record<string, string>, origin?: string) => request(preferencesPath, {
     method: "PATCH",

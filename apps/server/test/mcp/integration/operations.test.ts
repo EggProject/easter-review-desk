@@ -1,4 +1,7 @@
 import { connect } from "@easter-review-desk/test-fixtures/server/mcp/integration/http"
+import { join } from "node:path"
+import { writeZip } from "@easter-review-desk/test-fixtures/server/uploads/archive/zip-writer"
+import { member } from "@easter-review-desk/test-fixtures/server/reviews/intake/assets"
 import samples from "../../../../../packages/contract/test/mcp/tools.json" with { type: "json" }
 import { openSession } from "../session.ts"
 import { SqlClient } from "effect/sql"
@@ -16,7 +19,7 @@ import { reply, stimuli } from "../tools/follow/stimuli.ts"
 import { savedTargets, seedSubmissions, targets } from "../tools/submissions/seed.ts"
 import { bundleEntries } from "./bundle.ts"
 import { afterSend, call, check, message, send } from "./calls.ts"
-import { start } from "./runtime.ts"
+import { start, startTransient } from "./runtime.ts"
 import { body, type Rpc } from "@easter-review-desk/test-fixtures/server/mcp/integration/wire"
 
 let entries: Effect.Success<ReturnType<typeof bundleEntries>>
@@ -67,24 +70,31 @@ const invalid = (rpc: Rpc, folder: string, review_id: string) =>
 it.live.each([true, false])("saves the round-one passage and withdrawal reason (include comment: %s)", (includeComment) =>
   Effect.scoped(Effect.gen(function* () {
     const folder = yield* tempFolder
-    const { address, settle } = yield* start(folder, 0, entries.server)
-    yield* Effect.promise(() => connect(address, "worker-27", async (rpc) => {
-      const review_id = await send(rpc, settle)
-      const marker = { n: 1, note: "Röviden.", passage: { side: "before", quote: "Kosár" } }
-      const args = { review_id, markers: [marker], ...(includeComment ? { comment: reply } : {}) }
-      const { content } = message("Jelölés mentve.")
-      if (includeComment) content.push(...message("Megjegyzés mentve.").content)
-      check(await call(rpc, "review_annotate", args), { content })
-      expect(await stimuli(address, review_id).snapshot(0)).toMatchObject({
-        rounds: [{ n: 1 }],
-        comments: includeComment ? [{ author: "agent", text: reply }] : [],
-        markers: [{ ...marker, author: "agent", passage: { ...marker.passage, start: 0, end: 5 } }],
-      })
-      const reason = "A terv megváltozott."
-      check(await call(rpc, "review_withdraw", { review_id, reason }), message("Tétel visszavonva."))
-      expect(await rows(folder, "SELECT status, withdrawal_reason FROM review_lifecycle WHERE review_id = $1", review_id))
-        .toStrictEqual([{ status: "superseded", withdrawal_reason: reason }])
+    const { address, settle } = yield* startTransient(folder, 0, entries.server)
+    expect(yield* Effect.promise(() => rows(folder, "SELECT id FROM apikey"))).toStrictEqual([])
+    const rpc = yield* openSession<Rpc>((use) => connect(address, "worker-27", use))
+    const reviewId = yield* Effect.promise(() => send(rpc, settle))
+    const passage = { side: "before", quote: "Kosár" }
+    const marker = { n: 1, note: "Röviden.", passage }
+    const annotation = yield* Effect.promise(() => call(rpc, "review_annotate", {
+      review_id: reviewId, markers: [marker], ...(includeComment ? { comment: reply } : {}),
     }))
+    const saved = message("Jelölés mentve.")
+    if (includeComment) saved.content.push(...message("Megjegyzés mentve.").content)
+    check(annotation, saved)
+    const annotated = yield* Effect.promise(() => stimuli(address, reviewId).snapshot(0))
+    expect(annotated).toMatchObject({
+      rounds: [{ n: 1 }],
+      markers: [{ ...marker, author: "agent", passage: { ...passage, start: 0, end: 5 } }],
+      comments: includeComment ? [{ author: "agent", text: reply }] : [],
+    })
+
+    const reason = "A terv megváltozott."
+    const withdrawn = yield* Effect.promise(() => call(rpc, "review_withdraw", { review_id: reviewId, reason }))
+    check(withdrawn, message("Tétel visszavonva."))
+    const record = yield* Effect.promise(() => rows(folder,
+      "SELECT status, withdrawal_reason FROM review_lifecycle WHERE review_id = $1", reviewId))
+    expect(record).toStrictEqual([{ status: "superseded", withdrawal_reason: reason }])
   })))
 
 it.live("repeats and replaces assignment and rejects invalid calls without writes", () =>
@@ -141,4 +151,30 @@ it.live("finds the saved decision from another session and excludes the other ou
       }] } })
       check(await call(rpc, "decisions_search", { outcome: "rejected" }), { content: [], structuredContent: { decisions: [] } })
     }))
+  })))
+
+it.live("saves a new whole-element HTML mark through review_send with a unit area", () =>
+  Effect.scoped(Effect.gen(function* () {
+    const folder = yield* tempFolder
+    const { address, settle } = yield* start(folder, 0, entries.server)
+    const archive = join(folder, "page.zip")
+    const html = new TextEncoder().encode('<!doctype html><button id="action">Continue</button>')
+    yield* writeZip(archive, [member("index.html", html)])
+    const review = {
+      kind: "html", title: "Whole element", question: "Mozog a gomb?", upload: archive,
+      html: { flavor: "mockup", widths: [390], panes: [{ id: "a", label: "Before", folder: ".", entry: "index.html" }] },
+      markers: [{ n: 1, note: "Az egész elem.", sideId: "a", width: 390, anchor: { selector: "#action" } }],
+    }
+    let id = ""
+    yield* Effect.promise(() => connect(address, "worker-27", async (rpc) => {
+      const frame = await settle(call(rpc, "review_send", review))
+      const result = Schema.decodeUnknownSync(Schema.Struct({
+        structuredContent: Schema.Struct({ id: Schema.NonEmptyString }),
+      }))(body(frame))
+      id = result.structuredContent.id
+    }))
+    expect(yield* Effect.promise(() => stimuli(address, id).snapshot(0))).toMatchObject({
+      id, kind: "html",
+      markers: [{ n: 1, x: 0, y: 0, w: 1, h: 1, anchor: { selector: "#action" } }],
+    })
   })))

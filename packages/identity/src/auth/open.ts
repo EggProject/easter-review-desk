@@ -37,20 +37,25 @@ export const openIdentity = Effect.fnUntraced(function* (
   const clock = yield* Clock.Clock
   const secret = yield* Effect.promise(() => secretFor(dataFolder, config))
   const password = yield* readPassword(database.passwordFile).pipe(Effect.provide(BunFileSystem.layer))
-  const connection = yield* Effect.acquireRelease(
-    Effect.sync(() => new Pool({
-      host: database.host, port: database.port, database: database.database, user: database.user,
-      password: Redacted.value(password), max: storageSettings.fields.database.fields.postgres.fields.maxConnections.literal,
-    })),
-    (pool) => Effect.promise(() => pool.end()),
-  )
-  // pg removes an idle client before raising its pool error. Never log the client or its credentials.
   const report = Effect.runSyncWith(yield* Effect.context())
-  connection.on("error", () => { report(Effect.logWarning("PostgreSQL closed an idle authentication connection")) })
-  // pg removes its idle error listener while Kysely holds the client. The query still rejects.
   const interrupted = () => { report(Effect.logWarning("PostgreSQL closed an active authentication connection")) }
-  connection.on("acquire", (client) => { client.on("error", interrupted) })
-  connection.on("release", (_error, client) => { client.removeListener("error", interrupted) })
-  const auth = yield* Effect.promise(() => identity(connection, desk.origin, secret, () => clock.currentTimeMillisUnsafe(), config))
-  return { auth, secret }
+  const pool = (max?: number) => Effect.acquireRelease(
+    Effect.sync(() => {
+      const connection = new Pool({
+        host: database.host, port: database.port, database: database.database, user: database.user,
+        password: Redacted.value(password), ...(max === undefined ? {} : { max }),
+      })
+      // Never log a disconnected client or its credentials.
+      connection.on("error", () => { report(Effect.logWarning("PostgreSQL closed an idle authentication connection")) })
+      connection.on("acquire", (client) => { client.on("error", interrupted) })
+      connection.on("release", (_error, client) => { client.removeListener("error", interrupted) })
+      return connection
+    }),
+    (connection) => Effect.promise(() => connection.end()),
+  )
+  const connection = yield* pool(storageSettings.fields.database.fields.postgres.fields.maxConnections.literal)
+  const preferencesDatabase = yield* pool()
+  const auth = yield* Effect.promise(() =>
+    identity(connection, desk.origin, secret, () => clock.currentTimeMillisUnsafe(), config))
+  return { auth: Object.assign(auth, { preferencesDatabase }), secret }
 })
