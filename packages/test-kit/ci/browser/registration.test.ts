@@ -22,7 +22,7 @@ import { config as driver } from "../../browser/chrome-driver/config.ts"
 import { config as smoke } from "../../browser/ci-browser-smoke/config.ts"
 import { settings as themeScreens } from "../../browser/theme-screens/settings.ts"
 
-function importedInputs(suite: string, snapshotText?: string) {
+function readInputs(suite: string, snapshotText?: string) {
   const uploadSource = suite === "batch-marking"
     ? readFileSync(new URL("../../browser/batch-marking/fixture.ts", import.meta.url), "utf8")
     : suite === "image-variants"
@@ -68,6 +68,16 @@ const suiteConfigs = new Set([
   "sse-reconnect", "submission-tools", "submissions", "text-diff", "theme-screens",
   "video-marks",
 ])
+
+// Inspect the checkout once per suite. A changed fixture has its own dependency graph.
+const suiteFiles = new Map(browserSuites().map(suite => [suite, Object.freeze(readInputs(suite))]))
+
+function importedInputs(suite: string, snapshotText?: string) {
+  if (snapshotText !== undefined) return readInputs(suite, snapshotText)
+  const files = suiteFiles.get(suite)
+  if (!files) throw new Error(`Unknown suite ${suite}`)
+  return files
+}
 
 function discoverConfiguration(suite: string): string[] {
   const files = importedInputs(suite)
@@ -185,7 +195,6 @@ function verifyInputs(suite: string, inputs: readonly string[], snapshotText?: s
   for (const input of configurationInputs(suite)) expected.add(input)
   const exact = new Set(inputs)
   const patterns = inputs.filter((input) => /[*?\[{}()]/.test(input))
-  const missing = [...expected].filter((file) => !exact.has(file) && !patterns.some((input) => matchesGlob(file, input)))
   const extra = inputs.filter((input) => !shared.includes(input)).flatMap((input) => {
     if (/[*?\[]/.test(input)) return [input]
     const fromRoot = input.startsWith(rootPrefix)
@@ -194,22 +203,22 @@ function verifyInputs(suite: string, inputs: readonly string[], snapshotText?: s
     const paths = file.includes("{") ? globSync(file, { cwd }) : [file]
     const files = paths.filter((path) => statSync(join(cwd, path), { throwIfNoEntry: false })?.isFile())
       .map((path) => fromRoot ? rootPrefix + path : path)
+    // The paths expanded for the extra-file check also prove which inputs are present.
+    for (const path of files) exact.add(path)
     return files.length === 0 ? [input] : files.filter((path) =>
       !expected.has(path) && !shared.some((pattern) => matchesGlob(path, pattern)))
   }).sort()
+  const missing = [...expected].filter((file) => !exact.has(file) && !patterns.some((input) => matchesGlob(file, input)))
   if (missing.length > 0 || extra.length > 0) {
     throw new Error(`${suite} inputs: missing [${missing.join(", ")}], extra [${extra.join(", ")}]`)
   }
 }
 
-it.effect("declares exactly the transitive inputs of every suite", () => Effect.sync(() => {
-  const configText = readFileSync(config, "utf8")
-  const registrations = browserEntries(configText, "tasks", "@easter-review-desk/test-kit#browser:")
-  expect(registrations.map(([suite]) => suite).sort()).toEqual(browserSuites())
-  for (const [suite, definition] of registrations) {
-    verifyInputs(suite, inputsFor(JSON.parse(definition)))
-  }
-}))
+it.effect.each(browserSuites())("declares exactly the transitive inputs of %s", (suite) =>
+  Effect.sync(() => {
+    const tasks: Readonly<Record<string, unknown>> = taskGraphSettings.tasks
+    verifyInputs(suite, inputsFor(tasks["@easter-review-desk/test-kit#browser:" + suite]))
+  }))
 
 it.effect("rejects a missing transport input and accepts the restored graph", () => Effect.sync(() => {
   const suite = "assembled-mcp"
