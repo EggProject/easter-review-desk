@@ -45,6 +45,12 @@
 @import "@easter-review-desk/ui-toggle-group/toggle-group.css";
 @import "@easter-review-desk/ui-tooltip/tooltip.css";
 
+/* Full-page capture hides the browser scrollbar. Give both renderers the full
+   panel width during layout too, while keeping the examples scrollable. */
+html:has(.control-examples) {
+  scrollbar-width: none;
+}
+
 /* The two renderers use the same test surface. Each package styles its own parts. */
 .control-examples {
   display: grid;

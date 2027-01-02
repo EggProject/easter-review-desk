@@ -39,7 +39,7 @@ export async function controlPixels(page: Page, expectedLogos: number) {
     const transitions = document.getAnimations().filter(animation => animation.effect?.getTiming().iterations !== Infinity)
     await Promise.all(transitions.map(animation => animation.finished))
     return {
-      stableWidth: document.documentElement.clientWidth === width,
+      stableWidth: document.documentElement.clientWidth === width && width === window.innerWidth,
       fits: document.documentElement.scrollWidth <= window.innerWidth,
       fonts: document.fonts.status,
       logos: logos.length,
@@ -47,7 +47,10 @@ export async function controlPixels(page: Page, expectedLogos: number) {
   })
   expect(ready).toEqual({ stableWidth: true, fits: true, fonts: "loaded", logos: expectedLogos })
   const frame = await page.screenshot({ fullPage: true, animations: "disabled", caret: "hide", scale: "css" })
-  return sharp(frame).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
+  const image = await sharp(frame).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
+  expect(image.info.width).toBe(extensionSettings.panel.width)
+  expect(await page.evaluate(() => document.documentElement.clientWidth)).toBe(image.info.width)
+  return image
 }
 
 type ControlImage = Awaited<ReturnType<typeof controlImage>>
