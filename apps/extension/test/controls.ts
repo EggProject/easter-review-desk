@@ -30,8 +30,9 @@ if (examples === "connection-reference" || examples === "panel-reference") {
   const { renderExtensionReference } = await import("./reference-screens.tsx")
   await renderExtensionReference(language, examples === "panel-reference")
 } else if (examples === "connection" || examples === "panel") {
-  const { mountExtensionScreen } = await import("@easter-review-desk/test-fixtures/browser/extension-screens")
-  await mountExtensionScreen(examples, language, images, config.protocols)
+  const { mountExtensionScreen, settingsPageLayer } = await import("@easter-review-desk/test-fixtures/browser/extension-screens")
+  const settingsPage = settingsPageLayer(() => chrome.runtime.openOptionsPage())
+  await mountExtensionScreen(examples, language, images, config.protocols, settingsPage)
 } else {
   await mountControls(language, examples === "shared" ? images : examples === "complex" ? "complex" : undefined)
 }

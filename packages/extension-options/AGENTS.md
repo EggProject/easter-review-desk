@@ -8,6 +8,17 @@ storage, no OAuth flow and no copy: the parent supplies every text, the
 address, the connection state, the logo images, the saving state and the
 translated errors, and answers the page's events with new props.
 
+## Files
+
+- `src/options.ts`: the `Options` page component and the package's public
+  entry.
+- `src/settings.ts`: the schemas and types of the props, model, events and
+  messages, with the `optionsLabels` re-export.
+- `src/labels.ts`: the translation mapping from the extension translator to
+  `OptionsLabels`.
+- `src/icons.ts`: the save icon drawn on the page.
+- `src/options.css`: the page styles.
+
 ## Public entry
 
 `@easter-review-desk/extension-options/options` exports:
@@ -31,6 +42,8 @@ translated errors, and answers the page's events with new props.
     and `signIn` take a translated message.
 - `OptionsConnection`, `OptionsErrors`, `OptionsImages`, `OptionsLabels` and
   `OptionsProps` as value and type exports.
+- `optionsLabels`, the mapping from the extension translator to the labels,
+  re-exported from `src/labels.ts` and `src/settings.ts`.
 - `OptionsEvents`: the typed intents the page emits:
   - `RequestedAddressChange` with `address` on every edit of the address
     field.
@@ -63,8 +76,17 @@ field. It keeps no connection and never starts the sign-in flow itself.
   it emits only `RequestedSignIn` and never submits the form. Saving and
   sign-in are independent: the sign-in button stays usable while a save is
   running, and the save button stays usable while signing in.
-- While `SigningIn`, the single sign-in button is disabled and shows the
-  spinner with the `signingIn` label. A previous sign-in error is hidden.
+- While `SigningIn`, the single sign-in button stays focusable while disabled:
+  it has `aria-disabled="true"` and `data-disabled` instead of the native
+  `disabled` attribute and keeps its place in the tab order. It shows the
+  spinner with the `signingIn` label and hides a previous sign-in error.
+- A keyboard user keeps their place across connection changes. When the
+  previous connection's button held focus, a change to `SigningIn` focuses the
+  busy sign-in button, a change to `Connected` focuses the sign-out button
+  and a change to `Disconnected` focuses the sign-in button, including after
+  a failed attempt. A delayed or external connection change never takes focus
+  from the address field, the save button or another control, and an address
+  error keeps its focus on the address field.
 - While `Disconnected` with an error, the destructive alert shows the
   translated `errors.signIn` reason and the same sign-in button retries.
 - While `Connected`, the page shows the `signedInAs` label with the account
@@ -142,6 +164,9 @@ They cover the card, logo, labels, address field and control attributes in
 Hungarian and English; the absence of the API key field and password input;
 typed address, save, sign-in and sign-out events; the saving and saved states;
 the address and storage errors; focus on an address error after a save and
-outside a save; the three connection states, the failure reason and retry; and
-the independence of saving and sign-in. Run the focused test from this package
-with `mise exec -- bun run test`.
+outside a save; the three connection states, the failure reason and retry; the
+focusable disabled sign-in button; focus handover through sign-in, a failed
+attempt and sign-out; keeping focus on the address field and the save button
+across delayed and external connection changes; the `optionsLabels`
+re-exports; and the independence of saving and sign-in. Run the focused test
+from this package with `mise exec -- bun run test`.

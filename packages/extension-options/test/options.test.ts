@@ -5,7 +5,8 @@ import { Locator, TestHost } from "effect/ui/testing"
 import {
   Options,
   OptionsConnection,
-  OptionsEvents
+  OptionsEvents,
+  optionsLabels
 } from "../src/options.ts"
 import type {
   OptionsErrors,
@@ -13,6 +14,8 @@ import type {
   OptionsLabels,
   OptionsProps
 } from "../src/options.ts"
+import { optionsLabels as optionsLabelsFromLabels } from "../src/labels.ts"
+import { optionsLabels as optionsLabelsFromSettings } from "../src/settings.ts"
 
 const address = "https://desk.example.com"
 const account = "ada@example.test"
@@ -79,6 +82,12 @@ const noEvents = (current: { readonly emitted: ReadonlyArray<unknown> }) => {
 }
 
 describe("Options", () => {
+  it.effect("keeps the optionsLabels export on the options, labels and settings modules", () =>
+    Effect.sync(() => {
+      expect(optionsLabels).toBe(optionsLabelsFromLabels)
+      expect(optionsLabels).toBe(optionsLabelsFromSettings)
+    }))
+
   it.effect("renders the card, the address field and the shared controls without an API key field", () =>
     Effect.gen(function*() {
       const scene = yield* HtmlScene.make(Options, props())
@@ -471,7 +480,7 @@ describe("Options", () => {
         .check(noEvents)
     }))
 
-  it.effect("disables the sign-in button and shows the spinner while signing in", () =>
+  it.effect("keeps the sign-in button focusable while disabled and shows the spinner while signing in", () =>
     Effect.gen(function*() {
       const scene = yield* HtmlScene.make(
         Options,
@@ -485,13 +494,16 @@ describe("Options", () => {
       })
 
       scene
-        .expect(signingInButton).toBeDisabled()
+        .expect(signingInButton).toBeEnabled()
         .expect(signingInButton).toHaveAttributes({
           type: "button",
           "data-slot": "button",
           "data-variant": "default",
-          class: "review-desk-button review-desk-options-sign-in"
+          class: "review-desk-button review-desk-options-sign-in",
+          "aria-disabled": "true",
+          disabled: false
         })
+        .expect(signingInButton).toHaveAttribute("data-disabled")
         .expect(Locator.attr("data-slot", "spinner")).toHaveAttributes({
           class: "review-desk-spinner",
           role: "status",
@@ -573,9 +585,118 @@ describe("Options", () => {
       signingInScene
         .expect(saveButton).toBeEnabled()
         .expect(HtmlLocator.role("button", { name: labelsHu.signingIn }))
-        .toBeDisabled()
+        .toHaveAttributes({
+          "aria-disabled": "true",
+          disabled: false
+        })
         .click(saveButton)
         .emitted(OptionsEvents.RequestedSave({ address }))
         .check(noEvents)
     }))
+
+  it.effect("keeps focus on the connection control through sign-in, a failed attempt and sign-out", () =>
+    Effect.gen(function*() {
+      const play = yield* HtmlPlay.make(Options, props())
+      const signInButton = HtmlLocator.role("button", {
+        name: labelsHu.signIn
+      })
+      const signingInButton = HtmlLocator.role("button", {
+        name: labelsHu.signingIn
+      })
+      const signOutButton = HtmlLocator.role("button", {
+        name: labelsHu.signOut
+      })
+
+      yield* play.click(signInButton)
+      expect(play.root.emitted).toStrictEqual([
+        OptionsEvents.RequestedSignIn({ address })
+      ])
+      yield* play.expect(signInButton).toBeFocused()
+
+      play.root.setProps(props({ connection: OptionsConnection.SigningIn() }))
+      yield* play.expect(signingInButton).toBeFocused()
+      yield* play.expect(signingInButton).toHaveAttributes({
+        type: "button",
+        "data-slot": "button",
+        "data-variant": "default",
+        class: "review-desk-button review-desk-options-sign-in",
+        "aria-disabled": "true",
+        disabled: false
+      })
+      yield* play.expect(signingInButton).toHaveAttribute("data-disabled")
+
+      play.root.setProps(
+        props({
+          connection: OptionsConnection.Disconnected(),
+          errors: { signIn: signInError }
+        })
+      )
+      yield* play.expect(signInButton).toBeFocused()
+      yield* play.expect(Locator.attr("data-slot", "alert")).toHaveText(
+        signInError
+      )
+
+      yield* play.click(signInButton)
+      expect(play.root.emitted).toStrictEqual([
+        OptionsEvents.RequestedSignIn({ address }),
+        OptionsEvents.RequestedSignIn({ address })
+      ])
+
+      play.root.setProps(props({ connection: OptionsConnection.SigningIn() }))
+      yield* play.expect(signingInButton).toBeFocused()
+
+      play.root.setProps(
+        props({ connection: OptionsConnection.Connected({ account }) })
+      )
+      yield* play.expect(signOutButton).toBeFocused()
+
+      yield* play.click(signOutButton)
+      expect(play.root.emitted).toStrictEqual([
+        OptionsEvents.RequestedSignIn({ address }),
+        OptionsEvents.RequestedSignIn({ address }),
+        OptionsEvents.RequestedSignOut()
+      ])
+      yield* play.expect(signOutButton).toBeFocused()
+
+      play.root.setProps(props({ connection: OptionsConnection.Disconnected() }))
+      yield* play.expect(signInButton).toBeFocused()
+    }).pipe(Effect.scoped, Effect.provide(TestHost.layer())))
+
+  it.effect("keeps focus away from the connection control on delayed and external connection changes", () =>
+    Effect.gen(function*() {
+      const play = yield* HtmlPlay.make(Options, props())
+      const addressInput = HtmlLocator.role("textbox", {
+        name: labelsHu.address
+      })
+      const saveButton = HtmlLocator.role("button", { name: labelsHu.save })
+      const signInButton = HtmlLocator.role("button", {
+        name: labelsHu.signIn
+      })
+      const signingInButton = HtmlLocator.role("button", {
+        name: labelsHu.signingIn
+      })
+      const signOutButton = HtmlLocator.role("button", {
+        name: labelsHu.signOut
+      })
+
+      yield* play.click(signInButton)
+      yield* play.focus(addressInput)
+      yield* play.expect(addressInput).toBeFocused()
+
+      play.root.setProps(props({ connection: OptionsConnection.SigningIn() }))
+      yield* play.expect(addressInput).toBeFocused()
+      yield* play.expect(signingInButton).toBeFocused(false)
+
+      play.root.setProps(
+        props({ connection: OptionsConnection.Connected({ account }) })
+      )
+      yield* play.expect(addressInput).toBeFocused()
+      yield* play.expect(signOutButton).toBeFocused(false)
+
+      yield* play.focus(saveButton)
+      yield* play.expect(saveButton).toBeFocused()
+      play.root.setProps(props({ connection: OptionsConnection.Disconnected() }))
+      yield* play.expect(saveButton).toBeFocused()
+      yield* play.expect(signInButton).toBeFocused(false)
+    }).pipe(Effect.scoped, Effect.provide(TestHost.layer())))
 })

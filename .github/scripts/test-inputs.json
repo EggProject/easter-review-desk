@@ -99,7 +99,7 @@
     "packages/translation-catalogues/src/locales/**/*.json",
     "packages/i18n/src/**/*.{ts,tsx}",
     "packages/{desk-navigation,review-state,theme-boot,theme-preferences,ui-*}/src/**/*.{ts,tsx}",
-    "packages/{chrome-integration,extension-sign-in,page-capture,tab-drafts}/src/**/*.{ts,tsx}",
+    "packages/{chrome-integration,extension-mark-card,extension-options,extension-panel,extension-sign-in,extension-submit-feedback,extension-target-select,page-capture,tab-drafts}/src/**/*.{ts,tsx}",
     "packages/translations/src/**/*.{ts,tsx}",
     "packages/translation-catalogues/src/{i18next,resources}.d.ts",
     "apps/web/src/**/*.{ts,tsx}",
@@ -128,7 +128,7 @@
   ],
   "packages/theme/test/literals.test.ts": [
     "packages/{desk-navigation,review-state,theme-boot,theme-preferences,theme-registry,theme-styles,ui-*}/src/**/*.{ts,tsx,css,html}",
-    "packages/{chrome-integration,extension-sign-in,page-capture,tab-drafts}/src/**/*.{ts,tsx,css,html}",
+    "packages/{chrome-integration,extension-mark-card,extension-options,extension-panel,extension-sign-in,extension-submit-feedback,extension-target-select,page-capture,tab-drafts}/src/**/*.{ts,tsx,css,html}",
     "apps/web/index.html",
     "apps/web/src/**/*.{ts,tsx,css,html}",
     "apps/extension/src/**/*.{ts,tsx,css,html}"
@@ -196,6 +196,7 @@
     "packages/review-state/{src/review-state.ts,test/review-state.test.ts}",
     "packages/chrome-integration/{src/chrome-integration.ts,test/chrome-integration.test.ts}",
     "packages/extension-sign-in/{src/extension-sign-in.ts,test/extension-sign-in.test.ts}",
+    "packages/{extension-mark-card,extension-options,extension-panel,extension-submit-feedback,extension-target-select}/{src/*.{ts,css},test/*.test.ts}",
     "packages/page-capture/{src/page-capture.ts,test/page-capture.test.ts}",
     "packages/tab-drafts/{src/tab-drafts.ts,test/tab-drafts.test.ts}",
     "packages/deployment-settings/{src/deployment-settings.ts,src/locales/messages.json,src/cli/catalog.json,test/deployment-settings.test.ts}",

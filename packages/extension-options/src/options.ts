@@ -17,9 +17,9 @@ import {
 import { Input } from "@easter-review-desk/ui-input/input"
 import { ReviewDeskLogo } from "@easter-review-desk/ui-review-desk-logo/review-desk-logo"
 import { Spinner } from "@easter-review-desk/ui-spinner/spinner"
-import { Schema } from "effect"
 import { Command as EffectCommand } from "effect/ui"
 import { Html, HtmlCommand } from "effect/ui/html"
+import { saveIcon } from "./icons.ts"
 import {
   OptionsConnection,
   OptionsErrors,
@@ -27,10 +27,11 @@ import {
   OptionsImages,
   OptionsLabels,
   OptionsMessage,
+  OptionsModel,
   OptionsProps
 } from "./settings.ts"
 
-export { optionsLabels } from "./settings.ts"
+export { optionsLabels } from "./labels.ts"
 
 export {
   OptionsConnection,
@@ -64,6 +65,9 @@ const CONNECTION_SLOT = "options-connection"
 const ACCOUNT_SLOT = "options-account"
 const SPELLCHECK_DISABLED = "false"
 const ADDRESS_REFERENCE = "OptionsAddressInput"
+const SIGN_IN_BUTTON_REFERENCE = "OptionsSignInButton"
+const SIGNING_IN_BUTTON_REFERENCE = "OptionsSigningInButton"
+const SIGN_OUT_BUTTON_REFERENCE = "OptionsSignOutButton"
 const ADDRESS_ID = "desk-server-url"
 const ADDRESS_ERROR_ID = "desk-address-error"
 const LOGO_VARIANT = "mark"
@@ -71,35 +75,29 @@ const ADDRESS_TYPE = "url"
 const AUTOCOMPLETE = "off"
 
 const OptionsAddressInput = Html.ref(ADDRESS_REFERENCE, "input")
+const OptionsSignInButton = Html.ref(SIGN_IN_BUTTON_REFERENCE, "button")
+const OptionsSigningInButton = Html.ref(
+  SIGNING_IN_BUTTON_REFERENCE,
+  "button"
+)
+const OptionsSignOutButton = Html.ref(SIGN_OUT_BUTTON_REFERENCE, "button")
 
 const focusAddressInput = () =>
   HtmlCommand.Focus.make({ ref: OptionsAddressInput }).pipe(
     EffectCommand.asNoop
   )
 
-const SAVE_OUTLINE = "M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"
-const SAVE_LABEL = "M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"
-const SAVE_SLOT = "M7 3v4a1 1 0 0 0 1 1h7"
-const ICON_ATTRIBUTES = {
-  viewBox: "0 0 24 24",
-  fill: "none",
-  stroke: "currentColor",
-  "stroke-width": "1.75",
-  "stroke-linecap": "round",
-  "stroke-linejoin": "round",
-  "aria-hidden": "true"
-} as const
+const connectionFocusTarget = (connection: OptionsConnection["_tag"]) =>
+  connection === "Connected"
+    ? OptionsSignOutButton
+    : connection === "SigningIn"
+    ? OptionsSigningInButton
+    : OptionsSignInButton
 
-const icon = <Message>(h: Html.Tags<Message>) => h.svg.attrs(ICON_ATTRIBUTES)
-
-const saveIcon = <Message>(h: Html.Tags<Message>) =>
-  icon(h)
-    .attr("data-icon", "inline-start")
-    .children(
-      h.path.attr("d", SAVE_OUTLINE),
-      h.path.attr("d", SAVE_LABEL),
-      h.path.attr("d", SAVE_SLOT)
-    )
+const focusConnectionButton = (connection: OptionsConnection["_tag"]) =>
+  HtmlCommand.Focus.make({ ref: connectionFocusTarget(connection) }).pipe(
+    EffectCommand.asNoop
+  )
 
 const alert = <Message>(h: Html.Tags<Message>, message: string) =>
   Alert(h, "destructive").children(
@@ -134,6 +132,19 @@ const connectionSection = (
               variant: "outline",
               onPress: OptionsMessage.PressedSignOut()
             })
+              .ref(OptionsSignOutButton)
+              .on(
+                "focus",
+                OptionsMessage.FocusedConnectionButton({
+                  connection: "Connected"
+                })
+              )
+              .on(
+                "blur",
+                OptionsMessage.BlurredConnectionButton({
+                  connection: "Connected"
+                })
+              )
               .attr("data-slot", "button")
               .class(CLASSES.signOut)
               .children(labels.signOut)
@@ -150,9 +161,22 @@ const connectionSection = (
         : undefined,
       signingIn
         ? Button(h, {
-            props: { disabled: true },
+            props: { disabled: true, focusableWhenDisabled: true },
             variant: "default"
           })
+            .ref(OptionsSigningInButton)
+            .on(
+              "focus",
+              OptionsMessage.FocusedConnectionButton({
+                connection: "SigningIn"
+              })
+            )
+            .on(
+              "blur",
+              OptionsMessage.BlurredConnectionButton({
+                connection: "SigningIn"
+              })
+            )
             .attr("data-slot", "button")
             .class(CLASSES.signIn)
             .children(
@@ -165,6 +189,19 @@ const connectionSection = (
             variant: "default",
             onPress: OptionsMessage.PressedSignIn()
           })
+            .ref(OptionsSignInButton)
+            .on(
+              "focus",
+              OptionsMessage.FocusedConnectionButton({
+                connection: "Disconnected"
+              })
+            )
+            .on(
+              "blur",
+              OptionsMessage.BlurredConnectionButton({
+                connection: "Disconnected"
+              })
+            )
             .attr("data-slot", "button")
             .class(CLASSES.signIn)
             .children(labels.signIn)
@@ -173,25 +210,34 @@ const connectionSection = (
 
 /**
  * The connection settings page of the Chrome extension. It keeps the address
- * field, the card, the save feedback and the error focus of the previous
- * page, and places the Desk sign-in or the connected account where the API key
- * field stood. Every text, the address, the connection state and the errors
- * come from the parent; edits, saving, sign-in and sign-out leave the page as
- * typed events, and the parent answers them with new props.
+ * field, the card, the save feedback, the address error focus and the
+ * connection control focus of the previous page, and places the Desk sign-in
+ * or the connected account where the API key field stood. Every text, the
+ * address, the connection state and the errors come from the parent; edits,
+ * saving, sign-in and sign-out leave the page as typed events, and the parent
+ * answers them with new props.
  */
 export const Options = Html.component({
   name: "Options",
   props: OptionsProps,
-  model: Schema.Null,
+  model: OptionsModel,
   message: OptionsMessage,
   events: OptionsEvents
 }).make({
-  init: () => null,
-  onPropsChange: (props, previous) =>
-    !props.saving && props.errors.address !== undefined &&
-      (previous.saving || props.errors.address.attempt !== previous.errors.address?.attempt)
-      ? OptionsMessage.AddressErrorShown()
-      : undefined,
+  init: () => ({ focusedConnection: null }),
+  onPropsChange: (props, previous) => {
+    const addressErrorAppeared =
+      !props.saving && props.errors.address !== undefined &&
+      (previous.saving ||
+        props.errors.address.attempt !== previous.errors.address?.attempt)
+    if (addressErrorAppeared) return OptionsMessage.AddressErrorShown()
+    if (props.connection._tag !== previous.connection._tag) {
+      return OptionsMessage.ConnectionChanged({
+        previous: previous.connection._tag
+      })
+    }
+    return undefined
+  },
   update: {
     EditedAddress: ($, { address }) =>
       $.props.saving
@@ -211,7 +257,23 @@ export const Options = Html.component({
       $.props.connection._tag === "Connected"
         ? $.emit(OptionsEvents.RequestedSignOut())
         : $.model,
-    AddressErrorShown: ($) => $.run(focusAddressInput())
+    AddressErrorShown: ($) =>
+      $.set({ focusedConnection: null }).run(focusAddressInput()),
+    FocusedConnectionButton: ($, { connection }) =>
+      $.model.focusedConnection === connection
+        ? $.model
+        : $.evolve({ focusedConnection: connection }),
+    BlurredConnectionButton: ($, { connection }) =>
+      $.model.focusedConnection === connection
+        ? $.evolve({ focusedConnection: null })
+        : $.model,
+    ConnectionChanged: ($, { previous }) => {
+      const connection = $.props.connection._tag
+      if ($.model.focusedConnection !== previous) return $.model
+      return $.set({ focusedConnection: connection }).run(
+        focusConnectionButton(connection)
+      )
+    }
   },
   view: (h) => {
     const { address, errors, images, labels, saving } = h.props

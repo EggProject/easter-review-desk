@@ -9,7 +9,8 @@ current value, and receives each choice as a typed event.
 
 ## Public entry
 
-`@easter-review-desk/extension-target-select/target-select` exports:
+`@easter-review-desk/extension-target-select/target-select` re-exports the
+schemas and types from `src/schema.ts`. It exports:
 
 - `TargetSelect`, an `Html.component` built on the shared `Field`, `FieldLabel`,
   `FieldError` and `Select`. It owns only whether the popup is open.

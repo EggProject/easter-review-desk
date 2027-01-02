@@ -34,8 +34,11 @@ export async function signInAndOut(page: Page, language: Language) {
   await expect(page.getByText(account, { exact: true })).toBeVisible()
   await expect(page.getByText("Ada Example", { exact: true })).toBeVisible()
   await expect(start).toHaveCount(0)
-  await page.getByRole("button", { name: signOut }).click()
+  const disconnect = page.getByRole("button", { name: signOut })
+  await expect(disconnect).toBeFocused()
+  await disconnect.press("Enter")
   await expect(start).toBeEnabled()
+  await expect(start).toBeFocused()
   await expect(page.getByText("Ada Example", { exact: true })).toHaveCount(0)
   const input = page.getByRole("textbox", { name: options.address })
   await input.fill(invalidAddress)
@@ -50,17 +53,30 @@ declare const chrome: { runtime: { openOptionsPage: () => Promise<void> } }
 
 async function rejectSettings(page: Page, language: Language) {
   const { submit } = screenText[language]
-  const restore = await page.evaluateHandle(() => {
+  const opening = await page.evaluateHandle(() => {
     const open = chrome.runtime.openOptionsPage
-    chrome.runtime.openOptionsPage = () => Promise.reject(new Error("Settings unavailable"))
-    return () => { chrome.runtime.openOptionsPage = open }
+    let calls = 0
+    chrome.runtime.openOptionsPage = () => {
+      calls++
+      return calls === 2 ? Promise.reject(new Error("Settings unavailable")) : Promise.resolve()
+    }
+    return {
+      calls: () => calls,
+      restore: () => { chrome.runtime.openOptionsPage = open },
+    }
   })
   try {
-    await page.getByRole("button", { name: submit.settings }).click()
-    await expect(page.getByText(submit.settingsFailed, { exact: true })).toBeVisible()
+    const action = page.getByRole("button", { name: submit.settings })
+    const failure = page.getByText(submit.settingsFailed, { exact: true })
+    await action.click()
+    expect(await opening.evaluate(mock => mock.calls())).toBe(1)
+    await expect(failure).toHaveCount(0)
+    await action.click()
+    await expect(failure).toBeVisible()
+    expect(await opening.evaluate(mock => mock.calls())).toBe(2)
   } finally {
-    await restore.evaluate(reset => { reset() })
-    await restore.dispose()
+    await opening.evaluate(mock => { mock.restore() })
+    await opening.dispose()
   }
 }
 

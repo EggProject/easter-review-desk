@@ -1,6 +1,7 @@
-import type { TFunction } from "@easter-review-desk/translations/translations"
 import { Schema } from "effect"
 import { UiSchema } from "effect/ui"
+
+export { optionsLabels } from "./labels.ts"
 
 /**
  * The three image addresses the options page uses for the Review Desk mark.
@@ -34,22 +35,6 @@ export const OptionsLabels = Schema.Struct({
 })
 
 export type OptionsLabels = typeof OptionsLabels.Type
-
-export function optionsLabels(t: TFunction<"extension">): OptionsLabels {
-  return {
-    heading: t("options.heading"),
-    description: t("options.connection.description"),
-    address: t("options.address"),
-    example: t("options.example"),
-    signIn: t("options.connection.signIn"),
-    signingIn: t("options.connection.signingIn"),
-    signOut: t("options.connection.signOut"),
-    signedInAs: t("options.connection.account"),
-    save: t("options.save"),
-    saving: t("options.saving"),
-    saved: t("options.saved")
-  }
-}
 
 /**
  * The translated messages shown for the address field, the address storage
@@ -93,6 +78,22 @@ export const OptionsProps = Schema.Struct({
 
 export type OptionsProps = typeof OptionsProps.Type
 
+const ConnectionTag = Schema.Literals([
+  "Disconnected",
+  "SigningIn",
+  "Connected"
+])
+
+/**
+ * The internal state of the options page: the connection state whose button
+ * currently holds focus, or `null` when focus is elsewhere.
+ */
+export const OptionsModel = Schema.Struct({
+  focusedConnection: Schema.NullOr(ConnectionTag)
+})
+
+export type OptionsModel = typeof OptionsModel.Type
+
 /**
  * The intents the options page reports to the parent. The parent decides how
  * to store the address, save it, start or end the sign-in flow and update the
@@ -112,7 +113,10 @@ export const OptionsMessage = UiSchema.TaggedEnum({
   SubmittedForm: {},
   PressedSignIn: {},
   PressedSignOut: {},
-  AddressErrorShown: {}
+  AddressErrorShown: {},
+  FocusedConnectionButton: { connection: ConnectionTag },
+  BlurredConnectionButton: { connection: ConnectionTag },
+  ConnectionChanged: { previous: ConnectionTag }
 })
 
 export type OptionsMessage = typeof OptionsMessage.Type
