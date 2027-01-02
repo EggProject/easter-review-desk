@@ -313,6 +313,13 @@ describe("Account", () => {
       yield* play.expect(trigger).toBeEnabled()
       yield* play.expect(HtmlLocator.label(english.keyName)).toBeEnabled()
       yield* play.expect(create).toBeDisabled()
+      const nameInput = HtmlLocator.label(english.keyName)
+      yield* play.type(nameInput, "Extension")
+      yield* play.submit(nameInput)
+      yield* play.expect(nameInput).toHaveValue("Extension")
+      expect(play.root.emitted).toStrictEqual([
+        AccountEvents.ChangedOpen({ open: true })
+      ])
       yield* play.expect(revoke).toBeDisabled()
       yield* play.expect(signOut).toBeDisabled()
       yield* play.expect(close).toBeEnabled()

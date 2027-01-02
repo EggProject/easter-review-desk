@@ -166,7 +166,9 @@ export const Account = Html.component({
       ),
     ChangedName: ($, { value }) => $.evolve({ name: value }),
     SubmittedName: ($, { name }) =>
-      $.emit(AccountEvents.RequestedKeyCreation({ name })),
+      $.props.pending === true
+        ? $.model
+        : $.emit(AccountEvents.RequestedKeyCreation({ name })),
     PressedRevoke: ($, { keyId }) =>
       $.emit(AccountEvents.RequestedKeyRevocation({ keyId })),
     PressedSignOut: ($) => $.emit(AccountEvents.RequestedSignOut()),

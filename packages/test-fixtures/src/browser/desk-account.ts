@@ -19,7 +19,7 @@ const AccountExampleMessage = UiSchema.TaggedEnum({
 
 const AccountExampleEvents = UiSchema.TaggedEnum({ Retry: {} })
 
-const AccountExample = Html.component({
+export const AccountExample = Html.component({
   name: "AccountExample",
   restore: false,
   props: Schema.Struct({
@@ -50,6 +50,7 @@ const AccountExample = Html.component({
     }),
     Removed: ($, { id }) => $.evolve({
       keys: $.model.keys.filter(entry => entry.id !== id),
+      created: Redacted.make(""),
     }),
     SignedOut: $ => $.evolve({ signedOut: true, failed: false, keys: [], created: Redacted.make("") }),
     Retried: $ => $.emit(AccountExampleEvents.Retry()),
