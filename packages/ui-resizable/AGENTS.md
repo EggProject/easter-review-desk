@@ -14,7 +14,10 @@ shared styles of the original component.
   options:
   - `panels`: the panels in order, each with its `content` and optional
     `defaultSize`, `minSize` and `maxSize` percentages. Sibling panel shares
-    always add up to 100 percent.
+    always add up to 100 percent. A panel can also set `minSizePx` in pixels.
+    The group observes the width for a horizontal layout and the height for
+    a vertical one. The larger of the two minimums applies after a resize
+    as well as during a drag or a keyboard adjustment.
   - `orientation`: `"horizontal"` (the default, side by side) or
     `"vertical"` (stacked).
   - `sizes`: optional controlled panel percentages. Without it the component

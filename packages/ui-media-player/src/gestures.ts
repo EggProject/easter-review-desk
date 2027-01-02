@@ -2,7 +2,8 @@ import { Effect, Queue, Schema, Stream } from "effect"
 import { Mount } from "effect/ui"
 
 export const PlaybackGesture = Schema.Literals([
-  "TogglePlayback", "ToggleControls", "SeekBackward", "SeekForward", "ToggleFullscreen"
+  "TogglePlayback", "ToggleControls", "SeekBackward", "SeekForward", "ToggleFullscreen",
+  "IncreaseVolume", "DecreaseVolume"
 ])
 
 type PlaybackGesture = typeof PlaybackGesture.Type
@@ -31,6 +32,18 @@ export const ObservePlaybackGestures = Mount.makeStream(
     Effect.sync(() => {
       const owner = new AbortController()
       const options = { signal: owner.signal }
+      // The speed trigger also opens its menu on the first vertical arrow.
+      // Later arrows belong to the menu items and do not adjust the volume.
+      region.addEventListener("keydown", event => {
+        if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing ||
+          !(event.target instanceof HTMLElement) || event.target.dataset.slot !== "media-player-playback-speed") return
+        if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+          Queue.offerUnsafe(queue, {
+            single: false,
+            gesture: event.key === "ArrowUp" ? "IncreaseVolume" : "DecreaseVolume"
+          })
+        }
+      }, { ...options, capture: true })
       let press: PointerEvent | undefined
       let previous: number | undefined
       region.addEventListener("pointerdown", event => {

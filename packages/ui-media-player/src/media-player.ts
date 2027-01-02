@@ -1,4 +1,6 @@
 import { Schema } from "effect"
+import { MediaStatus, StatusAnnouncer } from "./status.ts"
+export { MediaStatus } from "./status.ts"
 import { Mount, UiSchema } from "effect/ui"
 import { ObservePlaybackGestures, PlaybackGesture } from "./gestures.ts"
 import { Html, HtmlSubscription } from "effect/ui/html"
@@ -76,6 +78,7 @@ export type ShortcutLabels = typeof ShortcutLabels.Type
 const MediaPlayerProps = Schema.Struct({
   label: Schema.String,
   state: PlaybackState,
+  status: Schema.optional(MediaStatus),
   shortcuts: Schema.optional(ShortcutLabels),
   speeds: Schema.optional(Schema.Array(Schema.Number)),
   disabled: Schema.optional(Schema.Boolean),
@@ -112,6 +115,12 @@ export const MediaPlayer = Html.component({
         case "ToggleControls": return $.evolve({ hidden: !$.model.hidden })
         case "TogglePlayback": return $.emit(PlaybackIntent.TogglePlaybackRequested())
         case "ToggleFullscreen": return $.emit(PlaybackIntent.FullscreenToggleRequested())
+        case "IncreaseVolume":
+        case "DecreaseVolume": {
+          const key = gesture === "IncreaseVolume" ? "ArrowUp" : "ArrowDown"
+          const intent = keyboardIntent($.props.state, [], { key })
+          return intent === undefined ? $.model : $.emit(intent)
+        }
         case "SeekBackward":
         case "SeekForward": {
           const { currentTime, duration } = $.props.state
@@ -153,6 +162,9 @@ export const MediaPlayer = Html.component({
       .on("focusout", ({ within }) => PlayerMessage.FocusWithinChanged({ within }))
       .children(
         h.slots.content,
+        h.props.status === undefined ? undefined : StatusAnnouncer(h, {
+          props: { state: h.props.state, status: h.props.status }
+        }),
         h.props.shortcuts === undefined ? undefined : MediaPlayerShortcuts(h, {
           props: {
             labels: h.props.shortcuts,

@@ -81,6 +81,11 @@ export async function checkLayout(page: Page, language: Language) {
   const sidebar = page.locator('[data-example="sidebar"]')
   const item = sidebar.getByRole("button", { name: navigation.decisions })
   const previous = sidebar.getByRole("button", { name: navigation.inbox })
+  const badges = sidebar.locator('[data-slot="sidebar-menu-badge"]')
+  await expect(badges).toHaveText(["3", "1"])
+  for (const badge of await badges.all()) {
+    await expect(badge).toHaveCSS("top", "6px")
+  }
   await expect(previous).toHaveAttribute("data-active", "")
   await expect(item).not.toHaveAttribute("data-active")
   await item.press("Enter")
@@ -146,6 +151,14 @@ export async function checkActions(page: Page, language: Language) {
   await expect(close).toBeVisible()
   await close.press("Escape")
   await expect(close).toBeHidden()
+  await page.locator('[data-example="toast"]').getByRole("button").click()
+  await expect(close).toBeVisible()
+  await page.keyboard.press("F6")
+  expect(await close.evaluate(button =>
+    document.activeElement?.contains(button) && document.activeElement !== document.body
+  )).toBe(true)
+  await page.keyboard.press("Escape")
+  await expect(close).toBeHidden()
   return {
     command: await palette.locator("output").textContent(),
     decision: await confirm.locator("output").textContent(),
@@ -168,6 +181,19 @@ export async function checkPlayback(page: Page, language: Language) {
   await expect(speed).toHaveText("1x")
   await expect(video).toHaveJSProperty("muted", true)
   const fullscreen = player.locator('[data-slot="media-player-fullscreen"]')
+  const announcement = player.locator('[role="status"]')
+  await expect(announcement).toHaveCount(1)
+  await expect(announcement).toBeEmpty()
+  const tooltipTexts: string[] = []
+  for (const control of [toggle, fullscreen, speed]) {
+    const label = await control.getAttribute("aria-label")
+    await control.hover()
+    const tooltip = page.locator('[data-slot="media-player-tooltip"]:visible')
+    await expect(tooltip).toBeVisible()
+    tooltipTexts.push(label ?? "", (await tooltip.textContent()) ?? "")
+    await page.mouse.move(10, 10)
+    await expect(tooltip).toBeHidden()
+  }
   await fullscreen.press("Space")
   await expect(page.locator(":fullscreen")).toHaveCount(1)
   await expect(fullscreen).toHaveAttribute("data-fullscreen")
@@ -177,6 +203,21 @@ export async function checkPlayback(page: Page, language: Language) {
   await expect(fullscreen).not.toHaveAttribute("data-fullscreen")
   await speed.press("m")
   await expect(video).toHaveJSProperty("muted", false)
+  const volume = language === "hu" ? "Hangerő 100%" : "Volume 100%"
+  await expect(announcement).toHaveText(volume)
+  await speed.press("m")
+  await expect(video).toHaveJSProperty("muted", true)
+  const muted = language === "hu" ? "Némítva" : "Muted"
+  await expect(announcement).toHaveText(muted)
+  await speed.press("ArrowDown")
+  await expect(video).toHaveJSProperty("muted", false)
+  await expect(video).toHaveJSProperty("volume", 0.95)
+  await expect(announcement).toHaveText(language === "hu" ? "Hangerő 95%" : "Volume 95%")
+  await expect(page.getByRole("menu")).toBeVisible()
+  await page.keyboard.press("ArrowDown")
+  await expect(video).toHaveJSProperty("volume", 0.95)
+  await page.keyboard.press("Escape")
+  await expect(page.getByRole("menu")).toBeHidden()
   await speed.press("m")
   await expect(video).toHaveJSProperty("muted", true)
   await toggle.click()
@@ -196,12 +237,38 @@ export async function checkPlayback(page: Page, language: Language) {
   await expect(video).toHaveJSProperty("currentTime", 5)
   await expect(video).toHaveJSProperty("seeking", false)
   await expect(player.locator('[data-slot="media-player-time"] time').first()).toHaveText("0:05")
+  const seek = language === "hu" ? "Ugrás ide: 5 másodperc" : "Seeked to 5 seconds"
+  await expect(announcement).toHaveText(seek)
   const timeline = player.locator('[data-slot="media-player-seek"]')
   const track = await timeline.boundingBox()
   if (!track) throw new Error("Missing timeline")
   await timeline.hover({ position: { x: track.width * 0.3, y: track.height / 2 } })
   await expect(timeline).toContainText("0:02")
   await expect(video).toHaveJSProperty("currentTime", 5)
+  const slider = player.getByRole("slider")
+  await slider.press("ArrowRight")
+  await expect(video).toHaveJSProperty("currentTime", 6)
+  await slider.press("PageDown")
+  await expect(video).toHaveJSProperty("currentTime", 0)
+  await slider.press("ArrowDown")
+  await expect(video).toHaveJSProperty("volume", 0.95)
+  await expect(video).toHaveJSProperty("muted", true)
+  await slider.press("Shift+ArrowRight")
+  await expect(video).toHaveJSProperty("currentTime", 8)
+  await timeline.click({ position: { x: track.width * 0.366, y: track.height / 2 } })
+  await expect(video).toHaveJSProperty("seeking", false)
+  const position = await video.evaluate(element => {
+    if (!(element instanceof HTMLVideoElement)) throw new Error("Missing recording")
+    return element.currentTime
+  })
+  expect(Math.abs(position / 8 - 0.366) * track.width).toBeLessThan(1)
+  await slider.press("Home")
+  await expect(video).toHaveJSProperty("currentTime", 0)
+  await expect(video).toHaveAttribute("data-presented-frame", "0")
+  await player.press("ArrowRight")
+  await expect(video).toHaveJSProperty("currentTime", 5)
+  await expect(video).toHaveJSProperty("seeking", false)
+  await expect(video).toHaveAttribute("data-presented-frame", "5")
   await player.press("Period")
   await expect(video).not.toHaveJSProperty("currentTime", 5)
   await expect(video).toHaveJSProperty("seeking", false)
@@ -210,6 +277,7 @@ export async function checkPlayback(page: Page, language: Language) {
     return Math.floor(element.currentTime * 24)
   })
   expect(frame).toBe(121)
+  await expect(video).toHaveAttribute("data-presented-index", "121")
   await expect(video).toHaveJSProperty("paused", true)
   const size = await video.boundingBox()
   if (!size) throw new Error("Missing video rectangle")
@@ -241,8 +309,9 @@ export async function checkPlayback(page: Page, language: Language) {
   await page.keyboard.press("Escape")
   await expect(shortcuts).toBeHidden()
   await expect(speed).toBeFocused()
-  return video.evaluate(element => {
+  const playback = await video.evaluate(element => {
     if (!(element instanceof HTMLVideoElement)) throw new Error("Missing recording")
     return { position: element.currentTime, paused: element.paused, rate: element.playbackRate }
   })
+  return { ...playback, tooltipTexts, volume, muted, seek }
 }

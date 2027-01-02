@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@effect/vitest"
-import { Effect, Schema } from "effect"
+import { Effect, Predicate, Schema } from "effect"
 import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing"
@@ -23,19 +23,21 @@ const english = {
 
 const HarnessMessage = UiSchema.TaggedEnum({
   RequestedCloseAlertDialog: {},
-  ClickedConfirm: {}
+  ClickedConfirm: {},
+  SettledAlertDialog: { open: Schema.Boolean }
 })
 
 const Harness = Html.component({
   name: "AlertDialogHarness",
   model: Schema.Struct({
     open: Schema.Boolean,
-    decision: Schema.String
+    decision: Schema.String,
+    closed: Schema.String
   }),
   message: HarnessMessage,
   events: AlertDialogEvents
 }).make({
-  init: () => ({ open: true, decision: "pending" }),
+  init: () => ({ open: true, decision: "pending", closed: "not-closed" }),
   update: {
     RequestedCloseAlertDialog: ($) =>
       $.evolve({ open: false, decision: "cancelled" }).emit(
@@ -44,11 +46,18 @@ const Harness = Html.component({
     ClickedConfirm: ($) =>
       $.evolve({ open: false, decision: "confirmed" }).emit(
         AlertDialogEvents.Confirmed()
-      )
+      ),
+    SettledAlertDialog: ($, { open }) =>
+      open
+        ? $.emit(AlertDialogEvents.Settled({ open }))
+        : $.evolve({ closed: "closed" }).emit(
+          AlertDialogEvents.Settled({ open })
+        )
   },
   view: (h, model) =>
     h.div(
       h.p.attr("role", "status").children(model.decision),
+      h.p.attr("data-role", "closed").children(model.closed),
       AlertDialog(h, {
         props: {
           open: model.open,
@@ -59,11 +68,18 @@ const Harness = Html.component({
         },
         onEmit: {
           Cancelled: () => HarnessMessage.RequestedCloseAlertDialog(),
-          Confirmed: () => HarnessMessage.ClickedConfirm()
+          Confirmed: () => HarnessMessage.ClickedConfirm(),
+          Settled: ({ open }) =>
+            HarnessMessage.SettledAlertDialog({ open })
         }
       })
     )
 })
+
+const finalFocusOf = (args: unknown): boolean | undefined => {
+  if (!Predicate.hasProperty(args, "finalFocus")) return undefined
+  return Predicate.isBoolean(args.finalFocus) ? args.finalFocus : undefined
+}
 
 describe("AlertDialog", () => {
   it.effect(
@@ -237,6 +253,75 @@ describe("AlertDialog", () => {
         .expect(Locator.attr("role", "status"))
         .toHaveText("confirmed")
       expect(play.root.emitted).toStrictEqual([AlertDialogEvents.Confirmed()])
+    }).pipe(Effect.scoped, Effect.provide(TestHost.layer()))
+  )
+
+  it.effect("reports the settled state and runs the close action after it", () =>
+    Effect.gen(function*() {
+      const play = yield* HtmlPlay.make(Harness, {})
+      const dialog = HtmlLocator.role("alertdialog", {
+        name: hungarian.title
+      })
+      const cancel = HtmlLocator.role("button", { name: hungarian.cancel })
+      const closed = Locator.attr("data-role", "closed")
+      const testHost = yield* TestHost.TestHost
+      const mount = testHost.host.mounts().find((entry) =>
+        entry.mount.name === "TrackDialog"
+      )
+      if (mount === undefined) {
+        return yield* Effect.die(
+          new Error("AlertDialog: the dialog did not start its mount")
+        )
+      }
+
+      yield* play.expect(dialog).toExist()
+      yield* play.expect(closed).toHaveText("not-closed")
+
+      mount.answer({ _tag: "ShowedPortal" })
+      yield* TestHost.settle
+      mount.answer({ _tag: "FinishedTransition", open: true })
+      yield* TestHost.settle
+      yield* play.expect(closed).toHaveText("not-closed")
+
+      yield* play.click(cancel)
+      yield* play.expect(closed).toHaveText("not-closed")
+
+      mount.answer({ _tag: "FinishedTransition", open: false })
+      yield* TestHost.settle
+      yield* play.expect(closed).toHaveText("closed")
+      yield* play.expect(dialog).toBeAbsent()
+      expect(play.root.emitted).toStrictEqual([
+        AlertDialogEvents.Settled({ open: true }),
+        AlertDialogEvents.Cancelled(),
+        AlertDialogEvents.Settled({ open: false })
+      ])
+    }).pipe(Effect.scoped, Effect.provide(TestHost.layer()))
+  )
+
+  it.effect("passes the dialog finalFocus setting to the kit", () =>
+    Effect.gen(function*() {
+      const props: AlertDialogProps = {
+        open: true,
+        ...hungarian,
+        finalFocus: false
+      }
+      const play = yield* HtmlPlay.make(AlertDialog, props)
+      const dialog = HtmlLocator.role("alertdialog", { name: hungarian.title })
+      const testHost = yield* TestHost.TestHost
+      const mount = testHost.host.mounts().find((entry) =>
+        entry.mount.name === "TrackDialog"
+      )
+      if (mount === undefined) {
+        return yield* Effect.die(
+          new Error("AlertDialog: the dialog did not start its mount")
+        )
+      }
+
+      expect(finalFocusOf(mount.mount.args)).toBe(false)
+
+      play.root.setProps({ open: true, ...hungarian })
+      yield* play.expect(dialog).toExist()
+      expect(finalFocusOf(mount.mount.args)).toBe(true)
     }).pipe(Effect.scoped, Effect.provide(TestHost.layer()))
   )
 })

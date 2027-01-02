@@ -14,8 +14,10 @@ dialog is open and decides when to close it after a decision.
   props are `open`, the already translated `title`, `description`, `cancel`
   and `confirm` texts, an optional `disabled` flag that disables both
   decisions while a confirmation is pending, and an optional `size`
-  (`"default"` or `"sm"`, `"default"` by default). It emits only the selected
-  decision: `AlertDialogEvents.Cancelled` when the cancel button, Escape or a
+  (`"default"` or `"sm"`, `"default"` by default). Set `finalFocus` to false
+  when the caller will focus a different control after closing.
+  `AlertDialogEvents.Settled` reports `open` after the transition finishes.
+  The dialog emits `AlertDialogEvents.Cancelled` when the cancel button, Escape or a
   close request chooses cancellation, and `AlertDialogEvents.Confirmed` when
   the confirm button is pressed. Each press emits its own decision only.
 - `AlertDialogProps`, `AlertDialogEvents` and `AlertDialogSize` schema and type
@@ -52,7 +54,8 @@ AlertDialog(h, {
   },
   onEmit: {
     Cancelled: () => Message.CancelledDelete(),
-    Confirmed: () => Message.ConfirmedDelete()
+    Confirmed: () => Message.ConfirmedDelete(),
+    Settled: ({ open }) => open ? undefined : Message.ClosedDialog()
   }
 })
 ```

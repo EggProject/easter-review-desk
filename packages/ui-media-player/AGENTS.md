@@ -12,6 +12,10 @@ itself.
 - `src/playback.ts` holds the playback state and control intent schemas, the
   default playback rates and steps, and the pure normalization, formatting,
   seeking, volume and keyboard helpers. `test/playback.test.ts` covers them.
+- `src/status.ts` reports confirmed state changes to a screen reader. Pass
+  the translated strings under `status`, including the current `seeking`
+  flag. The live region ignores the initial render and normal clock updates.
+  It combines rapid volume and seek changes into one announcement.
 - `src/gestures.ts` distinguishes single taps from paired taps in the three
   regions of the video. The gesture listener is scoped to the mounted player.
 - `src/seek-preview.ts` renders the time at the pointer position. Leaving the
@@ -57,9 +61,14 @@ The caller supplies every translated label and the state:
   `onPress`.
 - `MediaPlayerTime` draws the current time, an aria-hidden `/` and the
   duration as `<time>` elements.
-- `MediaPlayerSeek` wraps the kit `Slider` with the preview time tooltip
+- The play, fullscreen and speed controls share `ui-tooltip`. The caller
+  can set `showTooltip` and `tooltipSideOffset`. The speed control can use a
+  separate short `tooltip` alongside its accessible label with the current rate.
+- `MediaPlayerSeek` uses a continuous range input with the preview time tooltip
   (`showTooltip`, default true), emits `onSeek` with the clamped desired time
-  and disables itself while the duration is unknown.
+  and disables itself while the duration is unknown. The arrow keys move one
+  second from the nearest whole second. Shift with an arrow or the page keys
+  moves ten. Pointer input keeps fractional seconds.
 - `MediaPlayerPlaybackSpeed` is an `Html.component` around the kit `Menu`. It
   owns its open state, lists the normalized speeds as radio items with `${rate}x`
   labels, defaults to a non-modal menu with a 10 px offset, and emits

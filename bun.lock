@@ -687,6 +687,8 @@
         "@playwright/test": "1.66.1",
         "@types/bun": "1.5.0",
         "@types/node": "26.6.12",
+        "@videojs/core": "10.10.0",
+        "@videojs/utils": "10.10.0",
         "effect": "4.2.3",
         "sharp": "0.35.6",
         "vitest": "5.1.2",
@@ -1128,6 +1130,7 @@
     "packages/ui-media-player": {
       "name": "@easter-review-desk/ui-media-player",
       "dependencies": {
+        "@easter-review-desk/ui-tooltip": "workspace:*",
         "effect": "4.2.3",
       },
       "devDependencies": {

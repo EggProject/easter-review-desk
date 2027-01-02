@@ -1,8 +1,12 @@
 import { describe, expect, it } from "@effect/vitest"
-import { Effect, Schema } from "effect"
+import { Effect, Layer, Schema } from "effect"
 import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
-import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing"
+import {
+  HtmlLocator,
+  HtmlPlay,
+  TestGlobalEvents
+} from "effect/ui/html/testing"
 import { Locator, TestHost } from "effect/ui/testing"
 import { Toast, ToastEvents, Toaster } from "../src/toast.ts"
 import type { ToastProps } from "../src/toast.ts"
@@ -15,61 +19,64 @@ const Gallery = Html.component({
   init: () => null,
   update: ($) => $.model,
   view: (h) =>
-    Toaster(h, "Értesítések").children(
-      Toast(h, {
-        key: "error",
-        props: {
-          type: "error",
-          typeLabel: "Hiba",
-          title: "Nem sikerült menteni",
-          description: "Próbáld újra később.",
-          closeLabel: "Értesítés bezárása"
-        },
-        onEmit: {
-          Dismissed: () => undefined,
-          ActionPressed: () => undefined
-        }
-      }),
-      Toast(h, {
-        key: "success",
-        props: {
-          type: "success",
-          typeLabel: "Siker",
-          title: "Döntés rögzítve",
-          closeLabel: "Értesítés bezárása"
-        },
-        onEmit: {
-          Dismissed: () => undefined,
-          ActionPressed: () => undefined
-        }
-      }),
-      Toast(h, {
-        key: "warning",
-        props: {
-          type: "warning",
-          typeLabel: "Figyelmeztetés",
-          title: "A kapcsolat megszakadt",
-          closeLabel: "Értesítés bezárása"
-        },
-        onEmit: {
-          Dismissed: () => undefined,
-          ActionPressed: () => undefined
-        }
-      }),
-      Toast(h, {
-        key: "info",
-        props: {
-          typeLabel: "Értesítés",
-          title: "Új tétel érkezett",
-          actionLabel: "Megnyitás",
-          closeLabel: "Értesítés bezárása"
-        },
-        onEmit: {
-          Dismissed: () => undefined,
-          ActionPressed: () => undefined
-        }
-      })
-    )
+    Toaster(h, {
+      props: { label: "Értesítések", notificationsKeyCode: "F6" },
+      children: [
+        Toast(h, {
+          key: "error",
+          props: {
+            type: "error",
+            typeLabel: "Hiba",
+            title: "Nem sikerült menteni",
+            description: "Próbáld újra később.",
+            closeLabel: "Értesítés bezárása"
+          },
+          onEmit: {
+            Dismissed: () => undefined,
+            ActionPressed: () => undefined
+          }
+        }),
+        Toast(h, {
+          key: "success",
+          props: {
+            type: "success",
+            typeLabel: "Siker",
+            title: "Döntés rögzítve",
+            closeLabel: "Értesítés bezárása"
+          },
+          onEmit: {
+            Dismissed: () => undefined,
+            ActionPressed: () => undefined
+          }
+        }),
+        Toast(h, {
+          key: "warning",
+          props: {
+            type: "warning",
+            typeLabel: "Figyelmeztetés",
+            title: "A kapcsolat megszakadt",
+            closeLabel: "Értesítés bezárása"
+          },
+          onEmit: {
+            Dismissed: () => undefined,
+            ActionPressed: () => undefined
+          }
+        }),
+        Toast(h, {
+          key: "info",
+          props: {
+            typeLabel: "Értesítés",
+            title: "Új tétel érkezett",
+            actionLabel: "Megnyitás",
+            closeLabel: "Értesítés bezárása"
+          },
+          onEmit: {
+            Dismissed: () => undefined,
+            ActionPressed: () => undefined
+          }
+        })
+      ]
+    })
 })
 
 const ToastHarnessMessage = UiSchema.TaggedEnum({
@@ -81,7 +88,10 @@ const ToastHarnessMessage = UiSchema.TaggedEnum({
 
 const ToastHarness = Html.component({
   name: "ToastHarness",
-  props: Schema.Struct({ action: Schema.Boolean }),
+  props: Schema.Struct({
+    action: Schema.Boolean,
+    notificationsKeyCode: Schema.optional(Schema.NonEmptyString)
+  }),
   model: Schema.Struct({
     visible: Schema.Boolean,
     actions: Schema.Number
@@ -114,6 +124,7 @@ const ToastHarness = Html.component({
       actionLabel: "Megnyitás",
       closeLabel: "Értesítés bezárása"
     }
+    const notificationsKeyCode = h.props.notificationsKeyCode
     return h.div(
       h.button
         .attr("type", "button")
@@ -123,17 +134,26 @@ const ToastHarness = Html.component({
         .attr("type", "button")
         .on("keydown", ToastHarnessMessage.PressedOutsideKey())
         .children("Külső gomb"),
-      Toaster(h, "Értesítések").children(
-        model.visible
-          ? Toast(h, {
-            props: h.props.action ? withAction : withoutAction,
-            onEmit: {
-              Dismissed: () => ToastHarnessMessage.DismissedToast(),
-              ActionPressed: () => ToastHarnessMessage.ActionPressedToast()
-            }
-          })
-          : undefined
-      ),
+      Toaster(h, {
+        onDismiss: ToastHarnessMessage.DismissedToast(),
+        props: {
+          label: "Értesítések",
+          ...(notificationsKeyCode === undefined
+            ? {}
+            : { notificationsKeyCode })
+        },
+        children: [
+          model.visible
+            ? Toast(h, {
+              props: h.props.action ? withAction : withoutAction,
+              onEmit: {
+                Dismissed: () => ToastHarnessMessage.DismissedToast(),
+                ActionPressed: () => ToastHarnessMessage.ActionPressedToast()
+              }
+            })
+            : undefined
+        ]
+      }),
       h.p
         .attr("role", "status")
         .children(
@@ -288,5 +308,108 @@ describe("Toast", () => {
       yield* play.expect(Locator.attr("role", "status")).toHaveText("shown,1")
       expect(play.root.emitted).toStrictEqual([ToastEvents.ActionPressed()])
     }).pipe(Effect.scoped, Effect.provide(TestHost.layer()))
+  )
+
+  it.effect("focuses the notification list on its configured key only while notifications are visible", () =>
+    Effect.gen(function*() {
+      const play = yield* HtmlPlay.make(ToastHarness, {
+        action: false,
+        notificationsKeyCode: "F6"
+      })
+      const toaster = Locator.attr("data-slot", "toaster")
+      const toast = Locator.attr("data-slot", "toast")
+      const show = HtmlLocator.role("button", {
+        name: "Értesítés megjelenítése"
+      })
+      const outside = HtmlLocator.role("button", { name: "Külső gomb" })
+      const close = HtmlLocator.role("button", { name: "Értesítés bezárása" })
+
+      yield* play.expect(toaster).toHaveAttribute("tabindex", "-1")
+      yield* play.focus(outside)
+      yield* play.expect(outside).toBeFocused()
+
+      expect(
+        yield* TestGlobalEvents.fire("document", "keydown", {
+          key: "F6",
+          code: "F6"
+        })
+      ).toBe(false)
+      yield* TestHost.settle
+      yield* play.expect(outside).toBeFocused()
+
+      yield* play.click(show)
+      yield* play.expect(toast).toExist()
+      yield* play.focus(outside)
+      yield* play.expect(outside).toBeFocused()
+
+      expect(
+        yield* TestGlobalEvents.fire("document", "keydown", {
+          key: "F8",
+          code: "F8"
+        })
+      ).toBe(false)
+      yield* TestHost.settle
+      yield* play.expect(outside).toBeFocused()
+
+      expect(
+        yield* TestGlobalEvents.fire("document", "keydown", {
+          key: "F6",
+          code: "F6"
+        })
+      ).toBe(true)
+      yield* TestHost.settle
+      yield* play.expect(toaster).toBeFocused()
+      yield* play.keydown(toaster, "Escape")
+      yield* play.expect(toast).toBeAbsent()
+      expect(play.root.emitted).toStrictEqual([ToastEvents.Dismissed()])
+      yield* play.click(show)
+      yield* play.expect(toast).toExist()
+
+      yield* play.focus(close)
+      yield* play.click(close)
+      yield* play.expect(toast).toBeAbsent()
+      yield* play.focus(outside)
+      yield* play.expect(outside).toBeFocused()
+
+      expect(
+        yield* TestGlobalEvents.fire("document", "keydown", {
+          key: "F6",
+          code: "F6"
+        })
+      ).toBe(false)
+      yield* TestHost.settle
+      yield* play.expect(outside).toBeFocused()
+    }).pipe(
+      Effect.scoped,
+      Effect.provide(Layer.merge(TestHost.layer(), TestGlobalEvents.layer))
+    )
+  )
+
+  it.effect("leaves keyboard shortcuts to its caller when no key code is configured", () =>
+    Effect.gen(function*() {
+      const play = yield* HtmlPlay.make(ToastHarness, { action: false })
+      const toast = Locator.attr("data-slot", "toast")
+      const show = HtmlLocator.role("button", {
+        name: "Értesítés megjelenítése"
+      })
+      const outside = HtmlLocator.role("button", { name: "Külső gomb" })
+
+      yield* play.click(show)
+      yield* play.expect(toast).toExist()
+      yield* play.focus(outside)
+      yield* play.expect(outside).toBeFocused()
+
+      expect(
+        yield* TestGlobalEvents.fire("document", "keydown", {
+          key: "F6",
+          code: "F6"
+        })
+      ).toBe(false)
+      yield* TestHost.settle
+      yield* play.expect(outside).toBeFocused()
+    }).pipe(
+      Effect.scoped,
+      Effect.provide(Layer.merge(TestHost.layer(), TestGlobalEvents.layer))
+    )
   )
 })

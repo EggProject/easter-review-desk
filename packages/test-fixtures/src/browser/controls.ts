@@ -29,6 +29,7 @@ export async function complexLabels(language: Language) {
   return {
     labels: exampleLabels(translate),
     media: {
+      language,
       recording: translate("video.recording"),
       timeline: translate("video.timeline"),
       shortcuts: {

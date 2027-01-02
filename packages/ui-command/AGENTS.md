@@ -20,7 +20,8 @@ caller already translated.
   `CommandEvents`: `QueryChanged` (`query`) on every edit of the search field
   and `Picked` (`value`) when an option is chosen with Enter or a click. The
   options are matched against each item's `label`. Opening the palette highlights
-  the first available command. Enter and a pointer click each activate a match
+  the first available command. The up and down arrows skip disabled and
+  filtered items. Enter and a pointer click each activate a match
   once, including an exact match that leaves the search text unchanged. The `view` closure receives:
   - `query`: the current search text, for a controlled field.
   - `root(element)`: the root container (`data-slot="command"`).

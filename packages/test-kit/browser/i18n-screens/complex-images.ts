@@ -9,9 +9,12 @@ export async function observeRecording(page: Page) {
     document.addEventListener("loadstart", event => {
       const video = event.target
       if (!(video instanceof HTMLVideoElement)) return
-      video.requestVideoFrameCallback((_, frame) => {
+      const presented: VideoFrameRequestCallback = (_, frame) => {
         video.dataset.presentedFrame = String(frame.mediaTime)
-      })
+        video.dataset.presentedIndex = String(Math.round(frame.mediaTime * 24))
+        video.requestVideoFrameCallback(presented)
+      }
+      video.requestVideoFrameCallback(presented)
     }, true)
   })
 }

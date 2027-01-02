@@ -23,12 +23,13 @@ queue and no timer in the package.
   `ActionPressed` when the optional action button is pressed. The caller
   decides whether to remove the notification from its own state; the action
   does not dismiss it.
-- `Toaster`, an `h`-first stateless region builder for the notification list.
-  Its second argument is the translated accessible name of the region. It
-  renders a `section` with `data-slot="toaster"`, class
-  `review-desk-toaster`, `role="region"`, `aria-live="polite"`,
-  `aria-relevant="additions text"` and `aria-atomic="false"`; the caller adds
-  the current `Toast` children.
+- `Toaster` takes the region label and optional `notificationsKeyCode` in
+  `props`. The caller supplies the visible notifications in `children`.
+  Only a nonempty list accepts the configured key. The region has
+  `role="region"`, `tabindex="-1"` and a polite live region. Pressing Escape
+  in the list calls `onDismiss`. Pressing it on a notification dismisses
+  just that notification. When the list empties while focused, the
+  previous control gets focus back.
 - `ToastProps`, `ToastEvents` and `ToastType` schema and type exports.
 
 `@easter-review-desk/ui-toast/toast.css` holds the styles. The integrator
@@ -44,8 +45,10 @@ information notifications keep the neutral popover look.
 ```ts
 h.div(
   h.button.on("click", Message.RequestedShow()).children(labels.show),
-  Toaster(h, labels.notifications).children(
-    model.toast === undefined
+  Toaster(h, {
+    props: { label: labels.notifications, notificationsKeyCode: config.keys.notifications },
+    onDismiss: Message.DismissedToast(),
+    children: [model.toast === undefined
       ? undefined
       : Toast(h, {
         props: {
@@ -60,8 +63,8 @@ h.div(
           Dismissed: () => Message.DismissedToast(),
           ActionPressed: () => Message.PressedToastAction()
         }
-      })
-  )
+      })]
+  })
 )
 ```
 

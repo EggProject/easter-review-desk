@@ -43,7 +43,7 @@ describe("playback data and normalization", () => {
       expect(DEFAULT_PLAYBACK_RATES).toStrictEqual([0.5, 0.75, 1, 1.25, 1.5, 1.75, 2])
       expect(PLAYBACK_SEEK_STEP_SECONDS).toBe(5)
       expect(PLAYBACK_SEEK_LONG_STEP_SECONDS).toBe(10)
-      expect(PLAYBACK_VOLUME_STEP).toBe(0.1)
+      expect(PLAYBACK_VOLUME_STEP).toBe(0.05)
     }))
 
   it.effect("normalizes durations and clamps times", () =>
@@ -264,9 +264,9 @@ describe("playback keyboard intents", () => {
   it.effect("steps volume and playback rate with the arrow and speed keys", () =>
     Effect.gen(function*() {
       expect(keyboardIntent(baseState, DEFAULT_PLAYBACK_RATES, { key: "ArrowUp" }))
-        .toStrictEqual(PlaybackIntent.VolumeRequested({ volume: 0.6 }))
+        .toStrictEqual(PlaybackIntent.VolumeRequested({ volume: 0.55 }))
       expect(keyboardIntent(baseState, DEFAULT_PLAYBACK_RATES, { key: "ArrowDown" }))
-        .toStrictEqual(PlaybackIntent.VolumeRequested({ volume: 0.4 }))
+        .toStrictEqual(PlaybackIntent.VolumeRequested({ volume: 0.45 }))
       expect(keyboardIntent(stateWith({ volume: 1 }), DEFAULT_PLAYBACK_RATES, { key: "ArrowUp" }))
         .toBeUndefined()
       expect(keyboardIntent(stateWith({ volume: 0 }), DEFAULT_PLAYBACK_RATES, { key: "ArrowDown" }))
@@ -274,7 +274,7 @@ describe("playback keyboard intents", () => {
       expect(keyboardIntent(stateWith({ volume: Number.NaN }), DEFAULT_PLAYBACK_RATES, { key: "ArrowUp" }))
         .toBeUndefined()
       expect(keyboardIntent(stateWith({ volume: Number.NaN }), DEFAULT_PLAYBACK_RATES, { key: "ArrowDown" }))
-        .toStrictEqual(PlaybackIntent.VolumeRequested({ volume: 0.9 }))
+        .toStrictEqual(PlaybackIntent.VolumeRequested({ volume: 0.95 }))
 
       expect(keyboardIntent(baseState, DEFAULT_PLAYBACK_RATES, { key: ">" }))
         .toStrictEqual(PlaybackIntent.PlaybackRateRequested({ rate: 1.25 }))

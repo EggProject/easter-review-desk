@@ -1,6 +1,11 @@
-import { Schema } from "effect"
-import { UiSchema } from "effect/ui"
-import { Html } from "effect/ui/html"
+import { Effect, Schema } from "effect"
+import {
+  Command as EffectCommand,
+  Mount,
+  UiSchema,
+  View
+} from "effect/ui"
+import { Html, HtmlCommand, HtmlSubscription } from "effect/ui/html"
 import { Button } from "@easter-review-desk/ui-button/button"
 
 export const ToastType = Schema.Literals(["error", "success", "warning", "info"])
@@ -175,14 +180,123 @@ export const Toast = Html.component({
   }
 })
 
-export const Toaster = <Message>(h: Html.Tags<Message>, label: string) =>
-  h.section
-    .class(classOf("toaster"))
-    .attrs({
-      "data-slot": "toaster",
-      role: "region",
-      "aria-label": label,
-      "aria-live": "polite",
-      "aria-relevant": "additions text",
-      "aria-atomic": "false"
-    })
+export const ToasterProps = Schema.Struct({
+  label: Schema.NonEmptyString,
+  notificationsKeyCode: Schema.optional(Schema.NonEmptyString)
+})
+
+export type ToasterProps = typeof ToasterProps.Type
+
+const ToasterRegionProps = Schema.Struct({
+  ...ToasterProps.fields,
+  hasNotifications: Schema.Boolean
+})
+
+type ToasterRegionProps = typeof ToasterRegionProps.Type
+
+const ToasterMessage = UiSchema.TaggedEnum({
+  PressedNotificationsKey: {},
+  PressedEscape: {}
+})
+
+const ToasterRegionReference = Html.ref("ToasterRegion", "section")
+
+// Return focus only if the notification list owned it when it emptied.
+// Leaving the list by Tab or by clicking elsewhere keeps the new focus.
+const TrackToasterFocus = Mount.make(
+  "TrackToasterFocus",
+  {},
+  (region: HTMLElement) => Effect.acquireRelease(
+    Effect.sync(() => {
+      let previous: HTMLElement | null = null
+      const events = new AbortController()
+      region.addEventListener("focusin", event => {
+        if (event.relatedTarget instanceof HTMLElement && !region.contains(event.relatedTarget)) {
+          previous = event.relatedTarget
+        }
+      }, { signal: events.signal })
+      region.addEventListener("focusout", event => {
+        if (event.relatedTarget instanceof Node && !region.contains(event.relatedTarget)) previous = null
+      }, { signal: events.signal })
+      return () => {
+        events.abort()
+        if (previous?.isConnected) previous.focus({ preventScroll: true })
+      }
+    }),
+    release => Effect.sync(release)
+  ).pipe(Effect.andThen(Effect.never))
+)
+
+const ToasterRegion = Html.component({
+  name: "ToasterRegion",
+  props: ToasterRegionProps,
+  model: Schema.Null,
+  message: ToasterMessage,
+  events: UiSchema.TaggedEnum({ Dismissed: {} }),
+  slots: ["toasts"] as const
+}).make({
+  init: () => null,
+  update: {
+    PressedEscape: ($) => $.emit({ _tag: "Dismissed" }),
+    PressedNotificationsKey: ($) =>
+      $.run(
+        HtmlCommand.Focus.make({ ref: ToasterRegionReference }).pipe(
+          EffectCommand.asNoop
+        )
+      )
+  },
+  subscriptions: ({ props }) => {
+    const notificationsKeyCode = props.notificationsKeyCode
+    return [
+      notificationsKeyCode !== undefined &&
+        HtmlSubscription.onDocument(
+          "keydown",
+          ({ code }) =>
+            props.hasNotifications && code === notificationsKeyCode
+              ? ToasterMessage.PressedNotificationsKey()
+              : undefined,
+          { preventDefault: true }
+        )
+    ]
+  },
+  view: (h) => {
+    const region = h.section
+      .class(classOf("toaster"))
+      .ref(ToasterRegionReference)
+      .on("keydown", event =>
+        event.key === "Escape" && !event.composing && !event.editable && h.props.hasNotifications
+          ? ToasterMessage.PressedEscape()
+          : undefined, { preventDefault: true })
+      .attrs({
+        "data-slot": "toaster",
+        role: "region",
+        "aria-label": h.props.label,
+        "aria-live": "polite",
+        "aria-relevant": "additions text",
+        "aria-atomic": "false",
+        tabindex: String(-1)
+      })
+      .children(h.slots.toasts)
+    return h.props.hasNotifications ? region.onMount(TrackToasterFocus()) : region
+  }
+})
+
+export const Toaster = <
+  Message,
+  const Children extends View.Children<Message> = []
+>(
+  h: Html.H<Message>,
+  options: {
+    readonly props: ToasterProps
+    readonly onDismiss?: Message
+    readonly children?: Children
+  }
+) => {
+  const children = options.children ?? []
+  const hasNotifications = View.children<Message>(children).length > 0
+  return ToasterRegion(h, {
+    props: { ...options.props, hasNotifications },
+    onEmit: () => options.onDismiss,
+    slots: { toasts: children }
+  })
+}

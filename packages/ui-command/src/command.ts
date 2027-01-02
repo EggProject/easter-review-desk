@@ -51,12 +51,14 @@ export type CommandEvents = typeof CommandEvents.Type
 
 const CommandMessage = UiSchema.TaggedEnum({
   RequestedInputValue: { inputValue: Schema.String },
+  ChangedActive: { value: Schema.NullOr(Schema.String) },
   PickedValue: { value: Schema.String },
   ClickedSearchIcon: {}
 })
 
 const CommandModel = Schema.Struct({
-  query: Schema.String
+  query: Schema.String,
+  active: Schema.NullOr(Schema.String)
 })
 
 const CommandSearchInput = Html.ref("CommandSearchInput", "input")
@@ -92,14 +94,15 @@ export const Command = Html.component({
   message: CommandMessage,
   events: CommandEvents
 }).make({
-  init: () => ({ query: "" }),
+  init: () => ({ query: "", active: null }),
   update: {
     RequestedInputValue: ($, { inputValue }) =>
       inputValue === $.model.query
         ? $.model
-        : $.evolve({ query: inputValue }).emit(
+        : $.evolve({ query: inputValue, active: null }).emit(
           CommandEvents.QueryChanged({ query: inputValue })
         ),
+    ChangedActive: ($, { value }) => $.evolve({ active: value }),
     PickedValue: ($, { value }) => $.emit(CommandEvents.Picked({ value })),
     ClickedSearchIcon: ($) =>
       $.run(
@@ -127,14 +130,17 @@ export const Command = Html.component({
           reason === "input-change"
             ? CommandMessage.RequestedInputValue({ inputValue: value })
             : undefined,
-        Highlighted: () => undefined,
+        Highlighted: ({ value, reason }) =>
+          reason === "pointer"
+            ? CommandMessage.ChangedActive({ value })
+            : undefined,
         Settled: () => undefined
       },
       parts: (autocomplete) => {
         // Activating a command is distinct from editing its label. An exact match
         // does not change the text and therefore has no Updated event.
         const enabled = autocomplete.items.filter(item => item.disabled !== true)
-        const active = enabled.find(item => item.value === autocomplete.highlighted) ?? enabled[0]
+        const active = enabled.find(item => item.value === model.active) ?? enabled[0]
         const choice = (value: string) => enabled.some(item => item.value === value)
           ? CommandMessage.PickedValue({ value })
           : undefined
@@ -156,9 +162,25 @@ export const Command = Html.component({
             .attr("autofocus", "")
             .ref(CommandSearchInput)
             .on("keydown", event => {
-              if (event.key !== "Enter" || event.composing || event.repeat ||
-                event.alt || event.ctrl || event.meta || event.shift || !active) return undefined
-              return choice(active.value)
+              if (event.composing || event.alt || event.ctrl || event.meta || event.shift) return undefined
+              if (event.key === "Enter") {
+                return event.repeat || active === undefined
+                  ? undefined
+                  : choice(active.value)
+              }
+              if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return undefined
+              if (enabled.length === 0) return undefined
+              const current = active === undefined
+                ? -1
+                : enabled.findIndex(item => item.value === active.value)
+              const direction = event.key === "ArrowDown" ? 1 : -1
+              const index = current === -1
+                ? direction === 1 ? 0 : enabled.length - 1
+                : (current + direction + enabled.length) % enabled.length
+              const next = enabled[index]
+              return next === undefined || next.value === active?.value
+                ? undefined
+                : CommandMessage.ChangedActive({ value: next.value })
             }, { preventDefault: true }))
 
         const inputAddon = p.part("div", (b) =>

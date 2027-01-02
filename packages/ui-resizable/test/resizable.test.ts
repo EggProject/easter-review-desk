@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Layer, Schema } from "effect"
 import { UiSchema } from "effect/ui"
-import { Html } from "effect/ui/html"
+import { Html, HtmlMount } from "effect/ui/html"
 import { HtmlLocator, HtmlPlay, HtmlScene, TestHtmlHost } from "effect/ui/html/testing"
 import { Locator, TestHost } from "effect/ui/testing"
 import { Resizable } from "../src/resizable.ts"
@@ -21,6 +21,8 @@ const HarnessProps = Schema.Struct({
   step: Schema.optional(Schema.Number),
   minSize: Schema.optional(Schema.Number),
   maxSize: Schema.optional(Schema.Number),
+  firstMinSizePx: Schema.optional(Schema.Number),
+  secondMinSizePx: Schema.optional(Schema.Number),
   firstDefaultSize: Schema.optional(Schema.Number),
   secondDefaultSize: Schema.optional(Schema.Number),
   initialSizes: Schema.optional(Schema.Array(Schema.Number))
@@ -59,12 +61,14 @@ const Harness = Html.component({
             content: "Inbox",
             defaultSize: h.props.firstDefaultSize ?? 50,
             minSize: h.props.minSize,
+            minSizePx: h.props.firstMinSizePx,
             maxSize: h.props.maxSize
           },
           {
             content: "Decisions",
             defaultSize: h.props.secondDefaultSize ?? 50,
             minSize: h.props.minSize,
+            minSizePx: h.props.secondMinSizePx,
             maxSize: h.props.maxSize
           }
         ],
@@ -614,4 +618,215 @@ describe("Resizable", () => {
       yield* play.expect(statusLocator).toHaveText("50,50:0")
       expect(play.root.emitted).toStrictEqual([])
     }).pipe(Effect.scoped, Effect.provide(measured)))
+
+  it.effect("converts a pixel minimum with the measured group length for layout, resizing and keyboard steps", () =>
+    Effect.gen(function*() {
+      const play = yield* HtmlPlay.make(Harness, {
+        firstDefaultSize: 68,
+        secondDefaultSize: 32,
+        secondMinSizePx: 210
+      })
+
+      yield* play.expect(firstPanelLocator).toHaveAttribute(
+        "data-size",
+        "68"
+      )
+      yield* play.mounted(HtmlMount.Size, { width: 600, height: 400 })
+      yield* play.expect(firstPanelLocator).toHaveAttribute(
+        "data-size",
+        "65"
+      )
+      yield* play.expect(secondPanelLocator).toHaveAttributes({
+        "data-size": "35",
+        style: "flex-grow:35;flex-basis:0%"
+      })
+      yield* play.expect(separatorLocator).toHaveAttributes({
+        "aria-valuenow": "65",
+        "aria-valuemin": "0",
+        "aria-valuemax": "65"
+      })
+
+      yield* play.mounted(HtmlMount.Size, { width: 800, height: 400 })
+      yield* play.expect(firstPanelLocator).toHaveAttribute(
+        "data-size",
+        "68"
+      )
+      yield* play.expect(secondPanelLocator).toHaveAttribute(
+        "data-size",
+        "32"
+      )
+      yield* play.expect(separatorLocator).toHaveAttributes({
+        "aria-valuenow": "68",
+        "aria-valuemin": "0",
+        "aria-valuemax": "73.75"
+      })
+
+      yield* play.mounted(HtmlMount.Size, { width: 500, height: 400 })
+      yield* play.expect(firstPanelLocator).toHaveAttribute(
+        "data-size",
+        "58"
+      )
+      yield* play.expect(separatorLocator).toHaveAttributes({
+        "aria-valuenow": "58",
+        "aria-valuemin": "0",
+        "aria-valuemax": "58"
+      })
+
+      yield* play.focus(separatorLocator)
+      yield* play.keydown(separatorLocator, "ArrowLeft")
+      yield* play.expect(statusLocator).toHaveText("53,47:1")
+      yield* play.expect(separatorLocator).toHaveAttributes({
+        "aria-valuenow": "53",
+        "aria-valuemin": "0",
+        "aria-valuemax": "58"
+      })
+      yield* play.keydown(separatorLocator, "ArrowRight")
+      yield* play.expect(statusLocator).toHaveText("58,42:2")
+      yield* play.keydown(separatorLocator, "ArrowRight")
+      yield* play.expect(statusLocator).toHaveText("58,42:2")
+      yield* play.keydown(separatorLocator, "Home")
+      yield* play.expect(statusLocator).toHaveText("0,100:3")
+      yield* play.keydown(separatorLocator, "End")
+      yield* play.expect(statusLocator).toHaveText("58,42:4")
+      expect(play.root.emitted).toStrictEqual([
+        HarnessEvents.Resized({ sizes: [53, 47] }),
+        HarnessEvents.Resized({ sizes: [58, 42] }),
+        HarnessEvents.Resized({ sizes: [0, 100] }),
+        HarnessEvents.Resized({ sizes: [58, 42] })
+      ])
+    }).pipe(Effect.scoped, Effect.provide(TestHost.layer())))
+
+  it.effect("clamps a pointer drag at the pixel minimum of the measured group", () =>
+    Effect.gen(function*() {
+      const play = yield* HtmlPlay.make(Harness, {
+        firstMinSizePx: 40
+      })
+
+      yield* play.mounted(HtmlMount.Size, { width: 200, height: 100 })
+      yield* play.expect(separatorLocator).toHaveAttributes({
+        "aria-valuenow": "50",
+        "aria-valuemin": "20",
+        "aria-valuemax": "100"
+      })
+      yield* play.fire(
+        separatorLocator,
+        "pointerdown",
+        pointerAt(100, 50)
+      )
+      yield* play.fire(
+        separatorLocator,
+        "pointermove",
+        pointerAt(20, 50)
+      )
+      yield* play.expect(firstPanelLocator).toHaveAttribute(
+        "data-size",
+        "20"
+      )
+      yield* play.expect(secondPanelLocator).toHaveAttribute(
+        "data-size",
+        "80"
+      )
+      yield* play.expect(statusLocator).toHaveText("20,80:1")
+      yield* play.fire(
+        separatorLocator,
+        "pointermove",
+        pointerAt(100, 50)
+      )
+      yield* play.expect(statusLocator).toHaveText("50,50:2")
+      yield* play.fire(
+        separatorLocator,
+        "pointermove",
+        pointerAt(0, 50)
+      )
+      yield* play.expect(statusLocator).toHaveText("20,80:3")
+      yield* play.fire(
+        separatorLocator,
+        "pointerup",
+        pointerAt(0, 50)
+      )
+      expect(play.root.emitted).toStrictEqual([
+        HarnessEvents.Resized({ sizes: [20, 80] }),
+        HarnessEvents.Resized({ sizes: [50, 50] }),
+        HarnessEvents.Resized({ sizes: [20, 80] })
+      ])
+    }).pipe(Effect.scoped, Effect.provide(measured)))
+
+  it.effect("keeps the percentage minimum when it exceeds the pixel minimum", () =>
+    Effect.gen(function*() {
+      const play = yield* HtmlPlay.make(Harness, {
+        firstDefaultSize: 70,
+        secondDefaultSize: 30,
+        minSize: 40,
+        secondMinSizePx: 200
+      })
+
+      yield* play.mounted(HtmlMount.Size, { width: 1000, height: 500 })
+      yield* play.expect(firstPanelLocator).toHaveAttribute(
+        "data-size",
+        "60"
+      )
+      yield* play.expect(secondPanelLocator).toHaveAttribute(
+        "data-size",
+        "40"
+      )
+      yield* play.expect(separatorLocator).toHaveAttributes({
+        "aria-valuenow": "60",
+        "aria-valuemin": "40",
+        "aria-valuemax": "60"
+      })
+      yield* play.mounted(HtmlMount.Size, { width: 400, height: 500 })
+      yield* play.expect(firstPanelLocator).toHaveAttribute(
+        "data-size",
+        "50"
+      )
+      yield* play.expect(secondPanelLocator).toHaveAttribute(
+        "data-size",
+        "50"
+      )
+      yield* play.expect(separatorLocator).toHaveAttributes({
+        "aria-valuenow": "50",
+        "aria-valuemin": "40",
+        "aria-valuemax": "50"
+      })
+    }).pipe(Effect.scoped, Effect.provide(TestHost.layer())))
+
+  it.effect("uses the measured height for a vertical pixel minimum", () =>
+    Effect.gen(function*() {
+      const play = yield* HtmlPlay.make(Harness, {
+        orientation: "vertical",
+        firstDefaultSize: 70,
+        secondDefaultSize: 30,
+        secondMinSizePx: 150
+      })
+
+      yield* play.mounted(HtmlMount.Size, { width: 400, height: 300 })
+      yield* play.expect(firstPanelLocator).toHaveAttribute(
+        "data-size",
+        "50"
+      )
+      yield* play.expect(secondPanelLocator).toHaveAttribute(
+        "data-size",
+        "50"
+      )
+      yield* play.expect(separatorLocator).toHaveAttributes({
+        "aria-orientation": "horizontal",
+        "aria-valuenow": "50",
+        "aria-valuemin": "0",
+        "aria-valuemax": "50"
+      })
+    }).pipe(Effect.scoped, Effect.provide(TestHost.layer())))
+
+  it.effect("observes the group size only when a panel has a pixel minimum", () =>
+    Effect.gen(function*() {
+      const host = yield* TestHost.TestHost
+      yield* HtmlPlay.make(Harness, { minSize: 20, maxSize: 80 })
+      expect(host.host.mounts().map((entry) => entry.mount.name))
+        .toStrictEqual([])
+      yield* HtmlPlay.make(Harness, { secondMinSizePx: 0 })
+      expect(host.host.mounts().map((entry) => entry.mount.name))
+        .toStrictEqual([])
+      yield* HtmlPlay.make(Harness, { secondMinSizePx: 120 })
+      expect(host.host.mounts().map((entry) => entry.mount.name))
+        .toStrictEqual(["Size"])
+    }).pipe(Effect.scoped, Effect.provide(TestHost.layer())))
 })

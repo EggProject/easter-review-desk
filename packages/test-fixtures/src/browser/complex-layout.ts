@@ -1,7 +1,7 @@
 import { Item, ItemContent, ItemDescription, ItemGroup, ItemTitle } from "@easter-review-desk/ui-item/item"
 import { Resizable } from "@easter-review-desk/ui-resizable/resizable"
 import { Sidebar, SidebarContent, SidebarProvider } from "@easter-review-desk/ui-sidebar/sidebar"
-import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@easter-review-desk/ui-sidebar/sidebar-menu"
+import { SidebarMenu, SidebarMenuBadge, SidebarMenuButton, SidebarMenuItem } from "@easter-review-desk/ui-sidebar/sidebar-menu"
 import {
   Table, TableBody, TableCell, TableContainer, TableHead, TableHeader, TableRow,
 } from "@easter-review-desk/ui-table/table"
@@ -31,10 +31,10 @@ export const ComplexLayout = Html.component({
     const labels = h.props
     const navigation = (inbox: boolean) => SidebarMenuItem(h).children(SidebarMenuButton(h, {
       key: inbox ? "inbox" : "decisions",
-      props: { isActive: model.inbox === inbox },
+      props: { isActive: model.inbox === inbox, tooltip: inbox ? labels.inbox : labels.decisions },
       onEmit: { Pressed: () => Message.ChoseInbox({ active: inbox }) },
       slots: { content: [inbox ? labels.inbox : labels.decisions] },
-    }))
+    }), SidebarMenuBadge(h).children(inbox ? "3" : "1"))
     return h.div.class("control-example-group").children(
       h.div.attr("data-example", "tabs").children(Tabs(h, {
         props: { value: model.tab, tabs: [{ value: "inbox" }, { value: "decisions" }] },

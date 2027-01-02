@@ -326,7 +326,7 @@ describe("MediaPlayer", () => {
         Locator.inside(time, Locator.attr("data-slot", "media-player-duration"))
       ).toHaveText("1:40")
       yield* play.expect(playButton).toHaveAttributes({
-        class: "review-desk-media-player-button review-desk-media-player-play",
+        class: "review-desk-media-player-button review-desk-media-player-play review-desk-tooltip-trigger",
         "data-slot": "media-player-play",
         "data-paused": "",
         "aria-label": english.play,
@@ -339,7 +339,7 @@ describe("MediaPlayer", () => {
         Locator.inside(playButton, Locator.className("review-desk-media-player-icon-pause"))
       ).toExist()
       yield* play.expect(fullscreenButton).toHaveAttributes({
-        class: "review-desk-media-player-button review-desk-media-player-fullscreen",
+        class: "review-desk-media-player-button review-desk-media-player-fullscreen review-desk-tooltip-trigger",
         "data-slot": "media-player-fullscreen",
         "aria-label": english.fullscreen,
         type: "button"
@@ -352,7 +352,7 @@ describe("MediaPlayer", () => {
         Locator.inside(fullscreenButton, Locator.className("review-desk-media-player-icon-minimize"))
       ).toExist()
       yield* play.expect(speedButton).toHaveAttributes({
-        class: "review-desk-media-player-button review-desk-media-player-playback-speed",
+        class: "review-desk-media-player-button review-desk-media-player-playback-speed review-desk-tooltip-trigger",
         "data-slot": "media-player-playback-speed",
         "aria-label": english.speed
       })
@@ -373,6 +373,21 @@ describe("MediaPlayer", () => {
         Locator.inside(seek, Locator.className("review-desk-media-player-seek-preview"))
       ).toHaveText("0:10")
       expect(play.root.emitted).toStrictEqual([])
+    }).pipe(Effect.scoped, Effect.provide(layer)))
+
+  it.effect("keeps whole-second keyboard steps independent of the continuous pointer position", () =>
+    Effect.gen(function*() {
+      const play = yield* HtmlPlay.make(VideoHarness, { state: { ...baseState, currentTime: 12.4 }, labels: english })
+      yield* play.keydown(seekSlider, "ArrowRight")
+      yield* play.expect(seekSlider).toHaveAttribute("aria-valuenow", "13")
+      yield* play.keydown(seekSlider, "PageUp")
+      yield* play.expect(seekSlider).toHaveAttribute("aria-valuenow", "23")
+      yield* play.keydown(seekSlider, "ArrowLeft", { shift: true })
+      yield* play.expect(seekSlider).toHaveAttribute("aria-valuenow", "13")
+      yield* play.keydown(seekSlider, "PageDown")
+      yield* play.expect(seekSlider).toHaveAttribute("aria-valuenow", "3")
+      yield* play.keydown(seekSlider, "ArrowDown")
+      yield* play.expect(seekSlider).toHaveAttribute("aria-valuenow", "2")
     }).pipe(Effect.scoped, Effect.provide(layer)))
 
   it.effect("previews the pointer position without seeking and pairs taps by region", () =>
@@ -523,7 +538,7 @@ describe("MediaPlayer", () => {
         PlaybackIntent.SeekRequested({ time: 10 }),
         PlaybackIntent.SeekRequested({ time: 100 }),
         PlaybackIntent.SeekRequested({ time: 0 }),
-        PlaybackIntent.VolumeRequested({ volume: 0.6 }),
+        PlaybackIntent.VolumeRequested({ volume: 0.55 }),
         PlaybackIntent.VolumeRequested({ volume: 0.5 }),
         PlaybackIntent.MuteToggleRequested(),
         PlaybackIntent.TogglePlaybackRequested(),

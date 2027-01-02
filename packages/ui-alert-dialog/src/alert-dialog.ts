@@ -15,21 +15,24 @@ export const AlertDialogProps = Schema.Struct({
   cancel: Schema.NonEmptyString,
   confirm: Schema.NonEmptyString,
   disabled: Schema.optional(Schema.Boolean),
-  size: Schema.optional(AlertDialogSize)
+  size: Schema.optional(AlertDialogSize),
+  finalFocus: Schema.optional(Schema.Boolean)
 })
 
 export type AlertDialogProps = typeof AlertDialogProps.Type
 
 export const AlertDialogEvents = UiSchema.TaggedEnum({
   Cancelled: {},
-  Confirmed: {}
+  Confirmed: {},
+  Settled: { open: Schema.Boolean }
 })
 
 export type AlertDialogEvents = typeof AlertDialogEvents.Type
 
 const AlertDialogMessage = UiSchema.TaggedEnum({
   RequestedCloseAlertDialog: {},
-  ClickedConfirm: {}
+  ClickedConfirm: {},
+  SettledAlertDialog: { open: Schema.Boolean }
 })
 
 const classOf = (slot: string) => "review-desk-" + slot
@@ -50,17 +53,24 @@ export const AlertDialog = Html.component({
     ClickedConfirm: ($) =>
       $.props.disabled === true
         ? $.model
-        : $.emit(AlertDialogEvents.Confirmed())
+        : $.emit(AlertDialogEvents.Confirmed()),
+    SettledAlertDialog: ($, { open }) =>
+      $.emit(AlertDialogEvents.Settled({ open }))
   },
   view: (h) => {
     const disabled = h.props.disabled === true
     const size = h.props.size ?? "default"
     return KitAlertDialog(h, {
-      props: { open: h.props.open },
+      props: {
+        open: h.props.open,
+        ...(h.props.finalFocus === undefined
+          ? {}
+          : { finalFocus: h.props.finalFocus })
+      },
       onEmit: {
         RequestedOpen: () => undefined,
         RequestedClose: () => AlertDialogMessage.RequestedCloseAlertDialog(),
-        Settled: () => undefined
+        Settled: ({ open }) => AlertDialogMessage.SettledAlertDialog({ open })
       },
       view: (dialog) =>
         h.div

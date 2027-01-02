@@ -35,9 +35,9 @@ export const DEFAULT_PLAYBACK_RATES = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2] as cons
 
 export const PLAYBACK_SEEK_STEP_SECONDS = 5
 export const PLAYBACK_SEEK_LONG_STEP_SECONDS = 10
-export const PLAYBACK_VOLUME_STEP = 0.1
-export const PLAYBACK_SEEK_SLIDER_STEP = 0.1
-export const PLAYBACK_SEEK_SLIDER_LARGE_STEP = 5
+export const PLAYBACK_VOLUME_STEP = 0.05
+export const PLAYBACK_SEEK_SLIDER_STEP = 1
+export const PLAYBACK_SEEK_SLIDER_LARGE_STEP = 10
 
 export interface PlaybackKeyboardInput {
   readonly key: string

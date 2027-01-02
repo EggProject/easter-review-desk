@@ -5,6 +5,7 @@ import { Html } from "effect/ui/html"
 import { HtmlLocator, HtmlScene } from "effect/ui/html/testing"
 import { Locator } from "effect/ui/testing"
 import {
+  FocusGroupInput,
   InputGroup,
   InputGroupAddon,
   InputGroupInput
@@ -77,6 +78,7 @@ describe("InputGroup", () => {
       const input = HtmlLocator.role("textbox", { name: "Search decisions" })
 
       scene
+        .expectMount(addon, FocusGroupInput({}))
         .expect(group)
         .toHaveAttributes({
           class: "review-desk-input-group",
@@ -118,6 +120,7 @@ describe("InputGroup", () => {
       const status = Locator.attr("role", "status")
 
       scene
+        .expectMount(FocusGroupInput({}))
         .type(input, "closed")
         .expect(input)
         .toHaveValue("closed")
@@ -130,6 +133,7 @@ describe("InputGroup", () => {
         .toHaveText("2:done")
 
       const disabled = yield* HtmlScene.make(SearchField, { disabled: true })
+      disabled.expectMount(FocusGroupInput({}))
       disabled
         .expect(input)
         .toBeDisabled()
@@ -155,6 +159,9 @@ describe("InputGroup", () => {
   it.effect("applies every alignment and layers on a caller's input", () =>
     Effect.gen(function*() {
       const scene = yield* HtmlScene.make(AlignedGroups, {})
+      for (const alignment of ["inline-start", "inline-end", "block-start", "block-end"]) {
+        scene.expectMount(Locator.attr("data-align", alignment), FocusGroupInput({}))
+      }
       const group = Locator.attr("data-slot", "input-group")
       const addons = Locator.attr("data-slot", "input-group-addon")
       const input = HtmlLocator.role("textbox", { name: "Stacked input" })

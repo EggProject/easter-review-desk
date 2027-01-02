@@ -17,6 +17,7 @@ const Message = UiSchema.TaggedEnum({
   Command: { value: Schema.String },
   Confirm: { open: Schema.Boolean },
   Confirmed: {},
+  Settled: { open: Schema.Boolean },
   Menu: { open: Schema.Boolean },
   Selected: { value: Schema.String },
   Preview: { open: Schema.Boolean },
@@ -28,21 +29,22 @@ export const ComplexActions = Html.component({
   name: "ComplexActions",
   props: ExampleLabels,
   model: Schema.Struct({
-    palette: Schema.Boolean, command: Schema.String, confirm: Schema.Boolean, confirmed: Schema.Boolean,
+    palette: Schema.Boolean, command: Schema.String, confirm: Schema.Boolean, confirmed: Schema.Boolean, closed: Schema.Boolean,
     menu: Schema.Boolean, selected: Schema.String, preview: Schema.Boolean, details: Schema.Boolean,
     notice: Schema.Boolean,
   }),
   message: Message,
 }).make({
   init: () => ({
-    palette: false, command: "", confirm: false, confirmed: false, menu: false, selected: "",
+    palette: false, command: "", confirm: false, confirmed: false, closed: false, menu: false, selected: "",
     preview: false, details: false, notice: false,
   }),
   update: {
     Palette: ($, { open }) => $.evolve({ palette: open }),
     Command: ($, { value }) => $.evolve({ palette: false, command: value }),
-    Confirm: ($, { open }) => $.evolve({ confirm: open }),
-    Confirmed: $ => $.evolve({ confirm: false, confirmed: true }),
+    Confirm: ($, { open }) => $.evolve({ confirm: open, closed: false }),
+    Settled: ($, { open }) => $.evolve({ closed: !open }),
+    Confirmed: $ => $.evolve({ confirm: false, confirmed: true, closed: false }),
     Menu: ($, { open }) => $.evolve({ menu: open }),
     Selected: ($, { value }) => $.evolve({ selected: value }),
     Preview: ($, { open }) => $.evolve({ preview: open }),
@@ -82,9 +84,12 @@ export const ComplexActions = Html.component({
             open: model.confirm, title: labels.title, description: labels.description,
             cancel: labels.close, confirm: labels.accept,
           },
-          onEmit: { Cancelled: () => Message.Confirm({ open: false }), Confirmed: () => Message.Confirmed() },
+          onEmit: {
+            Cancelled: () => Message.Confirm({ open: false }), Confirmed: () => Message.Confirmed(),
+            Settled: ({ open }) => Message.Settled({ open }),
+          },
         }),
-        h.output.children(model.confirmed ? labels.accepted : ""),
+        h.output.children(model.confirmed && model.closed ? labels.accepted : ""),
       ),
       h.div.attr("data-example", "context-menu").children(
         ContextMenu(h, {
@@ -133,12 +138,14 @@ export const ComplexActions = Html.component({
       })),
       h.div.attr("data-example", "toast").children(
         Button(h, { onPress: Message.Notice({ open: true }) }).children(labels.saved),
-        Toaster(h, labels.saved).children(
-          model.notice ? Toast(h, {
+        Toaster(h, {
+          props: { label: labels.saved, notificationsKeyCode: "F6" },
+          onDismiss: Message.Notice({ open: false }),
+          children: [model.notice ? Toast(h, {
             props: { type: "success", typeLabel: labels.accepted, title: labels.saved, closeLabel: labels.close },
             onEmit: { Dismissed: () => Message.Notice({ open: false }), ActionPressed: () => undefined },
-          }) : undefined,
-        ),
+          }) : undefined],
+        }),
       ),
     )
   },

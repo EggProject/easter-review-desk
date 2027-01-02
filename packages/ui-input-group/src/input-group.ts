@@ -4,6 +4,8 @@ import type {
   InputOptions,
   InputProps
 } from "@easter-review-desk/ui-input/input"
+import { Effect } from "effect"
+import { Mount } from "effect/ui"
 import type { Html } from "effect/ui/html"
 
 export type { InputElement, InputProps }
@@ -28,6 +30,21 @@ export const InputGroup = <Message>(h: Html.Tags<Message>) =>
     .attr("data-slot", "input-group")
     .attr("role", "group")
 
+export const FocusGroupInput = Mount.make("FocusGroupInput", {}, (addon: HTMLDivElement) =>
+  Effect.acquireRelease(
+    Effect.sync(() => {
+      const controller = new AbortController()
+      addon.addEventListener("click", event => {
+        if (event.target instanceof Element && !event.target.closest("button")) {
+          addon.parentElement?.querySelector("input")?.focus()
+        }
+      }, { signal: controller.signal })
+      return controller
+    }),
+    controller => Effect.sync(() => { controller.abort() })
+  ).pipe(Effect.andThen(Effect.never))
+)
+
 /**
  * A start or end addition of an input group, holding icons, key hints or
  * plain text. The caller supplies translated content as children. The default
@@ -42,6 +59,7 @@ export const InputGroupAddon = <Message>(
     .attr("data-slot", "input-group-addon")
     .attr("data-align", align)
     .attr("role", "group")
+    .onMount(FocusGroupInput({}))
 
 /**
  * The input inside an input group. It wraps the shared `Input` from

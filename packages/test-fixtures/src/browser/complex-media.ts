@@ -3,11 +3,26 @@ import {
   MediaPlayerPlaybackSpeed, MediaPlayerSeek, MediaPlayerTime, MediaPlayerVideo,
   PlaybackIntent, PlaybackState, ShortcutLabels, normalizePlaybackState,
 } from "@easter-review-desk/ui-media-player/media-player"
+import { Language } from "@easter-review-desk/domain-schemas/domain-schemas"
+import { createTranslator, flattenTranslations } from "@videojs/core/i18n"
+import english from "@videojs/core/i18n/locales/en"
+import hungarian from "@videojs/core/i18n/locales/hu"
+import { rateText } from "@videojs/core/i18n/text/playback"
+import { seekedToText } from "@videojs/core/i18n/text/status"
+import { valueText } from "@videojs/core/i18n/text/volume"
+import { formatTimeAsPhrase } from "@videojs/utils/time"
 import { Effect, Queue, Schema, Stream } from "effect"
 import { Mount, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 
+const locales = { en: english, hu: hungarian }
+const playerTranslations = {
+  en: createTranslator(flattenTranslations(english), "en"),
+  hu: createTranslator(flattenTranslations(hungarian), "hu"),
+}
+
 export const MediaLabels = Schema.Struct({
+  language: Language,
   recording: Schema.String,
   timeline: Schema.String,
   shortcuts: ShortcutLabels,
@@ -15,7 +30,7 @@ export const MediaLabels = Schema.Struct({
 
 const Message = UiSchema.TaggedEnum({
   Send: { intent: PlaybackIntent },
-  Observed: { state: PlaybackState, buffered: Schema.Number },
+  Observed: { state: PlaybackState, buffered: Schema.Number, seeking: Schema.Boolean },
 })
 
 function stateOf(video: HTMLVideoElement) {
@@ -26,7 +41,7 @@ function stateOf(video: HTMLVideoElement) {
     paused: video.paused, volume: video.volume, muted: video.muted,
     fullscreen: video.ownerDocument.fullscreenElement === video.parentElement,
   })
-  return { state, buffered }
+  return { state, buffered, seeking: video.seeking }
 }
 
 // The recording fixture has 192 frames over eight seconds at a constant frame rate.
@@ -39,7 +54,7 @@ async function applyIntent(video: HTMLVideoElement, request: PlaybackIntent) {
       else video.pause()
       break
     case "SeekRequested":
-      video.currentTime = request.time
+      if (video.currentTime !== request.time) video.currentTime = request.time
       break
     case "FrameStepRequested": {
       if (!video.paused || !Number.isFinite(video.duration)) break
@@ -55,6 +70,7 @@ async function applyIntent(video: HTMLVideoElement, request: PlaybackIntent) {
       break
     case "VolumeRequested":
       video.volume = request.volume
+      video.muted = false
       break
     case "FullscreenToggleRequested":
       if (video.ownerDocument.fullscreenElement) await video.ownerDocument.exitFullscreen()
@@ -70,7 +86,7 @@ export const AttachVideo = Mount.makeStream(
       Effect.sync(() => {
         const events = new AbortController()
         const observe = () => { Queue.offerUnsafe(queue, stateOf(video)) }
-        for (const event of ["loadedmetadata", "progress", "canplay", "durationchange", "timeupdate", "seeked", "play", "pause", "ratechange", "volumechange"]) {
+        for (const event of ["loadedmetadata", "progress", "canplay", "durationchange", "timeupdate", "seeking", "seeked", "play", "pause", "ratechange", "volumechange"]) {
           video.addEventListener(event, observe, { signal: events.signal })
         }
         video.ownerDocument.addEventListener("fullscreenchange", observe, { signal: events.signal })
@@ -89,25 +105,36 @@ export const AttachVideo = Mount.makeStream(
 export const ComplexMedia = Html.component({
   name: "ComplexMedia",
   props: MediaLabels,
-  model: Schema.Struct({ state: PlaybackState, buffered: Schema.Number, intent: Schema.NullOr(PlaybackIntent), sequence: Schema.Number }),
+  model: Schema.Struct({ state: PlaybackState, buffered: Schema.Number, seeking: Schema.Boolean, intent: Schema.NullOr(PlaybackIntent), sequence: Schema.Number }),
   message: Message,
 }).make({
   init: () => ({
     state: { paused: true, currentTime: 0, duration: 0, playbackRate: 1, muted: true, volume: 1, fullscreen: false },
-    intent: null, sequence: 0, buffered: 0,
+    intent: null, sequence: 0, buffered: 0, seeking: false,
   }),
   update: {
     Send: ($, { intent }) => $.evolve({ intent, sequence: $.model.sequence + 1 }),
-    Observed: ($, { state, buffered }) => $.evolve({ state, buffered }),
+    Observed: ($, { state, buffered, seeking }) => $.evolve({ state, buffered, seeking }),
   },
   view: (h, model) => {
     const { state, intent, sequence } = model
-    const { recording, timeline, shortcuts } = h.props
+    const { recording, timeline, shortcuts, language } = h.props
+    const text = locales[language]
+    const translate = playerTranslations[language]
+    const rate = translate(rateText, { rate: String(state.playbackRate) + "×" })
+    const status = {
+      playback: state.paused ? text.status.paused : text.status.playing,
+      fullscreen: state.fullscreen ? text.status.fullscreen : text.fullscreen.exit,
+      speed: rate,
+      volume: state.muted ? text.volume.muted : translate(valueText, { value: String(Math.round(state.volume * 100)) + "%" }),
+      seeking: model.seeking,
+      seek: translate(seekedToText, { time: formatTimeAsPhrase(state.currentTime, { locale: language }) }),
+    }
     const play = Message.Send({ intent: PlaybackIntent.TogglePlaybackRequested() })
     return h.div.class("control-example-group").children(
       h.div.attr("data-example", "media-player").children(
         h.div.class("control-example-recording").children(MediaPlayer(h, {
-          props: { label: recording, state, shortcuts },
+          props: { label: recording, state, shortcuts, status },
           onEmit: event => Message.Send({ intent: event }),
           slots: { content: [
             MediaPlayerVideo(h, {
@@ -119,14 +146,18 @@ export const ComplexMedia = Html.component({
                 currentTime: state.currentTime, duration: state.duration, label: timeline, buffered: model.buffered,
                 onSeek: time => Message.Send({ intent: PlaybackIntent.SeekRequested({ time }) }),
               }),
-              MediaPlayerPlay(h, { paused: state.paused, label: shortcuts.playPause, onPress: play }),
+              MediaPlayerPlay(h, {
+                paused: state.paused,
+                label: state.paused ? text.buttons.play : text.buttons.pause,
+                onPress: play,
+              }),
               MediaPlayerTime(h, { currentTime: state.currentTime, duration: state.duration }),
               MediaPlayerPlaybackSpeed(h, {
-                props: { label: shortcuts.speed, playbackRate: state.playbackRate },
+                props: { label: rate, tooltip: text.menu.playbackRate, playbackRate: state.playbackRate },
                 onEmit: { PlaybackRateRequested: ({ rate }) => Message.Send({ intent: PlaybackIntent.PlaybackRateRequested({ rate }) }) },
               }),
               MediaPlayerFullscreen(h, {
-                fullscreen: state.fullscreen, label: shortcuts.fullscreen,
+                fullscreen: state.fullscreen, label: state.fullscreen ? text.fullscreen.exit : text.fullscreen.enter,
                 onPress: Message.Send({ intent: PlaybackIntent.FullscreenToggleRequested() }),
               }),
             ] }),

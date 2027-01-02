@@ -7,13 +7,11 @@ import { Select } from "@easter-review-desk/ui-select/select"
 import { Slider } from "@easter-review-desk/ui-slider/slider"
 import { ToggleGroup } from "@easter-review-desk/ui-toggle-group/toggle-group"
 import { Schema } from "effect"
-import { Component, UiSchema } from "effect/ui"
-import { Html, HtmlCommand } from "effect/ui/html"
+import { UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { ExampleLabels } from "./control-labels.ts"
 
-const Email = Html.ref("ContactEmail", "input")
 const Message = UiSchema.TaggedEnum({
-  Focus: {},
   Toggle: { value: Schema.Array(Schema.String) },
   Radio: { value: Schema.String },
   Move: { value: Schema.Number },
@@ -39,7 +37,6 @@ export const ComplexChoices = Html.component({
     Move: ($, { value }) => $.evolve({ position: value }),
     Open: ($, { open }) => $.evolve({ open }),
     Select: ($, { value }) => $.evolve({ choice: value }),
-    Focus: $ => $.run(HtmlCommand.focus(Email, () => Component.noop)),
     Email: ($, { value }) => $.evolve({ email: value }),
     Decide: ($, { value }) => $.evolve({ decision: value }),
   },
@@ -56,8 +53,8 @@ export const ComplexChoices = Html.component({
             InputGroupInput(h, {
               props: { value: model.email },
               onUpdate: ({ value }) => Message.Email({ value }),
-            }).ref(Email).attr("id", "contact").attr("type", "email"),
-            InputGroupAddon(h).on("click", Message.Focus()).children(labels.user),
+            }).attr("id", "contact").attr("type", "email"),
+            InputGroupAddon(h).children(labels.user),
           ),
         ),
       )),

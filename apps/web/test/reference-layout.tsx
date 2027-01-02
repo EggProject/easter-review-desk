@@ -2,7 +2,7 @@ import type { ExampleLabels } from "@easter-review-desk/test-fixtures/browser/co
 import { useState } from "react"
 import { Item, ItemContent, ItemDescription, ItemGroup, ItemTitle } from "../src/components/ui/item"
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "../src/components/ui/resizable"
-import { Sidebar, SidebarContent, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider } from "../src/components/ui/sidebar"
+import { Sidebar, SidebarContent, SidebarMenu, SidebarMenuBadge, SidebarMenuButton, SidebarMenuItem, SidebarProvider } from "../src/components/ui/sidebar"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../src/components/ui/table"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../src/components/ui/tabs"
 
@@ -49,10 +49,12 @@ export function ReferenceLayout({ labels }: { labels: ExampleLabels }) {
             <SidebarContent>
               <SidebarMenu>
                 <SidebarMenuItem>
-                  <SidebarMenuButton isActive={inbox} onClick={() => { setInbox(true); }}>{labels.inbox}</SidebarMenuButton>
+                  <SidebarMenuButton tooltip={labels.inbox} isActive={inbox} onClick={() => { setInbox(true); }}>{labels.inbox}</SidebarMenuButton>
+                  <SidebarMenuBadge>3</SidebarMenuBadge>
                 </SidebarMenuItem>
                 <SidebarMenuItem>
-                  <SidebarMenuButton isActive={!inbox} onClick={() => { setInbox(false); }}>{labels.decisions}</SidebarMenuButton>
+                  <SidebarMenuButton tooltip={labels.decisions} isActive={!inbox} onClick={() => { setInbox(false); }}>{labels.decisions}</SidebarMenuButton>
+                  <SidebarMenuBadge>1</SidebarMenuBadge>
                 </SidebarMenuItem>
               </SidebarMenu>
             </SidebarContent>

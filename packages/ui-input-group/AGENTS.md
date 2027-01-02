@@ -12,6 +12,9 @@ imports CSS.
 - `InputGroup`, a view function over `h.div` that renders the original
   `role="group"` container with class `review-desk-input-group` and
   `data-slot="input-group"`. Compose the addon and input inside it.
+- `FocusGroupInput` observes clicks within each addon for its mounted
+  lifetime. Clicking the icon or text focuses the group's input. A button
+  inside the addon keeps its own action and focus.
 - `InputGroupAddon`, a view function over `h.div` for an addition at the start
   or end of the group. The second argument, `align`, is `"inline-start"` (the
   default), `"inline-end"`, `"block-start"` or `"block-end"`; it is written as

@@ -9,6 +9,7 @@
     "lint": "eslint \"**/*.{ts,tsx,mts,cts}\" --no-error-on-unmatched-pattern"
   },
   "dependencies": {
+    "@easter-review-desk/ui-tooltip": "workspace:*",
     "effect": "4.2.3"
   },
   "devDependencies": {

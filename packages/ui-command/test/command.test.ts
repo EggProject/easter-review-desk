@@ -1,3 +1,4 @@
+import { FocusGroupInput } from "@easter-review-desk/ui-input-group/input-group"
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Schema } from "effect"
 import { UiSchema } from "effect/ui"
@@ -185,6 +186,100 @@ const DialogHarness = Html.component({
     )
 })
 
+const NavigationHarnessMessage = UiSchema.TaggedEnum({
+  QueryChanged: { query: Schema.String },
+  RequestedOpenPalette: {},
+  CommandPicked: { value: Schema.String }
+})
+
+const NavigationHarness = Html.component({
+  name: "CommandNavigationHarness",
+  props: Schema.Struct({ includeQueue: Schema.Boolean }),
+  model: Schema.Struct({
+    open: Schema.Boolean,
+    picked: Schema.String
+  }),
+  message: NavigationHarnessMessage,
+  events: CommandEvents
+}).make({
+  init: () => ({ open: false, picked: "" }),
+  update: {
+    RequestedOpenPalette: ($) => $.evolve({ open: true }),
+    QueryChanged: ($, { query }) => $.emit(CommandEvents.QueryChanged({ query })),
+    CommandPicked: ($, { value }) =>
+      $.evolve({ picked: value, open: false }).emit(
+        CommandEvents.Picked({ value })
+      )
+  },
+  view: (h, model) => {
+    const items = [
+      { value: "Inbox", label: "Inbox", group: "navigation" },
+      {
+        value: "Decisions",
+        label: "Decisions",
+        group: "navigation",
+        disabled: true
+      },
+      { value: "Submissions", label: "Submissions", group: "navigation" },
+      ...(h.props.includeQueue
+        ? [{ value: "Queue", label: "Queue", group: "navigation" }]
+        : [])
+    ]
+    return h.div.class("command-navigation-harness").children(
+      h.button
+        .attr("type", "button")
+        .on("click", NavigationHarnessMessage.RequestedOpenPalette())
+        .children("Open commands"),
+      h.p.attr("data-role", "picked").children(model.picked),
+      CommandDialog(h, {
+        props: {
+          open: model.open,
+          title: "Command palette",
+          description: "Search commands"
+        },
+        onEmit: {
+          RequestedClose: () => undefined,
+          Settled: () => undefined
+        },
+        children: Command(h, {
+          props: { items },
+          onEmit: {
+            QueryChanged: ({ query }) => NavigationHarnessMessage.QueryChanged({ query }),
+            Picked: ({ value }) =>
+              NavigationHarnessMessage.CommandPicked({ value })
+          },
+          view: (command) =>
+            command.root(h.div).children(
+              CommandInput(h, command, { placeholder: "Search commands" }),
+              CommandList(h, command, { label: "Suggestions" }).children(
+                CommandEmpty(h, command).children("No results"),
+                CommandGroup(h, command, {
+                  group: "navigation",
+                  heading: "Navigation"
+                }).children(
+                  CommandItem(h, command, { value: "Inbox" }).children("Inbox"),
+                  CommandItem(h, command, { value: "Decisions" }).children(
+                    "Decisions"
+                  ),
+                  CommandItem(h, command, { value: "Submissions" }).children(
+                    "Submissions"
+                  ),
+                  ...(h.props.includeQueue
+                    ? [
+                        CommandItem(h, command, { value: "Queue" }).children(
+                          "Queue"
+                        )
+                      ]
+                    : [])
+                )
+              )
+            )
+        })
+      })
+    )
+  }
+})
+
 const Showcase = Html.component({
   name: "CommandShowcase",
   model: Schema.Struct({}),
@@ -240,6 +335,7 @@ describe("Command", () => {
       const inbox = HtmlLocator.role("option", { name: "Inbox" })
 
       scene
+        .expectMount(addon, FocusGroupInput({}))
         .expect(root)
         .toHaveAttribute("class", "review-desk-command")
         .expect(wrapper)
@@ -300,6 +396,129 @@ describe("Command", () => {
         yield* play.expect(HtmlLocator.role("dialog", { name: labels.palette })).toBeAbsent()
         expect(play.root.emitted).toStrictEqual([CommandEvents.Picked({ value: first })])
       }
+    }).pipe(Effect.scoped, Effect.provide(TestHost.layer()))
+  )
+
+  it.effect("steps over a disabled command with the arrow keys and runs only the enabled one", () =>
+    Effect.gen(function*() {
+      const play = yield* HtmlPlay.make(NavigationHarness, {
+        includeQueue: false
+      })
+      const open = HtmlLocator.role("button", { name: "Open commands" })
+      const dialog = HtmlLocator.role("dialog", { name: "Command palette" })
+      const input = HtmlLocator.role("combobox")
+      const inbox = HtmlLocator.role("option", { name: "Inbox" })
+      const decisions = HtmlLocator.role("option", { name: "Decisions" })
+      const submissions = HtmlLocator.role("option", {
+        name: "Submissions"
+      })
+
+      yield* play.click(open)
+      yield* play.expect(dialog).toExist()
+      const inboxId = play.root.get(inbox).attrs?.id
+      const submissionsId = play.root.get(submissions).attrs?.id
+      expect(inboxId).toBeDefined()
+      expect(submissionsId).toBeDefined()
+      yield* play.expect(inbox).toHaveAttribute("data-highlighted")
+      yield* play.expect(decisions).toHaveAttribute("data-highlighted", false)
+      yield* play.expect(submissions).toHaveAttribute(
+        "data-highlighted",
+        false
+      )
+      yield* play.expect(input).toHaveAttribute(
+        "aria-activedescendant",
+        inboxId ?? ""
+      )
+
+      yield* play.keydown(input, "ArrowDown")
+      yield* play.expect(inbox).toHaveAttribute("data-highlighted", false)
+      yield* play.expect(decisions).toHaveAttribute("data-highlighted", false)
+      yield* play.expect(submissions).toHaveAttribute("data-highlighted")
+      yield* play.expect(input).toHaveAttribute(
+        "aria-activedescendant",
+        submissionsId ?? ""
+      )
+
+      yield* play.keydown(input, "ArrowUp")
+      yield* play.expect(inbox).toHaveAttribute("data-highlighted")
+      yield* play.expect(decisions).toHaveAttribute("data-highlighted", false)
+      yield* play.expect(submissions).toHaveAttribute(
+        "data-highlighted",
+        false
+      )
+      yield* play.expect(input).toHaveAttribute(
+        "aria-activedescendant",
+        inboxId ?? ""
+      )
+
+      yield* play.keydown(input, "ArrowDown")
+      yield* play.expect(submissions).toHaveAttribute("data-highlighted")
+      yield* play.keydown(input, "Enter")
+      yield* play.expect(dialog).toBeAbsent()
+      yield* play
+        .expect(Locator.attr("data-role", "picked"))
+        .toHaveText("Submissions")
+      expect(play.root.emitted).toStrictEqual([
+        CommandEvents.Picked({ value: "Submissions" })
+      ])
+    }).pipe(Effect.scoped, Effect.provide(TestHost.layer()))
+  )
+
+  it.effect("steps over a disabled command in a filtered list", () =>
+    Effect.gen(function*() {
+      const play = yield* HtmlPlay.make(NavigationHarness, {
+        includeQueue: true
+      })
+      const open = HtmlLocator.role("button", { name: "Open commands" })
+      const dialog = HtmlLocator.role("dialog", { name: "Command palette" })
+      const input = HtmlLocator.role("combobox")
+      const inbox = HtmlLocator.role("option", { name: "Inbox" })
+      const decisions = HtmlLocator.role("option", { name: "Decisions" })
+      const submissions = HtmlLocator.role("option", {
+        name: "Submissions"
+      })
+      const queue = Locator.attr("data-combobox-item", "Queue")
+
+      yield* play.click(open)
+      yield* play.type(input, "i")
+      const submissionsId = play.root.get(submissions).attrs?.id
+      expect(submissionsId).toBeDefined()
+      yield* play.expect(queue).toHaveAttribute("hidden")
+      yield* play.expect(inbox).toHaveAttribute("data-highlighted")
+      yield* play.expect(decisions).toHaveAttribute("data-highlighted", false)
+      yield* play.expect(submissions).toHaveAttribute(
+        "data-highlighted",
+        false
+      )
+
+      yield* play.keydown(input, "ArrowDown")
+      yield* play.expect(inbox).toHaveAttribute("data-highlighted", false)
+      yield* play.expect(decisions).toHaveAttribute("data-highlighted", false)
+      yield* play.expect(submissions).toHaveAttribute("data-highlighted")
+      yield* play.expect(input).toHaveAttribute(
+        "aria-activedescendant",
+        submissionsId ?? ""
+      )
+
+      yield* play.keydown(input, "ArrowUp")
+      yield* play.expect(inbox).toHaveAttribute("data-highlighted")
+      yield* play.expect(decisions).toHaveAttribute("data-highlighted", false)
+      yield* play.expect(submissions).toHaveAttribute(
+        "data-highlighted",
+        false
+      )
+
+      yield* play.keydown(input, "ArrowDown")
+      yield* play.expect(submissions).toHaveAttribute("data-highlighted")
+      yield* play.keydown(input, "Enter")
+      yield* play.expect(dialog).toBeAbsent()
+      yield* play
+        .expect(Locator.attr("data-role", "picked"))
+        .toHaveText("Submissions")
+      expect(play.root.emitted).toStrictEqual([
+        CommandEvents.QueryChanged({ query: "i" }),
+        CommandEvents.Picked({ value: "Submissions" })
+      ])
     }).pipe(Effect.scoped, Effect.provide(TestHost.layer()))
   )
 

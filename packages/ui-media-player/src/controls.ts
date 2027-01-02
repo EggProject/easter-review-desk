@@ -1,10 +1,11 @@
+import { Tooltip } from "@easter-review-desk/ui-tooltip/tooltip"
 import { Schema } from "effect"
 import { SeekPreview } from "./seek-preview.ts"
 import type { View } from "effect/ui"
 import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
-import { Button as KitButton, Menu, Slider } from "effect/ui/kit"
-import type { MenuProps, SliderProps } from "effect/ui/kit"
+import { Button as KitButton, Menu } from "effect/ui/kit"
+import type { ButtonElement, MenuProps } from "effect/ui/kit"
 import {
   PlaybackSpeedEvents,
   PLAYBACK_SEEK_SLIDER_LARGE_STEP,
@@ -111,7 +112,36 @@ export const MediaPlayerControlsOverlay = <Msg>(
     .attr("aria-hidden", "true")
     .children(options.children)
 
-export interface MediaPlayerPlayOptions<Msg> {
+interface MediaTooltipOptions {
+  readonly label: string
+  readonly showTooltip?: boolean | undefined
+  readonly tooltipSideOffset?: number | undefined
+  readonly disabled?: boolean | undefined
+}
+
+function withMediaTooltip<Msg>(
+  h: Html.H<Msg>,
+  options: MediaTooltipOptions,
+  slot: string,
+  shortcut: string,
+  button: ButtonElement<Msg>
+) {
+  if (options.showTooltip === false) return button
+  return Tooltip(h, {
+    key: slot,
+    props: { sideOffset: options.tooltipSideOffset ?? 10, delay: 600, disabled: options.disabled === true },
+    view: tooltip => h.div.class("review-desk-media-player-tooltip-root").children(
+      tooltip.trigger(button).attr("data-slot", slot),
+      tooltip.positioner(h.div).children(
+        tooltip.popup(h.div).attr("data-slot", "media-player-tooltip").attr("data-mode", "dark").children(
+          options.label, h.kbd.children(shortcut)
+        )
+      )
+    )
+  })
+}
+
+export interface MediaPlayerPlayOptions<Msg> extends MediaTooltipOptions {
   readonly paused: boolean
   readonly label: string
   readonly disabled?: boolean | undefined
@@ -124,22 +154,24 @@ export const MediaPlayerPlay = <Msg>(
   h: Html.H<Msg>,
   options: MediaPlayerPlayOptions<Msg>
 ) =>
-  KitButton(h, {
-    props: { disabled: options.disabled === true },
-    onPress: options.onPress
-  })
-    .class("review-desk-media-player-button", "review-desk-media-player-play", options.class)
-    .attr("data-slot", "media-player-play")
-    .attr("data-paused", options.paused ? "" : undefined)
-    .attr("aria-label", options.label)
-    .children(
-      options.children ?? [
-        mediaPlayerIcon(h, "play"),
-        mediaPlayerIcon(h, "pause")
-      ]
-    )
+  withMediaTooltip(h, options, "media-player-play", "K",
+    KitButton(h, {
+      props: { disabled: options.disabled === true },
+      onPress: options.onPress
+    })
+      .class("review-desk-media-player-button", "review-desk-media-player-play", options.class)
+      .attr("data-slot", "media-player-play")
+      .attr("data-paused", options.paused ? "" : undefined)
+      .attr("aria-label", options.label)
+      .children(
+        options.children ?? [
+          mediaPlayerIcon(h, "play"),
+          mediaPlayerIcon(h, "pause")
+        ]
+      )
+  )
 
-export interface MediaPlayerFullscreenOptions<Msg> {
+export interface MediaPlayerFullscreenOptions<Msg> extends MediaTooltipOptions {
   readonly fullscreen: boolean
   readonly label: string
   readonly disabled?: boolean | undefined
@@ -152,20 +184,22 @@ export const MediaPlayerFullscreen = <Msg>(
   h: Html.H<Msg>,
   options: MediaPlayerFullscreenOptions<Msg>
 ) =>
-  KitButton(h, {
-    props: { disabled: options.disabled === true },
-    onPress: options.onPress
-  })
-    .class("review-desk-media-player-button", "review-desk-media-player-fullscreen", options.class)
-    .attr("data-slot", "media-player-fullscreen")
-    .attr("data-fullscreen", options.fullscreen ? "" : undefined)
-    .attr("aria-label", options.label)
-    .children(
-      options.children ?? [
-        mediaPlayerIcon(h, "maximize"),
-        mediaPlayerIcon(h, "minimize")
-      ]
-    )
+  withMediaTooltip(h, options, "media-player-fullscreen", "F",
+    KitButton(h, {
+      props: { disabled: options.disabled === true },
+      onPress: options.onPress
+    })
+      .class("review-desk-media-player-button", "review-desk-media-player-fullscreen", options.class)
+      .attr("data-slot", "media-player-fullscreen")
+      .attr("data-fullscreen", options.fullscreen ? "" : undefined)
+      .attr("aria-label", options.label)
+      .children(
+        options.children ?? [
+          mediaPlayerIcon(h, "maximize"),
+          mediaPlayerIcon(h, "minimize")
+        ]
+      )
+  )
 
 export interface MediaPlayerTimeOptions {
   readonly currentTime: number
@@ -219,62 +253,66 @@ export const MediaPlayerSeek = <Msg>(
   const disabled = options.disabled === true || duration <= 0
   const percent = duration === 0 ? 0 : Math.min(100, Math.max(0, currentTime / duration * 100))
   const buffered = duration > 0 ? clampPlaybackTime(options.buffered ?? 0, duration) / duration * 100 : 0
-  const props: SliderProps = {
-    value: currentTime,
-    min: 0,
-    max: duration === 0 ? 1 : duration,
-    step: PLAYBACK_SEEK_SLIDER_STEP,
-    largeStep: PLAYBACK_SEEK_SLIDER_LARGE_STEP,
-    disabled
+  const seek = (value: number) => {
+    const time = clampPlaybackTime(value, duration)
+    return disabled ? undefined : options.onSeek?.(time)
   }
-  return Slider(h, {
-    props,
-    onEmit: {
-      Moved: ({ value }) => {
-        if (disabled || typeof value !== "number") return undefined
-        const time = clampPlaybackTime(value, duration)
-        return time === currentTime ? undefined : options.onSeek?.(time)
-      },
-      Committed: () => undefined
-    },
-    view: (slider) =>
-      slider.root(
-        h.div
-          .class("review-desk-media-player-seek", options.class)
-          .attr("data-slot", "media-player-seek")
-          .style({
-            "--review-desk-media-player-seek-position": String(percent) + "%",
-            "--review-desk-media-player-buffer": String(buffered) + "%"
-          })
-      ).children(
-        slider.control(
-          h.div.class("review-desk-media-player-seek-control")
-        ).children(
-          slider.track(
-            h.div.class("review-desk-media-player-seek-track")
-          ).children(
-            slider.indicator(
-              h.div.class("review-desk-media-player-seek-fill")
-            )
-          ),
-          slider.thumb({
-            element: h.div.class("review-desk-media-player-seek-thumb"),
-            input: h.input
-              .class("review-desk-media-player-seek-input")
-              .attr("aria-label", options.label)
-              .attr("aria-valuetext", formatPlaybackTime(currentTime))
-          })
+  // Pointer positions are continuous. Keyboard navigation snaps to whole
+  // seconds before adding the step, independently of the track width.
+  const input = h.input.class("review-desk-media-player-seek-input")
+    .attr("type", "range")
+    .attr("min", String(0))
+    .attr("max", String(duration || 1))
+    .attr("step", "any")
+    .attr("aria-label", options.label)
+    .attr("aria-valuenow", String(currentTime))
+    .attr("aria-valuetext", formatPlaybackTime(currentTime))
+    .value(String(currentTime))
+    .disabled(disabled)
+    .on("input", ({ value }) => seek(Number(value)))
+    .on("keydown", ({ key, shift, ctrl, alt, meta, composing }) => {
+      if (disabled || ctrl || alt || meta || composing) return undefined
+      if (key === "Home") return seek(0)
+      if (key === "End") return seek(duration)
+      const step = shift || key === "PageUp" || key === "PageDown"
+        ? PLAYBACK_SEEK_SLIDER_LARGE_STEP
+        : PLAYBACK_SEEK_SLIDER_STEP
+      if (key === "ArrowRight" || key === "ArrowUp" || key === "PageUp") {
+        return seek(Math.round(currentTime) + step)
+      }
+      if (key === "ArrowLeft" || key === "ArrowDown" || key === "PageDown") {
+        return seek(Math.round(currentTime) - step)
+      }
+      return undefined
+    }, { preventDefault: true })
+  return h.div
+    .class("review-desk-media-player-seek", options.class)
+    .attr("data-slot", "media-player-seek")
+    .attr("data-disabled", disabled ? "" : undefined)
+    .style({
+      "--review-desk-media-player-seek-position": String(percent) + "%",
+      "--review-desk-media-player-buffer": String(buffered) + "%"
+    })
+    .children(
+      h.div.class("review-desk-media-player-seek-control").children(
+        h.div.class("review-desk-media-player-seek-track").children(
+          h.div.class("review-desk-media-player-seek-fill")
         ),
-        options.showTooltip === false
-          ? undefined
-          : SeekPreview(h, { props: { currentTime, duration } })
-      )
-  })
+        h.div.class("review-desk-media-player-seek-thumb"),
+        input
+      ),
+      options.showTooltip === false
+        ? undefined
+        : SeekPreview(h, { props: { currentTime, duration } })
+    )
 }
 
 export const PlaybackSpeedProps = Schema.Struct({
   label: Schema.String,
   playbackRate: Schema.Number,
+  showTooltip: Schema.optional(Schema.Boolean),
+  tooltipSideOffset: Schema.optional(Schema.Number),
+  tooltip: Schema.optional(Schema.String),
   speeds: Schema.optional(Schema.Array(Schema.Number)),
   disabled: Schema.optional(Schema.Boolean),
   modal: Schema.optional(Schema.Boolean),
@@ -355,16 +393,22 @@ export const MediaPlayerPlaybackSpeed = Html.component({
       },
       view: (menu) =>
         h.div.class("review-desk-media-player-playback-speed-root").children(
-          menu.trigger({
-            element: h.button.class(
-              "review-desk-media-player-button",
-              "review-desk-media-player-playback-speed",
-              h.props.class
-            )
-          })
-            .attr("data-slot", "media-player-playback-speed")
-            .attr("aria-label", h.props.label)
-            .children(formatPlaybackRate(currentRate)),
+          withMediaTooltip(h, {
+            ...h.props,
+            label: h.props.tooltip ?? h.props.label,
+            disabled: model.open || h.props.disabled === true
+          }, "media-player-playback-speed", ["<", ">"].join(" "),
+            menu.trigger({
+              element: h.button.class(
+                "review-desk-media-player-button",
+                "review-desk-media-player-playback-speed",
+                h.props.class
+              )
+            })
+              .attr("data-slot", "media-player-playback-speed")
+              .attr("aria-label", h.props.label)
+              .children(formatPlaybackRate(currentRate))
+          ),
           menu.positioner(
             h.div.class("review-desk-media-player-menu-positioner")
           ).children(
