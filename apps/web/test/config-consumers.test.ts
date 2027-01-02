@@ -1,3 +1,4 @@
+import { config } from "@/config"
 import { feedback } from "@/lib/desk-feedback"
 import { LeaveDialog } from "@/components/review/leave-guard"
 import { initialScreenFromSearch } from "@easter-review-desk/desk-navigation/desk-navigation"
@@ -7,7 +8,7 @@ import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { Toaster } from "@/components/ui/toast"
 import { ThemeProvider, useTheme } from "@/components/theme-provider"
-import { useBatchFrames } from "@/components/review/batch/use-batch-frames"
+import { useBatchFrames } from "@easter-review-desk/review-state/components/review/batch/use-batch-frames"
 import { useHtmlMarks } from "@/components/review/html/use-html-marks"
 import { DeskProvider } from "@easter-review-desk/review-state/lib/desk-context"
 import { LeaveGuardProvider } from "@easter-review-desk/review-state/components/review/leave-guard"
@@ -52,7 +53,7 @@ it("applies an alternate JSON module to the actual consumers", async () => {
   function InitialState() {
     const theme = useTheme()
     const html = useHtmlMarks([320, 640])
-    const batch = useBatchFrames({ ...review, kind: "batch", frames: [frame(320), frame(640)] }, null)
+    const batch = useBatchFrames({ ...review, kind: "batch", frames: [frame(320), frame(640)] }, null, config.batchWidth)
     return [theme.mode, html.width, batch.selected?.id, batch.frames.length].join("/")
   }
   expect(renderToStaticMarkup(createElement(ThemeProvider, { children: createElement(InitialState) })))

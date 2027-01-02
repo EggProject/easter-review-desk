@@ -6,6 +6,8 @@ import { Effect, Fiber, Layer, Schema } from "effect"
 import { BrowserHost } from "effect/ui/html"
 import { marksExample } from "./review-marks.ts"
 import { reviewExample } from "./review-frame.ts"
+import { imageExample } from "./review-images.ts"
+import { batchExample } from "./review-batches.ts"
 import { ComplexControls } from "./complex-controls.ts"
 import { ControlExamples, type ExampleImages } from "./control-examples.ts"
 import { exampleLabels } from "./control-labels.ts"
@@ -52,12 +54,14 @@ export async function complexLabels(language: Language) {
   }
 }
 
-export async function mountControls(language: Language, images?: ExampleImages | "complex" | "marks" | "review") {
+export async function mountControls(language: Language, images?: ExampleImages | "complex" | "marks" | "review" | "images" | "batches") {
   const root = document.getElementById("root")
   if (!root) throw new Error("Missing application root")
   const onEscape = new URLSearchParams(location.search).get("onEscape")
   const application = images === "marks" ? await marksExample(language, root)
     : images === "review" ? await reviewExample(language, root)
+    : images === "images" ? await imageExample(language, root)
+    : images === "batches" ? await batchExample(language, root)
     : images === "complex"
     ? BrowserHost.mount(ComplexControls, await complexLabels(language), root)
     : images

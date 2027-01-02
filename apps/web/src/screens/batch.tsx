@@ -1,3 +1,4 @@
+import { config as webConfig } from "@/config"
 import { config } from "@easter-review-desk/review-state/config"
 import { ScrollArea as ScrollAreaPrimitive } from "@base-ui/react/scroll-area"
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react"
@@ -15,7 +16,7 @@ import { useLeaveGuard } from "@easter-review-desk/review-state/components/revie
 import {
   useBatchFrames,
   type BatchEditorDraft,
-} from "@/components/review/batch/use-batch-frames"
+} from "@easter-review-desk/review-state/components/review/batch/use-batch-frames"
 import { ReviewFrame } from "@/components/review/review-frame"
 import { useMaximized } from "@easter-review-desk/review-state/components/review/review-maximized"
 import { ReviewSidePanel } from "@/components/review/review-side-panel"
@@ -149,7 +150,7 @@ function BatchViewer({
   onBusyChange?: (busy: boolean) => void
 }) {
   const focus = useRef<HTMLDivElement>(null)
-  const batch = useBatchFrames(review, editor.draft)
+  const batch = useBatchFrames(review, editor.draft, webConfig.batchWidth)
   const wide = useWideLayout()
   const free = batch.free && !busy
   const { openScreen } = useLeaveGuard()

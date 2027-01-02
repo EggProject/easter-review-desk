@@ -1,0 +1,80 @@
+.review-desk-image-views {
+  width: 100%;
+}
+
+.review-desk-image-views-side-by-side {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.review-desk-image-views-side-by-side.review-desk-image-views-stacked {
+  flex-direction: column;
+}
+
+.review-desk-image-views-side-fitted {
+  min-width: 0;
+}
+
+.review-desk-image-views-side-shrink {
+  flex-shrink: 0;
+}
+
+.review-desk-image-views-side-stacked {
+  max-width: 100%;
+}
+
+.review-desk-image-views-shot-frame {
+  position: relative;
+}
+
+.review-desk-image-views-image {
+  display: block;
+  height: auto;
+  max-width: 100%;
+  min-width: 100%;
+}
+
+.review-desk-image-views-comparison {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.review-desk-image-views-fade-row {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.75rem;
+  padding-right: 1rem;
+}
+
+.review-desk-image-views-fade-slider {
+  min-width: 2rem;
+  flex: 1 1 0%;
+}
+
+.review-desk-image-views-stage {
+  position: relative;
+}
+
+.review-desk-image-views-layer {
+  display: block;
+}
+
+.review-desk-image-views-layer-absolute {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.review-desk-image-views-difference-strip {
+  pointer-events: none;
+  position: absolute;
+  top: 0;
+  /* The unmatched strip shows maximum difference, white in both modes.
+     Derive pure white from a theme token through CSS filters so no literal
+     colour is introduced. */
+  background-color: var(--foreground);
+  filter: brightness(0) invert(1);
+}

@@ -1,0 +1,33 @@
+{
+  "name": "@easter-review-desk/ui-batch-parts",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun -e \"import './src/batch-parts.ts'\"",
+    "test": "if [ \"$CI\" = true ] && [ -z \"$REVIEW_DESK_TEST_CONFIGS\" ]; then REVIEW_DESK_TEST_CONFIGS=../../.turbo/selection; fi; if [ -n \"$REVIEW_DESK_TEST_CONFIGS\" ]; then set -- --config \"$REVIEW_DESK_TEST_CONFIGS/ui-batch-parts.mjs\"; else set -- --passWithNoTests; fi; vitest run --pool=threads \"$@\"",
+    "typecheck": "tsc --project tsconfig.json",
+    "lint": "eslint \"**/*.{ts,tsx,mts,cts}\" --no-error-on-unmatched-pattern"
+  },
+  "dependencies": {
+    "@easter-review-desk/domain-schemas": "workspace:*",
+    "@easter-review-desk/review-state": "workspace:*",
+    "@easter-review-desk/ui-badge": "workspace:*",
+    "@easter-review-desk/ui-button": "workspace:*",
+    "@easter-review-desk/ui-card": "workspace:*",
+    "@easter-review-desk/ui-empty": "workspace:*",
+    "@easter-review-desk/ui-pixel-width": "workspace:*",
+    "@easter-review-desk/ui-progress": "workspace:*",
+    "@easter-review-desk/ui-scroll-area": "workspace:*",
+    "@easter-review-desk/ui-toggle-group": "workspace:*",
+    "effect": "4.2.3"
+  },
+  "devDependencies": {
+    "@effect/vitest": "4.2.3",
+    "@types/node": "26.6.12",
+    "vitest": "5.1.2"
+  },
+  "exports": {
+    "./batch-parts": "./src/batch-parts.ts",
+    "./batch-parts.css": "./src/batch-parts.css"
+  }
+}

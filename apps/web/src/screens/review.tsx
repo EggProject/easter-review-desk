@@ -3,7 +3,7 @@ import { reportMarkError } from "@easter-review-desk/review-state/components/rev
 import { toast } from "@/components/ui/toast"
 import { useLeaveGuard } from "@easter-review-desk/review-state/components/review/leave-guard"
 import { MarkActionsProvider, type MarkActions } from "@easter-review-desk/review-state/components/review/marks/mark-actions"
-import { deleteReviewMark, editReviewMark } from "@/components/review/image/review-mark-api"
+import { deleteReviewMark, editReviewMark } from "@easter-review-desk/review-state/components/review/image/review-mark-api"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyContent, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import { useDesk } from "@easter-review-desk/review-state/lib/desk-context"

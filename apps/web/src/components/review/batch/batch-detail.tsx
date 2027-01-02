@@ -25,7 +25,7 @@ import { Verdict } from "./batch-parts"
 import { FrameComment } from "./frame-comment"
 import { FramePicture } from "./frame-picture"
 import { OkQuestion } from "./ok-question"
-import type { BatchEditorDraft } from "./use-batch-frames"
+import type { BatchEditorDraft } from "@easter-review-desk/review-state/components/review/batch/use-batch-frames"
 
 const startPen: MarkPen = { color: defaultMarkColor, shape: "rect" }
 const decodeFrame = Schema.decodeUnknownSync(Frame)

@@ -1,0 +1,11 @@
+.review-desk-image-warnings {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.review-desk-image-warnings-side {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}

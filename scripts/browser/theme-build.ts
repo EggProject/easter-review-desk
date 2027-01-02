@@ -73,6 +73,8 @@ async function buildCopy(destination: string, variant: Page) {
         },
         popup: webSettings.popup,
         initialTab: webSettings.reviewTab,
+        batchWidth: webSettings.batchWidth,
+        comparison: webSettings.comparison,
         wideQuery: "(min-width: " + String(screenSettings.reviewWideWidth) + "px)"
       }))
       await cp(join(root, project, "test/controls.ts"), join(directory, "test/controls.ts"))
@@ -90,7 +92,7 @@ async function buildCopy(destination: string, variant: Page) {
         for (const file of [
           "reference-controls.tsx", "reference-feedback.tsx", "reference-fields.tsx", "reference-overlays.tsx",
           "reference-choices.tsx", "reference-layout.tsx", "reference-actions.tsx", "reference-media.tsx",
-          "reference-marks.tsx", "reference-review.tsx",
+          "reference-marks.tsx", "reference-review.tsx", "reference-review-images.tsx", "reference-review-batches.tsx",
         ]) {
           await cp(join(root, project, "test", file), join(directory, "test", file))
         }

@@ -1,0 +1,5 @@
+/*
+ * OkQuestion composes the shared AlertDialog and adds no element or style of
+ * its own. The integrator loads the alert-dialog and button sheets beside
+ * this entry; TypeScript sources never import CSS.
+ */
