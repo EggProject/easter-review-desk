@@ -14,7 +14,7 @@ and every label; the tooltip owns its open state and reports typed events.
 - `Tooltip`, a headless `Html.component` around the kit tooltip. It takes the
   positioning and timing props in `TooltipProps` (`delay`, `closeDelay`, `side`,
   `align`, `sideOffset`, `alignOffset`, collision options, `disabled`,
-  `describesTrigger`, `closeOnClick`, `keepOpenWhenFocused`,
+  `describesTrigger`, `closeOnClick`, `openOnFocus`, `keepOpenWhenFocused`,
   `disableHoverablePopup` and `triggerId`). Its `view` closure receives the
   decorated parts `trigger`, `positioner`, `popup` and `arrow`, plus the kit's
   resolved values `open`, `triggerId`, `side` and `align`.
@@ -72,6 +72,9 @@ needs its own accessible name matching or supplementing the tooltip.
 Focusing the trigger with the keyboard opens the tooltip without waiting for
 `delay`; moving focus away closes it. A mouse or pen pointer enters the trigger
 and starts the `delay` timer; the kit's hover area and dismissal stay in place.
+With `openOnFocus: false`, the trigger keeps its accessible description and
+its hover behavior. Returning keyboard focus to a drawing control leaves
+Escape available for the review screen.
 Setting `disabled` while the tooltip is open hides it, clears the wrapper's
 open state and emits `Closed` once to the parent; re-enabling the tooltip does
 not show it again until the next open request. Time-dependent behavior is

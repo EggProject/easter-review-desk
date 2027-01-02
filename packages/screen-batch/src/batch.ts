@@ -1,6 +1,6 @@
 import { Schema } from "effect"
 import { Command as EffectCommand, UiSchema } from "effect/ui"
-import type { View } from "effect/ui"
+import type { Component, View } from "effect/ui"
 import { Html, HtmlCommand, HtmlSubscription } from "effect/ui/html"
 import { Decision } from "@easter-review-desk/domain-schemas/decision"
 import type { Frame } from "@easter-review-desk/domain-schemas/media"
@@ -120,6 +120,7 @@ export type BatchScreenConfig = typeof BatchScreenConfig.Type
  * write and navigation.
  */
 export const BatchScreenEvents = UiSchema.TaggedEnum({
+  ReportedDraft: { active: Schema.Boolean },
   RequestedOpenReview: { reviewId: Schema.String },
   RequestedBack: {},
   SelectedTab: { tab: ReviewSidePanelTab },
@@ -338,11 +339,62 @@ const BatchLayoutMessage = UiSchema.TaggedEnum({
 })
 type BatchLayoutMessage = typeof BatchLayoutMessage.Type
 
-const PendingRequest = Schema.Struct({
-  kind: Schema.Literals(["note", "mark", "edit", "delete", "accept"]),
-  frameId: Schema.String
-})
+const PendingRequest = Schema.Union([
+  Schema.Struct({
+    kind: Schema.Literal("note"),
+    frameId: Schema.String,
+    note: Schema.String
+  }),
+  Schema.Struct({
+    kind: Schema.Literal("mark"),
+    frameId: Schema.String,
+    previousIds: Schema.Array(Schema.String),
+    note: Schema.String,
+    rect: MarkerRect,
+    pen: MarkPen
+  }),
+  Schema.Struct({
+    kind: Schema.Literal("edit"),
+    frameId: Schema.String,
+    markerId: Schema.String,
+    change: MarkChange
+  }),
+  Schema.Struct({
+    kind: Schema.Literal("delete"),
+    frameId: Schema.String,
+    markerId: Schema.String
+  }),
+  Schema.Struct({ kind: Schema.Literal("accept"), frameId: Schema.String })
+])
 type PendingRequest = typeof PendingRequest.Type
+
+// An incoming snapshot can also contain another reviewer's work.
+const containsResult = (review: BatchReview, request: PendingRequest): boolean => {
+  const frame = review.frames.find(({ id }) => id === request.frameId)
+  if (frame === undefined) return false
+  const markers = markersOfFrame(review, frame.id)
+  switch (request.kind) {
+    case "note":
+      return frame.verdict === "change" && frame.note === request.note.trim()
+    case "mark":
+      return markers.some((marker) =>
+        marker.author === "user" && !request.previousIds.includes(marker.id) &&
+        marker.note === request.note.trim() && marker.color === request.pen.color &&
+        marker.shape === request.pen.shape && marker.x === request.rect.x &&
+        marker.y === request.rect.y && marker.w === request.rect.w && marker.h === request.rect.h
+      )
+    case "edit":
+      return markers.some((marker) =>
+        marker.id === request.markerId && marker.note === request.change.note.trim() &&
+        (request.change.color === undefined || marker.color === request.change.color) &&
+        (request.change.shape === undefined || marker.shape === request.change.shape)
+      )
+    case "delete":
+      return !markers.some((marker) => marker.id === request.markerId)
+    case "accept":
+      return frame.verdict === "ok" && !frame.note && markers.every((marker) => marker.author !== "user")
+  }
+}
 
 const BatchScreenModel = Schema.Struct({
   width: BatchWidth,
@@ -356,8 +408,9 @@ const BatchScreenModel = Schema.Struct({
 type BatchScreenModel = typeof BatchScreenModel.Type
 
 const BatchScreenMessage = UiSchema.TaggedEnum({
-  ResetReview: {},
+  ResetReview: { wasWaiting: Schema.Boolean },
   PropsSynced: {
+    wasWaiting: Schema.Boolean,
     contentChanged: Schema.Boolean,
     pendingSettled: Schema.Boolean
   },
@@ -485,6 +538,22 @@ interface BatchDerivedState {
   readonly free: boolean
 }
 
+const hasDraft = (model: BatchScreenModel) =>
+  model.mark !== null || model.edit !== null || model.note !== null || model.pendingRequest !== null
+
+const changeDraft = (
+  $: Component.Update<BatchScreenModel, BatchScreenMessage, BatchScreenEvents, BatchScreenShellProps>,
+  change: Partial<BatchScreenModel>,
+  wasWaiting = $.props.review.status === "waiting-user"
+) => {
+  const next = { ...$.model, ...change }
+  const active = $.props.review.status === "waiting-user" && hasDraft(next)
+  const step = $.set(next)
+  return active === (wasWaiting && hasDraft($.model))
+    ? step
+    : step.emit(BatchScreenEvents.ReportedDraft({ active }))
+}
+
 const deriveState = (
   props: BatchScreenShellProps,
   model: BatchScreenModel
@@ -499,12 +568,7 @@ const deriveState = (
     draftFrameId ?? model.selectedId ?? undefined
   )
   const list = openFrames(visible, selected?.id)
-  const draftLocked =
-    waiting &&
-    (model.mark !== null ||
-      model.edit !== null ||
-      model.note !== null ||
-      model.pendingRequest !== null)
+  const draftLocked = waiting && hasDraft(model)
   const free = !draftLocked && !props.busy
   return {
     waiting,
@@ -745,53 +809,37 @@ const BatchScreenShell = Html.component({
 }).make({
   init: ($) => initialModel($.props, 0),
   onPropsChange: (props, previous) => {
+    const wasWaiting = previous.review.status === "waiting-user"
     if (props.review.id !== previous.review.id) {
-      return BatchScreenMessage.ResetReview()
+      return BatchScreenMessage.ResetReview({ wasWaiting })
     }
     const contentChanged =
       props.review.frames !== previous.review.frames ||
       props.review.markers !== previous.review.markers
     const pendingSettled = previous.busy && !props.busy
-    if (!contentChanged && !pendingSettled) return undefined
-    return BatchScreenMessage.PropsSynced({ contentChanged, pendingSettled })
+    if (!contentChanged && !pendingSettled && props.review.status === previous.review.status) return undefined
+    return BatchScreenMessage.PropsSynced({ contentChanged, pendingSettled, wasWaiting })
   },
   update: {
-    ResetReview: ($) => ({
-      ...initialModel($.props, $.model.focusToken)
-    }),
-    PropsSynced: ($, { contentChanged, pendingSettled }) => {
+    ResetReview: ($, { wasWaiting }) =>
+      changeDraft($, initialModel($.props, $.model.focusToken), wasWaiting),
+    PropsSynced: ($, { contentChanged, pendingSettled, wasWaiting }) => {
       let model: BatchScreenModel = $.model
-      let shouldFocus = false
       const pending = model.pendingRequest
-      if (pending !== null && contentChanged) {
-        if (pending.kind === "note" && model.note?.frameId === pending.frameId) {
-          model = { ...model, note: null }
-        } else if (
-          pending.kind === "mark" &&
-          model.mark?.frameId === pending.frameId
-        ) {
-          model = { ...model, mark: null }
-          shouldFocus = true
-        } else if (
-          pending.kind === "edit" &&
-          model.edit?.frameId === pending.frameId
-        ) {
-          model = { ...model, edit: null }
-          shouldFocus = true
-        }
+      if (pending !== null && contentChanged && containsResult($.props.review, pending)) {
         model = { ...model, pendingRequest: null }
-      } else if (pendingSettled && model.pendingRequest !== null) {
+        if (pending.kind === "note") model = { ...model, note: null }
+        if (pending.kind === "mark" || pending.kind === "edit") {
+          model = { ...model, mark: null, edit: null, focusToken: model.focusToken + 1 }
+        }
+      } else if (pendingSettled) {
         model = { ...model, pendingRequest: null }
       }
       if (contentChanged) {
         const state = deriveState($.props, model)
         model = { ...model, selectedId: state.selected?.id ?? null }
       }
-      if (shouldFocus) {
-        model = { ...model, focusToken: model.focusToken + 1 }
-        return $.set(model)
-      }
-      return model
+      return changeDraft($, model, wasWaiting)
     },
     MovedSelection: ($, { offset }) => {
       const state = deriveState($.props, $.model)
@@ -827,15 +875,16 @@ const BatchScreenShell = Html.component({
         focusToken: $.model.focusToken + 1
       })
     },
-    DetailChangedMark: ($, { mark }) => $.evolve({ mark }),
-    DetailChangedEdit: ($, { edit }) => $.evolve({ edit }),
-    DetailChangedNote: ($, { note }) => $.evolve({ note }),
+    DetailChangedMark: ($, { mark }) => changeDraft($, { mark }),
+    DetailChangedEdit: ($, { edit }) => changeDraft($, { edit }),
+    DetailChangedNote: ($, { note }) => changeDraft($, { note }),
     DetailRequestedFocusDetail: ($) =>
       $.evolve({ focusToken: $.model.focusToken + 1 }),
     DetailRequestedAdvance: ($, { frameId }) => {
       const state = deriveState($.props, $.model)
       const nextId = nextOpenFrameId(state.visible, frameId)
-      if (state.free && nextId !== undefined) {
+      // This event acknowledges the accepted frame even if busy clears later.
+      if (!state.draftLocked && nextId !== undefined) {
         return $.evolve({
           selectedId: nextId,
           focusToken: $.model.focusToken + 1
@@ -844,12 +893,15 @@ const BatchScreenShell = Html.component({
       return $.evolve({ focusToken: $.model.focusToken + 1 })
     },
     DetailRequestedSaveNote: ($, { frameId, note }) =>
-      $.evolve({
-        pendingRequest: { kind: "note", frameId }
+      changeDraft($, {
+        pendingRequest: { kind: "note", frameId, note }
       }).emit(BatchScreenEvents.RequestedSaveNote({ frameId, note })),
     DetailRequestedSaveMark: ($, { frameId, note, rect, pen }) =>
-      $.evolve({
-        pendingRequest: { kind: "mark", frameId }
+      changeDraft($, {
+        pendingRequest: {
+          kind: "mark", frameId, note, rect, pen,
+          previousIds: markersOfFrame($.props.review, frameId).map((marker) => marker.id)
+        }
       }).emit(
         BatchScreenEvents.RequestedSaveMark({ frameId, note, rect, pen })
       ),
@@ -857,8 +909,8 @@ const BatchScreenShell = Html.component({
       $,
       { reviewId, frameId, markerId, change }
     ) =>
-      $.evolve({
-        pendingRequest: { kind: "edit", frameId }
+      changeDraft($, {
+        pendingRequest: { kind: "edit", frameId, markerId, change }
       }).emit(
         BatchScreenEvents.RequestedUpdateMark({
           reviewId,
@@ -868,8 +920,8 @@ const BatchScreenShell = Html.component({
         })
       ),
     DetailRequestedDeleteMark: ($, { reviewId, frameId, markerId }) =>
-      $.evolve({
-        pendingRequest: { kind: "delete", frameId }
+      changeDraft($, {
+        pendingRequest: { kind: "delete", frameId, markerId }
       }).emit(
         BatchScreenEvents.RequestedDeleteMark({
           reviewId,
@@ -878,7 +930,7 @@ const BatchScreenShell = Html.component({
         })
       ),
     DetailRequestedAccept: ($, { frameId }) =>
-      $.evolve({
+      changeDraft($, {
         pendingRequest: { kind: "accept", frameId }
       }).emit(BatchScreenEvents.RequestedAccept({ frameId })),
     ResultRequestedAcceptRemaining: ($) =>

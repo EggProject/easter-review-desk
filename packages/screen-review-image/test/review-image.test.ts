@@ -376,12 +376,14 @@ const TestReview = Schema.Union([
 const ReviewHarnessProps = Schema.Struct({ review: TestReview })
 
 const HarnessMessage = UiSchema.TaggedEnum({
-  Seen: { tag: Schema.String, detail: Schema.String }
+  Seen: { tag: Schema.String, detail: Schema.String },
+  ReportedDraft: { active: Schema.Boolean }
 })
 type HarnessMessage = typeof HarnessMessage.Type
 
 const HarnessEvents = UiSchema.TaggedEnum({
-  Seen: { tag: Schema.String, detail: Schema.String }
+  Seen: { tag: Schema.String, detail: Schema.String },
+  ReportedDraft: { active: Schema.Boolean }
 })
 
 const describeEvent = (event: ReviewImageScreenEvents): string => {
@@ -456,6 +458,7 @@ interface HarnessOptions {
   readonly config?: ReviewImageConfig
   readonly translate?: ReviewImageTranslate
   readonly emit?: "callback" | "object"
+  readonly captureReportedDraft?: boolean
 }
 
 const makeHarness = (
@@ -468,6 +471,7 @@ const makeHarness = (
   const frame = frameOptions(baseReview)
   const sidePanel = sidePanelOptions(baseReview)
   const emitMode = options.emit ?? "callback"
+  const captureReportedDraft = options.captureReportedDraft === true
   return Html.component({
     name: "ReviewImageScreenHarness",
     props: ReviewHarnessProps,
@@ -477,13 +481,28 @@ const makeHarness = (
   }).make({
     init: () => null,
     update: ($, message) =>
-      $.emit(HarnessEvents.Seen({ tag: message.tag, detail: message.detail })),
+      $.emit(
+        message._tag === "ReportedDraft"
+          ? HarnessEvents.ReportedDraft({ active: message.active })
+          : HarnessEvents.Seen({
+              tag: message.tag,
+              detail: message.detail
+            })
+      ),
     view: (h) => {
-      const seen = (event: ReviewImageScreenEvents): HarnessMessage =>
-        HarnessMessage.Seen({
+      const seen = (
+        event: ReviewImageScreenEvents
+      ): HarnessMessage | undefined => {
+        if (event._tag === "ReportedDraft") {
+          return captureReportedDraft
+            ? HarnessMessage.ReportedDraft({ active: event.active })
+            : undefined
+        }
+        return HarnessMessage.Seen({
           tag: event._tag,
           detail: describeEvent(event)
         })
+      }
       const onEmit: ReviewImageScreenEmit<HarnessMessage> =
         emitMode === "callback"
           ? (event) => seen(event)
@@ -495,7 +514,8 @@ const makeHarness = (
               ChangedNote: (event) => seen(event),
               ChangedComment: (event) => seen(event),
               RequestedComment: (event) => seen(event),
-              FailedImageMark: (event) => seen(event)
+              FailedImageMark: (event) => seen(event),
+              ReportedDraft: (event) => seen(event)
             }
       return ReviewImageScreen(h, {
         review: h.props.review,
@@ -960,6 +980,127 @@ describe("ReviewImageScreen", () => {
           )
         )
         .toExist()
+    }).pipe(Effect.scoped, Effect.provide(measuredHost())))
+
+  it.effect("reports an active draft only while a drawn rectangle has an open draft", () =>
+    Effect.gen(function*() {
+      const review = pairedReview()
+      const play = yield* HtmlPlay.make(
+        makeHarness(review, { captureReportedDraft: true }),
+        { review }
+      )
+
+      expect(play.root.emitted).toStrictEqual([])
+      yield* play.click(drawButton())
+      yield* play.expect(drawButton()).toHaveAttribute("aria-pressed", "true")
+      expect(play.root.emitted).toStrictEqual([])
+
+      const surface = surfaceOn("b")
+      yield* play.fire(surface, "pointerdown", pointerAt(25, 25))
+      yield* play.fire(surface, "pointermove", pointerAt(75, 75))
+      yield* play.fire(surface, "pointerup", pointerAt(75, 75))
+      yield* play.expect(draftCard()).toExist()
+      expect(play.root.emitted).toStrictEqual([
+        HarnessEvents.ReportedDraft({ active: true })
+      ])
+
+      yield* play.type(draftNoteField(), "Draft note")
+      expect(play.root.emitted).toStrictEqual([
+        HarnessEvents.ReportedDraft({ active: true })
+      ])
+
+      yield* play.click(draftCancelButton())
+      yield* play.expect(draftCard()).toBeAbsent()
+      expect(play.root.emitted).toStrictEqual([
+        HarnessEvents.ReportedDraft({ active: true }),
+        HarnessEvents.ReportedDraft({ active: false })
+      ])
+
+      yield* startDraft(play, "b")
+      yield* play.expect(draftCard()).toExist()
+      yield* play.focus(draftNoteField())
+      yield* play.press("Escape")
+      yield* play.expect(draftCard()).toBeAbsent()
+      expect(play.root.emitted).toStrictEqual([
+        HarnessEvents.ReportedDraft({ active: true }),
+        HarnessEvents.ReportedDraft({ active: false }),
+        HarnessEvents.ReportedDraft({ active: true }),
+        HarnessEvents.ReportedDraft({ active: false })
+      ])
+    }).pipe(Effect.scoped, Effect.provide(measuredHost())))
+
+  it.effect("forwards the reported draft through named event handlers", () =>
+    Effect.gen(function*() {
+      const review = pairedReview()
+      const play = yield* HtmlPlay.make(
+        makeHarness(review, {
+          captureReportedDraft: true,
+          emit: "object"
+        }),
+        { review }
+      )
+
+      expect(play.root.emitted).toStrictEqual([])
+      yield* startDraft(play, "b")
+      yield* play.expect(draftCard()).toExist()
+      expect(play.root.emitted).toStrictEqual([
+        HarnessEvents.ReportedDraft({ active: true })
+      ])
+
+      yield* play.focus(draftNoteField())
+      yield* play.press("Escape")
+      yield* play.expect(draftCard()).toBeAbsent()
+      expect(play.root.emitted).toStrictEqual([
+        HarnessEvents.ReportedDraft({ active: true }),
+        HarnessEvents.ReportedDraft({ active: false })
+      ])
+    }).pipe(Effect.scoped, Effect.provide(measuredHost())))
+
+  it.effect("does not clear the reported draft on a failed save and clears it on a successful save", () =>
+    Effect.gen(function*() {
+      const review = pairedReview()
+      installFetch(() => jsonResponse({}, 500))
+      const failedPlay = yield* HtmlPlay.make(
+        makeHarness(review, { captureReportedDraft: true }),
+        { review }
+      )
+
+      yield* startDraft(failedPlay, "b")
+      yield* failedPlay.expect(draftCard()).toExist()
+      yield* failedPlay.type(draftNoteField(), "Spacing")
+      yield* failedPlay.click(draftSaveButton())
+      yield* TestHost.settle
+      yield* failedPlay.expect(draftCard()).toExist()
+      yield* failedPlay.expect(drawButton()).toHaveAttribute("aria-pressed", "true")
+      expect(failedPlay.root.emitted).toStrictEqual([
+        HarnessEvents.ReportedDraft({ active: true }),
+        HarnessEvents.Seen({
+          tag: "FailedImageMark",
+          detail: "imageMarkFailed:RequestFailed"
+        })
+      ])
+
+      installFetch((record) =>
+        record.method === "POST" && record.url.endsWith("/markers")
+          ? jsonResponse(savedMarker)
+          : jsonResponse({}, 404)
+      )
+      const savedPlay = yield* HtmlPlay.make(
+        makeHarness(review, { captureReportedDraft: true }),
+        { review }
+      )
+
+      yield* startDraft(savedPlay, "b")
+      yield* savedPlay.expect(draftCard()).toExist()
+      yield* savedPlay.type(draftNoteField(), "Spacing")
+      yield* savedPlay.click(draftSaveButton())
+      yield* TestHost.settle
+      yield* savedPlay.expect(draftCard()).toBeAbsent()
+      yield* savedPlay.expect(drawButton()).toHaveAttribute("aria-pressed", "false")
+      expect(savedPlay.root.emitted).toStrictEqual([
+        HarnessEvents.ReportedDraft({ active: true }),
+        HarnessEvents.ReportedDraft({ active: false })
+      ])
     }).pipe(Effect.scoped, Effect.provide(measuredHost())))
 
   it.effect("cancels drawing with Escape and the form Cancel button", () =>

@@ -1,5 +1,5 @@
-import { Effect, Schema } from "effect"
-import { Command, UiSchema, type View } from "effect/ui"
+import { Effect, Schema, Stream } from "effect"
+import { Command, Component, Mount, UiSchema, type View } from "effect/ui"
 import { Html, HtmlSubscription } from "effect/ui/html"
 import { Marker, MarkColor, MarkShape, NormalizedCoordinate } from "@easter-review-desk/domain-schemas/mark"
 import {
@@ -18,6 +18,8 @@ import type { ImageSize } from "@easter-review-desk/review-state/image-toolbar-m
 import {
   availableWidths,
   draftAfterDrag,
+  formScrollShift,
+  frameUncoverShift,
   markersFor,
   shotAt,
   startWidth,
@@ -54,6 +56,10 @@ const FORM_KEY = "image-draft-form"
 const VIEWER_TEST_ID = "image-viewer"
 const TOOLBAR_KEY = "image-toolbar"
 const MARK_LIST_KEY = "picture-mark-list"
+const VIEWPORT_SELECTOR = "[data-slot=scroll-area-viewport]"
+const DRAFT_FRAME_SELECTOR = "[data-mark-draft]"
+const PICTURES_SELECTOR = '[data-testid="image-views"]'
+const DRAW_TOGGLE_SELECTOR = "[data-image-draw-toggle]"
 
 const CLASSES = {
   root: "review-desk-review-image-viewer",
@@ -168,7 +174,9 @@ export type ReviewImageConfig = typeof ReviewImageConfig.Type
 
 /**
  * The image screen's own events: a mark save, edit or delete request failed
- * and the caller reports the failure, as the web application's toast does.
+ * and the caller reports the failure, as the web application's toast does;
+ * and the logical state of the actually active mark draft changed, so the
+ * caller guards navigation and decisions against an open draft.
  */
 export const ReviewImageEvents = UiSchema.TaggedEnum({
   FailedImageMark: {
@@ -178,13 +186,15 @@ export const ReviewImageEvents = UiSchema.TaggedEnum({
       "deleteFailed"
     ]),
     error: Schema.Unknown
-  }
+  },
+  ReportedDraft: { active: Schema.Boolean }
 })
 export type ReviewImageEvents = typeof ReviewImageEvents.Type
 
 /**
  * Every event the screen forwards: the frame navigation, every side-panel
- * operation and the screen's own mark failure reports.
+ * operation, the screen's own mark failure reports and the reported active
+ * draft state.
  */
 export type ReviewImageScreenEvents =
   | ReviewFrameEvents
@@ -253,6 +263,8 @@ const emitScreen = <Msg>(
       return onEmit.RequestedComment?.(event)
     case "FailedImageMark":
       return onEmit.FailedImageMark?.(event)
+    case "ReportedDraft":
+      return onEmit.ReportedDraft?.(event)
   }
 }
 
@@ -276,6 +288,8 @@ const ImageViewerModel = Schema.Struct({
   saving: Schema.Boolean,
   selectedId: Schema.NullOr(Schema.String),
   draft: Schema.NullOr(ImageViewsMarkDraft),
+  draftActive: Schema.Boolean,
+  focusRequest: Schema.Number,
   markers: Schema.Array(Marker),
   draftVersion: Schema.Number,
   pendingVersion: Schema.NullOr(Schema.Number),
@@ -417,6 +431,102 @@ const toggleDrawingState = (
   drawing
 })
 
+const endDrawing = (model: ImageViewerModel): ImageViewerModel => ({
+  ...toggleDrawingState(model, false),
+  focusRequest: model.focusRequest + 1
+})
+
+const activeDraft = (
+  props: ImageViewerProps,
+  model: ImageViewerModel
+): boolean => {
+  const controls = controlsOf(props, model)
+  return controls.canDraw && model.drawing && model.draft !== null
+}
+
+const withDraftReport = (
+  props: ImageViewerProps,
+  model: ImageViewerModel,
+  next: ImageViewerModel
+): {
+  readonly model: ImageViewerModel
+  readonly event: ReturnType<typeof ReviewImageEvents.ReportedDraft> | undefined
+} => {
+  const active = activeDraft(props, next)
+  if (active === model.draftActive) return { model: next, event: undefined }
+  return {
+    model: { ...next, draftActive: active },
+    event: ReviewImageEvents.ReportedDraft({ active })
+  }
+}
+
+// Keeps the pictures still when the draft form opens or closes above them,
+// then slides them down so the frame being drawn stays below the form.
+const keepViewStill = (card: HTMLElement): (() => void) => {
+  const above = card.previousElementSibling
+  const below = card.nextElementSibling
+  if (above === null || below === null) return () => {}
+  let view = card.closest<HTMLElement>(VIEWPORT_SELECTOR)
+  while (view !== null && view.scrollHeight <= view.clientHeight) {
+    view = view.parentElement?.closest<HTMLElement>(VIEWPORT_SELECTOR) ?? null
+  }
+  if (view === null) return () => {}
+  const scroller = view
+  const shift = () =>
+    formScrollShift({
+      aboveBottom: above.getBoundingClientRect().bottom,
+      viewTop: scroller.getBoundingClientRect().top,
+      formTop: card.getBoundingClientRect().top,
+      belowTop: below.getBoundingClientRect().top
+    })
+  const uncover = () => {
+    const frame =
+      card.parentElement?.querySelector(DRAFT_FRAME_SELECTOR) ?? null
+    if (frame !== null) {
+      scroller.scrollTop -= frameUncoverShift({
+        frameTop: frame.getBoundingClientRect().top,
+        formBottom: card.getBoundingClientRect().bottom
+      })
+    }
+  }
+  scroller.scrollTop += shift()
+  uncover()
+  const resized = new ResizeObserver(uncover)
+  resized.observe(card)
+  const pictures = card.parentElement?.querySelector(PICTURES_SELECTOR) ?? null
+  if (pictures !== null) resized.observe(pictures)
+  return () => {
+    resized.disconnect()
+    scroller.scrollTop -= shift()
+  }
+}
+
+const KeepViewStill = Mount.make(
+  "KeepViewStill",
+  {},
+  (card: HTMLElement) =>
+    Effect.acquireRelease(
+      Effect.sync(() => keepViewStill(card)),
+      (release) => Effect.sync(release)
+    ).pipe(Effect.andThen(Effect.never))
+)
+
+const RestoreDrawFocus = Mount.make(
+  "RestoreDrawFocus",
+  { args: { request: Schema.Number } },
+  (viewer: HTMLElement, initial, changes) =>
+    Stream.runForEach(changes, ({ request }) =>
+      request > initial.request
+        ? Effect.sync(() => {
+            const toggle = viewer.querySelector(DRAW_TOGGLE_SELECTOR)
+            if (toggle instanceof HTMLElement) {
+              toggle.focus({ preventScroll: true })
+            }
+          })
+        : Effect.void
+    ).pipe(Effect.as(Component.noop))
+)
+
 const acknowledgeSaved = (
   model: ImageViewerModel,
   marker: Marker,
@@ -451,6 +561,8 @@ const ReviewImageViewer = Html.component({
     saving: false,
     selectedId: null,
     draft: null,
+    draftActive: false,
+    focusRequest: 0,
     markers: [...$.props.review.markers],
     draftVersion: 0,
     pendingVersion: null,
@@ -459,7 +571,8 @@ const ReviewImageViewer = Html.component({
     retained: []
   }),
   onPropsChange: (props, previous) =>
-    props.review.markers === previous.review.markers
+    props.review.markers === previous.review.markers &&
+    props.review.status === previous.review.status
       ? undefined
       : ImageViewerMessage.RefreshingMarkers(),
   update: {
@@ -473,7 +586,8 @@ const ReviewImageViewer = Html.component({
         retained.delete(marker.id)
       }
       const kept = [...retained.values()]
-      return $.evolve({
+      const reported = withDraftReport($.props, $.model, {
+        ...$.model,
         refreshVersion: version,
         seen: [...seen.entries()],
         retained: kept,
@@ -482,6 +596,9 @@ const ReviewImageViewer = Html.component({
             ? [...$.props.review.markers, ...kept]
             : [...$.props.review.markers]
       })
+      return reported.event === undefined
+        ? reported.model
+        : $.set(reported.model).emit(reported.event)
     },
     ChangedMobile: ($, { mobile }) =>
       mobile === $.model.mobile ? $.model : $.evolve({ mobile }),
@@ -489,10 +606,16 @@ const ReviewImageViewer = Html.component({
       width === $.model.width
         ? $.model
         : $.evolve({ width, selectedId: null }),
-    ChangedView: ($, { view }) =>
-      view === $.model.view
-        ? $.model
-        : { ...toggleDrawingState($.model, false), view },
+    ChangedView: ($, { view }) => {
+      if (view === $.model.view) return $.model
+      const reported = withDraftReport($.props, $.model, {
+        ...toggleDrawingState($.model, false),
+        view
+      })
+      return reported.event === undefined
+        ? reported.model
+        : $.set(reported.model).emit(reported.event)
+    },
     ChangedSize: ($, { size }) =>
       size === $.model.size ? $.model : $.evolve({ size }),
     ChangedMarksVisible: ($, { visible }) => {
@@ -503,9 +626,15 @@ const ReviewImageViewer = Html.component({
     },
     ChangedDrawing: ($, { drawing }) => {
       const controls = controlsOf($.props, $.model)
-      return !controls.canDraw || drawing === $.model.drawing
-        ? $.model
-        : toggleDrawingState($.model, drawing)
+      if (!controls.canDraw || drawing === $.model.drawing) return $.model
+      const reported = withDraftReport(
+        $.props,
+        $.model,
+        toggleDrawingState($.model, drawing)
+      )
+      return reported.event === undefined
+        ? reported.model
+        : $.set(reported.model).emit(reported.event)
     },
     SelectedMark: ($, { id }) =>
       id === $.model.selectedId ? $.model : $.evolve({ selectedId: id }),
@@ -520,7 +649,10 @@ const ReviewImageViewer = Html.component({
         shape: current?.shape ?? "rect",
         sideId
       }
-      return { ...bumped, draft }
+      const reported = withDraftReport($.props, $.model, { ...bumped, draft })
+      return reported.event === undefined
+        ? reported.model
+        : $.set(reported.model).emit(reported.event)
     },
     ChangedDraftNote: ($, { note }) =>
       $.model.pendingVersion !== null || $.model.draft === null
@@ -576,15 +708,29 @@ const ReviewImageViewer = Html.component({
         })
       )
     },
-    RequestedDraftCancel: ($) => toggleDrawingState($.model, false),
-    CancelledDrawing: ($) => toggleDrawingState($.model, false),
+    RequestedDraftCancel: ($) => {
+      const reported = withDraftReport($.props, $.model, endDrawing($.model))
+      return reported.event === undefined
+        ? reported.model
+        : $.set(reported.model).emit(reported.event)
+    },
+    CancelledDrawing: ($) => {
+      const reported = withDraftReport($.props, $.model, endDrawing($.model))
+      return reported.event === undefined
+        ? reported.model
+        : $.set(reported.model).emit(reported.event)
+    },
     SavedImageMark: ($, { marker, version, startedAt }) => {
       const acknowledged = acknowledgeSaved($.model, marker, startedAt)
       if ($.model.draftVersion !== version) return acknowledged
-      return toggleDrawingState(
-        { ...acknowledged, pendingVersion: null, saving: false },
-        false
+      const reported = withDraftReport(
+        $.props,
+        $.model,
+        endDrawing({ ...acknowledged, pendingVersion: null, saving: false })
       )
+      return reported.event === undefined
+        ? reported.model
+        : $.set(reported.model).emit(reported.event)
     },
     SaveMarkFailed: ($, { error, version }) => {
       const failure = ReviewImageEvents.FailedImageMark({
@@ -700,6 +846,7 @@ const ReviewImageViewer = Html.component({
             .key(DRAFT_KEY)
             .class(CLASSES.draftCard)
             .attr("data-testid", "image-draft-card")
+            .onMount(KeepViewStill())
             .children(
               CardHeader(h).children(
                 CardTitle(h).children(
@@ -779,6 +926,7 @@ const ReviewImageViewer = Html.component({
     return h.div
       .class(CLASSES.root)
       .attr("data-testid", VIEWER_TEST_ID)
+      .onMount(RestoreDrawFocus({ request: model.focusRequest }))
       .children(
         ImageToolbar(h, {
           key: TOOLBAR_KEY,
@@ -909,8 +1057,9 @@ const ReviewImageViewer = Html.component({
  * around the real `ReviewSidePanel` and the image viewer with the shared
  * image toolbar, warnings, views, draft form and mark list. The screen
  * starts the mark save, edit and delete requests through the review state
- * API, keeps the locally saved marks across refreshes and reports failures
- * through its typed `FailedImageMark` event. It navigates nowhere itself.
+ * API, keeps the locally saved marks across refreshes, reports failures
+ * through its typed `FailedImageMark` event and reports the active draft
+ * state through `ReportedDraft`. It navigates nowhere itself.
  */
 export const ReviewImageScreen = <Msg, R = never>(
   h: Html.H<Msg>,
@@ -929,6 +1078,11 @@ export const ReviewImageScreen = <Msg, R = never>(
         emitScreen(
           options.onEmit,
           ReviewImageEvents.FailedImageMark({ operation, error })
+        ),
+      ReportedDraft: ({ active }) =>
+        emitScreen(
+          options.onEmit,
+          ReviewImageEvents.ReportedDraft({ active })
         )
     }
   })

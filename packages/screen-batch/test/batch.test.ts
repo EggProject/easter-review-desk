@@ -1,12 +1,17 @@
 import { describe, expect, it } from "@effect/vitest"
-import { Effect, Schema } from "effect"
+import { Effect, Layer, Schema } from "effect"
 import { Html } from "effect/ui/html"
-import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing"
+import {
+  HtmlLocator,
+  HtmlPlay,
+  TestHtmlHost
+} from "effect/ui/html/testing"
 import { Locator, TestHost } from "effect/ui/testing"
 import type { Marker } from "@easter-review-desk/domain-schemas/mark"
 import type { Frame, Shot } from "@easter-review-desk/domain-schemas/media"
 import { Batch } from "@easter-review-desk/domain-schemas/review"
 import type { BatchReview } from "@easter-review-desk/review-state/lib/batch-view"
+import { defaultMarkColor } from "@easter-review-desk/review-state/lib/mark-colors"
 import type { ReviewFactsFields } from "@easter-review-desk/ui-review-details/review-details"
 import {
   ReviewQueueEntry,
@@ -228,6 +233,20 @@ const addressMarker: Marker = {
   note: "Tighten spacing",
   frameId: "address"
 }
+
+const serverMarker = (id: string, frameId: string, n: number): Marker => ({
+  id,
+  n,
+  author: "agent",
+  color: "red",
+  shape: "rect",
+  x: 0.1,
+  y: 0.2,
+  w: 0.2,
+  h: 0.2,
+  note: "Server mark",
+  frameId
+})
 
 const makeFrames = (): [Frame, ...Frame[]] => [
   makeFrame("checkout", "Checkout", 640),
@@ -497,6 +516,56 @@ const decisionTab = HtmlLocator.role("tab", {
 const firstFrameId = (id: string) =>
   Locator.inside(detailRegion, Locator.attr("data-frame-id", id))
 
+const drawnRect = { x: 0.25, y: 0.5, w: 0.5, h: 0.5 }
+
+const rectAt = (
+  left: number,
+  top: number,
+  width: number,
+  height: number
+): Html.Rect => ({
+  x: left,
+  y: top,
+  width,
+  height,
+  top,
+  right: left + width,
+  bottom: top + height,
+  left
+})
+
+const measuredHost = () =>
+  Layer.merge(
+    TestHost.layer(),
+    TestHtmlHost.layer({
+      measure: () => rectAt(0, 0, 100, 100)
+    })
+  )
+
+const pointerAt = (
+  x: number,
+  y: number,
+  pointerId = 1,
+  button = 0
+): Html.PointerPayload => ({
+  button,
+  x,
+  y,
+  shift: false,
+  ctrl: false,
+  alt: false,
+  meta: false,
+  pointerId,
+  pointerType: "mouse"
+})
+
+const overlaySurface = Locator.className(
+  "review-desk-picture-mark-overlay-surface"
+)
+
+const draftStarted = BatchScreenEvents.ReportedDraft({ active: true })
+const draftEnded = BatchScreenEvents.ReportedDraft({ active: false })
+
 describe("BatchScreen", () => {
   it.effect("renders the frame, side panel, decision slot, grid, toolbar and detail", () =>
     Effect.gen(function*() {
@@ -695,6 +764,7 @@ describe("BatchScreen", () => {
       yield* play.type(commentTextbox, "Check the amount")
       yield* play.click(commentSave)
       expect(play.root.emitted).toStrictEqual([
+        draftStarted, draftEnded, draftStarted,
         BatchScreenEvents.RequestedSaveNote({
           frameId: "checkout",
           note: "Check the amount"
@@ -720,10 +790,12 @@ describe("BatchScreen", () => {
         "checkout"
       )
       expect(play.root.emitted).toStrictEqual([
+        draftStarted, draftEnded, draftStarted,
         BatchScreenEvents.RequestedSaveNote({
           frameId: "checkout",
           note: "Check the amount"
-        })
+        }),
+        draftEnded
       ])
     }).pipe(Effect.scoped, Effect.provide(TestHost.layer())))
 
@@ -751,7 +823,7 @@ describe("BatchScreen", () => {
       yield* play.expect(wideButton).toBeEnabled()
       yield* play.expect(restOkButton).toBeEnabled()
       yield* play.expect(detailRegion).toBeFocused()
-      expect(play.root.emitted).toStrictEqual([])
+      expect(play.root.emitted).toStrictEqual([draftStarted, draftEnded])
     }).pipe(Effect.scoped, Effect.provide(TestHost.layer())))
 
   it.effect("returns to a decided frame, switches to all widths and forwards mark delete and update requests", () =>
@@ -791,7 +863,7 @@ describe("BatchScreen", () => {
           shape: "ellipse"
         }
       })
-      expect(play.root.emitted).toStrictEqual([updateEvent])
+      expect(play.root.emitted).toStrictEqual([draftStarted, updateEvent])
 
       const updatedMarker: Marker = {
         ...addressMarker,
@@ -806,13 +878,25 @@ describe("BatchScreen", () => {
       yield* play.expect(detailRegion).toBeFocused()
       yield* play.click(deleteMarkOne)
       expect(play.root.emitted).toStrictEqual([
+        draftStarted,
         updateEvent,
+        draftEnded, draftStarted,
         BatchScreenEvents.RequestedDeleteMark({
           reviewId: "review-batch",
           frameId: "address",
           markerId: "address-note"
         })
       ])
+      yield* play.expect(wideButton).toBeDisabled()
+      play.root.setProps(makeHarnessProps({
+        review: { ...review, markers: [updatedMarker, serverMarker("agent", "checkout", 2)] }
+      }))
+      yield* TestHost.settle
+      yield* play.expect(wideButton).toBeDisabled()
+      play.root.setProps(makeHarnessProps({ review: { ...review, markers: [] } }))
+      yield* TestHost.settle
+      yield* play.expect(wideButton).toBeEnabled()
+      expect(play.root.emitted.at(-1)).toStrictEqual(draftEnded)
     }).pipe(Effect.scoped, Effect.provide(TestHost.layer())))
 
   it.effect("accepts a frame directly and advances to the next open frame after the accepted frame arrives", () =>
@@ -826,6 +910,7 @@ describe("BatchScreen", () => {
       yield* play.fire(pictureCheckout, "load")
       yield* play.click(okButton)
       expect(play.root.emitted).toStrictEqual([
+        draftStarted,
         BatchScreenEvents.RequestedAccept({ frameId: "checkout" })
       ])
 
@@ -838,7 +923,9 @@ describe("BatchScreen", () => {
       yield* play.expect(firstFrameId("confirmation")).toExist()
       yield* play.expect(detailRegion).toBeFocused()
       expect(play.root.emitted).toStrictEqual([
-        BatchScreenEvents.RequestedAccept({ frameId: "checkout" })
+        draftStarted,
+        BatchScreenEvents.RequestedAccept({ frameId: "checkout" }),
+        draftEnded
       ])
     }).pipe(Effect.scoped, Effect.provide(TestHost.layer())))
 
@@ -953,6 +1040,7 @@ describe("BatchScreen", () => {
       expect(play.root.emitted).toStrictEqual([])
       yield* play.press("q")
       expect(play.root.emitted).toStrictEqual([
+        draftStarted,
         BatchScreenEvents.RequestedAccept({ frameId: "checkout" })
       ])
     }).pipe(Effect.scoped, Effect.provide(TestHost.layer())))
@@ -975,7 +1063,7 @@ describe("BatchScreen", () => {
       yield* play.expect(firstFrameId("checkout")).toExist()
       yield* play.expect(commentTextbox).toHaveValue("")
       yield* play.expect(wideButton).toBeEnabled()
-      expect(play.root.emitted).toStrictEqual([])
+      expect(play.root.emitted).toStrictEqual([draftStarted, draftEnded])
     }).pipe(Effect.scoped, Effect.provide(TestHost.layer())))
 
   it.effect("enters and leaves full screen, hiding the toolbar and grid and focusing the detail", () =>
@@ -994,5 +1082,264 @@ describe("BatchScreen", () => {
       yield* play.expect(widthGroup).toExist()
       yield* play.expect(gridList).toExist()
       expect(play.root.emitted).toStrictEqual([])
+    }).pipe(Effect.scoped, Effect.provide(TestHost.layer())))
+
+  it.effect("keeps a pending note draft when another frame receives a server mark and the save fails", () =>
+    Effect.gen(function*() {
+      const review = makeReviewFixture()
+      const play = yield* HtmlPlay.make(
+        Harness,
+        makeHarnessProps({
+          review,
+          config: { ...defaultConfig, initialWidth: 640 }
+        })
+      )
+
+      yield* play.click(returnAddress)
+      yield* play.fire(pictureAddress, "load")
+      yield* play.focus(commentTextbox)
+      yield* play.type(commentTextbox, "Tighten the spacing")
+      yield* play.click(commentSave)
+      const saveNote = BatchScreenEvents.RequestedSaveNote({
+        frameId: "address",
+        note: "Tighten the spacing"
+      })
+      expect(play.root.emitted).toStrictEqual([draftStarted, saveNote])
+
+      play.root.setProps(makeHarnessProps({ review, busy: true }))
+      yield* TestHost.settle
+      yield* play.expect(commentTextbox).toBeDisabled()
+
+      const withServerMark: BatchReview = {
+        ...review,
+        markers: [
+          ...review.markers,
+          serverMarker("checkout-server", "checkout", 2)
+        ]
+      }
+      play.root.setProps(
+        makeHarnessProps({ review: withServerMark, busy: true })
+      )
+      yield* TestHost.settle
+      yield* play.expect(commentTextbox).toHaveValue("Tighten the spacing")
+
+      play.root.setProps(
+        makeHarnessProps({ review: withServerMark, busy: false })
+      )
+      yield* TestHost.settle
+      yield* play.expect(commentTextbox).toHaveValue("Tighten the spacing")
+      yield* play.expect(commentSave).toBeEnabled()
+      yield* play.expect(wideButton).toBeDisabled()
+      yield* play.click(commentSave)
+      expect(play.root.emitted).toStrictEqual([
+        draftStarted,
+        saveNote,
+        saveNote
+      ])
+    }).pipe(Effect.scoped, Effect.provide(TestHost.layer())))
+
+  it.effect("keeps a pending mark draft when another frame receives a server mark and the save fails", () =>
+    Effect.gen(function*() {
+      const review = makeReviewFixture()
+      const play = yield* HtmlPlay.make(
+        Harness,
+        makeHarnessProps({ review })
+      )
+
+      yield* play.fire(pictureCheckout, "load")
+      yield* play.click(changeButton)
+      yield* play.fire(overlaySurface, "pointerdown", pointerAt(25, 50))
+      yield* play.fire(overlaySurface, "pointermove", pointerAt(50, 75))
+      yield* play.fire(overlaySurface, "pointerup", pointerAt(75, 100))
+      yield* play.type(markTextbox, "Align button")
+      yield* play.expect(markSave).toBeEnabled()
+      yield* play.click(markSave)
+      const saveMark = BatchScreenEvents.RequestedSaveMark({
+        frameId: "checkout",
+        note: "Align button",
+        rect: drawnRect,
+        pen: { color: defaultMarkColor, shape: "rect" }
+      })
+      expect(play.root.emitted).toStrictEqual([draftStarted, saveMark])
+
+      play.root.setProps(makeHarnessProps({ review, busy: true }))
+      yield* TestHost.settle
+      yield* play.expect(markTextbox).toBeDisabled()
+
+      const withServerMark: BatchReview = {
+        ...review,
+        markers: [
+          ...review.markers,
+          serverMarker("confirmation-server", "confirmation", 2)
+        ]
+      }
+      play.root.setProps(
+        makeHarnessProps({ review: withServerMark, busy: true })
+      )
+      yield* TestHost.settle
+      yield* play.expect(markTextbox).toHaveValue("Align button")
+
+      play.root.setProps(
+        makeHarnessProps({ review: withServerMark, busy: false })
+      )
+      yield* TestHost.settle
+      yield* play.expect(markTextbox).toHaveValue("Align button")
+      yield* play.expect(markSave).toBeEnabled()
+      yield* play.expect(wideButton).toBeDisabled()
+      yield* play.click(markSave)
+      expect(play.root.emitted).toStrictEqual([
+        draftStarted,
+        saveMark,
+        saveMark
+      ])
+
+      const saved: Marker = {
+        ...drawnRect,
+        frameId: "checkout",
+        author: "user",
+        id: "checkout-saved",
+        n: 3,
+        color: defaultMarkColor,
+        shape: "rect",
+        note: "Align button"
+      }
+      const unrelated = { ...saved, id: "different", note: "Align heading" }
+      const refreshed = {
+        ...withServerMark,
+        markers: [...withServerMark.markers, unrelated]
+      }
+      play.root.setProps(makeHarnessProps({ review: refreshed }))
+      yield* TestHost.settle
+      yield* play.expect(markTextbox).toHaveValue("Align button")
+      yield* play.expect(wideButton).toBeDisabled()
+      play.root.setProps(makeHarnessProps({
+        review: { ...refreshed, markers: [...refreshed.markers, saved] }
+      }))
+      yield* TestHost.settle
+      yield* play.expect(markTextbox).toBeAbsent()
+      yield* play.expect(wideButton).toBeEnabled()
+      yield* play.expect(detailRegion).toBeFocused()
+      expect(play.root.emitted).toStrictEqual([draftStarted, saveMark, saveMark, draftEnded])
+    }).pipe(Effect.scoped, Effect.provide(measuredHost())))
+
+  it.effect("keeps a pending mark edit when another frame receives a server mark and the save fails", () =>
+    Effect.gen(function*() {
+      const review = makeReviewFixture()
+      const play = yield* HtmlPlay.make(
+        Harness,
+        makeHarnessProps({
+          review,
+          config: { ...defaultConfig, initialWidth: 640 }
+        })
+      )
+
+      yield* play.click(returnAddress)
+      yield* play.fire(pictureAddress, "load")
+      yield* play.click(editMarkOne)
+      yield* play.type(editorNote, "Spacing and rhythm")
+      yield* play.click(markSave)
+      const updateMark = BatchScreenEvents.RequestedUpdateMark({
+        reviewId: "review-batch",
+        frameId: "address",
+        markerId: "address-note",
+        change: {
+          note: "Spacing and rhythm",
+          color: "purple",
+          shape: "ellipse"
+        }
+      })
+      expect(play.root.emitted).toStrictEqual([draftStarted, updateMark])
+
+      play.root.setProps(makeHarnessProps({ review, busy: true }))
+      yield* TestHost.settle
+
+      const withServerMark: BatchReview = {
+        ...review,
+        markers: [
+          ...review.markers,
+          serverMarker("checkout-server", "checkout", 2)
+        ]
+      }
+      play.root.setProps(
+        makeHarnessProps({ review: withServerMark, busy: true })
+      )
+      yield* TestHost.settle
+      yield* play.expect(editorNote).toHaveValue("Spacing and rhythm")
+
+      play.root.setProps(
+        makeHarnessProps({ review: withServerMark, busy: false })
+      )
+      yield* TestHost.settle
+      yield* play.expect(editorNote).toHaveValue("Spacing and rhythm")
+      yield* play.expect(markSave).toBeEnabled()
+      yield* play.expect(wideButton).toBeDisabled()
+      yield* play.click(markSave)
+      expect(play.root.emitted).toStrictEqual([
+        draftStarted,
+        updateMark,
+        updateMark
+      ])
+    }).pipe(Effect.scoped, Effect.provide(TestHost.layer())))
+
+  it.effect("selects the next open frame after a direct accept arrives during busy and busy clears", () =>
+    Effect.gen(function*() {
+      const review = makeReviewFixture()
+      const play = yield* HtmlPlay.make(
+        Harness,
+        makeHarnessProps({ review })
+      )
+
+      yield* play.fire(pictureCheckout, "load")
+      yield* play.click(okButton)
+      const accept = BatchScreenEvents.RequestedAccept({ frameId: "checkout" })
+      expect(play.root.emitted).toStrictEqual([draftStarted, accept])
+
+      play.root.setProps(makeHarnessProps({ review, busy: true }))
+      yield* TestHost.settle
+      const acceptedReview = acceptFrame(review, review.frames[0])
+      play.root.setProps(
+        makeHarnessProps({ review: acceptedReview, busy: true })
+      )
+      yield* TestHost.settle
+
+      play.root.setProps(
+        makeHarnessProps({ review: acceptedReview, busy: false })
+      )
+      yield* TestHost.settle
+      yield* play.expect(firstFrameId("confirmation")).toExist()
+      yield* play.expect(firstFrameId("checkout")).toBeAbsent()
+      yield* play.expect(detailHeading).toHaveText("Confirmation · 960 px")
+      yield* play.expect(detailRegion).toBeFocused()
+      expect(play.root.emitted).toStrictEqual([draftStarted, accept, draftEnded])
+    }).pipe(Effect.scoped, Effect.provide(TestHost.layer())))
+
+  it.effect("reports an open note draft to the parent on state changes and clears it with Escape", () =>
+    Effect.gen(function*() {
+      const review = makeReviewFixture()
+      const play = yield* HtmlPlay.make(
+        Harness,
+        makeHarnessProps({ review })
+      )
+
+      expect(play.root.emitted).toStrictEqual([])
+      yield* play.focus(commentTextbox)
+      yield* play.type(commentTextbox, "Check the amount")
+      yield* play.expect(commentTextbox).toHaveValue("Check the amount")
+      expect(play.root.emitted).toStrictEqual([draftStarted])
+
+      yield* play.type(commentTextbox, "Check the amount again")
+      yield* play.expect(commentTextbox).toHaveValue("Check the amount again")
+      expect(play.root.emitted).toStrictEqual([draftStarted])
+
+      yield* play.press("Escape")
+      yield* play.expect(commentTextbox).toHaveValue("")
+      yield* play.expect(commentSave).toBeDisabled()
+      yield* play.expect(wideButton).toBeEnabled()
+      yield* play.expect(detailRegion).toBeFocused()
+      expect(play.root.emitted).toStrictEqual([draftStarted, draftEnded])
+
+      yield* play.focus(commentTextbox)
+      yield* play.type(commentTextbox, "Second draft")
+      expect(play.root.emitted).toStrictEqual([draftStarted, draftEnded, draftStarted])
     }).pipe(Effect.scoped, Effect.provide(TestHost.layer())))
 })

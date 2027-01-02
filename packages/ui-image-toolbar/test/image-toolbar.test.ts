@@ -438,6 +438,18 @@ describe("ImageToolbar", () => {
     }).pipe(Effect.scoped, Effect.provide(TestHost.layer()))
   )
 
+  it.effect("leaves Escape available on the draw toggle but shows its hint on hover", () =>
+    Effect.gen(function*() {
+      const play = yield* HtmlPlay.make(Harness, {})
+      const hint = Locator.text(LABELS.drawHint)
+      yield* play.focus(drawToggleLocator)
+      yield* play.expect(hint).toHaveAttribute("data-closed")
+      yield* play.expect(drawToggleLocator).toHaveAttribute("data-popup-open", false)
+      yield* play.fire(drawToggleLocator, "pointerenter", { pointerType: "mouse" })
+      yield* play.expect(hint).toHaveAttribute("data-open")
+    }).pipe(Effect.scoped, Effect.provide(TestHost.layer()))
+  )
+
   it.effect("opens tooltips on focus and reports every inline choice once", () =>
     Effect.gen(function*() {
       const play = yield* HtmlPlay.make(Harness, {})

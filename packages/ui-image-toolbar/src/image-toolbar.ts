@@ -410,7 +410,7 @@ export const ImageToolbar = Html.component({
 
     const drawingControl = Tooltip(h, {
       key: DRAWING_KEY,
-      props: tooltipPosition(props.popup),
+      props: { ...tooltipPosition(props.popup), openOnFocus: false },
       view: (tooltip) =>
         h.span.class(CLASSES.option).children(
           tooltip.trigger(

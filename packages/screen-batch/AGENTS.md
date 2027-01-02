@@ -124,17 +124,17 @@ The draft and request rules follow `ui-batch-detail`. Typing a comment creates
 a note draft, starting a mark creates a mark draft, editing a mark creates an
 edit draft, and cancelling clears the draft and focuses the detail. Requesting
 a save, update or delete emits the matching event and records the pending
-request kind and frame; the pending request locks the width, the selection,
-the detail fields and the two decision summary actions as the original pending
-state did. When the parent passes a new review whose `frames` or `markers`
-array changed, the screen treats the pending request as saved: it
-clears the matching draft and pending marker and focuses the detail after a
-saved mark or edit. When `busy` falls from true to false without new content,
-the pending marker is cleared and a draft stays for retry. The caller keeps the
-controlled review; it applies the saved frame or marker, the accepted frame
-(clearing `busy` together with the accepted update so the direct accept can
-advance), the bulk-accepted frames and the finished decision to the `review`
-prop it passes back. The screen itself sends no request and shows no
+request and its target. A pending request locks the width, the selection,
+the detail fields and the two decision summary actions. The parent receives
+`ReportedDraft` when the screen acquires or releases this lock, including
+the lifetime of an unsaved draft. Use it to guard navigation and decisions.
+
+Only the requested change on the target frame confirms a save. A new mark
+must also have a new id. An unrelated refresh leaves the draft and request
+in place. If `busy` ends without the saved result, the user can retry with
+the same draft. An accepted frame advances the selection even when the
+caller clears `busy` in a later update. The caller supplies updated frames,
+markers and decisions in the controlled review. The screen itself sends no request and shows no
 notification.
 
 When the review id changes, the screen resets the width, selection, drafts and

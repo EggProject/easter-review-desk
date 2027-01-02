@@ -7,20 +7,24 @@ picture mark form and picture mark list. The screen owns the image viewer
 state: the selected pixel width and view, the zoom, mark visibility, drawing,
 the open draft, the locally saved marks and the save, edit and delete
 requests. It carries no translation, no configuration and no runtime, imports
-no React, touches no DOM node directly and starts no navigation.
+no React and starts no navigation. Its own mounts touch only its viewer: they
+restore focus to the visible draw toggle and keep the draft view still in the
+scroll viewport.
 
 ## Files
 
 - `src/review-image.ts` is the public entry. It holds the label, config,
   event and option schemas and types, the translator type and guard, the
   internal `ReviewImageViewer` component with the viewer model, messages,
-  commands and key subscription, and the `ReviewImageScreen` view function.
+  commands, key subscription and mounts, and the `ReviewImageScreen` view
+  function.
 - `src/review-image.css` holds the scoped styles of the viewer root and the
   sticky draft card.
 - `test/review-image.test.ts` mounts the real screen and its composed
   controls in a parent harness with `HtmlPlay`, `HtmlLocator`, `Locator`,
   `TestHost`, `TestHtmlHost` and `TestMediaQueries`, and checks the rendered
-  DOM, the typed events, the requests and the failure events.
+  DOM, the typed events, the reported draft state, the requests and the
+  failure events.
 - `AGENTS.md` describes the package.
 
 ## Public entry
@@ -59,11 +63,13 @@ no React, touches no DOM node directly and starts no navigation.
     the event.
 - `ReviewImageScreenEvents`: the union of `ReviewFrameEvents`,
   `ReviewSidePanelEvents` and `ReviewImageEvents`, so every frame navigation
-  event, side-panel selection, decision, note and comment event and the
-  screen's own mark failure event reaches the parent.
+  event, side-panel selection, decision, note and comment event, mark failure
+  and reported draft state reaches the parent.
 - `ReviewImageEvents`: `FailedImageMark({ operation, error })`, where
-  `operation` is `imageMarkFailed`, `markFailed` or `deleteFailed`. The
-  parent reports the failure with its feedback service.
+  `operation` is `imageMarkFailed`, `markFailed` or `deleteFailed`, and
+  `ReportedDraft({ active })`. The parent reports the failure with its
+  feedback service and guards navigation and decisions from the reported
+  active draft state.
 - `ReviewImageLabels`, `ReviewImageFormLabels`, `ReviewImageConfig`,
   `ReviewImageTranslationKey`, `ReviewImageTranslateValues`,
   `ReviewImageTranslate`, `isReviewImageTranslate`, `ReviewImageScreenEmit`
@@ -89,6 +95,10 @@ review in such a view. While drawing, a document keydown subscription cancels
 drawing on Escape, ignoring composition, repeats, Control or Meta shortcuts,
 editable targets, prevented events and open modals; Alt passes only with a
 non-letter, non-digit key, matching the screen key rule of the original.
+When drawing ends through Escape, the form's Cancel button or a successful
+save, the visible `[data-image-draw-toggle]` inside this viewer gains focus
+with `preventScroll: true`. A failed save, an ignored stale save, another
+draft or another screen does not move focus.
 
 Drawing on a picture fills the draft from `draftAfterDrag` with the current
 draft colour or the default mark colour and the current shape or `rect`. Only
@@ -99,6 +109,26 @@ cancel key. The form focuses the note field when the draft opens. While a
 save is pending the form is disabled and the draft fields ignore changes. The
 values of the draft and the width form the `SaveMarkRequest` sent by the
 shared `saveImageMark` client through an Effect `Command`.
+
+The viewer emits `ReportedDraft({ active })` only when the logically active
+draft `canDraw && drawing && draft !== null` changes. Drawing a rectangle on
+a markable review makes it active; clearing the draft, Escape, form Cancel,
+changing the view, turning drawing off, closing a successful save or a review
+status or props change that disables drawing reports it inactive. Turning
+drawing mode on without a rectangle, editing the note, colour or shape,
+pending saves, a failed save of the current draft and stale save answers emit
+nothing, and a failed current save keeps the draft active. The viewer never
+reports an event for a new rectangle that replaces a draft that is already
+active.
+
+The draft card mount keeps the view still like the original
+`keepViewStill`: it finds the nearest scrollable viewport above the card,
+applies `formScrollShift` from the shared image-view rules and
+`frameUncoverShift` for the `[data-mark-draft]` frame, observes the card and
+the `[data-testid="image-views"]` container with a `ResizeObserver`, and
+disconnects the observer and restores the scroll shift when the card closes.
+All lookups stay inside this viewer. The viewer root mount watches the focus
+request count and focuses the draw toggle only when it grows.
 
 A saved mark is acknowledged against the refresh version captured when the
 save started: a server refresh that already carries the mark wins over a late
@@ -123,7 +153,9 @@ the list. The viewer emits no navigation events itself.
 
 `ReviewImageScreen` forwards the frame's `RequestedOpenReview` and
 `RequestedBack` events and all five side-panel events to the caller's
-`onEmit`, alongside the viewer's `FailedImageMark`, without changing payloads.
+`onEmit`, alongside the viewer's `FailedImageMark` and `ReportedDraft`,
+without changing payloads; both the callback and the per-tag handler map
+receive them.
 The review id keys the viewer, and the toolbar, draft card, views and list
 carry distinct child keys; the repeated sides, warnings and named overlays
 carry keys for their children.
@@ -261,7 +293,8 @@ ReviewImageScreen(h, {
     ChangedComment: ({ text }) => Message.ChangeComment({ text }),
     RequestedComment: ({ text }) => Message.SendComment({ text }),
     FailedImageMark: ({ operation, error }) =>
-      Message.ReportMarkError({ operation, error })
+      Message.ReportMarkError({ operation, error }),
+    ReportedDraft: ({ active }) => Message.ReportDraft({ active })
   }
 })
 ```
@@ -289,9 +322,13 @@ view, warnings, missing pictures, mark visibility and selection, view-change
 drawing cancellation, zoom choices, the complete draft drag, colour, shape,
 focus, disabled save, request body and saved mark refresh merge, Escape
 cancellation with its guards, save failure events and kept draft, edit,
-delete and failure events, the single-review layout and read-only mark, the
-mobile media query delegation, and frame and side-panel events through both
-the callback and the per-tag handler map. Network requests use a stubbed
+delete and failure events, the reported draft state on drawing, cancelling,
+Escape, failed and successful saves through both the callback and the per-tag
+handler map, the single-review layout and read-only mark, the mobile media
+query delegation, and frame and side-panel events through both the callback
+and the per-tag handler map. `TestHost` records the viewer mounts without
+running them; the real browser suite `review-images-events` exercises the
+focus return and scroll alignment in Chrome. Network requests use a stubbed
 `fetch` restored after every test. Run the focused test from this package
 with `cd packages/screen-review-image && mise exec -- bun run test` once the
 package manifest and workspace registration are in place.

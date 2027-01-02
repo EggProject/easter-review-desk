@@ -15,6 +15,7 @@ export const TooltipProps = Schema.Struct({
   disabled: Schema.optional(Schema.Boolean),
   delay: Schema.optional(Schema.Number),
   closeDelay: Schema.optional(Schema.Number),
+  openOnFocus: Schema.optional(Schema.Boolean),
   keepOpenWhenFocused: Schema.optional(Schema.Boolean),
   closeOnClick: Schema.optional(Schema.Boolean),
   disableHoverablePopup: Schema.optional(Schema.Boolean),
@@ -31,12 +32,14 @@ export const TooltipEvents = UiSchema.TaggedEnum({
 export type TooltipEvents = typeof TooltipEvents.Type
 
 const TooltipMessage = UiSchema.TaggedEnum({
+  ChangedHover: { hovered: Schema.Boolean },
   RequestedOpenTooltip: { triggerId: Schema.NullOr(Schema.String) },
   RequestedCloseTooltip: {}
 })
 
 const TooltipModel = Schema.Struct({
-  open: Schema.Boolean
+  open: Schema.Boolean,
+  hovered: Schema.Boolean
 })
 
 export const Tooltip = Html.component({
@@ -46,10 +49,11 @@ export const Tooltip = Html.component({
   message: TooltipMessage,
   events: TooltipEvents
 }).make({
-  init: () => ({ open: false }),
+  init: () => ({ open: false, hovered: false }),
   update: {
+    ChangedHover: ($, { hovered }) => $.evolve({ hovered }),
     RequestedOpenTooltip: ($, { triggerId }) =>
-      $.model.open
+      $.model.open || ($.props.openOnFocus === false && !$.model.hovered)
         ? $.model
         : $.evolve({ open: true }).emit(TooltipEvents.Opened({ triggerId })),
     RequestedCloseTooltip: ($) =>
@@ -66,6 +70,7 @@ export const Tooltip = Html.component({
     const kitProps: KitTooltipProps = {
       ...props,
       open: model.open,
+      ...(props.openOnFocus === false ? { keepOpenWhenFocused: false } : {}),
       delay: props.delay ?? 0,
       closeDelay: props.closeDelay ?? 0,
       describesTrigger: props.describesTrigger ?? true,
@@ -83,11 +88,14 @@ export const Tooltip = Html.component({
       },
       parts: (tooltip) => ({
         ...tooltip,
-        trigger: p.part(tooltip.trigger, (b) =>
-          b.class("review-desk-tooltip-trigger").attr(
-            "data-slot",
-            "tooltip-trigger"
-          )),
+        trigger: p.part(tooltip.trigger, (b) => {
+          const trigger = b.class("review-desk-tooltip-trigger").attr("data-slot", "tooltip-trigger")
+          // The kit reports the trigger id for both hover and keyboard focus.
+          if (props.openOnFocus !== false) return trigger
+          return trigger
+            .on("pointerenter", ({ pointerType }) => TooltipMessage.ChangedHover({ hovered: pointerType !== "touch" }))
+            .on("pointerleave", TooltipMessage.ChangedHover({ hovered: false }))
+        }),
         positioner: p.part(tooltip.positioner, (b) =>
           b.class("review-desk-tooltip-positioner").attr(
             "data-slot",

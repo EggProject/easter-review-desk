@@ -48,4 +48,50 @@ export async function exerciseImages(page: Page, language: Language) {
   await width.getByRole("button", { name: translate("editors.pixels", { width: 640 }), exact: true }).click()
   await expect(page.getByTestId("image-shot")).toHaveCount(2)
   await expect(warning).toHaveCount(0)
+  await exerciseDrawing(page)
+}
+
+async function exerciseDrawing(page: Page) {
+  const size = page.viewportSize()
+  if (!size) throw new Error("Missing image viewport")
+  await page.setViewportSize({ width: size.width, height: 552 })
+  await page.getByRole("button", { name: "200%", exact: true }).click()
+  const draw = page.locator("[data-image-draw-toggle]")
+  await page.mouse.move(1, 1)
+  await page.keyboard.press("Tab")
+  await page.keyboard.press("Tab")
+  await expect(draw).toBeFocused()
+  await expect(draw).not.toHaveAttribute("data-popup-open")
+  await page.keyboard.press("Enter")
+  await expect(draw).toHaveAttribute("aria-pressed", "true")
+
+  const image = page.getByTestId("image-shot").first()
+  await image.evaluate(element => {
+    const viewport = "[data-slot=scroll-area-viewport]"
+    let scroller = element.closest(viewport)
+    while (scroller && scroller.scrollHeight <= scroller.clientHeight) {
+      scroller = scroller.parentElement?.closest(viewport) ?? null
+    }
+    if (!scroller) throw new Error("Missing scrollable image viewport")
+    scroller.scrollTop = 230
+  })
+  const box = await image.boundingBox()
+  if (!box) throw new Error("Missing magnified image")
+  await page.mouse.move(box.x + box.width * 0.09, box.y + box.height * 0.23)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width * 0.22, box.y + box.height * 0.31, { steps: 4 })
+  await page.mouse.up()
+
+  const card = page.getByTestId("image-draft-card")
+  const frame = page.locator("[data-mark-draft]")
+  await expect(card.getByRole("textbox")).toBeFocused()
+  const cardBox = await card.boundingBox()
+  const frameBox = await frame.boundingBox()
+  if (!cardBox || !frameBox) throw new Error("Missing draft or selection")
+  expect(frameBox.y).toBeGreaterThanOrEqual(cardBox.y + cardBox.height)
+  await page.keyboard.press("Escape")
+  await expect(card).toHaveCount(0)
+  await expect(draw).toBeFocused()
+  await expect(draw).toHaveAttribute("aria-pressed", "false")
+  await expect(draw).not.toHaveAttribute("data-popup-open")
 }
