@@ -65,12 +65,16 @@ async function buildCopy(destination: string, variant: Page) {
     const wrapper = controlsPage ? (extension ? "wxt.config.ts" : "vite.config.ts") : "probe.config.ts"
     if (controlsPage) {
       await cp(join(root, project, "test/controls.ts"), join(directory, "test/controls.ts"))
+      await cp(join(root, "packages/test-kit/fixtures/prototype/media/recording.mp4"), join(directory, "public/recording.mp4"))
       if (extension) {
         for (const page of ["options", "sidepanel"]) {
           await writeFile(join(directory, "src/entrypoints", page, "main.tsx"), 'import "../../../test/controls.ts"\n')
         }
       } else {
-        for (const file of ["reference-controls.tsx", "reference-feedback.tsx", "reference-fields.tsx", "reference-overlays.tsx"]) {
+        for (const file of [
+          "reference-controls.tsx", "reference-feedback.tsx", "reference-fields.tsx", "reference-overlays.tsx",
+          "reference-choices.tsx", "reference-layout.tsx", "reference-actions.tsx", "reference-media.tsx",
+        ]) {
           await cp(join(root, project, "test", file), join(directory, "test", file))
         }
         await writeFile(join(directory, "src/main.tsx"), 'import "../test/controls.ts"\n')

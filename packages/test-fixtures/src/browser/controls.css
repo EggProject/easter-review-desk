@@ -1,29 +1,48 @@
 @import "@easter-review-desk/ui-alert/alert.css";
+@import "@easter-review-desk/ui-alert-dialog/alert-dialog.css";
 @import "@easter-review-desk/ui-avatar/avatar.css";
 @import "@easter-review-desk/ui-badge/badge.css";
 @import "@easter-review-desk/ui-breadcrumb/breadcrumb.css";
+@import "@easter-review-desk/ui-button-group/button-group.css";
 @import "@easter-review-desk/ui-card/card.css";
 @import "@easter-review-desk/ui-checkbox/checkbox.css";
 @import "@easter-review-desk/ui-collapsible/collapsible.css";
+@import "@easter-review-desk/ui-command/command.css";
 @import "@easter-review-desk/ui-compare-slider/compare-slider.css";
+@import "@easter-review-desk/ui-context-menu/context-menu.css";
 @import "@easter-review-desk/ui-decision-text/decision-text.css";
 @import "@easter-review-desk/ui-direction/direction.css";
 @import "@easter-review-desk/ui-dropdown-menu/dropdown-menu.css";
 @import "@easter-review-desk/ui-empty/empty.css";
 @import "@easter-review-desk/ui-error-state/error-state.css";
+@import "@easter-review-desk/ui-field/field.css";
+@import "@easter-review-desk/ui-hover-card/hover-card.css";
 @import "@easter-review-desk/ui-input/input.css";
+@import "@easter-review-desk/ui-input-group/input-group.css";
+@import "@easter-review-desk/ui-item/item.css";
 @import "@easter-review-desk/ui-kbd/kbd.css";
 @import "@easter-review-desk/ui-label/label.css";
+@import "@easter-review-desk/ui-media-player/media-player.css";
+@import "@easter-review-desk/ui-popover/popover.css";
 @import "@easter-review-desk/ui-progress/progress.css";
+@import "@easter-review-desk/ui-radio-group/radio-group.css";
+@import "@easter-review-desk/ui-resizable/resizable.css";
 @import "@easter-review-desk/ui-review-desk-logo/review-desk-logo.css";
 @import "@easter-review-desk/ui-scroll-area/scroll-area.css";
+@import "@easter-review-desk/ui-select/select.css";
 @import "@easter-review-desk/ui-separator/separator.css";
 @import "@easter-review-desk/ui-sheet/sheet.css";
+@import "@easter-review-desk/ui-sidebar/sidebar.css";
 @import "@easter-review-desk/ui-skeleton/skeleton.css";
+@import "@easter-review-desk/ui-slider/slider.css";
 @import "@easter-review-desk/ui-spinner/spinner.css";
 @import "@easter-review-desk/ui-switch/switch.css";
+@import "@easter-review-desk/ui-table/table.css";
+@import "@easter-review-desk/ui-tabs/tabs.css";
 @import "@easter-review-desk/ui-textarea/textarea.css";
+@import "@easter-review-desk/ui-toast/toast.css";
 @import "@easter-review-desk/ui-toggle/toggle.css";
+@import "@easter-review-desk/ui-toggle-group/toggle-group.css";
 @import "@easter-review-desk/ui-tooltip/tooltip.css";
 
 /* The two renderers use the same test surface. Each package styles its own parts. */
@@ -57,6 +76,23 @@
 .control-example-logo {
   width: 8.5rem;
   height: auto;
+}
+
+.control-example-recording {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+}
+
+.control-example-recording video {
+  height: 100%;
+}
+
+.control-example-panels {
+  height: 5rem;
+}
+
+.control-example-navigation > [data-slot="sidebar-wrapper"] {
+  min-height: 0;
 }
 
 .control-example-scroll {

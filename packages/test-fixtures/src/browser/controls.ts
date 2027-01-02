@@ -4,6 +4,7 @@ import { createTranslations, defaultLanguage } from "@easter-review-desk/i18n/ru
 import { DeskDialog } from "@easter-review-desk/ui-dialog/dialog"
 import { Effect, Fiber, Layer, Schema } from "effect"
 import { BrowserHost } from "effect/ui/html"
+import { ComplexControls } from "./complex-controls.ts"
 import { ControlExamples, type ExampleImages } from "./control-examples.ts"
 import { exampleLabels } from "./control-labels.ts"
 
@@ -23,11 +24,37 @@ export async function controlLabels(language: Language) {
   }
 }
 
-export async function mountControls(language: Language, images?: ExampleImages) {
+export async function complexLabels(language: Language) {
+  const translate = (await createTranslations(language)).getFixedT(language, "web")
+  return {
+    labels: exampleLabels(translate),
+    media: {
+      recording: translate("video.recording"),
+      timeline: translate("video.timeline"),
+      shortcuts: {
+        title: translate("video.keys"),
+        close: translate("ui.close"),
+        playPause: translate("video.playPause"),
+        seekShort: translate("video.seek", { count: 5, seconds: 5 }),
+        seekLong: translate("video.seek", { count: 10, seconds: 10 }),
+        seekPercent: translate("video.percent"),
+        seekEnds: translate("video.ends"),
+        volume: translate("video.volume"),
+        mute: translate("video.mute"),
+        speed: translate("video.speed"),
+        fullscreen: translate("video.fullscreen"),
+      },
+    },
+  }
+}
+
+export async function mountControls(language: Language, images?: ExampleImages | "complex") {
   const root = document.getElementById("root")
   if (!root) throw new Error("Missing application root")
   const onEscape = new URLSearchParams(location.search).get("onEscape")
-  const application = images
+  const application = images === "complex"
+    ? BrowserHost.mount(ComplexControls, await complexLabels(language), root)
+    : images
     ? BrowserHost.mount(ControlExamples, {
       images,
       ...(onEscape === "refuse" || onEscape === "target" || onEscape === "none" ? { onEscape } : {}),

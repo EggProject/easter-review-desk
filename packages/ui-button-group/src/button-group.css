@@ -1,0 +1,63 @@
+.review-desk-button-group {
+  display: flex;
+  width: fit-content;
+  align-items: stretch;
+}
+
+.review-desk-button-group > :focus-visible {
+  position: relative;
+  z-index: 10;
+}
+
+.review-desk-button-group:has(> [data-slot="button-group"]) {
+  gap: 0.5rem;
+}
+
+.review-desk-button-group:has(select[aria-hidden="true"]:last-child) > [data-slot="select-trigger"]:last-of-type {
+  border-top-right-radius: var(--corner-lg);
+  border-bottom-right-radius: var(--corner-lg);
+}
+
+.review-desk-button-group > [data-slot="select-trigger"]:not([class*="w-"]) {
+  width: fit-content;
+}
+
+.review-desk-button-group > input {
+  flex: 1 1 0%;
+}
+
+.review-desk-button-group[data-orientation="horizontal"] > :is([data-slot], button) {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.review-desk-button-group[data-orientation="horizontal"] > :is([data-slot], button):not(:has(~ :is([data-slot], button))) {
+  border-top-right-radius: var(--corner-lg);
+  border-bottom-right-radius: var(--corner-lg);
+}
+
+.review-desk-button-group[data-orientation="horizontal"] > :is([data-slot], button) ~ :is([data-slot], button) {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  border-left-width: 0;
+}
+
+.review-desk-button-group[data-orientation="vertical"] {
+  flex-direction: column;
+}
+
+.review-desk-button-group[data-orientation="vertical"] > :is([data-slot], button) {
+  border-bottom-right-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.review-desk-button-group[data-orientation="vertical"] > :is([data-slot], button):not(:has(~ :is([data-slot], button))) {
+  border-bottom-right-radius: var(--corner-lg);
+  border-bottom-left-radius: var(--corner-lg);
+}
+
+.review-desk-button-group[data-orientation="vertical"] > :is([data-slot], button) ~ :is([data-slot], button) {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+  border-top-width: 0;
+}

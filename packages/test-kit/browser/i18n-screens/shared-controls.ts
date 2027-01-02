@@ -19,7 +19,7 @@ const builds = fileURLToPath(new URL("../../../../dist/browser/", import.meta.ur
 
 export async function openControlWeb(
   page: Page, language: Language, mode: Mode, path: "/" | "/login" | "/consent" = "/",
-  controls?: "reference" | "shared", onEscape?: "refuse" | "target" | "none",
+  controls?: "reference" | "shared" | "complex" | "complex-reference", onEscape?: "refuse" | "target" | "none",
 ) {
   if (controls) await page.setViewportSize(extensionSettings.panel)
   const directory = join(builds, "web-controls")
@@ -43,6 +43,23 @@ export async function openControlWeb(
     if (pathname === "/html/.session") {
       requests.push(request.method() + " " + pathname)
       return route.fulfill({ status: request.postData() === "test-session" ? 204 : 400 })
+    }
+    if (pathname === "/recording.mp4") {
+      const body = await readFile(join(directory, pathname))
+      const range = request.headers().range
+      const headers = { "accept-ranges": "bytes", "content-type": "video/mp4" }
+      if (!range) return route.fulfill({ body, headers })
+      const parts = /^bytes=(\d+)-(\d*)$/.exec(range)
+      const start = Number(parts?.[1])
+      const end = parts?.[2] ? Math.min(Number(parts[2]), body.length - 1) : body.length - 1
+      if (!parts || start > end) {
+        return route.fulfill({ status: 416, headers: { "content-range": "bytes */" + String(body.length) } })
+      }
+      return route.fulfill({
+        status: 206,
+        headers: { ...headers, "content-range": `bytes ${String(start)}-${String(end)}/${String(body.length)}` },
+        body: body.subarray(start, end + 1),
+      })
     }
     return route.fulfill({ path: join(directory, pathname) })
   })

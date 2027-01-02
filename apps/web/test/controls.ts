@@ -31,11 +31,11 @@ theme.apply(preferences)
 window.addEventListener("pagehide", () => { theme.dispose() }, { once: true })
 const language = controlLanguage(preferences?.language, cachedLanguage())
 const examples = new URLSearchParams(location.search).get("controls")
-if (examples === "reference") {
+if (examples === "reference" || examples === "complex-reference") {
   const { renderReference } = await import("./reference-controls.tsx")
-  await renderReference(language)
+  await renderReference(language, examples === "complex-reference")
 } else {
-  await mountControls(language, examples === "shared" ? { logo, inverseLogo, mark } : undefined)
+  await mountControls(language, examples === "shared" ? { logo, inverseLogo, mark } : examples === "complex" ? "complex" : undefined)
 }
 requestAnimationFrame(() => {
   requestAnimationFrame(() => document.getElementById("splash")?.dispatchEvent(new Event("app-ready")))
