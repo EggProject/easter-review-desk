@@ -4006,7 +4006,9 @@
         "$TURBO_ROOT$/scripts/quality/empty.ts",
         "$TURBO_ROOT$/eslint.config.mjs",
         "$TURBO_ROOT$/bun.lock",
-        "$TURBO_ROOT$/packages/i18n/config.json"
+        "$TURBO_ROOT$/packages/i18n/config.json",
+        "$TURBO_ROOT$/packages/ui-tooltip/package.json",
+        "$TURBO_ROOT$/packages/ui-tooltip/src/**"
       ]
     },
     "@easter-review-desk/ui-popover#lint": {
@@ -4629,7 +4631,9 @@
         "$TURBO_ROOT$/package.json",
         "$TURBO_ROOT$/tsconfig.base.json",
         "$TURBO_ROOT$/scripts/quality/empty.ts",
-        "$TURBO_ROOT$/bun.lock"
+        "$TURBO_ROOT$/bun.lock",
+        "$TURBO_ROOT$/packages/ui-tooltip/package.json",
+        "$TURBO_ROOT$/packages/ui-tooltip/src/**"
       ]
     },
     "@easter-review-desk/ui-popover#typecheck": {

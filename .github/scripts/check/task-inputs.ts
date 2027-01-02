@@ -1,8 +1,10 @@
 import { execFile } from "node:child_process"
 import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs"
+import { availableParallelism } from "node:os"
 import { join, matchesGlob } from "node:path"
 import { promisify } from "node:util"
 import type { turboConfig } from "../affected/turbo-inputs.ts"
+import { bounded } from "../commits/local-ci-execution.ts"
 import { record, strings, taskKind } from "../commits/local-ci-plan.ts"
 import { ci, planner } from "../config.ts"
 
@@ -78,6 +80,22 @@ export function undeclaredFiles(graph: ReturnType<typeof turboConfig>, tasks: re
   return [...new Set(files)].filter(file => !readers.some(reader => declares(graph, reader, file))).sort()
 }
 
+export async function checkReaderInputs(
+  summaries: readonly (readonly TaskEntry[])[],
+  capacity: number,
+  listFiles: (task: TaskEntry) => Promise<readonly string[]>,
+) {
+  if (!Number.isSafeInteger(capacity) || capacity < 1) throw new RangeError("Expected a positive compiler count")
+  const readers = summaries.flatMap(tasks => uncheckedReaders(tasks).map(task => ({ tasks, task })))
+  const results: { task: string; files: string[] }[] = []
+  // Every remote hit still needs its own TypeScript program. Bound live compilers across all summaries.
+  const failures = await bounded([...readers.entries()], capacity, new AbortController().signal, async ([index, { tasks, task }]) => {
+    results[index] = { task: task.taskId, files: uncoveredFiles(tasks, task, await listFiles(task)) }
+  })
+  if (failures.length) throw new AggregateError(failures, "Could not check task inputs")
+  return results
+}
+
 if (import.meta.main) {
   const root = realpathSync(process.cwd())
   const run = promisify(execFile)
@@ -86,13 +104,13 @@ if (import.meta.main) {
     .map(name => readEntries(readFileSync(join(runs, name), "utf8"))) : []
   const { stdout } = await run("git", ["ls-files", "-z"], { maxBuffer: planner.maxBufferBytes })
   const tracked = new Set(stdout.split("\0"))
-  const results = await Promise.all(summaries.flatMap(tasks => uncheckedReaders(tasks).map(async task => {
+  const results = await checkReaderInputs(summaries, availableParallelism(), async task => {
     const listing = await run(ci.bunx, ["tsc", "--project", "tsconfig.json", "--listFilesOnly"],
       { cwd: join(root, task.directory), maxBuffer: planner.maxBufferBytes })
     const program = listing.stdout.split("\n").filter(file => file.startsWith(root + "/")).map(file => file.slice(root.length + 1))
     if (!program.length) throw new Error("Empty program of " + task.taskId)
-    return { task: task.taskId, files: uncoveredFiles(tasks, task, program.filter(file => tracked.has(file))) }
-  })))
+    return program.filter(file => tracked.has(file))
+  })
   for (const { task, files } of results) {
     console.log("Checked the inputs of", task)
     for (const file of files) console.error(`${task} reads ${file}, which is missing from its inputs in ${planner.graph}`)
