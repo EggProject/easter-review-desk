@@ -338,6 +338,8 @@
     },
     "@easter-review-desk/test-fixtures#typecheck": {
       "inputs": [
+        "$TURBO_ROOT$/packages/desk-navigation/package.json",
+        "$TURBO_ROOT$/packages/desk-navigation/src/lib/screen-keys.ts",
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/bun.lock",
         "$TURBO_ROOT$/package.json",
@@ -382,6 +384,8 @@
     },
     "@easter-review-desk/test-fixtures#lint": {
       "inputs": [
+        "$TURBO_ROOT$/packages/desk-navigation/package.json",
+        "$TURBO_ROOT$/packages/desk-navigation/src/lib/screen-keys.ts",
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/bun.lock",
         "$TURBO_ROOT$/eslint.config.mjs",
@@ -6806,6 +6810,8 @@
     },
     "@easter-review-desk/extension#lint": {
       "inputs": [
+        "$TURBO_ROOT$/packages/desk-navigation/package.json",
+        "$TURBO_ROOT$/packages/desk-navigation/src/lib/screen-keys.ts",
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/.github/scripts/config.ts",
         "$TURBO_ROOT$/apps/web/package.json",
@@ -8309,6 +8315,8 @@
     },
     "@easter-review-desk/extension#typecheck": {
       "inputs": [
+        "$TURBO_ROOT$/packages/desk-navigation/package.json",
+        "$TURBO_ROOT$/packages/desk-navigation/src/lib/screen-keys.ts",
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/.github/scripts/config.ts",
         "$TURBO_ROOT$/apps/web/package.json",
