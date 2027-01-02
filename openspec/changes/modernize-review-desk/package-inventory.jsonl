@@ -3918,7 +3918,9 @@
 {"id":8606,"file":"packages/ui-input-group/tsconfig.json","action":"létrehozás","units":[133],"owner":"ui-input-group","uses":[2788],"checks":[1591,2790]}
 {"id":8607,"file":"packages/ui-item/tsconfig.json","action":"létrehozás","units":[133],"owner":"ui-item","uses":[2792],"checks":[1591,2794]}
 {"id":8654,"file":"packages/ui-media-player/src/controls.ts","action":"létrehozás","units":[133],"owner":"ui-media-player","checks":[2798,8630],"uses":[780]}
-{"id":8655,"file":"packages/ui-media-player/src/playback.ts","action":"létrehozás","units":[133],"owner":"ui-media-player","checks":[2798,8630,8656],"uses":[780,8654,8656]}
+{"id":8658,"file":"packages/ui-media-player/src/gestures.ts","action":"létrehozás","units":[133],"owner":"ui-media-player","checks":[2798,8630],"uses":[780,2798]}
+{"id":8655,"file":"packages/ui-media-player/src/playback.ts","action":"létrehozás","units":[133],"owner":"ui-media-player","checks":[2798,8630,8656],"uses":[780,8654,8656,8659]}
+{"id":8659,"file":"packages/ui-media-player/src/seek-preview.ts","action":"létrehozás","units":[133],"owner":"ui-media-player","checks":[2798,8630],"uses":[2798,8654]}
 {"id":8656,"file":"packages/ui-media-player/test/playback.test.ts","action":"létrehozás","units":[133],"owner":"ui-media-player","checks":[8656],"uses":[2796]}
 {"id":8608,"file":"packages/ui-media-player/tsconfig.json","action":"létrehozás","units":[133],"owner":"ui-media-player","uses":[2796],"checks":[1591,2798]}
 {"id":8609,"file":"packages/ui-popover/tsconfig.json","action":"létrehozás","units":[133],"owner":"ui-popover","uses":[2800],"checks":[1591,2802]}

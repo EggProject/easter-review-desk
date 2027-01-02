@@ -1,8 +1,8 @@
 import { describe, expect, it } from "@effect/vitest"
-import { Effect, Schema } from "effect"
+import { Effect, Layer, Schema } from "effect"
 import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
-import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing"
+import { HtmlLocator, HtmlPlay, TestGlobalEvents } from "effect/ui/html/testing"
 import { Locator, TestHost } from "effect/ui/testing"
 import {
   MediaPlayer,
@@ -24,6 +24,8 @@ import {
   normalizeVolume
 } from "../src/media-player.ts"
 import type { PlaybackState } from "../src/media-player.ts"
+import { ObservePlaybackGestures } from "../src/gestures.ts"
+import { ObserveSeekPointer } from "../src/seek-preview.ts"
 
 const HarnessLabels = Schema.Struct({
   player: Schema.String,
@@ -70,6 +72,7 @@ const english: HarnessLabels = {
     playPause: "Play or pause",
     seekShort: "Seek 5 seconds",
     seekLong: "Seek 10 seconds",
+    frame: "Step one frame",
     seekPercent: "Seek to percent",
     seekEnds: "Start or end",
     volume: "Change volume",
@@ -93,6 +96,7 @@ const hungarian: HarnessLabels = {
     playPause: "Lejátszás vagy szünet",
     seekShort: "Ugrás 5 másodpercet",
     seekLong: "Ugrás 10 másodpercet",
+    frame: "Képkocka léptetése",
     seekPercent: "Ugrás százalékra",
     seekEnds: "Elejére vagy végére",
     volume: "Hangerő módosítása",
@@ -144,6 +148,7 @@ const VideoHarness = Html.component({
     VolumeRequested: ($, { volume }) =>
       $.evolve({ volume: normalizeVolume(volume) })
         .emit(PlaybackIntent.VolumeRequested({ volume })),
+    FrameStepRequested: ($, { direction }) => $.emit(PlaybackIntent.FrameStepRequested({ direction })),
     FullscreenToggleRequested: ($) =>
       $.evolve({ fullscreen: !$.model.fullscreen })
         .emit(PlaybackIntent.FullscreenToggleRequested())
@@ -154,6 +159,7 @@ const VideoHarness = Html.component({
     return MediaPlayer(h, {
       props: {
         label: h.props.labels.player,
+        shortcuts: h.props.labels.shortcuts,
         state: model,
         ...(speeds === undefined ? {} : { speeds }),
         ...(disabled === undefined ? {} : { disabled })
@@ -164,6 +170,7 @@ const VideoHarness = Html.component({
         PlaybackRateRequested: (event) => event,
         MuteToggleRequested: (event) => event,
         VolumeRequested: (event) => event,
+        FrameStepRequested: (event) => event,
         FullscreenToggleRequested: (event) => event
       },
       slots: {
@@ -172,8 +179,7 @@ const VideoHarness = Html.component({
             src: "/recording.webm",
             muted: true,
             playsInline: true,
-            class: "size-full",
-            onPress: PlaybackIntent.TogglePlaybackRequested()
+            class: "size-full"
           }),
           MediaPlayerControls(h, {
             class: "grid grid-cols-[auto_1fr_auto_auto]",
@@ -220,17 +226,6 @@ const VideoHarness = Html.component({
                 onPress: PlaybackIntent.FullscreenToggleRequested()
               })
             ]
-          }),
-          MediaPlayerShortcuts(h, {
-            props: {
-              labels: h.props.labels.shortcuts,
-              ...(disabled === undefined ? {} : { disabled }),
-              ...(speeds === undefined ? {} : { speeds })
-            },
-            onEmit: {
-              Opened: () => undefined,
-              Closed: () => undefined
-            }
           })
         ]
       }
@@ -257,7 +252,7 @@ const ShortcutsHarness = Html.component({
   },
   view: (h) =>
     MediaPlayerShortcuts(h, {
-      props: { labels: h.props.labels },
+      props: { labels: h.props.labels, active: true },
       onEmit: {
         Opened: () => ShortcutsHarnessMessage.Opened(),
         Closed: () => ShortcutsHarnessMessage.Closed()
@@ -277,7 +272,7 @@ const fullscreenButton = Locator.attr("data-slot", "media-player-fullscreen")
 const shortcuts = Locator.attr("data-slot", "media-player-shortcuts")
 const seekSlider = HtmlLocator.role("slider", { name: "Seek" })
 
-const layer = TestHost.layer()
+const layer = Layer.merge(TestHost.layer(), TestGlobalEvents.layer)
 
 describe("MediaPlayer", () => {
   it.effect("composes the real video, control bar, time, seek and speed controls", () =>
@@ -380,6 +375,29 @@ describe("MediaPlayer", () => {
       expect(play.root.emitted).toStrictEqual([])
     }).pipe(Effect.scoped, Effect.provide(layer)))
 
+  it.effect("previews the pointer position without seeking and pairs taps by region", () =>
+    Effect.gen(function*() {
+      const play = yield* HtmlPlay.make(VideoHarness, { state: baseState, labels: english })
+      const preview = Locator.attr("data-slot", "media-player-seek-preview")
+      yield* play.mounted(ObserveSeekPointer, 0.39)
+      yield* play.expect(preview).toHaveText("0:39")
+      yield* play.expect(time).toHaveText("0:10/1:40")
+      yield* play.mounted(ObserveSeekPointer, null)
+      yield* play.expect(preview).toHaveText("0:10")
+      yield* play.mounted(ObservePlaybackGestures, "ToggleControls")
+      yield* play.expect(player).toHaveAttribute("data-controls-hidden")
+      yield* play.mounted(ObservePlaybackGestures, "ToggleControls")
+      yield* play.expect(player).toHaveAttribute("data-controls-hidden", false)
+      yield* play.mounted(ObservePlaybackGestures, "SeekBackward")
+      yield* play.mounted(ObservePlaybackGestures, "SeekForward")
+      yield* play.mounted(ObservePlaybackGestures, "ToggleFullscreen")
+      expect(play.root.emitted).toStrictEqual([
+        PlaybackIntent.SeekRequested({ time: 0 }),
+        PlaybackIntent.SeekRequested({ time: 10 }),
+        PlaybackIntent.FullscreenToggleRequested()
+      ])
+    }).pipe(Effect.scoped, Effect.provide(layer)))
+
   it.effect("toggles playback from the video and play button and emits typed intents", () =>
     Effect.gen(function*() {
       const play = yield* HtmlPlay.make(VideoHarness, {
@@ -387,7 +405,7 @@ describe("MediaPlayer", () => {
         labels: english
       })
 
-      yield* play.click(video)
+      yield* play.mounted(ObservePlaybackGestures, "TogglePlayback")
       yield* play.expect(playButton).toHaveAttribute("data-paused", false)
       yield* play.expect(
         HtmlLocator.role("button", { name: english.pause })
@@ -484,13 +502,13 @@ describe("MediaPlayer", () => {
       yield* play.press("f")
       yield* play.expect(fullscreenButton).toHaveAttribute("data-fullscreen")
 
-      yield* play.keydown(player, "f", { ctrl: true })
+      yield* play.press("f", { ctrl: true })
       yield* play.expectIgnored()
-      yield* play.keydown(player, " ", { repeat: true })
+      yield* play.press(" ", { repeat: true })
       yield* play.expectIgnored()
-      yield* play.keydown(player, " ", { editable: true })
+      yield* play.press(" ", { editable: true })
       yield* play.expectIgnored()
-      yield* play.keydown(player, "Home")
+      yield* play.press("Home")
       yield* play.expectIgnored()
 
       yield* play.keydown(seekSlider, "End")
@@ -541,10 +559,9 @@ describe("MediaPlayer", () => {
       yield* disabled.expect(fullscreenButton).toHaveAttribute("disabled", "")
       yield* disabled.expect(speedButton).toHaveAttribute("disabled", "")
       yield* disabled.expect(seekSlider).toHaveAttribute("disabled", "")
-      yield* disabled.keydown(player, " ")
-      yield* disabled.expectIgnored()
       yield* disabled.focus(player)
-      yield* disabled.press("?")
+      expect(yield* TestGlobalEvents.fire("document", "keydown", { key: " " })).toBe(false)
+      expect(yield* TestGlobalEvents.fire("document", "keydown", { key: "?" })).toBe(false)
       yield* disabled.expect(
         HtmlLocator.role("dialog", { name: english.shortcuts.title })
       ).toBeAbsent()
@@ -558,6 +575,38 @@ describe("MediaPlayer", () => {
       yield* noTooltip.expect(
         Locator.inside(seek, Locator.className("review-desk-media-player-seek-preview"))
       ).toBeAbsent()
+    }).pipe(Effect.scoped, Effect.provide(layer)))
+
+  it.effect("keeps native button activation and lets nested controls use the remaining player shortcuts", () =>
+    Effect.gen(function*() {
+      const play = yield* HtmlPlay.make(VideoHarness, { state: baseState, labels: english })
+      yield* play.focus(fullscreenButton)
+      yield* play.press(" ")
+      yield* play.expectIgnored()
+      expect(play.root.emitted).toStrictEqual([])
+      yield* play.click(fullscreenButton)
+      yield* play.focus(seekSlider)
+      yield* play.press("k")
+      yield* play.focus(speedButton)
+      yield* play.press("m")
+      expect(play.root.emitted).toStrictEqual([
+        PlaybackIntent.FullscreenToggleRequested(),
+        PlaybackIntent.TogglePlaybackRequested(),
+        PlaybackIntent.MuteToggleRequested()
+      ])
+    }).pipe(Effect.scoped, Effect.provide(layer)))
+
+  it.effect("leaves shortcuts closed while the player has no focus", () =>
+    Effect.gen(function*() {
+      const play = yield* HtmlPlay.make(VideoHarness, {
+        state: baseState,
+        labels: english
+      })
+      expect(yield* TestGlobalEvents.fire("document", "keydown", { key: "?" })).toBe(false)
+      yield* play.expect(shortcuts).toBeAbsent()
+      yield* play.focus(player)
+      yield* play.press("?")
+      yield* play.expect(shortcuts).toExist()
     }).pipe(Effect.scoped, Effect.provide(layer)))
 
   it.effect("opens shortcuts with '?', marks the initial focus, lists the keys and closes on '?' and click", () =>
@@ -588,6 +637,7 @@ describe("MediaPlayer", () => {
         english.shortcuts.playPause,
         english.shortcuts.seekShort,
         english.shortcuts.seekLong,
+        english.shortcuts.frame,
         english.shortcuts.seekPercent,
         english.shortcuts.seekEnds,
         english.shortcuts.volume,
@@ -598,7 +648,7 @@ describe("MediaPlayer", () => {
         yield* play.expect(Locator.inside(shortcuts, Locator.text(label))).toExist()
       }
       for (const key of [
-        "Space", "K", "←", "→", "J", "L", "0–9", "Home", "End", "↑", "↓", "M", "<", ">", "F", "?"
+        "Space", "K", "←", "→", "J", "L", ",", ".", "0–9", "Home", "End", "↑", "↓", "M", "<", ">", "F", "?"
       ]) {
         yield* play.expect(Locator.inside(shortcuts, Locator.text(key))).toExist()
       }

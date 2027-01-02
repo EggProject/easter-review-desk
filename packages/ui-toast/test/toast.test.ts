@@ -75,7 +75,8 @@ const Gallery = Html.component({
 const ToastHarnessMessage = UiSchema.TaggedEnum({
   RequestedShow: {},
   DismissedToast: {},
-  ActionPressedToast: {}
+  ActionPressedToast: {},
+  PressedOutsideKey: {}
 })
 
 const ToastHarness = Html.component({
@@ -96,7 +97,8 @@ const ToastHarness = Html.component({
     ActionPressedToast: ($) =>
       $.evolve({ actions: (actions) => actions + 1 }).emit(
         ToastEvents.ActionPressed()
-      )
+      ),
+    PressedOutsideKey: ($) => $.model
   },
   view: (h, model) => {
     const withoutAction: ToastProps = {
@@ -114,8 +116,13 @@ const ToastHarness = Html.component({
     }
     return h.div(
       h.button
+        .attr("type", "button")
         .on("click", ToastHarnessMessage.RequestedShow())
         .children("Értesítés megjelenítése"),
+      h.button
+        .attr("type", "button")
+        .on("keydown", ToastHarnessMessage.PressedOutsideKey())
+        .children("Külső gomb"),
       Toaster(h, "Értesítések").children(
         model.visible
           ? Toast(h, {
@@ -215,6 +222,48 @@ describe("Toast", () => {
       yield* play.expect(toast).toBeAbsent()
       yield* play.expect(close).toBeAbsent()
       yield* play.expect(Locator.attr("role", "status")).toHaveText("hidden,0")
+      expect(play.root.emitted).toStrictEqual([ToastEvents.Dismissed()])
+    }).pipe(Effect.scoped, Effect.provide(TestHost.layer()))
+  )
+
+  it.effect("dismisses the focused notification on Escape, not during text entry or outside it", () =>
+    Effect.gen(function*() {
+      const play = yield* HtmlPlay.make(ToastHarness, { action: false })
+      const toast = Locator.attr("data-slot", "toast")
+      const status = Locator.attr("role", "status")
+      const show = HtmlLocator.role("button", {
+        name: "Értesítés megjelenítése"
+      })
+      const outside = HtmlLocator.role("button", { name: "Külső gomb" })
+      const close = HtmlLocator.role("button", { name: "Értesítés bezárása" })
+
+      yield* play.click(show)
+      yield* play.expect(toast).toExist()
+
+      yield* play.focus(outside)
+      yield* play.expect(outside).toBeFocused()
+      yield* play.keydown(outside, "Escape")
+      yield* play.expect(toast).toExist()
+      yield* play.expect(status).toHaveText("shown,0")
+      expect(play.root.emitted).toStrictEqual([])
+
+      yield* play.focus(close)
+      yield* play.expect(close).toBeFocused()
+      yield* play.keydown(close, "Enter")
+      yield* play.expectIgnored()
+      yield* play.expect(toast).toExist()
+      yield* play.keydown(close, "Escape", { editable: true })
+      yield* play.expectIgnored()
+      yield* play.expect(toast).toExist()
+      yield* play.keydown(close, "Escape", { composing: true })
+      yield* play.expectIgnored()
+      yield* play.expect(toast).toExist()
+      expect(play.root.emitted).toStrictEqual([])
+
+      yield* play.keydown(close, "Escape")
+      yield* play.expect(toast).toBeAbsent()
+      yield* play.expect(close).toBeAbsent()
+      yield* play.expect(status).toHaveText("hidden,0")
       expect(play.root.emitted).toStrictEqual([ToastEvents.Dismissed()])
     }).pipe(Effect.scoped, Effect.provide(TestHost.layer()))
   )

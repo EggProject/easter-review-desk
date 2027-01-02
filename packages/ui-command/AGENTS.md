@@ -1,7 +1,7 @@
 # @easter-review-desk/ui-command
 
 The shared command palette of the web application and the Chrome extension. It
-owns the search text and wraps the headless `Combobox` of `effect/ui/kit` in
+owns the search text and wraps the headless `Autocomplete` of `effect/ui/kit` in
 inline mode for filtering, highlighting and keyboard selection, and the kit
 `Dialog` for the dialog around it. The search field uses the shared
 `InputGroup` from `@easter-review-desk/ui-input-group/input-group`. The package
@@ -13,17 +13,20 @@ caller already translated.
 `@easter-review-desk/ui-command/command` exports:
 
 - `Command`, a headless `Html.component`. It takes `CommandProps`: `items`
-  (one `ComboboxItem` per option with `value`, `label`, optional `group` and
+  (one `AutocompleteItem` per option with `value`, `label`, optional `group` and
   optional `disabled`), optional `filter` (default `"contains"`, or `"none"`
   when the caller filters `items` itself) and optional `locale`. The search
   text lives in its Model and starts empty. Its `onEmit` receives the typed
   `CommandEvents`: `QueryChanged` (`query`) on every edit of the search field
   and `Picked` (`value`) when an option is chosen with Enter or a click. The
-  options are matched against each item's `label`. The `view` closure receives:
+  options are matched against each item's `label`. Opening the palette highlights
+  the first available command. Enter and a pointer click each activate a match
+  once, including an exact match that leaves the search text unchanged. The `view` closure receives:
   - `query`: the current search text, for a controlled field.
   - `root(element)`: the root container (`data-slot="command"`).
   - `input(element)`: decorates an `InputGroupInput` element with the combobox
     behavior and `data-slot="command-input"`.
+  - `inputAddon(element)` focuses the input when the user clicks the search icon.
   - `list(element)`: the listbox (`data-slot="command-list"`).
   - `empty(element)`: the live region whose children show while no item
     matches (`data-slot="command-empty"`).

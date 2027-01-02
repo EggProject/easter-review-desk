@@ -21,6 +21,8 @@ const HarnessProps = Schema.Struct({
   step: Schema.optional(Schema.Number),
   minSize: Schema.optional(Schema.Number),
   maxSize: Schema.optional(Schema.Number),
+  firstDefaultSize: Schema.optional(Schema.Number),
+  secondDefaultSize: Schema.optional(Schema.Number),
   initialSizes: Schema.optional(Schema.Array(Schema.Number))
 })
 
@@ -55,13 +57,13 @@ const Harness = Html.component({
         panels: [
           {
             content: "Inbox",
-            defaultSize: 50,
+            defaultSize: h.props.firstDefaultSize ?? 50,
             minSize: h.props.minSize,
             maxSize: h.props.maxSize
           },
           {
             content: "Decisions",
-            defaultSize: 50,
+            defaultSize: h.props.secondDefaultSize ?? 50,
             minSize: h.props.minSize,
             maxSize: h.props.maxSize
           }
@@ -106,9 +108,11 @@ const statusLocator = Locator.attr("role", "status")
 const pointerAt = (
   x: number,
   y: number,
-  pointerId = 1
+  pointerId = 1,
+  button = 0,
+  pointerType: "mouse" | "touch" | "pen" = "mouse"
 ): Html.PointerPayload => ({
-  button: 0,
+  button,
   x,
   y,
   shift: false,
@@ -116,7 +120,7 @@ const pointerAt = (
   alt: false,
   meta: false,
   pointerId,
-  pointerType: "mouse"
+  pointerType
 })
 
 const measured = Layer.merge(
@@ -271,6 +275,54 @@ describe("Resizable", () => {
     }).pipe(Effect.scoped, Effect.provide(TestHost.layer()))
   )
 
+  it.effect("clamps an initial defaultSize above the maximum and shares the difference", () =>
+    Effect.gen(function*() {
+      const play = yield* HtmlPlay.make(Harness, {
+        firstDefaultSize: 90,
+        secondDefaultSize: 10,
+        maxSize: 80
+      })
+
+      yield* play.expect(firstPanelLocator).toHaveAttribute(
+        "data-size",
+        "80"
+      )
+      yield* play.expect(secondPanelLocator).toHaveAttribute(
+        "data-size",
+        "20"
+      )
+      yield* play.expect(separatorLocator).toHaveAttributes({
+        "aria-valuenow": "80",
+        "aria-valuemin": "20",
+        "aria-valuemax": "80"
+      })
+    }).pipe(Effect.scoped, Effect.provide(TestHost.layer()))
+  )
+
+  it.effect("clamps an initial defaultSize below the minimum and shares the difference", () =>
+    Effect.gen(function*() {
+      const play = yield* HtmlPlay.make(Harness, {
+        firstDefaultSize: 10,
+        secondDefaultSize: 90,
+        minSize: 20
+      })
+
+      yield* play.expect(firstPanelLocator).toHaveAttribute(
+        "data-size",
+        "20"
+      )
+      yield* play.expect(secondPanelLocator).toHaveAttribute(
+        "data-size",
+        "80"
+      )
+      yield* play.expect(separatorLocator).toHaveAttributes({
+        "aria-valuenow": "20",
+        "aria-valuemin": "20",
+        "aria-valuemax": "80"
+      })
+    }).pipe(Effect.scoped, Effect.provide(TestHost.layer()))
+  )
+
   it.effect("lets the parent own the sizes when they are passed in", () =>
     Effect.gen(function*() {
       const play = yield* HtmlPlay.make(Harness, {
@@ -392,6 +444,152 @@ describe("Resizable", () => {
       )
     }).pipe(Effect.scoped, Effect.provide(measured))
   )
+
+  it.effect("updates the sizes when a drag returns to the starting point and to the boundary", () =>
+    Effect.gen(function*() {
+      const play = yield* HtmlPlay.make(Harness, {
+        step: 5,
+        minSize: 20,
+        maxSize: 80
+      })
+
+      yield* play.fire(
+        separatorLocator,
+        "pointerdown",
+        pointerAt(100, 50)
+      )
+      yield* play.fire(
+        separatorLocator,
+        "pointermove",
+        pointerAt(260, 50)
+      )
+      yield* play.expect(statusLocator).toHaveText("80,20:1")
+      yield* play.fire(
+        separatorLocator,
+        "pointermove",
+        pointerAt(180, 50)
+      )
+      yield* play.expect(statusLocator).toHaveText("80,20:1")
+      yield* play.fire(
+        separatorLocator,
+        "pointermove",
+        pointerAt(100, 50)
+      )
+      yield* play.expect(statusLocator).toHaveText("50,50:2")
+      yield* play.expect(firstPanelLocator).toHaveAttribute(
+        "data-size",
+        "50"
+      )
+      yield* play.fire(
+        separatorLocator,
+        "pointermove",
+        pointerAt(160, 50)
+      )
+      yield* play.expect(statusLocator).toHaveText("80,20:3")
+      yield* play.fire(
+        separatorLocator,
+        "pointermove",
+        pointerAt(180, 50)
+      )
+      yield* play.expect(statusLocator).toHaveText("80,20:3")
+      yield* play.fire(
+        separatorLocator,
+        "pointerup",
+        pointerAt(180, 50)
+      )
+      yield* play.expect(groupLocator).toHaveAttribute(
+        "data-dragging",
+        false
+      )
+      expect(play.root.emitted).toStrictEqual([
+        HarnessEvents.Resized({ sizes: [80, 20] }),
+        HarnessEvents.Resized({ sizes: [50, 50] }),
+        HarnessEvents.Resized({ sizes: [80, 20] })
+      ])
+    }).pipe(Effect.scoped, Effect.provide(measured)))
+
+  it.effect("applies the last pointer movement when start, moves and stop arrive synchronously", () =>
+    Effect.gen(function*() {
+      const root = yield* TestHost.mount(Harness, { step: 5 })
+
+      yield* TestHost.settle
+      const separator = root.get(separatorLocator)
+      Locator.fire(separator, "pointerdown", pointerAt(100, 50))
+      Locator.fire(separator, "pointermove", pointerAt(160, 50))
+      Locator.fire(separator, "pointermove", pointerAt(180, 50))
+      Locator.fire(separator, "pointermove", pointerAt(170, 50))
+      Locator.fire(separator, "pointerup", pointerAt(170, 50))
+      yield* TestHost.settle
+
+      const first = root.get(firstPanelLocator)
+      if (first._tag !== "Element") {
+        throw new Error("expected the first panel element")
+      }
+      expect(first.attrs["data-size"]).toBe("85")
+      const second = root.get(secondPanelLocator)
+      if (second._tag !== "Element") {
+        throw new Error("expected the second panel element")
+      }
+      expect(second.attrs["data-size"]).toBe("15")
+      expect(Locator.textOf(root.get(statusLocator))).toBe("85,15:1")
+      const group = root.get(groupLocator)
+      if (group._tag !== "Element") {
+        throw new Error("expected the group element")
+      }
+      expect(group.attrs["data-dragging"]).toBeUndefined()
+      expect(root.emitted).toStrictEqual([
+        HarnessEvents.Resized({ sizes: [85, 15] })
+      ])
+    }).pipe(Effect.scoped, Effect.provide(measured)))
+
+  it.effect("ignores drags started with a non-primary mouse button", () =>
+    Effect.gen(function*() {
+      const play = yield* HtmlPlay.make(Harness, { step: 5 })
+
+      yield* play.fire(
+        separatorLocator,
+        "pointerdown",
+        pointerAt(100, 50, 1, 2)
+      )
+      yield* play.expectIgnored()
+      yield* play.expect(groupLocator).toHaveAttribute(
+        "data-dragging",
+        false
+      )
+      yield* play.fire(
+        separatorLocator,
+        "pointerdown",
+        pointerAt(100, 50, 1, 1)
+      )
+      yield* play.expectIgnored()
+      yield* play.expect(groupLocator).toHaveAttribute(
+        "data-dragging",
+        false
+      )
+      yield* play.fire(
+        separatorLocator,
+        "pointerdown",
+        pointerAt(100, 50)
+      )
+      yield* play.expect(groupLocator).toHaveAttribute(
+        "data-dragging",
+        ""
+      )
+      yield* play.fire(
+        separatorLocator,
+        "pointermove",
+        pointerAt(160, 50)
+      )
+      yield* play.expect(statusLocator).toHaveText("80,20:1")
+      yield* play.fire(
+        separatorLocator,
+        "pointerup",
+        pointerAt(160, 50)
+      )
+      expect(play.root.emitted).toStrictEqual([
+        HarnessEvents.Resized({ sizes: [80, 20] })
+      ])
+    }).pipe(Effect.scoped, Effect.provide(measured)))
 
   it.effect("keeps a disabled separator out of the tab order and ignores input", () =>
     Effect.gen(function*() {

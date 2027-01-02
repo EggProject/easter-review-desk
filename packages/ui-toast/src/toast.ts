@@ -27,7 +27,8 @@ export type ToastEvents = typeof ToastEvents.Type
 
 const ToastMessage = UiSchema.TaggedEnum({
   PressedClose: {},
-  PressedAction: {}
+  PressedAction: {},
+  PressedEscape: {}
 })
 
 const classOf = (slot: string) => "review-desk-" + slot
@@ -108,7 +109,8 @@ export const Toast = Html.component({
   init: () => null,
   update: {
     PressedClose: ($) => $.emit(ToastEvents.Dismissed()),
-    PressedAction: ($) => $.emit(ToastEvents.ActionPressed())
+    PressedAction: ($) => $.emit(ToastEvents.ActionPressed()),
+    PressedEscape: ($) => $.emit(ToastEvents.Dismissed())
   },
   view: (h) => {
     const type = h.props.type ?? "info"
@@ -122,6 +124,14 @@ export const Toast = Html.component({
         role: "group",
         "aria-label": h.props.typeLabel
       })
+      .on(
+        "keydown",
+        ({ key, composing, editable }) =>
+          key === "Escape" && !composing && !editable
+            ? ToastMessage.PressedEscape()
+            : undefined,
+        { preventDefault: true }
+      )
       .children(
         h.div
           .class(classOf("toast-content"))

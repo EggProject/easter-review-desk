@@ -52,7 +52,8 @@ const Harness = Html.component({
   name: "CommandHarness",
   props: Schema.Struct({
     language: Schema.Literals(["hu", "en"]),
-    rejectClose: Schema.Boolean
+    rejectClose: Schema.Boolean,
+    disableInbox: Schema.optional(Schema.Boolean)
   }),
   model: Schema.Struct({
     open: Schema.Boolean,
@@ -77,7 +78,7 @@ const Harness = Html.component({
   view: (h, model) => {
     const labels = words[h.props.language]
     const items = [
-      { value: labels.inbox, label: labels.inbox, group: "navigation" },
+      { value: labels.inbox, label: labels.inbox, group: "navigation", disabled: h.props.disableInbox === true },
       {
         value: labels.decisions,
         label: labels.decisions,
@@ -287,6 +288,41 @@ describe("Command", () => {
         .toHaveCount(2)
     }))
 
+  it.effect("activates the highlighted first command on Enter, including when the first row is disabled", () =>
+    Effect.gen(function*() {
+      const labels = words.en
+      for (const disableInbox of [false, true]) {
+        const play = yield* HtmlPlay.make(Harness, { language: "en", rejectClose: false, disableInbox })
+        yield* play.click(HtmlLocator.role("button", { name: labels.keys }))
+        const first = disableInbox ? labels.decisions : labels.inbox
+        yield* play.expect(HtmlLocator.role("option", { name: first })).toHaveAttribute("data-highlighted")
+        yield* play.keydown(HtmlLocator.role("combobox"), "Enter")
+        yield* play.expect(HtmlLocator.role("dialog", { name: labels.palette })).toBeAbsent()
+        expect(play.root.emitted).toStrictEqual([CommandEvents.Picked({ value: first })])
+      }
+    }).pipe(Effect.scoped, Effect.provide(TestHost.layer()))
+  )
+
+  it.effect("picks a clicked exact match once and ignores Enter on an empty result", () =>
+    Effect.gen(function*() {
+      const labels = words.en
+      const play = yield* HtmlPlay.make(Harness, { language: "en", rejectClose: false })
+      yield* play.click(HtmlLocator.role("button", { name: labels.keys }))
+      const input = HtmlLocator.role("combobox")
+      yield* play.type(input, "0000000")
+      yield* play.keydown(input, "Enter")
+      yield* play.expectIgnored()
+      yield* play.expect(Locator.text(labels.empty)).toExist()
+      yield* play.type(input, labels.decisions)
+      yield* play.click(HtmlLocator.role("option", { name: labels.decisions }))
+      expect(play.root.emitted).toStrictEqual([
+        CommandEvents.QueryChanged({ query: "0000000" }),
+        CommandEvents.QueryChanged({ query: labels.decisions }),
+        CommandEvents.Picked({ value: labels.decisions })
+      ])
+    }).pipe(Effect.scoped, Effect.provide(TestHost.layer()))
+  )
+
   it.effect("opens the dialog, filters the grouped list and picks with Enter", () =>
     Effect.gen(function*() {
       const play = yield* HtmlPlay.make(Harness, {
@@ -359,6 +395,32 @@ describe("Command", () => {
         CommandEvents.QueryChanged({ query: "0000000" }),
         CommandEvents.QueryChanged({ query: labels.decisions }),
         CommandEvents.Picked({ value: labels.decisions })
+      ])
+    }).pipe(Effect.scoped, Effect.provide(TestHost.layer()))
+  )
+
+  it.effect("focuses the search field when the search icon is clicked", () =>
+    Effect.gen(function*() {
+      const play = yield* HtmlPlay.make(Harness, {
+        language: "en",
+        rejectClose: false
+      })
+      const labels = words.en
+      const dialog = HtmlLocator.role("dialog", { name: labels.palette })
+      const input = HtmlLocator.role("combobox")
+      const icon = Locator.attr("class", "review-desk-command-input-icon")
+
+      yield* play.click(HtmlLocator.role("button", { name: labels.keys }))
+      yield* play.expect(dialog).toExist()
+      yield* play.expect(icon).toExist()
+
+      yield* play.click(icon)
+      yield* play.expect(input).toBeFocused()
+
+      yield* play.type(input, labels.inbox)
+      yield* play.expect(input).toHaveValue(labels.inbox)
+      expect(play.root.emitted).toStrictEqual([
+        CommandEvents.QueryChanged({ query: labels.inbox })
       ])
     }).pipe(Effect.scoped, Effect.provide(TestHost.layer()))
   )

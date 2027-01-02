@@ -41,8 +41,9 @@ unless disabled. A separator with `withHandle` contains the
 `review-desk-resizable-handle-bar` grip. Arrow keys along the split move the
 separator by `step`; Home and End move it to the bounds of the adjacent
 panels, and a press drags it with pointer capture using the measured group
-size. Both directions clamp the neighbouring panels to their minimum and
-maximum.
+size. Initial shares and later movements respect panel limits. Primary
+pointer release applies the last position, including a return to the start
+or a release before measurement completes.
 
 ## Styles
 

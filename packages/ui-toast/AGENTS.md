@@ -18,7 +18,8 @@ queue and no timer in the package.
   `toast-icon`, `toast-title`, `toast-description`, `toast-action` and
   `toast-close`, with `data-type` set to the resolved type and `role="group"`
   labelled by `typeLabel`.
-- `ToastEvents`: `Dismissed` when the close button is pressed and
+- `ToastEvents` reports `Dismissed` on a close button press or Escape within
+  the focused toast. Input and text composition retain Escape. It reports
   `ActionPressed` when the optional action button is pressed. The caller
   decides whether to remove the notification from its own state; the action
   does not dismiss it.

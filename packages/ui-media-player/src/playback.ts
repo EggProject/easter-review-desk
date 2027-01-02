@@ -19,7 +19,8 @@ export const PlaybackIntent = UiSchema.TaggedEnum({
   PlaybackRateRequested: { rate: Schema.Number },
   MuteToggleRequested: {},
   VolumeRequested: { volume: Schema.Number },
-  FullscreenToggleRequested: {}
+  FullscreenToggleRequested: {},
+  FrameStepRequested: { direction: Schema.Literals([-1, 1]) }
 })
 
 export type PlaybackIntent = typeof PlaybackIntent.Type
@@ -165,6 +166,11 @@ export function keyboardIntent(
   const key = input.key
   const lowercase = key.length === 1 ? key.toLowerCase() : key
 
+  if (key === "," || key === ".") {
+    return normalized.paused && normalized.duration > 0
+      ? PlaybackIntent.FrameStepRequested({ direction: key === "," ? -1 : 1 })
+      : undefined
+  }
   if (key === " " || lowercase === "k") {
     return input.repeat === true
       ? undefined

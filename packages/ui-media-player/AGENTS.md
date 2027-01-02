@@ -12,6 +12,10 @@ itself.
 - `src/playback.ts` holds the playback state and control intent schemas, the
   default playback rates and steps, and the pure normalization, formatting,
   seeking, volume and keyboard helpers. `test/playback.test.ts` covers them.
+- `src/gestures.ts` distinguishes single taps from paired taps in the three
+  regions of the video. The gesture listener is scoped to the mounted player.
+- `src/seek-preview.ts` renders the time at the pointer position. Leaving the
+  timeline restores the current playback time.
 - `src/controls.ts` holds the control bar and its parts:
   `MediaPlayerControls`, `MediaPlayerControlsOverlay`, `MediaPlayerPlay`,
   `MediaPlayerTime`, `MediaPlayerSeek`, `MediaPlayerFullscreen` and
@@ -35,15 +39,16 @@ used by the recording player: `MediaPlayer`, `MediaPlayerControls`,
 
 The caller supplies every translated label and the state:
 
-- `MediaPlayer` takes `label`, `state`, optional `speeds`, `disabled` and
+- `MediaPlayer` takes `label`, `state`, optional `shortcuts`, `speeds`, `disabled` and
   `dir`. It draws the dark region with a keyboard handler that emits typed
   `PlaybackIntent` events: toggle playback, seek, playback rate, mute toggle,
-  volume and fullscreen toggle. Its `content` slot receives the video and the
+  volume, frame steps and fullscreen toggle. Its `content` slot receives the
   controls.
 - `MediaPlayerVideo` is an `h`-first function returning the chainable
   `<video>` builder (`data-slot="media-player-video"`, `playsinline` by
-  default). The caller chains media event handlers and passes `onPress` to
-  emit a playback intent on a click.
+  default). The caller chains media event handlers. A mouse click requests
+  playback or pause. A single touch shows or hides the controls. A double tap
+  on either side seeks ten seconds. A double tap in the middle toggles fullscreen.
 - `MediaPlayerControls` and `MediaPlayerControlsOverlay` draw the controls
   bar and its gradient. Extra classes and children are appended.
 - `MediaPlayerPlay` and `MediaPlayerFullscreen` are buttons with both icons
@@ -61,14 +66,17 @@ The caller supplies every translated label and the state:
   `PlaybackRateRequested` when a speed is picked. It draws nothing when no
   speeds are offered.
 - `MediaPlayerShortcuts` is an `Html.component` around the in-place kit
-  `Dialog`. It opens and closes with `?`, closes with Escape or its close
+  `Dialog`. Its `active` flag follows focus inside the player. It opens and
+  closes with `?`, closes with Escape or its close
   button, cycles focus between the close button and the shortcut list on Tab
   and emits `Opened` and `Closed`. Its rows list only the shortcuts this
   package implements; every label comes from the caller.
 - Keyboard shortcuts on the player: Space/K toggles playback, M toggles mute,
   F toggles fullscreen, ArrowLeft/Right seeks 5 seconds, J/L seeks 10 seconds,
   ArrowUp/Down changes volume by 0.1, 0–9 seeks to 0–90 percent, Home/End seeks
-  to the edges, and `<`/`>` steps through the offered playback rates.
+  to the edges, and `<`/`>` steps through the offered playback rates. While
+  paused, comma and period request one frame in either direction. The caller
+  knows the frame rate of the recording. Space on a button activates that button.
 
 The caller translates the returned intents into media element actions and
 feeds the resulting state back as `state`. The package has no copy, no

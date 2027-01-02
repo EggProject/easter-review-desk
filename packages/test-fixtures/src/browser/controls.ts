@@ -37,6 +37,7 @@ export async function complexLabels(language: Language) {
         playPause: translate("video.playPause"),
         seekShort: translate("video.seek", { count: 5, seconds: 5 }),
         seekLong: translate("video.seek", { count: 10, seconds: 10 }),
+        frame: translate("video.frame"),
         seekPercent: translate("video.percent"),
         seekEnds: translate("video.ends"),
         volume: translate("video.volume"),

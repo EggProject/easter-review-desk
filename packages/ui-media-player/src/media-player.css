@@ -51,6 +51,11 @@
   transition: opacity 200ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
+.review-desk-media-player[data-controls-hidden] .review-desk-media-player-controls:not(:focus-within) {
+  pointer-events: none;
+  opacity: 0;
+}
+
 .review-desk-media-player-controls[data-visible] {
   pointer-events: auto;
   opacity: 1;

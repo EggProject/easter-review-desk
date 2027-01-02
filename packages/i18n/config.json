@@ -54,6 +54,8 @@
   ],
   "literalGate": {
     "words": [
+      { "pattern": "^Command(?:SearchInput|Option)$", "reason": "References for the command palette search field and the active option." },
+      { "pattern": "^pointer(?:move|leave)$", "reason": "Pointer event types observed by the seek preview." },
       { "pattern": "^×$", "reason": "Multiplication sign after the numeric playback rate." },
       { "pattern": "^(?:alert-dialog-(?:header|footer)|dialog-header|command(?:-dialog(?:-viewport)?|-input-wrapper)?|review-desk-command(?:-(?:input(?:-icon|-wrapper|-group|-addon)?|list|empty|group(?:-label)?|item|dialog(?:-portal|-overlay|-viewport|-content|-header|-title|-description)?))?|review-desk-context-menu-(?:trigger|portal|content|item))$", "reason": "The parts of the alert dialog, command palette and context menu." },
       { "pattern": "^(?:toast(?:-content|-icon|-body|-title|-description|er)?|additions text)$", "reason": "The notification slots and the aria-relevant token list of the live region." },

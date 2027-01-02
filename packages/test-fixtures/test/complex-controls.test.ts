@@ -26,7 +26,8 @@ for (const language of ["hu", "en"] as const) {
       const player = HtmlLocator.role("region", { name: media.recording })
       const state = { currentTime: 0, duration: 8, paused: true, playbackRate: 1, muted: true, volume: 1, fullscreen: false }
       yield* play.mounted(AttachVideo, { state, buffered: 8 })
-      yield* play.keydown(player, "ArrowRight")
+      yield* play.focus(player)
+      yield* play.press("ArrowRight")
       const seek = AttachVideo({ intent: PlaybackIntent.SeekRequested({ time: 5 }), sequence: 1 })
       yield* play.expectMount(seek)
       yield* play.expect(clock).toHaveText("0:00")

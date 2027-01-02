@@ -43,11 +43,12 @@ const ResizableMessage = UiSchema.TaggedEnum({
     y: Schema.Number
   },
   MeasuredDrag: {
+    dragId: Schema.Number,
     separator: Schema.Number,
-    deltaPercent: Schema.Number,
-    length: Schema.Number
+    groupLength: Schema.Number
   },
-  EndedDrag: { pointerId: Schema.Number },
+  EndedDrag: { pointerId: Schema.Number, x: Schema.Number, y: Schema.Number },
+  CancelledDrag: { pointerId: Schema.Number },
   PressedKey: { separator: Schema.Number, key: Schema.String }
 })
 
@@ -59,7 +60,11 @@ const ResizableModel = Schema.Struct({
   pointer: Schema.Number,
   startX: Schema.Number,
   startY: Schema.Number,
-  startSizes: Schema.Array(Schema.Number)
+  startSizes: Schema.Array(Schema.Number),
+  dragX: Schema.Number,
+  dragY: Schema.Number,
+  groupLength: Schema.Number,
+  dragId: Schema.Number
 })
 
 type ResizableModel = typeof ResizableModel.Type
@@ -86,6 +91,13 @@ const exact = (value: number): number => Number(value.toFixed(6))
 const formatNumber = (value: number): string =>
   String(Number(value.toFixed(3)))
 
+const sameSizes = (
+  left: ReadonlyArray<number>,
+  right: ReadonlyArray<number>
+): boolean =>
+  left.length === right.length &&
+  left.every((size, index) => size === right[index])
+
 const normalizeSizes = (
   values: ReadonlyArray<number>
 ): ReadonlyArray<number> => {
@@ -102,6 +114,85 @@ const normalizeSizes = (
     .slice(0, -1)
     .reduce((sum, value) => sum + value, 0)
   return [...scaled.slice(0, -1), exact(100 - prefix)]
+}
+
+const panelLimits = (
+  props: ResizableProps,
+  index: number
+): { readonly min: number; readonly max: number } => {
+  const panel = props.panels[index]
+  const rawMin = panel?.minSize ?? 0
+  const rawMax = panel?.maxSize ?? 100
+  const min = Number.isFinite(rawMin)
+    ? clampNumber(rawMin, 0, 100)
+    : 0
+  const max = Number.isFinite(rawMax)
+    ? clampNumber(rawMax, 0, 100)
+    : 100
+  return min <= max ? { min, max } : { min: max, max: min }
+}
+
+const constrainInitialSizes = (
+  props: ResizableProps,
+  desired: ReadonlyArray<number>
+): ReadonlyArray<number> => {
+  const count = desired.length
+  if (count === 0) return []
+  const limits = desired.map((_, index) => panelLimits(props, index))
+  const sizes = desired.slice()
+  for (let pass = 0; pass <= count; pass += 1) {
+    let total = 0
+    for (let index = 0; index < count; index += 1) {
+      const limit = limits[index]
+      const size = clampNumber(
+        sizes[index] ?? 0,
+        limit?.min ?? 0,
+        limit?.max ?? 100
+      )
+      sizes[index] = size
+      total += size
+    }
+    const difference = exact(100 - total)
+    if (difference === 0) break
+    const eligible: Array<number> = []
+    let weightTotal = 0
+    for (let index = 0; index < count; index += 1) {
+      const limit = limits[index]
+      const size = sizes[index] ?? 0
+      if (
+        (difference > 0 && size < (limit?.max ?? 100)) ||
+        (difference < 0 && size > (limit?.min ?? 0))
+      ) {
+        eligible.push(index)
+        weightTotal += size
+      }
+    }
+    if (eligible.length === 0) break
+    let remaining = difference
+    for (let position = 0; position < eligible.length; position += 1) {
+      const index = eligible[position]
+      if (index === undefined) continue
+      const size = sizes[index] ?? 0
+      const last = position === eligible.length - 1
+      const share = last
+        ? remaining
+        : weightTotal > 0
+        ? exact(difference * (size / weightTotal))
+        : exact(difference / eligible.length)
+      sizes[index] = exact(size + share)
+      if (!last) remaining = exact(remaining - share)
+    }
+  }
+  return sizes.map((value, index) => {
+    const limit = limits[index]
+    return exact(
+      clampNumber(
+        value,
+        limit?.min ?? 0,
+        limit?.max ?? 100
+      )
+    )
+  })
 }
 
 const initialSizes = (
@@ -124,7 +215,10 @@ const initialSizes = (
   })
   const remaining = Math.max(0, 100 - specifiedTotal)
   const fallback = unspecified > 0 ? remaining / unspecified : 0
-  return normalizeSizes(raw.map((value) => value ?? fallback))
+  return constrainInitialSizes(
+    props,
+    normalizeSizes(raw.map((value) => value ?? fallback))
+  )
 }
 
 const layoutOf = (
@@ -137,22 +231,6 @@ const layoutOf = (
   ) return normalizeSizes(props.sizes)
   if (model.sizes.length === count) return model.sizes
   return initialSizes(props)
-}
-
-const panelLimits = (
-  props: ResizableProps,
-  index: number
-): { readonly min: number; readonly max: number } => {
-  const panel = props.panels[index]
-  const rawMin = panel?.minSize ?? 0
-  const rawMax = panel?.maxSize ?? 100
-  const min = Number.isFinite(rawMin)
-    ? clampNumber(rawMin, 0, 100)
-    : 0
-  const max = Number.isFinite(rawMax)
-    ? clampNumber(rawMax, 0, 100)
-    : 100
-  return min <= max ? { min, max } : { min: max, max: min }
 }
 
 interface ResizeBounds {
@@ -202,9 +280,6 @@ const resizePair = (
     clampNumber(nextLeft, bounds.low, bounds.high)
   )
   const movedRight = exact(bounds.total - movedLeft)
-  if (movedLeft === left && movedRight === right) {
-    return undefined
-  }
   return sizes.map((size, index) =>
     index === separator
       ? movedLeft
@@ -214,14 +289,61 @@ const resizePair = (
   )
 }
 
+interface DragChanges {
+  readonly dragging?: number
+  readonly pointer?: number
+  readonly startX?: number
+  readonly startY?: number
+  readonly dragX?: number
+  readonly dragY?: number
+  readonly startSizes?: Array<number>
+  readonly groupLength?: number
+}
+
+const clearedDrag = (): DragChanges => ({
+  dragging: -1,
+  pointer: -1,
+  startX: 0,
+  startY: 0,
+  dragX: 0,
+  dragY: 0,
+  startSizes: [],
+  groupLength: 0
+})
+
 const reportSizes = (
   $: ResizableUpdate,
-  next: ReadonlyArray<number>
+  next: ReadonlyArray<number>,
+  changes?: DragChanges
 ) => {
   const event = ResizableEvents.Resized({ sizes: next })
-  return $.props.sizes !== undefined
-    ? $.emit(event)
-    : $.evolve({ sizes: [...next] }).emit(event)
+  if ($.props.sizes !== undefined) {
+    return changes === undefined
+      ? $.emit(event)
+      : $.evolve(changes).emit(event)
+  }
+  return $.evolve(
+    changes === undefined
+      ? { sizes: [...next] }
+      : { sizes: [...next], ...changes }
+  ).emit(event)
+}
+
+const resizeFromPointer = (
+  $: ResizableUpdate,
+  separator: number,
+  x: number,
+  y: number,
+  groupLength: number,
+  changes: DragChanges
+) => {
+  const { startSizes, startX, startY } = $.model
+  const left = startSizes[separator]
+  if (left === undefined || startSizes.length !== $.props.panels.length) return $.evolve(changes)
+  const delta = $.props.orientation === "vertical" ? y - startY : x - startX
+  const next = resizePair($.props, startSizes, separator, left + delta / groupLength * 100)
+  if (next === undefined || sameSizes(next, layoutOf($.props, $.model))) return $.evolve(changes)
+  return reportSizes($, next, changes)
 }
 
 const handlesKey = (
@@ -246,7 +368,11 @@ const ResizableGroup = Html.component({
     pointer: -1,
     startX: 0,
     startY: 0,
-    startSizes: []
+    startSizes: [],
+    dragX: 0,
+    dragY: 0,
+    groupLength: 0,
+    dragId: 0
   }),
   update: {
     StartedDrag: ($, { separator, pointerId, x, y }) => {
@@ -254,13 +380,32 @@ const ResizableGroup = Html.component({
         $.props.disabled === true || separator < 0 ||
         separator >= $.props.panels.length - 1
       ) return $.model
+      const dragId = $.model.dragId + 1
+      const vertical = $.props.orientation === "vertical"
       return $.evolve({
         dragging: separator,
         pointer: pointerId,
         startX: x,
         startY: y,
-        startSizes: [...layoutOf($.props, $.model)]
-      })
+        startSizes: [...layoutOf($.props, $.model)],
+        dragX: x,
+        dragY: y,
+        groupLength: 0,
+        dragId
+      }).run(
+        HtmlCommand.measure(group, (box) => {
+          const measuredLength = Option.isNone(box)
+            ? 0
+            : vertical
+            ? box.value.height
+            : box.value.width
+          return ResizableMessage.MeasuredDrag({
+            dragId,
+            separator,
+            groupLength: measuredLength > 0 ? measuredLength : 0
+          })
+        })
+      )
     },
     MovedDrag: ($, { separator, pointerId, x, y }) => {
       if (
@@ -268,63 +413,26 @@ const ResizableGroup = Html.component({
         $.model.dragging !== separator ||
         $.model.pointer !== pointerId
       ) return $.model
-      const vertical = $.props.orientation === "vertical"
-      const delta = vertical
-        ? y - $.model.startY
-        : x - $.model.startX
-      return $.run(
-        HtmlCommand.measure(group, (box) => {
-          if (Option.isNone(box)) {
-            return ResizableMessage.MeasuredDrag({
-              separator,
-              deltaPercent: 0,
-              length: 0
-            })
-          }
-          const length = vertical
-            ? box.value.height
-            : box.value.width
-          if (length <= 0) {
-            return ResizableMessage.MeasuredDrag({
-              separator,
-              deltaPercent: 0,
-              length: 0
-            })
-          }
-          return ResizableMessage.MeasuredDrag({
-            separator,
-            deltaPercent: (delta / length) * 100,
-            length
-          })
-        })
-      )
+      if ($.model.groupLength <= 0) return $.model
+      return resizeFromPointer($, separator, x, y, $.model.groupLength, {})
     },
-    MeasuredDrag: ($, { separator, deltaPercent, length }) => {
-      if (
-        $.props.disabled === true ||
-        $.model.dragging !== separator || length <= 0 ||
-        $.model.startSizes.length !== $.props.panels.length
-      ) return $.model
-      const left = $.model.startSizes[separator]
-      if (left === undefined) return $.model
-      const next = resizePair(
-        $.props,
-        $.model.startSizes,
-        separator,
-        left + deltaPercent
-      )
-      return next === undefined ? $.model : reportSizes($, next)
+    MeasuredDrag: ($, { dragId, separator, groupLength }) => {
+      if ($.model.dragId !== dragId || $.model.startSizes.length === 0) return $.model
+      if (groupLength <= 0 || $.props.disabled === true) return $.evolve(clearedDrag())
+      if ($.model.dragging !== -1) return $.evolve({ groupLength })
+      return resizeFromPointer($, separator, $.model.dragX, $.model.dragY, groupLength, clearedDrag())
     },
-    EndedDrag: ($, { pointerId }) =>
-      $.model.pointer === pointerId
-        ? $.evolve({
-          dragging: -1,
-          pointer: -1,
-          startX: 0,
-          startY: 0,
-          startSizes: []
-        })
-        : $.model,
+    EndedDrag: ($, { pointerId, x, y }) => {
+      if ($.model.pointer !== pointerId) return $.model
+      if ($.props.disabled === true) return $.evolve(clearedDrag())
+      // The final coordinates can arrive before the first measurement.
+      if ($.model.groupLength <= 0) {
+        return $.evolve({ dragging: -1, pointer: -1, dragX: x, dragY: y })
+      }
+      return resizeFromPointer($, $.model.dragging, x, y, $.model.groupLength, clearedDrag())
+    },
+    CancelledDrag: ($, { pointerId }) =>
+      $.model.pointer === pointerId ? $.evolve(clearedDrag()) : $.model,
     PressedKey: ($, { separator, key }) => {
       if ($.props.disabled === true) return $.model
       const current = layoutOf($.props, $.model)
@@ -352,7 +460,10 @@ const ResizableGroup = Html.component({
         separator,
         target
       )
-      return next === undefined ? $.model : reportSizes($, next)
+      if (next === undefined || sameSizes(next, current)) {
+        return $.model
+      }
+      return reportSizes($, next)
     }
   },
   parts: (p, model) => {
@@ -418,8 +529,9 @@ const ResizableGroup = Html.component({
           )
           .on(
             "pointerdown",
-            ({ pointerId, x, y }) =>
-              disabled
+            ({ pointerId, x, y, button, pointerType }) =>
+              disabled ||
+                (pointerType === "mouse" && button !== 0)
                 ? undefined
                 : ResizableMessage.StartedDrag({
                   separator: index,
@@ -444,13 +556,13 @@ const ResizableGroup = Html.component({
           )
           .on(
             "pointerup",
-            ({ pointerId }) =>
-              ResizableMessage.EndedDrag({ pointerId })
+            ({ pointerId, x, y }) =>
+              ResizableMessage.EndedDrag({ pointerId, x, y })
           )
           .on(
             "pointercancel",
             ({ pointerId }) =>
-              ResizableMessage.EndedDrag({ pointerId })
+              ResizableMessage.CancelledDrag({ pointerId })
           )
       })
     }

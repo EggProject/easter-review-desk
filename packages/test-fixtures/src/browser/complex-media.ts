@@ -1,6 +1,6 @@
 import {
   MediaPlayer, MediaPlayerControls, MediaPlayerControlsOverlay, MediaPlayerFullscreen, MediaPlayerPlay,
-  MediaPlayerPlaybackSpeed, MediaPlayerSeek, MediaPlayerShortcuts, MediaPlayerTime, MediaPlayerVideo,
+  MediaPlayerPlaybackSpeed, MediaPlayerSeek, MediaPlayerTime, MediaPlayerVideo,
   PlaybackIntent, PlaybackState, ShortcutLabels, normalizePlaybackState,
 } from "@easter-review-desk/ui-media-player/media-player"
 import { Effect, Queue, Schema, Stream } from "effect"
@@ -29,6 +29,9 @@ function stateOf(video: HTMLVideoElement) {
   return { state, buffered }
 }
 
+// The recording fixture has 192 frames over eight seconds at a constant frame rate.
+const recordingFramesPerSecond = 24
+
 async function applyIntent(video: HTMLVideoElement, request: PlaybackIntent) {
   switch (request._tag) {
     case "TogglePlaybackRequested":
@@ -38,6 +41,12 @@ async function applyIntent(video: HTMLVideoElement, request: PlaybackIntent) {
     case "SeekRequested":
       video.currentTime = request.time
       break
+    case "FrameStepRequested": {
+      if (!video.paused || !Number.isFinite(video.duration)) break
+      const frame = Math.floor(video.currentTime * recordingFramesPerSecond) + request.direction
+      video.currentTime = Math.min(video.duration, Math.max(0, (frame + 0.5) / recordingFramesPerSecond))
+      break
+    }
     case "PlaybackRateRequested":
       video.playbackRate = request.rate
       break
@@ -98,11 +107,11 @@ export const ComplexMedia = Html.component({
     return h.div.class("control-example-group").children(
       h.div.attr("data-example", "media-player").children(
         h.div.class("control-example-recording").children(MediaPlayer(h, {
-          props: { label: recording, state },
+          props: { label: recording, state, shortcuts },
           onEmit: event => Message.Send({ intent: event }),
           slots: { content: [
             MediaPlayerVideo(h, {
-              src: "/recording.mp4", muted: true, onPress: play,
+              src: "/recording.mp4", muted: state.muted,
             }).onMount(AttachVideo({ intent, sequence }).pipe(Mount.map(snapshot => Message.Observed(snapshot)))),
             MediaPlayerControls(h, { children: [
               MediaPlayerControlsOverlay(h),
@@ -121,10 +130,6 @@ export const ComplexMedia = Html.component({
                 onPress: Message.Send({ intent: PlaybackIntent.FullscreenToggleRequested() }),
               }),
             ] }),
-            MediaPlayerShortcuts(h, {
-              props: { labels: shortcuts },
-              onEmit: { Opened: () => undefined, Closed: () => undefined },
-            }),
           ] },
         })),
       ),

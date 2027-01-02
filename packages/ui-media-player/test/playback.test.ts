@@ -251,6 +251,16 @@ describe("playback keyboard intents", () => {
         .toBeUndefined()
     }))
 
+  it.effect("requests one frame in either direction only for a paused recording", () =>
+    Effect.gen(function*() {
+      const shortcut = (key: string, state = baseState) => keyboardIntent(state, DEFAULT_PLAYBACK_RATES, { key })
+      expect(shortcut(",")).toStrictEqual({ _tag: "FrameStepRequested", direction: -1 })
+      expect(shortcut(".")).toStrictEqual({ _tag: "FrameStepRequested", direction: 1 })
+      expect(shortcut(".", stateWith({ paused: false }))).toBeUndefined()
+      expect(shortcut(",", stateWith({ duration: 0 }))).toBeUndefined()
+      expect(shortcut("<")).toStrictEqual(PlaybackIntent.PlaybackRateRequested({ rate: 0.75 }))
+    }).pipe(Effect.scoped))
+
   it.effect("steps volume and playback rate with the arrow and speed keys", () =>
     Effect.gen(function*() {
       expect(keyboardIntent(baseState, DEFAULT_PLAYBACK_RATES, { key: "ArrowUp" }))
@@ -303,9 +313,9 @@ describe("playback keyboard intents", () => {
         .toStrictEqual(PlaybackIntent.SeekRequested({ time: 25 }))
       expect(keyboardIntent(baseState, DEFAULT_PLAYBACK_RATES, { key: "Enter" }))
         .toBeUndefined()
-      expect(keyboardIntent(baseState, DEFAULT_PLAYBACK_RATES, { key: "," }))
+      expect(keyboardIntent(baseState, DEFAULT_PLAYBACK_RATES, { key: ",", ctrl: true }))
         .toBeUndefined()
-      expect(keyboardIntent(baseState, DEFAULT_PLAYBACK_RATES, { key: "." }))
+      expect(keyboardIntent(baseState, DEFAULT_PLAYBACK_RATES, { key: ".", editable: true }))
         .toBeUndefined()
       expect(keyboardIntent(baseState, DEFAULT_PLAYBACK_RATES, { key: "?" }))
         .toBeUndefined()

@@ -38,7 +38,8 @@ thumb slider with `data-range`. Thumbs use the kit's
 component, and the hidden range input stays the focusable `role="slider"`
 element with the caller's name and label. The kit keeps the step grid from
 `min`, arrow, Page, Home and End keys, Shift large steps, the disabled state
-and pointer dragging.
+and pointer dragging. The control padding sets the travel of the thumb. Its
+center follows the measured pointer scale at both ends of the track.
 
 ## Styles
 

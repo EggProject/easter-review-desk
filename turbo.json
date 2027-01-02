@@ -7322,6 +7322,8 @@
       ],
       "cache": false,
       "inputs": [
+        "$TURBO_ROOT$/packages/ui-media-player/src/gestures.ts",
+        "$TURBO_ROOT$/packages/ui-media-player/src/seek-preview.ts",
         "$TURBO_ROOT$/packages/ui-alert-dialog/package.json",
         "$TURBO_ROOT$/packages/ui-alert-dialog/src/alert-dialog.css",
         "$TURBO_ROOT$/packages/ui-alert-dialog/src/alert-dialog.ts",
@@ -9688,6 +9690,8 @@
         ".turbo/browser-report-i18n-screens.json"
       ],
       "inputs": [
+        "$TURBO_ROOT$/packages/ui-media-player/src/gestures.ts",
+        "$TURBO_ROOT$/packages/ui-media-player/src/seek-preview.ts",
         "$TURBO_ROOT$/apps/web/src/components/ui/context-menu.tsx",
         "$TURBO_ROOT$/apps/web/src/components/ui/hover-card.tsx",
         "$TURBO_ROOT$/apps/web/src/components/ui/popover.tsx",
@@ -14714,6 +14718,8 @@
       ],
       "cache": false,
       "inputs": [
+        "$TURBO_ROOT$/packages/ui-media-player/src/gestures.ts",
+        "$TURBO_ROOT$/packages/ui-media-player/src/seek-preview.ts",
         "$TURBO_ROOT$/apps/web/src/components/ui/context-menu.tsx",
         "$TURBO_ROOT$/apps/web/src/components/ui/hover-card.tsx",
         "$TURBO_ROOT$/apps/web/src/components/ui/popover.tsx",

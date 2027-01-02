@@ -1,15 +1,15 @@
 import { Schema } from "effect"
-import { UiSchema, View } from "effect/ui"
+import { Command as EffectCommand, UiSchema, View } from "effect/ui"
 import type { Component } from "effect/ui"
-import { Html } from "effect/ui/html"
+import { Html, HtmlCommand } from "effect/ui/html"
 import {
-  Combobox,
-  ComboboxFilterMode,
-  ComboboxItem,
+  Autocomplete,
+  AutocompleteFilterMode,
+  AutocompleteItem,
   Dialog,
   DialogDismissReason
 } from "effect/ui/kit"
-import type { ComboboxProps } from "effect/ui/kit"
+import type { AutocompleteProps } from "effect/ui/kit"
 import {
   InputGroup,
   InputGroupAddon,
@@ -30,8 +30,8 @@ type DivElement<Msg, R = never> = Html.Element<
  * `CommandGroup` that draws it.
  */
 export const CommandProps = Schema.Struct({
-  items: Schema.Array(ComboboxItem),
-  filter: Schema.optional(ComboboxFilterMode),
+  items: Schema.Array(AutocompleteItem),
+  filter: Schema.optional(AutocompleteFilterMode),
   locale: Schema.optional(Schema.String)
 })
 
@@ -51,12 +51,15 @@ export type CommandEvents = typeof CommandEvents.Type
 
 const CommandMessage = UiSchema.TaggedEnum({
   RequestedInputValue: { inputValue: Schema.String },
-  PickedValue: { value: Schema.String }
+  PickedValue: { value: Schema.String },
+  ClickedSearchIcon: {}
 })
 
 const CommandModel = Schema.Struct({
   query: Schema.String
 })
+
+const CommandSearchInput = Html.ref("CommandSearchInput", "input")
 
 const searchIcon = <Message>(h: Html.Tags<Message>) =>
   h.svg
@@ -76,7 +79,7 @@ const searchIcon = <Message>(h: Html.Tags<Message>) =>
     )
 
 /**
- * A command palette list. It owns the search text and the inline combobox
+ * A command palette list. It owns the search text and the inline autocomplete
  * that filters the grouped options, highlights the first match and picks the
  * highlighted option with Enter or a click. The caller supplies every label
  * and draws the parts in a `view` closure; the parent follows the query and
@@ -97,56 +100,76 @@ export const Command = Html.component({
         : $.evolve({ query: inputValue }).emit(
           CommandEvents.QueryChanged({ query: inputValue })
         ),
-    PickedValue: ($, { value }) => $.emit(CommandEvents.Picked({ value }))
+    PickedValue: ($, { value }) => $.emit(CommandEvents.Picked({ value })),
+    ClickedSearchIcon: ($) =>
+      $.run(
+        HtmlCommand.Focus.make({ ref: CommandSearchInput }).pipe(
+          EffectCommand.asNoop
+        )
+      )
   },
   parts: (p, model) =>
-    p.child(Combobox, {
+    p.child(Autocomplete, {
       props: {
         open: false,
         inline: true,
-        autoHighlight: true,
+        autoHighlight: "always",
         openOnInputClick: false,
-        inputValue: model.query,
+        value: model.query,
         items: p.props.items,
         filter: p.props.filter ?? "contains",
         ...(p.props.locale === undefined ? {} : { locale: p.props.locale })
-      } satisfies ComboboxProps,
+      } satisfies AutocompleteProps,
       onEmit: {
         RequestedOpen: () => undefined,
         RequestedClose: () => undefined,
-        Picked: ({ value }) =>
-          typeof value === "string"
-            ? CommandMessage.PickedValue({ value })
-            : undefined,
-        RequestedInputValue: ({ inputValue, reason }) =>
+        Updated: ({ value, reason }) =>
           reason === "input-change"
-            ? CommandMessage.RequestedInputValue({ inputValue })
+            ? CommandMessage.RequestedInputValue({ inputValue: value })
             : undefined,
         Highlighted: () => undefined,
         Settled: () => undefined
       },
-      parts: (combobox) => {
+      parts: (autocomplete) => {
+        // Activating a command is distinct from editing its label. An exact match
+        // does not change the text and therefore has no Updated event.
+        const enabled = autocomplete.items.filter(item => item.disabled !== true)
+        const active = enabled.find(item => item.value === autocomplete.highlighted) ?? enabled[0]
+        const choice = (value: string) => enabled.some(item => item.value === value)
+          ? CommandMessage.PickedValue({ value })
+          : undefined
         const shownItem = (value: string) =>
-          combobox.items.some((item) => item.value === value)
+          autocomplete.items.some((item) => item.value === value)
         const shownGroup = (group: string) =>
-          combobox.items.some((item) => item.group === group)
+          autocomplete.items.some((item) => item.group === group)
 
         const root = p.part("div", (b) =>
           b
             .class("review-desk-command")
             .attr("data-slot", "command"))
 
-        const input = p.part(combobox.input, (b) =>
+        const input = p.part(autocomplete.input, (b) =>
           b
             .class("review-desk-command-input")
-            .attr("data-slot", "command-input"))
+            .attr("data-slot", "command-input")
+            .attr("aria-activedescendant", active && p.id("CommandOption", active.value))
+            .attr("autofocus", "")
+            .ref(CommandSearchInput)
+            .on("keydown", event => {
+              if (event.key !== "Enter" || event.composing || event.repeat ||
+                event.alt || event.ctrl || event.meta || event.shift || !active) return undefined
+              return choice(active.value)
+            }, { preventDefault: true }))
 
-        const list = p.part(combobox.list, (b) =>
+        const inputAddon = p.part("div", (b) =>
+          b.on("click", CommandMessage.ClickedSearchIcon()))
+
+        const list = p.part(autocomplete.list, (b) =>
           b
             .class("review-desk-command-list")
             .attr("data-slot", "command-list"))
 
-        const empty = p.part(combobox.empty, (b) =>
+        const empty = p.part(autocomplete.empty, (b) =>
           b
             .class("review-desk-command-empty")
             .attr("data-slot", "command-empty"))
@@ -161,42 +184,46 @@ export const Command = Html.component({
           b.class("review-desk-command-group-label"))
 
         const groupLabel = View.wrapPart(
-          combobox.groupLabel,
+          autocomplete.groupLabel,
           <Msg, R>(
             options: { readonly element: DivElement<Msg, R>; readonly group: string }
           ): DivElement<Msg, R> =>
-            groupLabelStyle(combobox.groupLabel(options))
+            groupLabelStyle(autocomplete.groupLabel(options))
         )
 
         const group = View.wrapPart(
-          combobox.group,
+          autocomplete.group,
           <Msg, R>(
             options: { readonly element: DivElement<Msg, R>; readonly group: string }
           ): DivElement<Msg, R> =>
             groupStyle(
-              combobox.group(options),
+              autocomplete.group(options),
               !shownGroup(options.group)
             )
         )
 
-        const itemStyle = p.part("div", (b, hidden: boolean) =>
+        const itemStyle = p.part("div", (b, value: string) =>
           b
             .class("review-desk-command-item")
             .attr("data-slot", "command-item")
-            .attr("hidden", hidden ? "" : undefined))
+            .attr("id", p.id("CommandOption", value))
+            .attr("data-highlighted", active?.value === value ? "" : undefined)
+            .attr("hidden", shownItem(value) ? undefined : "")
+            .on("click", () => choice(value)))
 
         const item = View.wrapPart(
-          combobox.item,
+          autocomplete.item,
           <Msg, R>(
             options: { readonly element: DivElement<Msg, R>; readonly value: string }
           ): DivElement<Msg, R> =>
-            itemStyle(combobox.item(options), !shownItem(options.value))
+            itemStyle(autocomplete.item(options), options.value)
         )
 
         return {
           query: model.query,
           root,
           input,
+          inputAddon,
           list,
           empty,
           group,
@@ -312,7 +339,7 @@ export const CommandDialog = <
 
 /**
  * The search field of a `Command`, built on the shared `InputGroup`. It
- * wraps the inline combobox input, shows the search icon addon and takes
+ * wraps the inline autocomplete input, shows the search icon addon and takes
  * the already translated placeholder text.
  */
 export const CommandInput = <Msg>(
@@ -328,9 +355,10 @@ export const CommandInput = <Msg>(
         command.input(
           InputGroupInput(h, { props: { value: command.query } })
         ).attr("placeholder", options.placeholder),
-        InputGroupAddon(h, "inline-start")
-          .class("review-desk-command-input-addon")
-          .children(searchIcon(h))
+        command.inputAddon(
+          InputGroupAddon(h, "inline-start")
+            .class("review-desk-command-input-addon")
+        ).children(searchIcon(h))
       )
     )
 

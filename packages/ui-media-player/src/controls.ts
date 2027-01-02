@@ -1,4 +1,5 @@
 import { Schema } from "effect"
+import { SeekPreview } from "./seek-preview.ts"
 import type { View } from "effect/ui"
 import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
@@ -266,11 +267,7 @@ export const MediaPlayerSeek = <Msg>(
         ),
         options.showTooltip === false
           ? undefined
-          : h.div
-            .class("review-desk-media-player-seek-preview")
-            .attr("data-slot", "media-player-seek-preview")
-            .attr("aria-hidden", "true")
-            .children(formatPlaybackTime(currentTime))
+          : SeekPreview(h, { props: { currentTime, duration } })
       )
   })
 }
