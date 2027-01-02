@@ -318,7 +318,8 @@ export const InboxList = Html.component({
   props: InboxListProps,
   model: InboxListModel,
   message: InboxListMessage,
-  events: InboxListEvents
+  events: InboxListEvents,
+  restore: false
 }).make({
   init: () => ({ searchFocusRequest: 0 }),
   onPropsChange: (props, previous) =>

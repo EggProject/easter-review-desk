@@ -26,7 +26,8 @@ translations, no authentication, no network access and no stored data.
   `copyHint`, `failed`, `revoke`, `signOut` and `close`.
 
 The component owns the open state and the name field. A successful creation
-is reported by the parent setting a new nonblank `created` value; the name
+is reported by setting `created` to a nonblank key wrapped by `Redacted.make`.
+The dialog starts closed when the user returns through history. The name
 field then resets, as the original form did after a successful create. A
 failed creation leaves the typed name in place. Closing the dialog clears the
 name field. Submitting a blank or whitespace-only name sends no event. The

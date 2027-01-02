@@ -212,6 +212,7 @@ const failedResult = (attempt: number): AssignmentResult => ({
 
 const ScreenHarnessMessage = UiSchema.TaggedEnum({
   RequestedAssign: {
+    attempt: Schema.Int,
     submissionId: Schema.String,
     assignment: AssignmentTarget
   }
@@ -238,9 +239,10 @@ const ScreenHarness = Html.component({
 }).make({
   init: () => false,
   update: {
-    RequestedAssign: ($, { submissionId, assignment }) =>
+    RequestedAssign: ($, { attempt, submissionId, assignment }) =>
       $.emit(
         SubmissionsScreenEvents.RequestedAssign({
+          attempt,
           submissionId,
           assignment
         })
@@ -268,8 +270,9 @@ const ScreenHarness = Html.component({
       formatDescription: (pageTitle) =>
         english ? descriptionEn(pageTitle) : descriptionHu(pageTitle),
       onEmit: {
-        RequestedAssign: ({ submissionId, assignment }) =>
+        RequestedAssign: ({ attempt, submissionId, assignment }) =>
           ScreenHarnessMessage.RequestedAssign({
+            attempt,
             submissionId,
             assignment
           })
@@ -674,6 +677,7 @@ describe("SubmissionsScreen", () => {
       yield* play.expect(dialog).toExist()
       expect(play.root.emitted).toStrictEqual([
         SubmissionsScreenEvents.RequestedAssign({
+          attempt: 1,
           submissionId: "sub-1",
           assignment: { sessionId: "s-w27", issueKey: "SHOP-101" }
         })
@@ -725,6 +729,7 @@ describe("SubmissionsScreen", () => {
         .toHaveText(labelsHu.dialog.assigned + "s-w27, SHOP-101")
       expect(play.root.emitted).toStrictEqual([
         SubmissionsScreenEvents.RequestedAssign({
+          attempt: 1,
           submissionId: "sub-1",
           assignment: { sessionId: "s-w27", issueKey: "SHOP-101" }
         })
@@ -799,6 +804,7 @@ describe("SubmissionsScreen", () => {
       yield* play.expect(dialog).toBeAbsent()
       expect(play.root.emitted).toStrictEqual([
         SubmissionsScreenEvents.RequestedAssign({
+          attempt: 1,
           submissionId: "sub-1",
           assignment: { issueKey: "SHOP-101" }
         })
@@ -935,10 +941,12 @@ describe("SubmissionsScreen", () => {
       yield* play.expect(Locator.text(labelsEn.dialog.missing)).toExist()
       expect(play.root.emitted).toStrictEqual([
         SubmissionsScreenEvents.RequestedAssign({
+          attempt: 1,
           submissionId: "sub-1",
           assignment: { issueKey: "SHOP-101" }
         }),
         SubmissionsScreenEvents.RequestedAssign({
+          attempt: 2,
           submissionId: "sub-1",
           assignment: { issueKey: "SHOP-101" }
         })
@@ -955,10 +963,12 @@ describe("SubmissionsScreen", () => {
       yield* play.expect(dialogEn).toBeAbsent()
       expect(play.root.emitted).toStrictEqual([
         SubmissionsScreenEvents.RequestedAssign({
+          attempt: 1,
           submissionId: "sub-1",
           assignment: { issueKey: "SHOP-101" }
         }),
         SubmissionsScreenEvents.RequestedAssign({
+          attempt: 2,
           submissionId: "sub-1",
           assignment: { issueKey: "SHOP-101" }
         })

@@ -75,6 +75,10 @@ export const DecisionsScreenEvents = UiSchema.TaggedEnum({
 })
 export type DecisionsScreenEvents = typeof DecisionsScreenEvents.Type
 
+/**
+ * The starting filter a parent can use when it owns the decisions filter:
+ * empty query, all issues and all outcomes.
+ */
 export const initialDecisionsFilter: DecisionsFilter = {
   query: "",
   issue: allDecisions,
@@ -91,6 +95,7 @@ const ResolvedDecisionSelection = Schema.Struct({
 type ResolvedDecisionSelection = typeof ResolvedDecisionSelection.Type
 
 const DecisionsScreenShellProps = Schema.Struct({
+  filter: DecisionsFilter,
   busy: Schema.Boolean,
   rows: Schema.optional(Schema.Array(DecisionsTableRow)),
   issues: Schema.Array(DecisionsIssueOption),
@@ -99,10 +104,6 @@ const DecisionsScreenShellProps = Schema.Struct({
   selection: Schema.optional(ResolvedDecisionSelection)
 })
 type DecisionsScreenShellProps = typeof DecisionsScreenShellProps.Type
-
-const DecisionsScreenShellModel = Schema.Struct({
-  filter: DecisionsFilter
-})
 
 const DecisionsScreenMessage = UiSchema.TaggedEnum({
   ChangedQuery: { query: Schema.String },
@@ -120,31 +121,31 @@ const DecisionsScreenMessage = UiSchema.TaggedEnum({
 const DecisionsScreenShell = Html.component({
   name: "DecisionsScreen",
   props: DecisionsScreenShellProps,
-  model: DecisionsScreenShellModel,
+  model: Schema.Null,
   message: DecisionsScreenMessage,
   events: DecisionsScreenEvents,
   restore: false
 }).make({
-  init: () => ({ filter: { ...initialDecisionsFilter } }),
+  init: () => null,
   update: {
-    ChangedQuery: ($, { query }) => {
-      const filter: DecisionsFilter = { ...$.model.filter, query }
-      return $.evolve({ filter }).emit(
-        DecisionsScreenEvents.ChangedFilter({ filter })
-      )
-    },
-    ChangedIssue: ($, { issue }) => {
-      const filter: DecisionsFilter = { ...$.model.filter, issue }
-      return $.evolve({ filter }).emit(
-        DecisionsScreenEvents.ChangedFilter({ filter })
-      )
-    },
-    ChangedOutcome: ($, { outcome }) => {
-      const filter: DecisionsFilter = { ...$.model.filter, outcome }
-      return $.evolve({ filter }).emit(
-        DecisionsScreenEvents.ChangedFilter({ filter })
-      )
-    },
+    ChangedQuery: ($, { query }) =>
+      $.emit(
+        DecisionsScreenEvents.ChangedFilter({
+          filter: { ...$.props.filter, query }
+        })
+      ),
+    ChangedIssue: ($, { issue }) =>
+      $.emit(
+        DecisionsScreenEvents.ChangedFilter({
+          filter: { ...$.props.filter, issue }
+        })
+      ),
+    ChangedOutcome: ($, { outcome }) =>
+      $.emit(
+        DecisionsScreenEvents.ChangedFilter({
+          filter: { ...$.props.filter, outcome }
+        })
+      ),
     OpenedDecision: ($, { decisionId }) =>
       $.emit(DecisionsScreenEvents.RequestedDecision({ decisionId })),
     RequestedCloseDecision: ($, { reason }) =>
@@ -159,7 +160,7 @@ const DecisionsScreenShell = Html.component({
         })
       )
   },
-  view: (h, model) => {
+  view: (h) => {
     const props = h.props
     const labels = props.labels
     const selection = props.selection
@@ -169,7 +170,7 @@ const DecisionsScreenShell = Html.component({
       .children(
         DecisionsToolbar(h, {
           props: {
-            filter: model.filter,
+            filter: props.filter,
             issues: props.issues,
             labels: labels.toolbar,
             ...(props.select === undefined
@@ -234,17 +235,19 @@ const DecisionsScreenShell = Html.component({
 
 /**
  * The options of the decisions screen. The parent supplies the dashboard
- * state it owns: `busy` and the optional filtered `rows` from its search, the
- * issue filter options, the optional selected decision with its detail and
- * prepared text, every labeled translation, and the optional popup and
- * select configuration. `formatScreenshot(width)` builds the localized
- * screenshot label for the thumbnail shot of the selected detail, and
- * `resolveSvg(shot)` supplies the prepared object URL of an archived SVG
- * shot. `onEmit` receives the typed screen events. The screen owns the
- * toolbar filter state, starts with the empty query and the all-issues and
- * all-outcomes filters, and starts no request itself.
+ * state it owns: the current `filter`, `busy` and the optional filtered
+ * `rows` from its search, the issue filter options, the optional selected
+ * decision with its detail and prepared text, every labeled translation, and
+ * the optional popup and select configuration. `formatScreenshot(width)`
+ * builds the localized screenshot label for the thumbnail shot of the
+ * selected detail, and `resolveSvg(shot)` supplies the prepared object URL of
+ * an archived SVG shot. `onEmit` receives the typed screen events. The screen
+ * holds no filter of its own: it renders the supplied filter, reports every
+ * toolbar change as a merged filter on `ChangedFilter`, and starts no request
+ * itself.
  */
 export interface DecisionsScreenOptions<Msg> {
+  readonly filter: DecisionsFilter
   readonly busy: boolean
   readonly rows?: ReadonlyArray<DecisionsTableRow> | undefined
   readonly issues: ReadonlyArray<DecisionsIssueOption>
@@ -268,9 +271,10 @@ export interface DecisionsScreenOptions<Msg> {
  * The decision log screen: the shared decisions toolbar, the busy wrapper
  * that holds the decision table only once the parent has rows, and the
  * decision details sheet when the parent has a selection. It replaces the
- * React decisions screen over the shared toolbar, table and sheet packages
- * and reports every filter, selection, close and open-review request to its
- * parent.
+ * React decisions screen over the shared toolbar, table and sheet packages.
+ * The parent owns the filter, the rows and the selection; the screen renders
+ * them and reports every filter, selection, close and open-review request to
+ * its parent.
  */
 export const DecisionsScreen = <Msg>(
   h: Html.H<Msg>,
@@ -295,6 +299,7 @@ export const DecisionsScreen = <Msg>(
     }
   }
   const props: DecisionsScreenShellProps = {
+    filter: options.filter,
     busy: options.busy,
     ...(options.rows === undefined ? {} : { rows: options.rows }),
     issues: options.issues,

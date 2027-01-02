@@ -65,6 +65,7 @@ export type SubmissionsScreenLabels = typeof SubmissionsScreenLabels.Type
  */
 export const SubmissionsScreenEvents = UiSchema.TaggedEnum({
   RequestedAssign: {
+    attempt: Schema.Int,
     submissionId: Schema.String,
     assignment: AssignmentTarget
   }
@@ -115,6 +116,7 @@ const SubmissionsScreenMessage = UiSchema.TaggedEnum({
   LeftScreen: {},
   RequestedOpenAssignDialog: assignmentSubject,
   RequestedAssign: {
+    attempt: Schema.Int,
     submissionId: Schema.String,
     assignment: AssignmentTarget
   },
@@ -143,9 +145,10 @@ const SubmissionsScreenShell = Html.component({
         selected: { submission, description },
         restoreAssignedHeading: false
       }),
-    RequestedAssign: ($, { submissionId, assignment }) =>
+    RequestedAssign: ($, { attempt, submissionId, assignment }) =>
       $.emit(
         SubmissionsScreenEvents.RequestedAssign({
+          attempt,
           submissionId,
           assignment
         })
@@ -246,8 +249,9 @@ const SubmissionsScreenShell = Html.component({
               : { result: props.result })
           },
           onEmit: {
-            RequestedAssign: ({ submissionId, assignment }) =>
+            RequestedAssign: ({ attempt, submissionId, assignment }) =>
               SubmissionsScreenMessage.RequestedAssign({
+                attempt,
                 submissionId,
                 assignment
               }),

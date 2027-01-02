@@ -27,12 +27,12 @@ own, and reports each assignment request to its parent as a typed event.
   `dialog` is the `AssignDialogLabels` of the assign dialog; its `assign`
   label is also the card button text.
 - `SubmissionsScreenEvents`, a tagged enum with
-  `RequestedAssign({ submissionId, assignment })`.
+  `RequestedAssign({ attempt, submissionId, assignment })`.
 - `SubmissionsScreenOptions<Msg>`: `submissions`, `sessions`, `issues`,
   `labels`, the formatter functions `formatCount(total)`,
   `formatSent(submission)`, `formatImageAlt(pageTitle, number)`,
   `formatAssignPage(pageTitle)` and `formatDescription(pageTitle)`, optional
-  `select` (`AssignDialogSelect`), optional `result` (`AssignmentResult`)
+  `select` (`AssignDialogSelect`), `active`, `notificationsKeyCode`, `result` (`AssignmentResult`)
   and optional typed `onEmit`.
 - `SubmissionsScreen(h, options)`, the `h`-first view function.
 
@@ -60,13 +60,15 @@ is pending, the dialog keeps its original submission and the chosen target
 until the user cancels or the assignment succeeds. The dialog receives the offered sessions and issues, the dialog labels, the
 optional select settings and the optional latest assignment result. Its
 `RequestedAssign` event is forwarded unchanged as the screen's typed
-`RequestedAssign`, carrying exactly the clicked submission id and the exact
-chosen target. The parent performs the request, updates the submissions and
-passes the latest result back through `options.result` with a new
-`attempt` for each completed request. The screen performs no request and
+`RequestedAssign`, carrying the attempt, submission id and chosen target. The parent performs the request, updates the submissions and
+returns the original `attempt` and `submissionId` with the outcome in `options.result`. The screen performs no request and
 changes no submission itself.
 
-On a successful result the assign dialog closes and emits its closed event.
+Keep the screen mounted with `active: false` when navigating away.
+This clears the selection and hides the cards while keeping notices available.
+Pass the client's notifications key in `notificationsKeyCode`. A late response
+can update the notices without disturbing a different request.
+A matching success closes the dialog and emits its closed event.
 The screen clears the selected submission, marks the assigned group heading
 with `data-final-focus` set to `AssignDialogPopupId`, and focuses that
 heading with an `HtmlCommand.Focus` command. On cancel or an accepted
@@ -118,16 +120,15 @@ SubmissionsScreen(h, {
     ? {}
     : { result: model.assignmentResult }),
   onEmit: {
-    RequestedAssign: ({ submissionId, assignment }) =>
-      Message.RequestedAssign({ submissionId, assignment })
+    RequestedAssign: ({ attempt, submissionId, assignment }) =>
+      Message.RequestedAssign({ attempt, submissionId, assignment })
   }
 })
 ```
 
 The caller supplies the localized fixed labels, the formatted dynamic texts
 and the latest assignment result. On `RequestedAssign` the parent calls the
-assignment endpoint, records the outcome as a new `AssignmentResult`
-attempt, refreshes the submission list and ends any pending state. The
+assignment endpoint, returns the outcome with the original attempt, refreshes the submission list and ends any pending state. The
 parent's focus handling is the screen's: cancel returns to the card button
 and success returns to the assigned group heading.
 

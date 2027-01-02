@@ -39,7 +39,7 @@ function submissionLabels(translate: TFunction<"web">): SubmissionsScreenLabels 
 }
 
 const SubmissionMessage = UiSchema.TaggedEnum({
-  Assigned: { id: Schema.String, target: AssignmentTarget },
+  Assigned: { attempt: Schema.Int, id: Schema.String, target: AssignmentTarget },
 })
 
 export function submissionsView(translate: TFunction<"web">, settings: DeskSettings) {
@@ -55,12 +55,12 @@ export function submissionsView(translate: TFunction<"web">, settings: DeskSetti
   }).make({
     init: () => ({}),
     update: {
-      Assigned: ($, { id, target }) => {
+      Assigned: ($, { attempt, id, target }) => {
         const exists = deskComparison.submissions.some(item => item.id === id)
         return $.evolve({
           result: {
             submissionId: id,
-            attempt: ($.model.result?.attempt ?? 0) + 1,
+            attempt,
             outcome: exists ? AssignmentOutcome.Assigned(target) : AssignmentOutcome.Missing(),
           },
         })
@@ -82,7 +82,8 @@ export function submissionsView(translate: TFunction<"web">, settings: DeskSetti
       notificationsKeyCode: config.keys.notifications,
       result: model.result,
       onEmit: {
-        RequestedAssign: ({ submissionId, assignment }) => SubmissionMessage.Assigned({ id: submissionId, target: assignment }),
+        RequestedAssign: ({ attempt, submissionId, assignment }) =>
+          SubmissionMessage.Assigned({ attempt, id: submissionId, target: assignment }),
       },
     }),
   })

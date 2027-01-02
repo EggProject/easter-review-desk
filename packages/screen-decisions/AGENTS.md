@@ -25,9 +25,12 @@ current time.
   - `SettledDecision({ open })` when the sheet settles.
   - `RequestedOpenReview({ reviewId, decisionId })` when the sheet's Open
     item action asks to open the review.
-- `initialDecisionsFilter`: `{ query: "", issue: "all", outcome: "all" }`.
+- `initialDecisionsFilter`: `{ query: "", issue: "all", outcome: "all" }`, the
+  starting filter a parent can use when it owns the filter state.
 - `DecisionsScreenOptions` and `DecisionsScreen(h, options)`, an `h`-first
-  view function:
+  view function. `filter` is required:
+  - `filter`: the current `DecisionsFilter` owned by the parent. The screen
+    holds no filter state and renders this value.
   - `busy` and the optional filtered `rows`: the parent owns the search
     result. While `rows` is absent the busy wrapper is empty; an empty array
     shows the table's empty state.
@@ -42,14 +45,18 @@ current time.
 
 ## Behaviour
 
-The screen mounts an internal shell component whose model holds only the
-filter, initialized from `initialDecisionsFilter`. The toolbar receives it
-and reports query, issue and outcome changes; the shell merges each change
-into a new filter, emits `ChangedFilter` and passes the updated filter back
-to the toolbar. Clearing the query reports the empty query while keeping the
-chosen issue and outcome. The parent performs its search and supplies `busy`
-and `rows`; the screen shows the table only once `rows` is defined, inside
-the wrapper with `aria-busy` set from `busy`.
+The screen mounts an internal shell component with no model state. The
+parent owns the filter and passes it as `filter`; the toolbar receives that
+filter and reports query, issue and outcome changes. The shell merges each
+change into the supplied filter prop and emits `ChangedFilter` without
+storing it: the parent applies the event, searches, and passes the new
+filter back. Because the prop is authoritative, the screen starts with any
+filter the parent supplies, such as a previously active filter, and follows
+external changes the parent makes. It emits nothing on mount. Clearing the
+query reports the empty query while keeping the chosen issue and outcome.
+The parent performs its search and supplies `busy` and `rows`; the screen
+shows the table only once `rows` is defined, inside the wrapper with
+`aria-busy` set from `busy`.
 
 A row activation is reported as `RequestedDecision`; the table has already
 focused that row's details button. When the parent supplies a selection, the
@@ -76,6 +83,7 @@ selector is added.
 
 ```ts
 DecisionsScreen(h, {
+  filter: model.filter,
   busy: model.busy,
   rows: model.rows,
   issues: model.issues,
@@ -107,9 +115,11 @@ DecisionsScreen(h, {
 })
 ```
 
-The parent searches the decision log when `ChangedFilter` arrives, including
-matching the query text against the decision id, review title, option label
-and note, and supplies `busy` and `rows`; it loads the detail when
+The parent stores the filter it owns, starts it from `initialDecisionsFilter`
+or a previously active value, and searches the decision log when
+`ChangedFilter` arrives, including matching the query text against the
+decision id, review title, option label and note, then passes the stored
+filter back and supplies `busy` and `rows`; it loads the detail when
 `RequestedDecision` arrives, stores the returned `DecisionSheetText`, sets
 `selection.open` to false on `RequestedCloseDecision` and navigates on
 `RequestedOpenReview`.
@@ -121,8 +131,9 @@ Follow the root [development rules](../../AGENTS.md) and
 `HtmlLocator`, `Locator` and `TestHost` on the real screen inside a parent
 harness with the real toolbar, table and sheet. They cover the labeled
 section, busy state, absent rows and later rows, merging and clearing query,
-issue and outcome filters, opening the selected detail sheet with its
-formatted and resolved image, opening the review, closing through the close
-button and Escape with focus returning to the row details button, the empty
-result state, the initial filter and the typed events. Run the focused test
-from this package with `mise exec -- bun run test`.
+issue and outcome filters, starting with an active filter supplied by the
+parent and following external filter changes, opening the selected detail
+sheet with its formatted and resolved image, opening the review, closing
+through the close button and Escape with focus returning to the row details
+button, the empty result state, the initial filter and the typed events. Run
+the focused test from this package with `mise exec -- bun run test`.

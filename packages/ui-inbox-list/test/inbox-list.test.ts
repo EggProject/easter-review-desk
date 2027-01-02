@@ -1,5 +1,6 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Layer, Schema } from "effect"
+import { Route, Router, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { HtmlLocator, HtmlPlay, TestHtmlHost } from "effect/ui/html/testing"
 import { Locator, TestHost } from "effect/ui/testing"
@@ -653,6 +654,107 @@ describe("InboxList", () => {
       expect(play.root.emitted).toStrictEqual([
         InboxListEvents.FocusedRow({ reviewId: "r2" })
       ])
+    }).pipe(Effect.scoped, Effect.provide(layer))
+  })
+
+  it.effect("does not replay a stale row focus or scroll after going back", () => {
+    const scrolls: Array<Html.ScrollOptions> = []
+    const HistoryRoute = Route.union({
+      Inbox: Route.make("/inbox"),
+      Other: Route.make("/other"),
+      NotFound: Route.make("/*")
+    })
+    const layer = Layer.mergeAll(
+      Router.memory({
+        routes: HistoryRoute,
+        url: HistoryRoute.Inbox.href()
+      }),
+      TestHtmlHost.layer({
+        scrollIntoView: (...args) => {
+          scrolls.push(args[1])
+        }
+      })
+    ).pipe(Layer.provideMerge(TestHost.layer()))
+    const r1 = makeSingle("r1", { title: "First review" })
+    const r2 = makeSingle("r2", { title: "Second review" })
+    const groups: Array<InboxListGroup> = [
+      {
+        key: "#139",
+        label: "#139 Login",
+        count: "2",
+        reviews: [row(r1), row(r2)]
+      }
+    ]
+    const ListPageMessage = UiSchema.TaggedEnum({ Advanced: {} })
+    const ListPage = Html.component({
+      name: "InboxListHistoryPage",
+      model: Schema.Struct({ rowFocusRequest: Schema.Int }),
+      message: ListPageMessage,
+      restore: false
+    }).make({
+      init: () => ({ rowFocusRequest: 0 }),
+      update: {
+        Advanced: ($) =>
+          $.evolve({ rowFocusRequest: $.model.rowFocusRequest + 1 })
+      },
+      view: (h, model) =>
+        h.div(
+          h.button.on("click", ListPageMessage.Advanced()).children("Next"),
+          Harness(h, {
+            props: {
+              groups,
+              initialFilter: makeFilter(),
+              selectedId: "r2",
+              rowFocusRequest: model.rowFocusRequest
+            }
+          })
+        )
+    })
+    const AppMessage = UiSchema.TaggedEnum({
+      ChangedRoute: { route: HistoryRoute }
+    })
+    const App = Html.component({
+      name: "InboxListHistoryApp",
+      props: Schema.Struct({ route: HistoryRoute }),
+      model: Schema.Struct({ route: HistoryRoute }),
+      message: AppMessage
+    }).make({
+      init: ($) => ({ route: $.props.route }),
+      update: {
+        ChangedRoute: ($, { route }) => $.evolve({ route })
+      },
+      subscriptions: ({ model }) => [
+        Router.subscription(
+          HistoryRoute,
+          model.route,
+          (route) => AppMessage.ChangedRoute({ route })
+        )
+      ],
+      view: (h, model) =>
+        HistoryRoute.match(model.route, {
+          Inbox: () =>
+            ListPage(h, { key: HistoryRoute.printPath(model.route) }),
+          Other: () => h.p("Other page"),
+          NotFound: () => h.p("Not found")
+        })
+    })
+    return Effect.gen(function*() {
+      const play = yield* HtmlPlay.make(App, Router.props(HistoryRoute))
+      const router = yield* Router.Router
+
+      yield* play.expect(rowLocator("r2")).toBeFocused(false)
+      yield* play.click(HtmlLocator.role("button", { name: "Next" }))
+      yield* play.expect(rowLocator("r2")).toBeFocused()
+      expect(scrolls).toHaveLength(1)
+
+      yield* router.navigate(HistoryRoute.Other.href())
+      yield* play.expect(Locator.text("Other page")).toExist()
+
+      yield* router.back
+      yield* play.expect(HtmlLocator.role("button", { name: "Next" }))
+        .toExist()
+      yield* play.expect(rowLocator("r2")).toBeFocused(false)
+      expect(scrolls).toHaveLength(1)
     }).pipe(Effect.scoped, Effect.provide(layer))
   })
 

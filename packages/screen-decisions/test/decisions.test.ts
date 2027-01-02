@@ -1,13 +1,16 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Schema } from "effect"
+import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing"
+import { DialogDismissReason } from "effect/ui/kit"
 import { Locator, TestHost } from "effect/ui/testing"
 import type { Decision } from "@easter-review-desk/domain-schemas/decision"
 import type { Shot } from "@easter-review-desk/domain-schemas/media"
 import { DecisionDetail } from "@easter-review-desk/http-contract/queries/shapes"
 import { DecisionsTableRow } from "@easter-review-desk/ui-decisions-table/decisions-table"
 import {
+  DecisionsFilter,
   DecisionsIssueOption,
   DecisionsToolbarSelect
 } from "@easter-review-desk/ui-decisions-toolbar/decisions-toolbar"
@@ -126,6 +129,7 @@ const issues: ReadonlyArray<DecisionsIssueOption> = [
 ]
 
 const HarnessProps = Schema.Struct({
+  initialFilter: DecisionsFilter,
   busy: Schema.Boolean,
   rows: Schema.optional(Schema.Array(DecisionsTableRow)),
   issues: Schema.Array(DecisionsIssueOption),
@@ -135,20 +139,40 @@ const HarnessProps = Schema.Struct({
 })
 type HarnessProps = typeof HarnessProps.Type
 
+const HarnessMessage = UiSchema.TaggedEnum({
+  ChangedFilter: { filter: DecisionsFilter },
+  SetFilter: { filter: DecisionsFilter },
+  RequestedDecision: { decisionId: Schema.String },
+  RequestedCloseDecision: { reason: DialogDismissReason },
+  SettledDecision: { open: Schema.Boolean },
+  RequestedOpenReview: {
+    reviewId: Schema.String,
+    decisionId: Schema.String
+  }
+})
+
 const Harness = Html.component({
   name: "DecisionsScreenHarness",
   props: HarnessProps,
   model: Schema.Struct({
+    filter: DecisionsFilter,
     selectedId: Schema.NullOr(Schema.String),
     open: Schema.Boolean
   }),
-  message: DecisionsScreenEvents,
+  message: HarnessMessage,
   events: DecisionsScreenEvents
 }).make({
-  init: () => ({ selectedId: null, open: false }),
+  init: ($) => ({
+    filter: $.props.initialFilter,
+    selectedId: null,
+    open: false
+  }),
   update: {
     ChangedFilter: ($, { filter }) =>
-      $.emit(DecisionsScreenEvents.ChangedFilter({ filter })),
+      $.evolve({ filter }).emit(
+        DecisionsScreenEvents.ChangedFilter({ filter })
+      ),
+    SetFilter: ($, { filter }) => $.evolve({ filter }),
     RequestedDecision: ($, { decisionId }) =>
       $.evolve({ selectedId: decisionId, open: true }).emit(
         DecisionsScreenEvents.RequestedDecision({ decisionId })
@@ -187,6 +211,7 @@ const Harness = Html.component({
             }
           }
     return DecisionsScreen(h, {
+      filter: model.filter,
       busy: h.props.busy,
       ...(h.props.rows === undefined ? {} : { rows: h.props.rows }),
       issues: h.props.issues,
@@ -202,15 +227,15 @@ const Harness = Html.component({
           : undefined,
       onEmit: {
         ChangedFilter: ({ filter }) =>
-          DecisionsScreenEvents.ChangedFilter({ filter }),
+          HarnessMessage.ChangedFilter({ filter }),
         RequestedDecision: ({ decisionId }) =>
-          DecisionsScreenEvents.RequestedDecision({ decisionId }),
+          HarnessMessage.RequestedDecision({ decisionId }),
         RequestedCloseDecision: ({ reason }) =>
-          DecisionsScreenEvents.RequestedCloseDecision({ reason }),
+          HarnessMessage.RequestedCloseDecision({ reason }),
         SettledDecision: ({ open }) =>
-          DecisionsScreenEvents.SettledDecision({ open }),
+          HarnessMessage.SettledDecision({ open }),
         RequestedOpenReview: ({ reviewId, decisionId }) =>
-          DecisionsScreenEvents.RequestedOpenReview({
+          HarnessMessage.RequestedOpenReview({
             reviewId,
             decisionId
           })
@@ -221,11 +246,13 @@ const Harness = Html.component({
 
 const harnessProps = (
   extra: {
+    readonly initialFilter?: DecisionsFilter
     readonly busy?: boolean
     readonly rows?: ReadonlyArray<DecisionsTableRow>
     readonly select?: DecisionsToolbarSelect
   } = {}
 ): HarnessProps => ({
+  initialFilter: extra.initialFilter ?? initialDecisionsFilter,
   busy: extra.busy ?? false,
   ...(extra.rows === undefined ? {} : { rows: extra.rows }),
   issues: [...issues],
@@ -350,6 +377,61 @@ describe("DecisionsScreen", () => {
             query: "",
             issue: "SHOP-101",
             outcome: "rejected"
+          }
+        })
+      ])
+    }).pipe(Effect.scoped, Effect.provide(TestHost.layer())))
+
+  it.effect("starts with the active filter the parent owns and follows external filter changes", () =>
+    Effect.gen(function*() {
+      const activeFilter: DecisionsFilter = {
+        query: "payment",
+        issue: "SHOP-101",
+        outcome: "rejected"
+      }
+      const play = yield* HtmlPlay.make(
+        Harness,
+        harnessProps({
+          initialFilter: activeFilter,
+          rows: [firstRow, secondRow]
+        })
+      )
+
+      yield* play.expect(searchbox).toHaveValue("payment")
+      yield* play.expect(Locator.attr("data-slot", "select-value"))
+        .toHaveText(issues[0]?.label ?? "")
+      yield* play.expect(
+        HtmlLocator.role("button", { name: labels.toolbar.rejected })
+      ).toHaveAttribute("aria-pressed", "true")
+      yield* play.expect(
+        HtmlLocator.role("button", { name: labels.toolbar.accepted })
+      ).toHaveAttribute("aria-pressed", "false")
+      expect(play.root.emitted).toStrictEqual([])
+
+      const externalFilter: DecisionsFilter = {
+        query: "",
+        issue: "SHOP-102",
+        outcome: "accepted"
+      }
+      play.root.send(HarnessMessage.SetFilter({ filter: externalFilter }))
+
+      yield* play.expect(searchbox).toHaveValue("")
+      yield* play.expect(Locator.attr("data-slot", "select-value"))
+        .toHaveText(issues[1]?.label ?? "")
+      yield* play.expect(
+        HtmlLocator.role("button", { name: labels.toolbar.accepted })
+      ).toHaveAttribute("aria-pressed", "true")
+      yield* play.expect(
+        HtmlLocator.role("button", { name: labels.toolbar.rejected })
+      ).toHaveAttribute("aria-pressed", "false")
+
+      yield* play.type(searchbox, "card")
+      expect(play.root.emitted).toStrictEqual([
+        DecisionsScreenEvents.ChangedFilter({
+          filter: {
+            query: "card",
+            issue: "SHOP-102",
+            outcome: "accepted"
           }
         })
       ])

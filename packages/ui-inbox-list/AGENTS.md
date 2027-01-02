@@ -50,7 +50,9 @@ label, and applies every reported event.
     `RequestedOpenReview({ reviewId })` for row focus, click and double click,
     Enter or Space on a row.
 - `InboxList`, the schema-backed component. Its only model state is the search
-  focus request counter set by the clear-filters button.
+  focus request counter set by the clear-filters button. It declares
+  `restore: false`, so its transient focus state and props are not saved in
+  history and a restored entry cannot replay a stale row focus or scroll.
 
 ## Behaviour
 
@@ -86,8 +88,10 @@ and the key press cancels its default action.
 
 A change of `rowFocusRequest` while `selectedId` is set makes the list focus
 that row and scroll it into view with `block: "nearest"`, using refs and the
-shared HTML commands. The list starts no request and reads no browser
-location.
+shared HTML commands. Because the list sets `restore: false`, an instance
+restored by a back navigation is fresh, takes the parent's current props
+without comparing a stale saved `rowFocusRequest`, and focuses or scrolls no
+row on its own. The list starts no request and reads no browser location.
 
 ## Styles
 
@@ -160,6 +164,7 @@ Follow the root [development rules](../../AGENTS.md) and
 toolbar and badges. They cover the labels, groups, heading counts, footer,
 thumbnails and every kind icon, badge labels, selected row state, row focus,
 click, double click and keyboard opening, every toolbar event, both empty
-states, the clear-filters reset and search focus, and the selected row focus
-and scroll command. Run the focused test from this package with
-`mise exec -- bun run test`.
+states, the clear-filters reset and search focus, the selected row focus
+and scroll command, and a `Router.memory` back navigation proving the list
+does not replay a stale row focus or scroll. Run the focused test from this
+package with `mise exec -- bun run test`.

@@ -261,6 +261,7 @@ describe("AssignDialog", () => {
 
       expect(play.root.emitted).toStrictEqual([
         AssignDialogEvents.RequestedAssign({
+          attempt: 1,
           submissionId: "sub-1",
           assignment: { sessionId: "none", issueKey: "SHOP-101" }
         })
@@ -331,6 +332,7 @@ describe("AssignDialog", () => {
       ).toExist()
       expect(play.root.emitted).toStrictEqual([
         AssignDialogEvents.RequestedAssign({
+          attempt: 1,
           submissionId: "sub-1",
           assignment: { sessionId: "s-w27", issueKey: "SHOP-101" }
         })
@@ -355,6 +357,7 @@ describe("AssignDialog", () => {
       yield* play.expect(dialog).toExist()
       yield* play.expect(issue).toBeDisabled()
       yield* play.expect(save).toBeDisabled()
+      yield* play.expect(Locator.text(labelsHu.assigned)).toExist()
       expect(play.root.emitted.map(event => event._tag)).toEqual(["RequestedAssign", "RequestedAssign"])
       play.root.setProps(makeProps({ submission: second, result: { ...failedResult(2), submissionId: second.id } }))
       yield* play.expect(save).toBeEnabled()
@@ -363,6 +366,56 @@ describe("AssignDialog", () => {
       yield* TestClock.adjust("4 seconds")
       yield* play.expect(Locator.attr("data-slot", "toast")).toBeAbsent()
       yield* play.expect(dialog).toExist()
+    }).pipe(Effect.scoped, Effect.provide(TestHost.layer())))
+
+  it.effect("distinguishes successive requests for the same submission", () =>
+    Effect.gen(function*() {
+      const play = yield* HtmlPlay.make(AssignDialog, makeProps())
+      const issue = HtmlLocator.role("combobox", { name: labelsHu.issue })
+      const save = HtmlLocator.role("button", { name: labelsHu.assign })
+      for (const open of [false, true]) {
+        if (open) {
+          play.root.setProps(makeProps({ open: false }))
+          yield* play.expect(issue).toBeAbsent()
+          play.root.setProps(makeProps())
+        }
+        yield* play.click(issue)
+        yield* play.click(HtmlLocator.role("option", { name: "SHOP-101" }))
+        yield* play.click(save)
+      }
+      play.root.setProps(makeProps({ result: assignedResult(1, undefined, "SHOP-101") }))
+      yield* play.expect(save).toBeDisabled()
+      yield* play.expect(Locator.text(labelsHu.assigned)).toExist()
+      play.root.setProps(makeProps({ result: failedResult(2) }))
+      yield* play.expect(save).toBeEnabled()
+      yield* play.expect(Locator.text(labelsHu.failed)).toExist()
+      expect(play.root.emitted.map(event => event._tag)).toEqual(["RequestedAssign", "RequestedAssign"])
+    }).pipe(Effect.scoped, Effect.provide(TestHost.layer())))
+
+  it.effect("counts only visible reading time while the user is away or interacting with a notice", () =>
+    Effect.gen(function*() {
+      const play = yield* HtmlPlay.make(AssignDialog, makeProps())
+      const notice = Locator.attr("data-slot", "toast")
+      const close = HtmlLocator.role("button", { name: labelsHu.toast.close })
+      yield* play.click(HtmlLocator.role("combobox", { name: labelsHu.issue }))
+      yield* play.click(HtmlLocator.role("option", { name: "SHOP-101" }))
+      yield* play.click(HtmlLocator.role("button", { name: labelsHu.assign }))
+      play.root.setProps(makeProps({ result: failedResult(1) }))
+      yield* play.expect(notice).toExist()
+      yield* TestClock.adjust("1 second")
+      yield* TestHost.setVisible(false)
+      yield* play.expect(notice).toExist()
+      yield* TestClock.adjust("5 seconds")
+      yield* play.expect(notice).toExist()
+      yield* TestHost.setVisible(true)
+      yield* play.focus(close)
+      yield* TestClock.adjust("5 seconds")
+      yield* play.expect(close).toBeFocused()
+      yield* play.blur(close)
+      yield* TestClock.adjust("2 seconds")
+      yield* play.expect(notice).toExist()
+      yield* TestClock.adjust("1 second")
+      yield* play.expect(notice).toBeAbsent()
     }).pipe(Effect.scoped, Effect.provide(TestHost.layer())))
 
   it.effect("shows the success notice, closes on the assigned result and keeps the notice after closing", () =>
@@ -390,6 +443,7 @@ describe("AssignDialog", () => {
       )
       expect(play.root.emitted).toStrictEqual([
         AssignDialogEvents.RequestedAssign({
+          attempt: 1,
           submissionId: "sub-1",
           assignment: { issueKey: "SHOP-101" }
         }),
@@ -455,6 +509,7 @@ describe("AssignDialog", () => {
         .toBeAbsent()
       expect(play.root.emitted).toStrictEqual([
         AssignDialogEvents.RequestedAssign({
+          attempt: 1,
           submissionId: "sub-1",
           assignment: { sessionId: "s-w27", issueKey: "SHOP-101" }
         })
@@ -487,10 +542,12 @@ describe("AssignDialog", () => {
       yield* play.expect(Locator.text(labelsEn.failed)).toExist()
       expect(play.root.emitted).toStrictEqual([
         AssignDialogEvents.RequestedAssign({
+          attempt: 1,
           submissionId: "sub-1",
           assignment: { sessionId: "s-w27", issueKey: "SHOP-101" }
         }),
         AssignDialogEvents.RequestedAssign({
+          attempt: 2,
           submissionId: "sub-1",
           assignment: { sessionId: "s-w27", issueKey: "SHOP-101" }
         })

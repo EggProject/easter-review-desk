@@ -1,6 +1,6 @@
-import { Effect, Schema, Stream } from "effect"
+import { Clock, Effect, Schema, Stream } from "effect"
 import { Subscription, UiSchema } from "effect/ui"
-import { Html } from "effect/ui/html"
+import { Html, HtmlSubscription } from "effect/ui/html"
 import { Dialog } from "effect/ui/kit"
 import { Submission } from "@easter-review-desk/domain-schemas/submission"
 import { Button } from "@easter-review-desk/ui-button/button"
@@ -72,8 +72,8 @@ export const AssignmentOutcome = UiSchema.TaggedEnum({
 export type AssignmentOutcome = typeof AssignmentOutcome.Type
 
 /**
- * The parent's answer to one assignment request. `attempt` changes for each
- * completed request, so an identical failure still produces a new notice.
+ * The parent's answer to one assignment request. Echo the `attempt` from
+ * RequestedAssign, even when requests finish out of order.
  */
 export const AssignmentResult = Schema.Struct({
   submissionId: Schema.String,
@@ -154,6 +154,7 @@ export type AssignDialogProps = typeof AssignDialogProps.Type
  */
 export const AssignDialogEvents = UiSchema.TaggedEnum({
   RequestedAssign: {
+    attempt: Schema.Int,
     submissionId: Schema.String,
     assignment: AssignmentTarget
   },
@@ -172,6 +173,8 @@ type AssignmentNoticeKind = typeof AssignmentNoticeKind.Type
 
 const AssignmentNotice = Schema.Struct({
   id: Schema.Int,
+  remaining: Schema.Number,
+  startedAt: Schema.NullOr(Schema.Number),
   kind: AssignmentNoticeKind,
   description: Schema.optional(Schema.NonEmptyString)
 })
@@ -185,6 +188,10 @@ const AssignDialogModel = Schema.Struct({
   issue: Schema.NullOr(Schema.String),
   openSelect: Schema.NullOr(OpenSelect),
   pending: Schema.Boolean,
+  attempt: Schema.Int,
+  visible: Schema.Boolean,
+  hovered: Schema.Boolean,
+  focused: Schema.Boolean,
   notifications: Schema.Array(AssignmentNotice),
   nextNotificationId: Schema.Int
 })
@@ -204,7 +211,11 @@ const AssignDialogMessage = UiSchema.TaggedEnum({
   PressedAssign: {},
   RequestedCloseDialog: {},
   DismissedNotification: { id: Schema.Int },
-  DismissedNotifications: {}
+  DismissedNotifications: {},
+  ChangedVisibility: { visible: Schema.Boolean },
+  ChangedHover: { hovered: Schema.Boolean },
+  ChangedFocus: { focused: Schema.Boolean },
+  RecordedReadingTime: { id: Schema.Int, paused: Schema.Boolean, now: Schema.Number }
 })
 
 type AssignDialogMessage = typeof AssignDialogMessage.Type
@@ -236,6 +247,8 @@ const noticeOf = (
   description?: string
 ): AssignmentNotice => ({
   id,
+  remaining: NOTICE_LIFETIME,
+  startedAt: null,
   kind,
   ...(description === undefined || description === ""
     ? {}
@@ -247,7 +260,7 @@ const syncedMessage = (
   previous: AssignDialogProps
 ): AssignDialogMessage | undefined => {
   const reset =
-    (!previous.open && props.open) ||
+    previous.open !== props.open ||
     props.submission?.id !== previous.submission?.id
   const resultChanged =
     props.result !== undefined &&
@@ -278,11 +291,15 @@ export const AssignDialog = Html.component({
   events: AssignDialogEvents,
   restore: false
 }).make({
-  init: () => ({
+  init: $ => ({
     session: null,
     issue: null,
     openSelect: null,
     pending: false,
+    attempt: $.props.result?.attempt ?? 0,
+    visible: true,
+    hovered: false,
+    focused: false,
     notifications: [],
     nextNotificationId: 1
   }),
@@ -295,38 +312,29 @@ export const AssignDialog = Html.component({
             session: null,
             issue: null,
             openSelect: null,
+            hovered: false,
+            focused: false,
             pending: false
           }
         : $.model
-      // Only the pending submission may unlock its controls or return focus.
-      const current = $.props.open && $.props.submission?.id === result?.submissionId && base.pending
-      if (result === undefined || ($.props.open && !current)) {
-        return reset ? $.set(base) : $.model
-      }
-      const noticeId = base.nextNotificationId
-      if (result.outcome._tag === "Assigned") {
-        const description = assignmentDescription(
-          result.outcome.sessionId,
-          result.outcome.issueKey
-        )
-        const notice = noticeOf(noticeId, "assigned", description)
-        const assigned = $.set({
-          ...base,
-          pending: false,
-          notifications: [...base.notifications, notice],
-          nextNotificationId: noticeId + 1
-        })
-        return current ? assigned.emit(AssignDialogEvents.Closed({ assigned: true })) : assigned
-      }
-      const kind: AssignmentNoticeKind =
-        result.outcome._tag === "Missing" ? "missing" : "failed"
-      const notice = noticeOf(noticeId, kind)
-      return $.set({
+      if (result === undefined) return reset ? $.set(base) : $.model
+      // Announce every reply. Only the exact request may release the current form.
+      const current = $.props.open && $.props.submission?.id === result.submissionId &&
+        base.pending && base.attempt === result.attempt
+      const { outcome } = result
+      const id = base.nextNotificationId
+      const notice = outcome._tag === "Assigned"
+        ? noticeOf(id, "assigned", assignmentDescription(outcome.sessionId, outcome.issueKey))
+        : noticeOf(id, outcome._tag === "Missing" ? "missing" : "failed")
+      const next = $.set({
         ...base,
-        pending: false,
+        pending: current ? false : base.pending,
         notifications: [...base.notifications, notice],
-        nextNotificationId: noticeId + 1
+        nextNotificationId: id + 1
       })
+      return current && outcome._tag === "Assigned"
+        ? next.emit(AssignDialogEvents.Closed({ assigned: true }))
+        : next
     },
     RequestedOpenSessionSelect: ($) =>
       $.model.pending
@@ -373,25 +381,52 @@ export const AssignDialog = Html.component({
       if ($.model.session === null && $.model.issue === null) {
         return $.model
       }
-      return $.evolve({ pending: true, openSelect: null }).emit(
+      const attempt = $.model.attempt + 1
+      return $.evolve({ pending: true, attempt, openSelect: null }).emit(
         AssignDialogEvents.RequestedAssign({
+          attempt,
           submissionId: submission.id,
           assignment: assignmentOf($.model.session, $.model.issue)
         })
       )
     },
-    DismissedNotifications: $ => $.evolve({ notifications: [] }),
-    DismissedNotification: ($, { id }) =>
-      $.evolve({
-        notifications: $.model.notifications.filter(
-          (notice) => notice.id !== id
-        )
+    ChangedVisibility: ($, { visible }) => $.evolve({ visible }),
+    ChangedHover: ($, { hovered }) => $.evolve({ hovered }),
+    ChangedFocus: ($, { focused }) => $.evolve({ focused }),
+    RecordedReadingTime: ($, { id, paused, now }) => $.evolve({
+      notifications: $.model.notifications.map(notice => {
+        if (notice.id !== id) return notice
+        if (!paused) return { ...notice, startedAt: now }
+        if (notice.startedAt === null) return notice
+        const elapsed = Math.max(0, now - notice.startedAt)
+        return { ...notice, remaining: Math.max(0, notice.remaining - elapsed), startedAt: null }
       })
+    }),
+    DismissedNotifications: $ => $.evolve({ notifications: [], focused: false, hovered: false }),
+    DismissedNotification: ($, { id }) => {
+      const notifications = $.model.notifications.filter(notice => notice.id !== id)
+      return notifications.length > 0
+        ? $.evolve({ notifications })
+        : $.evolve({ notifications, focused: false, hovered: false })
+    }
   },
-  subscriptions: ({ model }) => model.notifications.map(notice =>
-    Subscription.make(NOTICE_KEY_PREFIX + String(notice.id), [notice.id], ([id]) =>
-      Stream.fromEffect(Effect.delay(Effect.succeed(AssignDialogMessage.DismissedNotification({ id })), NOTICE_LIFETIME)))
-  ),
+  subscriptions: ({ model }) => {
+    const paused = !model.visible || model.hovered || model.focused
+    return [
+      HtmlSubscription.onVisibility(visible => AssignDialogMessage.ChangedVisibility({ visible })),
+      ...model.notifications.map(notice => {
+        const name = NOTICE_KEY_PREFIX + String(notice.id)
+        if (paused !== (notice.startedAt === null)) {
+          return Subscription.make(name, [notice.id, paused], ([id, stopped]) =>
+            Stream.fromEffect(Effect.map(Clock.currentTimeMillis, now =>
+              AssignDialogMessage.RecordedReadingTime({ id, paused: stopped, now }))))
+        }
+        if (paused) return false
+        return Subscription.make(name, [notice.id, notice.remaining], ([id, remaining]) =>
+          Stream.fromEffect(Effect.delay(Effect.succeed(AssignDialogMessage.DismissedNotification({ id })), remaining)))
+      })
+    ]
+  },
   view: (h, model) => {
     const labels = h.props.labels
     const submission = h.props.submission
@@ -533,14 +568,19 @@ export const AssignDialog = Html.component({
       })
     })
 
-    const notifications = () => Toaster(h, {
-      props: {
-        label: labels.toast.region,
-        ...(h.props.notificationsKeyCode === undefined ? {} : { notificationsKeyCode: h.props.notificationsKeyCode })
-      },
-      onDismiss: AssignDialogMessage.DismissedNotifications(),
-      children: toastItems
-    })
+    const notifications = () => h.div.class(CLASSES.root)
+      .on("pointerenter", () => AssignDialogMessage.ChangedHover({ hovered: true }))
+      .on("pointerleave", () => AssignDialogMessage.ChangedHover({ hovered: false }))
+      .on("focusin", () => AssignDialogMessage.ChangedFocus({ focused: true }))
+      .on("focusout", ({ within }) => AssignDialogMessage.ChangedFocus({ focused: within }))
+      .children(Toaster(h, {
+          props: {
+            label: labels.toast.region,
+            ...(h.props.notificationsKeyCode === undefined ? {} : { notificationsKeyCode: h.props.notificationsKeyCode })
+          },
+          onDismiss: AssignDialogMessage.DismissedNotifications(),
+          children: toastItems
+        }))
     const inDialog = submission !== undefined && h.props.open
     const dialogView =
       submission === undefined

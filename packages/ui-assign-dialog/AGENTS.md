@@ -31,18 +31,18 @@ typed event.
   target carries only the chosen field.
 - `AssignmentOutcome`, a tagged enum with `Assigned({ sessionId?,
   issueKey? })`, `Missing()` and `Failed()`.
-- `AssignmentResult`: `{ attempt, outcome }`. `attempt` must differ for each
-  completed request so a repeated failure still produces a new notice.
+- `AssignmentResult` carries `{ attempt, submissionId, outcome }`. Return both
+  identifiers from the request even when two replies arrive out of order.
 - `AssignDialogToastLabels`: `{ region, info, error, close }`;
   `AssignDialogLabels`: `{ title, session, issue, unset, cancel, assign,
   assigned, missing, failed, toast }`.
 - `AssignDialogSelect`: optional shared select settings `{ sideOffset?,
   alignOffset?, alignItemWithTrigger? }` from the caller's configuration.
 - `AssignDialogProps`: `{ open, submission?, description?, sessions, issues,
-  labels, select?, result? }`. The description is supplied separately
+  labels, select?, result?, notificationsKeyCode? }`. The description is supplied separately
   because it contains the submission's page title.
 - `AssignDialogEvents`, a tagged enum with
-  `RequestedAssign({ submissionId, assignment })` and `Closed({ assigned })`.
+  `RequestedAssign({ attempt, submissionId, assignment })` and `Closed({ assigned })`.
 - `AssignDialog`, the stateful component. The parent passes `props` and an
   optional typed `onEmit`.
 
@@ -62,21 +62,19 @@ chosen, and both buttons and both selects are disabled while a request is
 pending.
 
 Clicking Assign locks the controls, closes any open select and emits
-`RequestedAssign` once with the submission id and exactly the chosen target.
+`RequestedAssign` once with an attempt number, the submission id and the chosen target.
 While pending, further presses, Cancel, backdrop presses and Escape are
-ignored. The dialog owns no request state beyond this lock: the parent
-performs the assignment and passes the answer in `result`.
+ignored. The parent performs the assignment and returns the answer in `result`.
 
-A new `result.attempt` with `Assigned` adds an informational notice whose
-description is the stored session and issue identifiers joined with `", "`,
-clears the lock, emits `Closed({ assigned: true })` and closes the dialog.
-A `Missing` or `Failed` result adds an error notice with the missing or
-failed text, clears the lock, keeps the dialog open and retains the chosen
-targets so the user can retry. `Missing` and `Failed` emit no `Closed`. Each
-notice stores its semantic kind, not a rendered string, so a language change
-retranslates existing notices. Notices stay mounted after the dialog closes
-until dismissed with their close button. Cancel, an accepted backdrop press
-and Escape emit `Closed({ assigned: false })`.
+Every reply produces a notice. Only a reply with the pending submission id
+and attempt may release the lock. A matching success closes the dialog
+with `Closed({ assigned: true })`. A failure keeps the chosen targets
+available for a retry. The notice follows the current language and stays
+inside the popup while it is open. It expires after four seconds of
+visible reading time. Hover, keyboard focus and a hidden tab pause the
+countdown. The configured notifications key focuses the notices, where
+Escape dismisses them. Cancel, a backdrop press and Escape in the form
+emit `Closed({ assigned: false })` when the form is unlocked.
 
 Opening a dialog for another submission or reopening it clears the chosen
 targets, the open select, the pending lock and the final-focus marker. Label
@@ -121,16 +119,16 @@ AssignDialog(h, {
       : { result: model.assignmentResult })
   },
   onEmit: {
-    RequestedAssign: ({ submissionId, assignment }) =>
-      Message.RequestedAssign({ submissionId, assignment }),
+    RequestedAssign: ({ attempt, submissionId, assignment }) =>
+      Message.RequestedAssign({ attempt, submissionId, assignment }),
     Closed: ({ assigned }) => Message.ClosedAssignDialog({ assigned })
   }
 })
 ```
 
 The parent calls its assignment endpoint for each `RequestedAssign`, keeps
-the response outcome, and passes a new `result` with a changed `attempt`
-after the request completes. The parent's success path closes the dialog on
+the response outcome, and returns that request's `attempt` and
+`submissionId` with the outcome. The parent's success path closes the dialog on
 `Closed({ assigned: true })`, updates the submission and returns focus to
 its opener or assigned heading; the dialog itself never performs the
 request or changes a submission.

@@ -112,6 +112,7 @@ export function decisionsView(translate: TFunction<"web">, settings: DeskSetting
     },
     view: (h, model) => DecisionsScreen(h, {
       busy: false,
+      filter: model.filter,
       rows: decisionRows(translate, model.filter),
       issues: Array.from(issues, ([value, label]) => ({ value, label })),
       selection: decisionSelection(translate, model.id, model.open),
