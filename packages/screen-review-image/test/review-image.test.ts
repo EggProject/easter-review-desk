@@ -345,6 +345,14 @@ const pairedReview = (
   sides: [sideBefore, sideAfter]
 })
 
+const otherPairedReview = (
+  markers: ReadonlyArray<Marker> = [agentMarker]
+): ImageReview => ({
+  ...pairedReview(markers),
+  id: "review-2",
+  title: "Another layout check"
+})
+
 const singleReview = (
   markers: ReadonlyArray<Marker>,
   status: "waiting-user" | "waiting-agent"
@@ -553,8 +561,22 @@ const jsonResponse = (body: unknown, status = 200): StubResponse => {
   }
 }
 
+const pendingResponse = () => {
+  let complete: ((response: StubResponse) => void) | undefined
+  const promise = new Promise<StubResponse>((resolve) => {
+    complete = resolve
+  })
+  return {
+    promise,
+    resolve: (response: StubResponse) => {
+      if (complete === undefined) throw new Error("Missing response resolver")
+      complete(response)
+    }
+  }
+}
+
 const installFetch = (
-  handler: (record: FetchRecord) => StubResponse
+  handler: (record: FetchRecord) => StubResponse | Promise<StubResponse>
 ): FetchRecord[] => {
   const calls: FetchRecord[] = []
   const fetchStub = (
@@ -1358,4 +1380,268 @@ describe("ReviewImageScreen", () => {
       )
       expect(objectPlay.root.emitted).toStrictEqual(expected)
     }).pipe(Effect.scoped, Effect.provide(TestHost.layer())))
+
+  it.effect("reports the open mark editor as an active draft until cancelled", () =>
+    Effect.gen(function*() {
+      const review = pairedReview([agentMarker, userMarker])
+      const play = yield* HtmlPlay.make(
+        makeHarness(review, { captureReportedDraft: true }),
+        { review }
+      )
+      const editorNote = HtmlLocator.role("textbox", {
+        name: "Text of mark 2"
+      })
+
+      expect(play.root.emitted).toStrictEqual([])
+      yield* play.click(
+        HtmlLocator.role("button", { name: "Edit mark 2" })
+      )
+      yield* play.expect(editorNote).toHaveValue("Existing note")
+      expect(play.root.emitted).toStrictEqual([
+        HarnessEvents.ReportedDraft({ active: true })
+      ])
+
+      yield* play.type(editorNote, "Changed note")
+      yield* play.expect(editorNote).toHaveValue("Changed note")
+      expect(play.root.emitted).toStrictEqual([
+        HarnessEvents.ReportedDraft({ active: true })
+      ])
+
+      yield* play.click(
+        Locator.inside(
+          Locator.className("review-desk-picture-mark-list"),
+          HtmlLocator.role("button", { name: labels.list.cancel })
+        )
+      )
+      yield* play.expect(editorNote).toBeAbsent()
+      expect(play.root.emitted).toStrictEqual([
+        HarnessEvents.ReportedDraft({ active: true }),
+        HarnessEvents.ReportedDraft({ active: false })
+      ])
+    }).pipe(Effect.scoped, Effect.provide(TestHost.layer())))
+
+  it.effect("reports an inactive draft when another review replaces an active drawing draft", () =>
+    Effect.gen(function*() {
+      const review = pairedReview()
+      const play = yield* HtmlPlay.make(
+        makeHarness(review, { captureReportedDraft: true }),
+        { review }
+      )
+
+      yield* startDraft(play, "b")
+      yield* play.expect(draftCard()).toExist()
+      expect(play.root.emitted).toStrictEqual([
+        HarnessEvents.ReportedDraft({ active: true })
+      ])
+
+      const otherReview = otherPairedReview()
+      play.root.setProps({ review: otherReview })
+      yield* TestHost.settle
+      yield* play
+        .expect(
+          HtmlLocator.role("heading", { level: 1, name: otherReview.title })
+        )
+        .toExist()
+      expect(play.root.emitted).toStrictEqual([
+        HarnessEvents.ReportedDraft({ active: true }),
+        HarnessEvents.ReportedDraft({ active: false })
+      ])
+    }).pipe(Effect.scoped, Effect.provide(measuredHost())))
+
+  it.effect("reports an inactive draft when a new round replaces an active drawing draft", () =>
+    Effect.gen(function*() {
+      const review = pairedReview()
+      const play = yield* HtmlPlay.make(
+        makeHarness(review, { captureReportedDraft: true }),
+        { review }
+      )
+
+      yield* startDraft(play, "b")
+      yield* play.expect(draftCard()).toExist()
+      expect(play.root.emitted).toStrictEqual([
+        HarnessEvents.ReportedDraft({ active: true })
+      ])
+
+      const nextRound: ImageReview = {
+        ...review,
+        title: "Round two layout",
+        rounds: [
+          {
+            n: 1,
+            at: "2026-01-02T00:00:00.000Z",
+            summary: "First round"
+          }
+        ]
+      }
+      play.root.setProps({ review: nextRound })
+      yield* TestHost.settle
+      yield* play
+        .expect(
+          HtmlLocator.role("heading", { level: 1, name: nextRound.title })
+        )
+        .toExist()
+      expect(play.root.emitted).toStrictEqual([
+        HarnessEvents.ReportedDraft({ active: true }),
+        HarnessEvents.ReportedDraft({ active: false })
+      ])
+    }).pipe(Effect.scoped, Effect.provide(measuredHost())))
+
+  it.effect("keeps a deleted mark removed when only the review status changes", () =>
+    Effect.gen(function*() {
+      const review = pairedReview([agentMarker, userMarker])
+      const calls = installFetch((record) =>
+        record.method === "DELETE" && record.url.endsWith("/markers/user-2")
+          ? jsonResponse(userMarker)
+          : jsonResponse({}, 404)
+      )
+      const play = yield* HtmlPlay.make(makeHarness(review), { review })
+      const list = Locator.className("review-desk-picture-mark-list")
+
+      yield* play.click(
+        HtmlLocator.role("button", { name: "Delete mark 2" })
+      )
+      yield* TestHost.settle
+      expect(calls).toHaveLength(1)
+      yield* play
+        .expect(Locator.inside(list, Locator.text(userMarker.note)))
+        .toBeAbsent()
+
+      play.root.setProps({
+        review: { ...review, status: "decided" }
+      })
+      yield* TestHost.settle
+      yield* play
+        .expect(Locator.inside(list, Locator.text(userMarker.note)))
+        .toBeAbsent()
+      yield* play
+        .expect(Locator.inside(list, Locator.text(agentMarker.note)))
+        .toExist()
+    }).pipe(Effect.scoped, Effect.provide(TestHost.layer())))
+
+  it.effect("delivers a pending delete failure after another review opens without changing its state", () =>
+    Effect.gen(function*() {
+      const review = pairedReview([agentMarker, userMarker])
+      const pending = pendingResponse()
+      const calls = installFetch((record) =>
+        record.method === "DELETE" && record.url.endsWith("/markers/user-2")
+          ? pending.promise
+          : jsonResponse({}, 404)
+      )
+      const play = yield* HtmlPlay.make(makeHarness(review), { review })
+      const list = Locator.className("review-desk-picture-mark-list")
+
+      yield* play.click(
+        HtmlLocator.role("button", { name: "Delete mark 2" })
+      )
+      expect(calls).toHaveLength(1)
+      expect(calls[0]?.url).toBe("/api/reviews/review-1/markers/user-2")
+      expect(calls[0]?.method).toBe("DELETE")
+      const secondReview = otherPairedReview([agentMarker, savedMarker])
+      play.root.setProps({ review: secondReview })
+      yield* TestHost.settle
+      yield* play
+        .expect(
+          HtmlLocator.role("heading", { level: 1, name: secondReview.title })
+        )
+        .toExist()
+      yield* play
+        .expect(Locator.inside(list, Locator.text(savedMarker.note)))
+        .toExist()
+
+      pending.resolve(jsonResponse({}, 500))
+      yield* TestHost.settle
+      expect(play.root.emitted).toStrictEqual([
+        HarnessEvents.Seen({
+          tag: "FailedImageMark",
+          detail: "deleteFailed:RequestFailed"
+        })
+      ])
+      yield* play
+        .expect(Locator.inside(list, Locator.text(savedMarker.note)))
+        .toExist()
+      yield* play.expect(draftCard()).toBeAbsent()
+    }).pipe(Effect.scoped, Effect.provide(TestHost.layer())))
+
+  it.effect("delivers a pending save failure after another review opens without changing its state", () =>
+    Effect.gen(function*() {
+      const review = pairedReview()
+      const pending = pendingResponse()
+      const calls = installFetch((record) =>
+        record.method === "POST" && record.url.endsWith("/markers")
+          ? pending.promise
+          : jsonResponse({}, 404)
+      )
+      const play = yield* HtmlPlay.make(makeHarness(review), { review })
+
+      yield* startDraft(play, "b")
+      yield* play.type(draftNoteField(), "Spacing")
+      yield* play.click(draftSaveButton())
+      expect(calls).toHaveLength(1)
+      expect(calls[0]?.url).toBe("/api/reviews/review-1/markers")
+      expect(calls[0]?.method).toBe("POST")
+
+      const secondReview = otherPairedReview([agentMarker, savedMarker])
+      play.root.setProps({ review: secondReview })
+      yield* TestHost.settle
+      yield* play
+        .expect(
+          HtmlLocator.role("heading", { level: 1, name: secondReview.title })
+        )
+        .toExist()
+      yield* startDraft(play, "b")
+      yield* play.type(draftNoteField(), "Second draft")
+      yield* play.expect(draftNoteField()).toHaveValue("Second draft")
+
+      pending.resolve(jsonResponse({}, 500))
+      yield* TestHost.settle
+      expect(play.root.emitted).toStrictEqual([
+        HarnessEvents.Seen({
+          tag: "FailedImageMark",
+          detail: "imageMarkFailed:RequestFailed"
+        })
+      ])
+      yield* play.expect(draftCard()).toExist()
+      yield* play.expect(draftNoteField()).toHaveValue("Second draft")
+      yield* play
+        .expect(
+          Locator.inside(
+            Locator.className("review-desk-picture-mark-list"),
+            Locator.text(savedMarker.note)
+          )
+        )
+        .toExist()
+    }).pipe(Effect.scoped, Effect.provide(measuredHost())))
+
+  it.effect("ignores successful save and delete answers after the review changes", () =>
+    Effect.gen(function*() {
+      const review = pairedReview([agentMarker, userMarker])
+      const deletion = pendingResponse()
+      const creation = pendingResponse()
+      const calls = installFetch((record) => {
+        if (record.method === "DELETE") return deletion.promise
+        if (record.method === "POST") return creation.promise
+        return jsonResponse({}, 404)
+      })
+      const play = yield* HtmlPlay.make(makeHarness(review), { review })
+      const list = Locator.className("review-desk-picture-mark-list")
+      yield* play.click(HtmlLocator.role("button", { name: "Delete mark 2" }))
+      yield* startDraft(play, "b")
+      yield* play.type(draftNoteField(), savedMarker.note)
+      yield* play.click(draftSaveButton())
+      expect(calls.map((record) => record.method)).toStrictEqual(["DELETE", "POST"])
+
+      const next = otherPairedReview([agentMarker, userMarker])
+      play.root.setProps({ review: next })
+      yield* TestHost.settle
+      yield* play.expect(HtmlLocator.role("heading", { name: next.title })).toExist()
+      yield* startDraft(play, "b")
+      yield* play.type(draftNoteField(), "Second draft")
+      deletion.resolve(jsonResponse(userMarker))
+      creation.resolve(jsonResponse(savedMarker))
+      yield* TestHost.settle
+      yield* play.expect(Locator.inside(list, Locator.text(userMarker.note))).toExist()
+      yield* play.expect(Locator.inside(list, Locator.text(savedMarker.note))).toBeAbsent()
+      yield* play.expect(draftNoteField()).toHaveValue("Second draft")
+      expect(play.root.emitted).toStrictEqual([])
+    }).pipe(Effect.scoped, Effect.provide(measuredHost())))
 })

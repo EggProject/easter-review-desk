@@ -1,6 +1,11 @@
 import { Schema } from "effect"
 import { Command as EffectCommand, UiSchema } from "effect/ui"
 import type { Component, View } from "effect/ui"
+import {
+  classifyKeyFocus,
+  keyEventPasses,
+  screenTakesKey
+} from "@easter-review-desk/desk-navigation/lib/screen-keys"
 import { Html, HtmlCommand, HtmlSubscription } from "effect/ui/html"
 import { Decision } from "@easter-review-desk/domain-schemas/decision"
 import type { Frame } from "@easter-review-desk/domain-schemas/media"
@@ -492,12 +497,6 @@ const lookupCountLabel = (
   return undefined
 }
 
-const keyEventPasses = (payload: Html.KeyPayload): boolean => {
-  if (payload.repeat || payload.meta) return false
-  if (payload.alt) return /^[^\p{L}\p{Nd}]$/u.test(payload.key)
-  return !payload.ctrl
-}
-
 const chooseInitialWidth = (
   review: BatchReview,
   initialWidth: BatchWidth
@@ -692,9 +691,9 @@ const BatchViewerLayout = Html.component({
             key: props.review.id + ":" + selected.id,
             review: props.review,
             frame: selected,
-            mark: props.mark,
-            edit: props.edit,
-            note: props.note,
+            mark: props.mark?.frameId === selected.id ? props.mark : null,
+            edit: props.edit?.frameId === selected.id ? props.edit : null,
+            note: props.note?.frameId === selected.id ? props.note : null,
             pending: props.pending,
             acceptKey: props.acceptKey,
             editKey: props.editKey,
@@ -798,7 +797,7 @@ const BatchViewerLayout = Html.component({
   }
 })
 
-const BatchScreenShell = Html.component({
+const createBatchShell = (activeElement: () => Element | null) => Html.component({
   name: "BatchScreen",
   props: BatchScreenShellProps,
   model: BatchScreenModel,
@@ -826,7 +825,11 @@ const BatchScreenShell = Html.component({
     PropsSynced: ($, { contentChanged, pendingSettled, wasWaiting }) => {
       let model: BatchScreenModel = $.model
       const pending = model.pendingRequest
-      if (pending !== null && contentChanged && containsResult($.props.review, pending)) {
+      const review = $.props.review
+      const pinned = model.mark ?? model.edit ?? model.note ?? pending
+      if (pinned && !review.frames.some(frame => frame.id === pinned.frameId)) {
+        model = { ...model, mark: null, edit: null, note: null, pendingRequest: null }
+      } else if (pending !== null && contentChanged && containsResult(review, pending)) {
         model = { ...model, pendingRequest: null }
         if (pending.kind === "note") model = { ...model, note: null }
         if (pending.kind === "mark" || pending.kind === "edit") {
@@ -834,6 +837,10 @@ const BatchScreenShell = Html.component({
         }
       } else if (pendingSettled) {
         model = { ...model, pendingRequest: null }
+      }
+      const edit = model.edit
+      if (edit !== null && !review.markers.some(marker => marker.id === edit.id && marker.frameId === edit.frameId)) {
+        model = { ...model, edit: null }
       }
       if (contentChanged) {
         const state = deriveState($.props, model)
@@ -980,7 +987,12 @@ const BatchScreenShell = Html.component({
         if (payload.defaultPrevented || payload.modal || payload.editable) {
           return undefined
         }
-        if (!keyEventPasses(payload)) return undefined
+        const target = activeElement()
+        const focus = classifyKeyFocus(selector => Boolean(target?.closest(selector)))
+        if (!screenTakesKey(payload.key, focus) || !keyEventPasses({
+          key: payload.key, ctrlKey: payload.ctrl, metaKey: payload.meta,
+          altKey: payload.alt, repeat: payload.repeat
+        })) return undefined
         if (payload.key === "ArrowRight") {
           return BatchScreenMessage.MovedSelection({ offset: 1 })
         }
@@ -1399,14 +1411,18 @@ export interface BatchScreenOptions<Msg> {
  * the review snapshot, every write, the notifications and the selection of
  * the side panel tab.
  */
-export const BatchScreen = <Msg, R = never>(
-  h: Html.H<Msg>,
-  options: BatchScreenOptions<Msg>
-): View.Child<Msg, R> =>
-  BatchScreenShell(h, {
-    props: buildShellProps(options),
-    ...(options.onEmit === undefined ? {} : { onEmit: options.onEmit }),
-    ...(options.frame.lowerPanel === undefined
-      ? {}
-      : { slots: { lowerPanel: options.frame.lowerPanel } })
-  })
+export function createBatchScreen(activeElement: () => Element | null) {
+  const BatchScreenShell = createBatchShell(activeElement)
+  return function BatchScreen<Msg, R = never>(
+    h: Html.H<Msg>,
+    options: BatchScreenOptions<Msg>
+  ): View.Child<Msg, R> {
+    return BatchScreenShell(h, {
+      props: buildShellProps(options),
+      ...(options.onEmit === undefined ? {} : { onEmit: options.onEmit }),
+      ...(options.frame.lowerPanel === undefined
+        ? {}
+        : { slots: { lowerPanel: options.frame.lowerPanel } })
+    })
+  }
+}

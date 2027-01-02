@@ -15,9 +15,9 @@ scroll viewport.
 
 - `src/review-image.ts` is the public entry. It holds the label, config,
   event and option schemas and types, the translator type and guard, the
-  internal `ReviewImageViewer` component with the viewer model, messages,
-  commands, key subscription and mounts, and the `ReviewImageScreen` view
-  function.
+  `ReviewImageState` provider for requests and draft state, the
+  `ReviewImageViewer` component for rendering and DOM mounts, and the
+  `ReviewImageScreen` view function.
 - `src/review-image.css` holds the scoped styles of the viewer root and the
   sticky draft card.
 - `test/review-image.test.ts` mounts the real screen and its composed
@@ -33,7 +33,9 @@ scroll viewport.
 
 - `ReviewImageScreen(h, options)`, an `h`-first generic view function
   `<Msg, R = never>` like `ReviewFrame`. It mounts the frame around the side
-  panel and the keyed viewer. A change of review id starts a new viewer.
+  panel and viewer. The provider sits above the keyed frame so a change of
+  review or round resets the viewer while pending requests can still report
+  failures.
 - `ReviewImageScreenOptions<Msg, R>`:
   - `review`: the displayed `ImageReview` (`BeforeAfter`, `SpecVsResult`,
     `ReferenceVsOurs` or `Single`).
@@ -110,16 +112,12 @@ save is pending the form is disabled and the draft fields ignore changes. The
 values of the draft and the width form the `SaveMarkRequest` sent by the
 shared `saveImageMark` client through an Effect `Command`.
 
-The viewer emits `ReportedDraft({ active })` only when the logically active
-draft `canDraw && drawing && draft !== null` changes. Drawing a rectangle on
-a markable review makes it active; clearing the draft, Escape, form Cancel,
-changing the view, turning drawing off, closing a successful save or a review
-status or props change that disables drawing reports it inactive. Turning
-drawing mode on without a rectangle, editing the note, colour or shape,
-pending saves, a failed save of the current draft and stale save answers emit
-nothing, and a failed current save keeps the draft active. The viewer never
-reports an event for a new rectangle that replaces a draft that is already
-active.
+The provider emits `ReportedDraft({ active })` when the first draft opens
+or the last one closes. Both an open user mark editor and a rectangle on a
+markable drawing surface count. Editing an existing draft or replacing its
+rectangle keeps the same state. Cancelling an edit, saving it, removing the
+edited row or leaving the review ends that edit. A pending or failed save
+of a new mark keeps the drawing draft active.
 
 The draft card mount keeps the view still like the original
 `keepViewStill`: it finds the nearest scrollable viewport above the card,
@@ -134,9 +132,10 @@ A saved mark is acknowledged against the refresh version captured when the
 save started: a server refresh that already carries the mark wins over a late
 save answer, and otherwise the mark joins the retained local marks until a
 refresh includes it. A save success with the current draft version closes the
-draft and stops drawing; a failure of the current or a stale save ends the
-saving state and emits `FailedImageMark` with `imageMarkFailed`. The shared
-`ImageWarnings` shows width-mismatch warnings for the shown sides and uses the
+draft and stops drawing. A status change alone keeps the local marker list.
+A change of review or round starts a new generation. Older successful saves
+and deletes cannot alter its marks. A failed save reports `imageMarkFailed`
+and only releases the draft that issued it. The shared `ImageWarnings` shows width-mismatch warnings for the shown sides and uses the
 supplied measured-width formatter. The shared `ImageViews` renders the side,
 stack, slider, fade and difference views and the marks, and reports selected
 marks and finished drags.

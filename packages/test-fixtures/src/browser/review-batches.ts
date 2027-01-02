@@ -1,7 +1,7 @@
 import type { Language } from "@easter-review-desk/domain-schemas/domain-schemas"
 import { createTranslations } from "@easter-review-desk/i18n/runtime"
 import { config } from "@easter-review-desk/review-state/config"
-import { BatchScreen, BatchScreenEvents } from "@easter-review-desk/screen-batch/batch"
+import { createBatchScreen, BatchScreenEvents } from "@easter-review-desk/screen-batch/batch"
 import { Schema } from "effect"
 import { UiSchema } from "effect/ui"
 import { BrowserHost, Html, HtmlSubscription } from "effect/ui/html"
@@ -19,6 +19,7 @@ export async function batchExample(language: Language, root: HTMLElement) {
   const sample = await comparison(language, root, "batch")
   const translate = (await createTranslations(language)).getFixedT(language, "web")
   const text = batchScreenText(translate, batchComparison)
+  const BatchScreen = createBatchScreen(() => root.ownerDocument.activeElement)
   const BatchExample = Html.component({
     name: "BatchExample",
     props: Comparison,

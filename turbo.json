@@ -3333,6 +3333,8 @@
         "^build"
       ],
       "inputs": [
+        "$TURBO_ROOT$/packages/desk-navigation/package.json",
+        "$TURBO_ROOT$/packages/desk-navigation/src/**",
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/package.json",
         "$TURBO_ROOT$/tsconfig.base.json",
@@ -6371,6 +6373,8 @@
     },
     "@easter-review-desk/screen-batch#lint": {
       "inputs": [
+        "$TURBO_ROOT$/packages/desk-navigation/package.json",
+        "$TURBO_ROOT$/packages/desk-navigation/src/**",
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/package.json",
         "$TURBO_ROOT$/tsconfig.base.json",
@@ -7908,6 +7912,8 @@
     },
     "@easter-review-desk/screen-batch#typecheck": {
       "inputs": [
+        "$TURBO_ROOT$/packages/desk-navigation/package.json",
+        "$TURBO_ROOT$/packages/desk-navigation/src/**",
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/package.json",
         "$TURBO_ROOT$/tsconfig.base.json",

@@ -671,6 +671,7 @@
     "packages/screen-batch": {
       "name": "@easter-review-desk/screen-batch",
       "dependencies": {
+        "@easter-review-desk/desk-navigation": "workspace:*",
         "@easter-review-desk/domain-schemas": "workspace:*",
         "@easter-review-desk/review-state": "workspace:*",
         "@easter-review-desk/ui-batch-detail": "workspace:*",

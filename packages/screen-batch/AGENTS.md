@@ -46,7 +46,9 @@ the configuration and the typed event handler.
     `RequestedAccept({ frameId })` from the frame detail.
   - `RequestedAcceptRemaining()` and `RequestedFinish()` from the decision
     summary.
-- `BatchScreenOptions<Msg>` and `BatchScreen(h, options)`, an `h`-first view
+- `createBatchScreen(activeElement)` returns `BatchScreen(h, options)` with
+  `BatchScreenOptions<Msg>`. Create it once per host with a function that
+  returns the active element of the host document. This is an `h`-first view
   function generic in the parent message and an optional requirement
   parameter. The options are:
   - `review`: the displayed `BatchReview`.
@@ -115,7 +117,8 @@ instance. Returning to a decided frame switches the filter to `"all"` when
 that frame is not visible in the current width. The arrow keys (`ArrowLeft`
 and `ArrowRight`) walk the open frames through a document keydown
 subscription and follow the same guards as the original screen keys: they
-ignore prevented, modal, editable, repeated, Meta and Control events, allow
+leave arrow keys to buttons, tab lists and radio groups, ignore prevented,
+modal, editable, repeated, Meta and Control events, allow
 Alt only with a single symbol key, and cancel the default only when they act.
 While `busy`, a capture-phase listener cancels the configured accept and edit
 keys outside editable fields.
@@ -129,6 +132,9 @@ the detail fields and the two decision summary actions. The parent receives
 `ReportedDraft` when the screen acquires or releases this lock, including
 the lifetime of an unsaved draft. Use it to guard navigation and decisions.
 
+Removing a frame drops its pending request and drafts. Removing a mark
+stops editing it even if a failed update is still pending. A draft can
+only be shown on its own frame.
 Only the requested change on the target frame confirms a save. A new mark
 must also have a new id. An unrelated refresh leaves the draft and request
 in place. If `busy` ends without the saved result, the user can retry with
@@ -163,6 +169,7 @@ global selector is added.
 ## Usage
 
 ```ts
+const BatchScreen = createBatchScreen(() => root.ownerDocument.activeElement)
 BatchScreen(h, {
   review,
   frame: {

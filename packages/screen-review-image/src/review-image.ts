@@ -289,6 +289,8 @@ const ImageViewerModel = Schema.Struct({
   selectedId: Schema.NullOr(Schema.String),
   draft: Schema.NullOr(ImageViewsMarkDraft),
   draftActive: Schema.Boolean,
+  editingId: Schema.NullOr(Schema.String),
+  generation: Schema.Number,
   focusRequest: Schema.Number,
   markers: Schema.Array(Marker),
   draftVersion: Schema.Number,
@@ -299,9 +301,9 @@ const ImageViewerModel = Schema.Struct({
 })
 type ImageViewerModel = typeof ImageViewerModel.Type
 
-const ImageViewerMessage = UiSchema.TaggedEnum({
-  RefreshingMarkers: {},
-  ChangedMobile: { mobile: Schema.Boolean },
+const imageActions = {
+  RequestedEdit: { id: Schema.String },
+  RequestedCancelEdit: { id: Schema.String },
   ChangedWidth: { width: Schema.Number },
   ChangedView: { view: ImageViewSchema },
   ChangedSize: { size: ImageSizeSchema },
@@ -314,24 +316,33 @@ const ImageViewerMessage = UiSchema.TaggedEnum({
   ChangedDraftShape: { shape: MarkShape },
   RequestedDraftSave: {},
   RequestedDraftCancel: {},
-  CancelledDrawing: {},
-  SavedImageMark: {
-    marker: Marker,
-    version: Schema.Number,
-    startedAt: Schema.Number
-  },
-  SaveMarkFailed: { error: Schema.Unknown, version: Schema.Number },
   RequestedDeleteMark: {
     reviewId: Schema.String,
     markerId: Schema.String
   },
-  DeletedImageMark: { markerId: Schema.String },
-  DeleteMarkFailed: { error: Schema.Unknown },
   RequestedSaveEditedMark: {
     reviewId: Schema.String,
     markerId: Schema.String,
     change: MarkChangeSchema
+  }
+}
+const ImageAction = UiSchema.TaggedEnum(imageActions)
+const ImageViewerMessage = UiSchema.TaggedEnum({
+  ...imageActions,
+  ChangedReview: {},
+  ChangedStatus: {},
+  RefreshingMarkers: {},
+  ChangedMobile: { mobile: Schema.Boolean },
+  CancelledDrawing: {},
+  SavedImageMark: {
+    marker: Marker,
+    version: Schema.Number,
+    startedAt: Schema.Number,
+    generation: Schema.Number
   },
+  SaveMarkFailed: { error: Schema.Unknown, version: Schema.Number },
+  DeletedImageMark: { markerId: Schema.String, generation: Schema.Number },
+  DeleteMarkFailed: { error: Schema.Unknown },
   EditedImageMark: {},
   EditMarkFailed: { error: Schema.Unknown }
 })
@@ -344,17 +355,18 @@ const SaveImageMark = Command.make(
       reviewId: Schema.String,
       request: SaveMarkRequest,
       version: Schema.Number,
-      startedAt: Schema.Number
+      startedAt: Schema.Number,
+      generation: Schema.Number
     }
   },
-  ({ reviewId, request, version, startedAt }) =>
+  ({ reviewId, request, version, startedAt, generation }) =>
     Effect.tryPromise({
       try: () => saveImageMark(reviewId, request),
       catch: (error: unknown) => error
     }).pipe(
       Effect.match({
         onSuccess: (marker) =>
-          ImageViewerMessage.SavedImageMark({ marker, version, startedAt }),
+          ImageViewerMessage.SavedImageMark({ marker, version, startedAt, generation }),
         onFailure: (error) =>
           ImageViewerMessage.SaveMarkFailed({ error, version })
       })
@@ -363,14 +375,21 @@ const SaveImageMark = Command.make(
 
 const DeleteImageMark = Command.make(
   "ReviewImageDeleteMark",
-  { args: { reviewId: Schema.String, markerId: Schema.String } },
-  ({ reviewId, markerId }) =>
+  {
+    args: {
+      reviewId: Schema.String,
+      markerId: Schema.String,
+      generation: Schema.Number
+    }
+  },
+  ({ reviewId, markerId, generation }) =>
     Effect.tryPromise({
       try: () => deleteReviewMark(reviewId, markerId),
       catch: (error: unknown) => error
     }).pipe(
       Effect.match({
-        onSuccess: () => ImageViewerMessage.DeletedImageMark({ markerId }),
+        onSuccess: () =>
+          ImageViewerMessage.DeletedImageMark({ markerId, generation }),
         onFailure: (error) => ImageViewerMessage.DeleteMarkFailed({ error })
       })
     )
@@ -436,28 +455,26 @@ const endDrawing = (model: ImageViewerModel): ImageViewerModel => ({
   focusRequest: model.focusRequest + 1
 })
 
-const activeDraft = (
-  props: ImageViewerProps,
-  model: ImageViewerModel
-): boolean => {
-  const controls = controlsOf(props, model)
-  return controls.canDraw && model.drawing && model.draft !== null
-}
-
 const withDraftReport = (
-  props: ImageViewerProps,
-  model: ImageViewerModel,
+  $: Component.Update<
+    ImageViewerModel,
+    ImageViewerMessage,
+    ReviewImageEvents,
+    ImageViewerProps
+  >,
   next: ImageViewerModel
-): {
-  readonly model: ImageViewerModel
-  readonly event: ReturnType<typeof ReviewImageEvents.ReportedDraft> | undefined
-} => {
-  const active = activeDraft(props, next)
-  if (active === model.draftActive) return { model: next, event: undefined }
-  return {
-    model: { ...next, draftActive: active },
-    event: ReviewImageEvents.ReportedDraft({ active })
-  }
+) => {
+  const editingId = $.props.review.status === "waiting-user" &&
+    next.editingId !== null &&
+    next.markers.some((marker) => marker.id === next.editingId && marker.author === "user")
+    ? next.editingId
+    : null
+  const active = editingId !== null ||
+    (controlsOf($.props, next).canDraw && next.drawing && next.draft !== null)
+  const step = $.set({ ...next, editingId, draftActive: active })
+  return active === $.model.draftActive
+    ? step
+    : step.emit(ReviewImageEvents.ReportedDraft({ active }))
 }
 
 // Keeps the pictures still when the draft form opens or closes above them,
@@ -543,39 +560,83 @@ const acknowledgeSaved = (
   return { ...model, markers, retained: [...retained.values()] }
 }
 
-const ReviewImageViewer = Html.component({
-  name: "ReviewImageViewer",
+const initialViewer = (
+  props: ImageViewerProps,
+  generation: number,
+  draftVersion: number
+): ImageViewerModel => ({
+  width: startWidth(props.review),
+  view: initialView(props.review, props.config.layout),
+  size: props.config.zoom,
+  mobile: false,
+  visible: true,
+  drawing: false,
+  saving: false,
+  selectedId: null,
+  draft: null,
+  draftActive: false,
+  editingId: null,
+  generation,
+  focusRequest: 0,
+  markers: [...props.review.markers],
+  draftVersion,
+  pendingVersion: null,
+  refreshVersion: 0,
+  seen: [],
+  retained: []
+})
+
+const ReviewImageState = Html.component({
+  name: "ReviewImageState",
   props: ImageViewerProps,
   model: ImageViewerModel,
   message: ImageViewerMessage,
   events: ReviewImageEvents,
+  shares: {
+    value: ({ model }) => model,
+    schema: ImageViewerModel,
+    receives: [
+      "ChangedDraftNote",
+      "ChangedDraftColor",
+      "ChangedDraftShape",
+      "RequestedDraftSave",
+      "RequestedDraftCancel",
+      "ChangedWidth",
+      "ChangedView",
+      "ChangedSize",
+      "ChangedMarksVisible",
+      "ChangedDrawing",
+      "SelectedMark",
+      "FinishedDrag",
+      "RequestedEdit",
+      "RequestedDeleteMark",
+      "RequestedSaveEditedMark",
+      "RequestedCancelEdit"
+    ]
+  },
   restore: false
 }).make({
-  init: ($) => ({
-    width: startWidth($.props.review),
-    view: initialView($.props.review, $.props.config.layout),
-    size: $.props.config.zoom,
-    mobile: false,
-    visible: true,
-    drawing: false,
-    saving: false,
-    selectedId: null,
-    draft: null,
-    draftActive: false,
-    focusRequest: 0,
-    markers: [...$.props.review.markers],
-    draftVersion: 0,
-    pendingVersion: null,
-    refreshVersion: 0,
-    seen: [],
-    retained: []
-  }),
-  onPropsChange: (props, previous) =>
-    props.review.markers === previous.review.markers &&
-    props.review.status === previous.review.status
+  init: ($) => initialViewer($.props, 0, 0),
+  onPropsChange: (props, previous) => {
+    if (
+      props.review.id !== previous.review.id ||
+      props.review.rounds.at(-1)?.n !== previous.review.rounds.at(-1)?.n
+    ) return ImageViewerMessage.ChangedReview()
+    if (props.review.markers !== previous.review.markers) {
+      return ImageViewerMessage.RefreshingMarkers()
+    }
+    return props.review.status === previous.review.status
       ? undefined
-      : ImageViewerMessage.RefreshingMarkers(),
+      : ImageViewerMessage.ChangedStatus()
+  },
   update: {
+    ChangedReview: ($) =>
+      withDraftReport($, initialViewer(
+        $.props,
+        $.model.generation + 1,
+        $.model.draftVersion + 1
+      )),
+    ChangedStatus: ($) => withDraftReport($, $.model),
     RefreshingMarkers: ($) => {
       const version = $.model.refreshVersion + 1
       const seen = new Map($.model.seen)
@@ -586,7 +647,7 @@ const ReviewImageViewer = Html.component({
         retained.delete(marker.id)
       }
       const kept = [...retained.values()]
-      const reported = withDraftReport($.props, $.model, {
+      return withDraftReport($, {
         ...$.model,
         refreshVersion: version,
         seen: [...seen.entries()],
@@ -596,9 +657,6 @@ const ReviewImageViewer = Html.component({
             ? [...$.props.review.markers, ...kept]
             : [...$.props.review.markers]
       })
-      return reported.event === undefined
-        ? reported.model
-        : $.set(reported.model).emit(reported.event)
     },
     ChangedMobile: ($, { mobile }) =>
       mobile === $.model.mobile ? $.model : $.evolve({ mobile }),
@@ -608,13 +666,10 @@ const ReviewImageViewer = Html.component({
         : $.evolve({ width, selectedId: null }),
     ChangedView: ($, { view }) => {
       if (view === $.model.view) return $.model
-      const reported = withDraftReport($.props, $.model, {
+      return withDraftReport($, {
         ...toggleDrawingState($.model, false),
         view
       })
-      return reported.event === undefined
-        ? reported.model
-        : $.set(reported.model).emit(reported.event)
     },
     ChangedSize: ($, { size }) =>
       size === $.model.size ? $.model : $.evolve({ size }),
@@ -627,14 +682,10 @@ const ReviewImageViewer = Html.component({
     ChangedDrawing: ($, { drawing }) => {
       const controls = controlsOf($.props, $.model)
       if (!controls.canDraw || drawing === $.model.drawing) return $.model
-      const reported = withDraftReport(
-        $.props,
-        $.model,
+      return withDraftReport(
+        $,
         toggleDrawingState($.model, drawing)
       )
-      return reported.event === undefined
-        ? reported.model
-        : $.set(reported.model).emit(reported.event)
     },
     SelectedMark: ($, { id }) =>
       id === $.model.selectedId ? $.model : $.evolve({ selectedId: id }),
@@ -649,10 +700,7 @@ const ReviewImageViewer = Html.component({
         shape: current?.shape ?? "rect",
         sideId
       }
-      const reported = withDraftReport($.props, $.model, { ...bumped, draft })
-      return reported.event === undefined
-        ? reported.model
-        : $.set(reported.model).emit(reported.event)
+      return withDraftReport($, { ...bumped, draft })
     },
     ChangedDraftNote: ($, { note }) =>
       $.model.pendingVersion !== null || $.model.draft === null
@@ -704,33 +752,25 @@ const ReviewImageViewer = Html.component({
           reviewId: $.props.review.id,
           request,
           version,
-          startedAt
+          startedAt,
+          generation: $.model.generation
         })
       )
     },
     RequestedDraftCancel: ($) => {
-      const reported = withDraftReport($.props, $.model, endDrawing($.model))
-      return reported.event === undefined
-        ? reported.model
-        : $.set(reported.model).emit(reported.event)
+      return withDraftReport($, endDrawing($.model))
     },
     CancelledDrawing: ($) => {
-      const reported = withDraftReport($.props, $.model, endDrawing($.model))
-      return reported.event === undefined
-        ? reported.model
-        : $.set(reported.model).emit(reported.event)
+      return withDraftReport($, endDrawing($.model))
     },
-    SavedImageMark: ($, { marker, version, startedAt }) => {
+    SavedImageMark: ($, { marker, version, startedAt, generation }) => {
+      if (generation !== $.model.generation) return $.model
       const acknowledged = acknowledgeSaved($.model, marker, startedAt)
       if ($.model.draftVersion !== version) return acknowledged
-      const reported = withDraftReport(
-        $.props,
-        $.model,
+      return withDraftReport(
+        $,
         endDrawing({ ...acknowledged, pendingVersion: null, saving: false })
       )
-      return reported.event === undefined
-        ? reported.model
-        : $.set(reported.model).emit(reported.event)
     },
     SaveMarkFailed: ($, { error, version }) => {
       const failure = ReviewImageEvents.FailedImageMark({
@@ -741,13 +781,26 @@ const ReviewImageViewer = Html.component({
         ? $.evolve({ pendingVersion: null, saving: false }).emit(failure)
         : $.emit(failure)
     },
+    RequestedEdit: ($, { id }) =>
+      withDraftReport($, { ...$.model, editingId: id }),
+    RequestedCancelEdit: ($, { id }) =>
+      $.model.editingId === id
+        ? withDraftReport($, { ...$.model, editingId: null })
+        : $.model,
     RequestedDeleteMark: ($, { reviewId, markerId }) =>
-      $.run(DeleteImageMark.make({ reviewId, markerId })),
-    DeletedImageMark: ($, { markerId }) => ({
-      ...$.model,
-      markers: $.model.markers.filter((entry) => entry.id !== markerId),
-      retained: $.model.retained.filter((entry) => entry.id !== markerId)
-    }),
+      $.run(DeleteImageMark.make({
+        reviewId,
+        markerId,
+        generation: $.model.generation
+      })),
+    DeletedImageMark: ($, { markerId, generation }) =>
+      generation === $.model.generation
+        ? withDraftReport($, {
+            ...$.model,
+            markers: $.model.markers.filter((entry) => entry.id !== markerId),
+            retained: $.model.retained.filter((entry) => entry.id !== markerId)
+          })
+        : $.model,
     DeleteMarkFailed: ($, { error }) =>
       $.emit(
         ReviewImageEvents.FailedImageMark({
@@ -756,7 +809,9 @@ const ReviewImageViewer = Html.component({
         })
       ),
     RequestedSaveEditedMark: ($, { reviewId, markerId, change }) =>
-      $.run(EditImageMark.make({ reviewId, markerId, change })),
+      withDraftReport($, { ...$.model, editingId: null }).run(
+        EditImageMark.make({ reviewId, markerId, change })
+      ),
     EditedImageMark: ($) => $.model,
     EditMarkFailed: ($, { error }) =>
       $.emit(
@@ -805,8 +860,21 @@ const ReviewImageViewer = Html.component({
           )
         ]
       : [])
-  ],
-  view: (h, model) => {
+  ]
+})
+
+const ReviewImageViewer = Html.component({
+  name: "ReviewImageViewer",
+  props: ImageViewerProps,
+  model: Schema.Struct({}),
+  message: ImageAction,
+  reads: { viewer: ReviewImageState },
+  restore: false
+}).make({
+  init: () => ({}),
+  update: ($, action) => $.send(ReviewImageState, action),
+  view: (h) => {
+    const model = h.reads.viewer
     const props = h.props
     const translate = isReviewImageTranslate(props.translate)
       ? props.translate
@@ -881,15 +949,15 @@ const ReviewImageViewer = Html.component({
                   },
                   onEmit: {
                     ChangedNote: ({ note }) =>
-                      ImageViewerMessage.ChangedDraftNote({ note }),
+                      ImageAction.ChangedDraftNote({ note }),
                     ChangedColor: ({ color }) =>
-                      ImageViewerMessage.ChangedDraftColor({ color }),
+                      ImageAction.ChangedDraftColor({ color }),
                     ChangedShape: ({ shape }) =>
-                      ImageViewerMessage.ChangedDraftShape({ shape }),
+                      ImageAction.ChangedDraftShape({ shape }),
                     RequestedSave: () =>
-                      ImageViewerMessage.RequestedDraftSave(),
+                      ImageAction.RequestedDraftSave(),
                     RequestedCancel: () =>
-                      ImageViewerMessage.RequestedDraftCancel()
+                      ImageAction.RequestedDraftCancel()
                   }
                 })
               )
@@ -960,15 +1028,15 @@ const ReviewImageViewer = Html.component({
           },
           onEmit: {
             ChangedWidth: ({ width }) =>
-              ImageViewerMessage.ChangedWidth({ width }),
+              ImageAction.ChangedWidth({ width }),
             ChangedView: ({ view }) =>
-              ImageViewerMessage.ChangedView({ view }),
+              ImageAction.ChangedView({ view }),
             ChangedSize: ({ size }) =>
-              ImageViewerMessage.ChangedSize({ size }),
+              ImageAction.ChangedSize({ size }),
             ChangedMarksVisible: ({ visible }) =>
-              ImageViewerMessage.ChangedMarksVisible({ visible }),
+              ImageAction.ChangedMarksVisible({ visible }),
             ChangedDrawing: ({ drawing }) =>
-              ImageViewerMessage.ChangedDrawing({ drawing })
+              ImageAction.ChangedDrawing({ drawing })
           }
         }),
         draftCard,
@@ -1015,15 +1083,16 @@ const ReviewImageViewer = Html.component({
           },
           onEmit: {
             SelectedMark: ({ id }) =>
-              ImageViewerMessage.SelectedMark({ id }),
+              ImageAction.SelectedMark({ id }),
             FinishedDrag: ({ sideId, rect }) =>
-              ImageViewerMessage.FinishedDrag({ sideId, rect })
+              ImageAction.FinishedDrag({ sideId, rect })
           }
         }),
         PictureMarkList(h, {
           key: MARK_LIST_KEY,
           props: {
             rows,
+            editingId: model.editingId,
             ...(model.selectedId === null
               ? {}
               : { selectedId: model.selectedId }),
@@ -1035,17 +1104,18 @@ const ReviewImageViewer = Html.component({
           },
           onEmit: {
             SelectedMark: ({ id }) =>
-              ImageViewerMessage.SelectedMark({ id }),
-            RequestedEdit: () => undefined,
+              ImageAction.SelectedMark({ id }),
+            RequestedEdit: ({ id }) => ImageAction.RequestedEdit({ id }),
             RequestedDelete: ({ reviewId, markerId }) =>
-              ImageViewerMessage.RequestedDeleteMark({ reviewId, markerId }),
+              ImageAction.RequestedDeleteMark({ reviewId, markerId }),
             RequestedSave: ({ reviewId, markerId, change }) =>
-              ImageViewerMessage.RequestedSaveEditedMark({
+              ImageAction.RequestedSaveEditedMark({
                 reviewId,
                 markerId,
                 change
               }),
-            RequestedCancelEdit: () => undefined
+            RequestedCancelEdit: ({ id }) =>
+              ImageAction.RequestedCancelEdit({ id })
           }
         })
       )
@@ -1065,27 +1135,12 @@ export const ReviewImageScreen = <Msg, R = never>(
   h: Html.H<Msg>,
   options: ReviewImageScreenOptions<Msg, R>
 ) => {
-  const viewer = ReviewImageViewer(h, {
-    key: options.review.id,
-    props: {
-      review: options.review,
-      config: options.config,
-      labels: options.labels,
-      translate: options.translate
-    },
-    onEmit: {
-      FailedImageMark: ({ operation, error }) =>
-        emitScreen(
-          options.onEmit,
-          ReviewImageEvents.FailedImageMark({ operation, error })
-        ),
-      ReportedDraft: ({ active }) =>
-        emitScreen(
-          options.onEmit,
-          ReviewImageEvents.ReportedDraft({ active })
-        )
-    }
-  })
+  const props: ImageViewerProps = {
+    review: options.review,
+    config: options.config,
+    labels: options.labels,
+    translate: options.translate
+  }
   const sidePanel = ReviewSidePanel(h, {
     ...options.sidePanel,
     review: options.review,
@@ -1121,19 +1176,26 @@ export const ReviewImageScreen = <Msg, R = never>(
         )
     }
   })
-  return ReviewFrame<Msg, R | View.Requirements<typeof sidePanel>>(h, {
-    ...options.frame,
-    review: options.review,
-    children: viewer,
-    panel: sidePanel,
-    onEmit: {
-      RequestedOpenReview: ({ reviewId }) =>
-        emitScreen(
-          options.onEmit,
-          ReviewFrameEvents.RequestedOpenReview({ reviewId })
-        ),
-      RequestedBack: () =>
-        emitScreen(options.onEmit, ReviewFrameEvents.RequestedBack())
+  return ReviewImageState(h, {
+    props,
+    onEmit: (event) => emitScreen(options.onEmit, event),
+    view: () => {
+      const viewer = ReviewImageViewer(h, { props })
+      return ReviewFrame<Msg, R | View.Requirements<typeof sidePanel | typeof viewer>>(h, {
+        ...options.frame,
+        review: options.review,
+        children: viewer,
+        panel: sidePanel,
+        onEmit: {
+          RequestedOpenReview: ({ reviewId }) =>
+            emitScreen(
+              options.onEmit,
+              ReviewFrameEvents.RequestedOpenReview({ reviewId })
+            ),
+          RequestedBack: () =>
+            emitScreen(options.onEmit, ReviewFrameEvents.RequestedBack())
+        }
+      })
     }
   })
 }

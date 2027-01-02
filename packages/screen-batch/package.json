@@ -9,6 +9,7 @@
     "lint": "eslint \"**/*.{ts,tsx,mts,cts}\" --no-error-on-unmatched-pattern"
   },
   "dependencies": {
+    "@easter-review-desk/desk-navigation": "workspace:*",
     "@easter-review-desk/domain-schemas": "workspace:*",
     "@easter-review-desk/review-state": "workspace:*",
     "@easter-review-desk/ui-batch-detail": "workspace:*",

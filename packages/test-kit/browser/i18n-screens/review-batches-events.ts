@@ -13,6 +13,12 @@ export async function exerciseBatches(page: Page, language: Language) {
   const save = detail.getByRole("button", { name: translate("editors.batch.saveComment") })
 
   await expect(frame).toHaveAttribute("data-frame-id", "checkout")
+  const accept = detail.getByRole("button", { name: translate("editors.batch.ok") })
+  await accept.focus()
+  await page.keyboard.press("ArrowRight")
+  await expect(accept).toBeFocused()
+  await expect(frame).toHaveAttribute("data-frame-id", "checkout")
+  await detail.focus()
   await page.keyboard.press("ArrowRight")
   await expect(frame).toHaveAttribute("data-frame-id", "confirmation")
   await expect(detail).toBeFocused()

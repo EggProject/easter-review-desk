@@ -20,7 +20,7 @@ import {
 } from "@easter-review-desk/ui-review-frame/review-frame"
 import { ReviewSidePanelLabels } from "@easter-review-desk/ui-review-side-panel/review-side-panel"
 import {
-  BatchScreen,
+  createBatchScreen,
   BatchScreenConfig,
   BatchScreenEvents,
   BatchScreenLabels
@@ -338,6 +338,8 @@ const HarnessProps = Schema.Struct({
   busy: Schema.optional(Schema.Boolean),
   blocked: Schema.optional(Schema.Boolean)
 })
+
+const BatchScreen = createBatchScreen(() => null)
 
 const Harness = Html.component({
   name: "BatchScreenHarness",
@@ -1311,6 +1313,46 @@ describe("BatchScreen", () => {
       yield* play.expect(detailHeading).toHaveText("Confirmation · 960 px")
       yield* play.expect(detailRegion).toBeFocused()
       expect(play.root.emitted).toStrictEqual([draftStarted, accept, draftEnded])
+    }).pipe(Effect.scoped, Effect.provide(TestHost.layer())))
+
+  it.effect("does not transfer a draft to another picture when its frame disappears", () =>
+    Effect.gen(function*() {
+      const review = makeReviewFixture()
+      const play = yield* HtmlPlay.make(Harness, makeHarnessProps({ review }))
+      yield* play.focus(commentTextbox)
+      yield* play.type(commentTextbox, "Only for checkout")
+      yield* play.expect(commentSave).toBeEnabled()
+      const replacement = makeFrame("payment", "Payment", 640)
+      play.root.setProps(makeHarnessProps({
+        review: { ...review, frames: [replacement], markers: [] }
+      }))
+      yield* TestHost.settle
+      yield* play.expect(firstFrameId("payment")).toExist()
+      yield* play.expect(commentTextbox).toHaveValue("")
+      yield* play.expect(commentSave).toBeDisabled()
+      expect(play.root.emitted).toStrictEqual([draftStarted, draftEnded])
+    }).pipe(Effect.scoped, Effect.provide(TestHost.layer())))
+
+  it.effect("releases the edit when a mark is removed while its save is pending", () =>
+    Effect.gen(function*() {
+      const review = makeReviewFixture()
+      const play = yield* HtmlPlay.make(Harness, makeHarnessProps({ review }))
+      yield* play.click(returnAddress)
+      yield* play.fire(pictureAddress, "load")
+      yield* play.click(editMarkOne)
+      yield* play.type(editorNote, "Update the shipping field")
+      yield* play.click(markSave)
+      play.root.setProps(makeHarnessProps({ review, busy: true }))
+      yield* TestHost.settle
+      const refreshed = { ...review, markers: [] }
+      play.root.setProps(makeHarnessProps({ review: refreshed, busy: true }))
+      yield* TestHost.settle
+      yield* play.expect(editorNote).toBeAbsent()
+      yield* play.expect(wideButton).toBeDisabled()
+      play.root.setProps(makeHarnessProps({ review: refreshed, busy: false }))
+      yield* TestHost.settle
+      yield* play.expect(wideButton).toBeEnabled()
+      expect(play.root.emitted.at(-1)).toStrictEqual(draftEnded)
     }).pipe(Effect.scoped, Effect.provide(TestHost.layer())))
 
   it.effect("reports an open note draft to the parent on state changes and clears it with Escape", () =>
