@@ -92,7 +92,7 @@
     "@easter-review-desk/theme-styles": "workspace:*",
     "@easter-review-desk/translation-catalogues": "workspace:*",
     "@effect/vitest": "4.2.3",
-    "@fontsource-variable/geist": "5.3.1",
+    "@fontsource-variable/geist": "6.0.2",
     "@modelcontextprotocol/client": "2.6.0",
     "@playwright/test": "1.66.1",
     "@semantic-release/release-notes-generator": "15.0.1",
