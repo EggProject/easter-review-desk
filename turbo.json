@@ -827,6 +827,7 @@
         "build"
       ],
       "inputs": [
+        "$TURBO_ROOT$/packages/test-fixtures/src/browser/desk-*.ts",
         "$TURBO_ROOT$/packages/test-fixtures/src/browser/review-*.ts",
         "$TURBO_ROOT$/packages/review-state/src/**",
         "$TURBO_ROOT$/packages/review-state/config.json",

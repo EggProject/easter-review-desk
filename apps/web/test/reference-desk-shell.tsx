@@ -61,6 +61,14 @@ function ReferenceDesk({ page }: { page: ReferenceDeskPage }) {
 export async function renderReferenceDesk(language: Language, page: ReferenceDeskPage) {
   const root = document.getElementById("root")
   if (!root) throw new Error("Missing application root")
+  // Base UI measures the table on mount. A later font swap changes its
+  // content width without resizing the viewport that the scrollbar observes.
+  if (page === "desk-decisions-reference") {
+    const faces = [...document.fonts].filter(face =>
+      face.family === "Roboto" && face.style === "normal" && (face.weight === "400" || face.weight === "500"),
+    )
+    await Promise.all(faces.map(face => face.load()))
+  }
   await createTranslations(language)
   document.documentElement.lang = language
   const application = createRoot(root)

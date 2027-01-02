@@ -56,6 +56,22 @@ it.each([
   expect(scanLiterals("app.ts", `const value = "${value}"`).map(hit => hit.literal)).toEqual([literal])
 })
 
+it("keeps utility positions even when strings contain no colours", () => {
+  const path = "tools.tsx"
+  const source = 'const item = "bg-card"\n// bg-white\n<div className="text-blue-500" />'
+  expect(scanLiterals(path, source)).toEqual([
+    { path, line: 2, column: 4, literal: "bg-white" },
+    { path, line: 3, column: 17, literal: "text-blue-500" },
+  ])
+})
+
+it("detects escaped colours and template fragments at the original locations", () => {
+  const path = "tools.ts"
+  expect(scanLiterals(path, '"\\u0072ed"')).toEqual([{ path, line: 1, column: 2, literal: "red" }])
+  expect(scanLiterals(path, '`before ${value}red`')).toEqual([{ path, line: 1, column: 17, literal: "red" }])
+  expect(scanLiterals(path, 'const label = "not-a-red"')).toEqual([])
+})
+
 it("finds independent colours in JSX, templates, CSS, SVG and metadata", () => {
   expect(scanLiterals("card.tsx", `
     <svg fill="red" style={{ color: "blue" }}>

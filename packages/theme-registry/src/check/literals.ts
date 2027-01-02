@@ -151,6 +151,9 @@ export function scanLiterals(path: string, source: string): Hit[] {
   // Tailwind also picks up classes in comments and JSX text.
   scan(source, 0, utility)
   if (/\.tsx?$/.test(path)) {
+    // Only escape sequences can introduce a colour absent from the source.
+    // Tailwind matches in comments and JSX text have already been collected.
+    if (!source.includes("\\") && source.search(colour) === -1) return hits
     const file = ts.createSourceFile(path, source, ts.ScriptTarget.Latest, true)
     function visit(node: ts.Node) {
       if (ts.isStringLiteralLike(node)) {
