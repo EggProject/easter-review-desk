@@ -95,7 +95,7 @@ export type SignInEvents = typeof SignInEvents.Type
 const SignInMessage = UiSchema.TaggedEnum({
   ChangedEmail: { email: Schema.String },
   ChangedPassword: { password: Secret },
-  SubmittedForm: {}
+  SubmittedForm: { email: Schema.String, password: Secret }
 })
 
 const SignInModel = Schema.Struct({
@@ -124,13 +124,14 @@ export const SignIn = Html.component({
   update: {
     ChangedEmail: ($, { email }) => $.evolve({ email }),
     ChangedPassword: ($, { password }) => $.evolve({ password }),
-    SubmittedForm: ($) => {
+    SubmittedForm: ($, { email, password }) => {
       if ($.props.pending === true) return $.model
-      const { email, password } = $.model
       if (email === "" || Equal.equals(password, EMPTY_PASSWORD)) {
         return $.model
       }
-      return $.emit(SignInEvents.RequestedSignIn({ email, password }))
+      return $.evolve({ email, password }).emit(
+        SignInEvents.RequestedSignIn({ email, password })
+      )
     }
   },
   view: (h, model) => {
@@ -144,7 +145,11 @@ export const SignIn = Html.component({
     return h.main.class(CLASSES.screen).children(
       h.form
         .class(CLASSES.form)
-        .on("submit", SignInMessage.SubmittedForm())
+        .on("submit", ({ fields }) =>
+          SignInMessage.SubmittedForm({
+            email: fields[EMAIL_FIELD] ?? "",
+            password: Redacted.make(fields[PASSWORD_FIELD] ?? "")
+          }))
         .children(
           Card(h).children(
             CardHeader(h).children(

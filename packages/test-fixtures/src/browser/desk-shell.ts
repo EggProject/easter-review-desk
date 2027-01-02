@@ -121,7 +121,7 @@ export async function shellExample(language: Language, root: HTMLElement, images
       const closeSearch = ShellMessage.ToggledSearch({ open: false })
       const item = model.screen === "decisions" ? current.decisions(h, {
         onEmit: { OpenReview: ({ reviewId }) => ShellMessage.OpenedReview({ reviewId }) },
-      }) : model.screen === "submissions" ? current.submissions(h, {})
+      }) : model.screen === "submissions" ? undefined
         : current.inbox(h, {
           props: { issue: model.issue, initialWide },
           onEmit: {
@@ -169,6 +169,7 @@ export async function shellExample(language: Language, root: HTMLElement, images
                   },
                 }),
                 item,
+                current.submissions(h, { props: { active: model.screen === "submissions" } }),
               )],
             }),
           ),

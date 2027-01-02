@@ -180,6 +180,37 @@ describe("SignIn", () => {
       expectRequestAt(play.root.emitted, 1, emailValue, passwordValue)
     }).pipe(Effect.scoped, Effect.provide(TestHost.layer())))
 
+  it.effect("reads the submitted form fields even when no input event reached the model", () =>
+    Effect.gen(function*() {
+      const play = yield* HtmlPlay.make(SignIn, props())
+      const form = Locator.tag("form")
+      const email = Locator.attr("id", "email")
+      const password = Locator.attr("id", "password")
+      const emailValue = "ada@example.test"
+      const passwordValue = "secret pass"
+
+      yield* play.fire(form, "submit", {
+        fields: { email: emailValue, password: passwordValue },
+        entries: [
+          ["email", emailValue],
+          ["password", passwordValue]
+        ]
+      })
+
+      expect(play.root.emitted).toHaveLength(1)
+      expectRequestAt(play.root.emitted, 0, emailValue, passwordValue)
+      yield* play.expect(email).toHaveValue(emailValue)
+      yield* play.expect(password).toHaveValue(passwordValue)
+      const updates = play.root.log().flatMap((entry) =>
+        entry._tag === "Update" ? [entry] : []
+      )
+      expect(updates.length).toBeGreaterThan(0)
+      for (const entry of updates) {
+        expect(JSON.stringify(entry.message)).not.toContain(passwordValue)
+        expect(JSON.stringify(entry.model)).not.toContain(passwordValue)
+      }
+    }).pipe(Effect.scoped, Effect.provide(TestHost.layer())))
+
   it.effect("disables submit and ignores submissions while pending, keeping the typed values", () =>
     Effect.gen(function*() {
       const play = yield* HtmlPlay.make(SignIn, props())

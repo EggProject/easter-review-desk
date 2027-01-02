@@ -1,4 +1,4 @@
-import { Schema } from "effect"
+import { Redacted, Schema } from "effect"
 import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Dialog } from "effect/ui/kit"
@@ -21,6 +21,7 @@ const CREATED_KEY_ID = "created-key"
 const CLASSES = {
   root: "review-desk-account",
   overlay: "review-desk-account-overlay",
+  viewport: "review-desk-account-viewport",
   content: "review-desk-account-content",
   header: "review-desk-account-header",
   title: "review-desk-account-title",
@@ -67,16 +68,20 @@ export type AccountLabels = typeof AccountLabels.Type
 /**
  * The data and state of the account dialog. The parent owns the key list,
  * the newly created secret, the pending flag and whether the failure message
- * shows; every text is already translated.
+ * shows; every text is already translated. `created` carries the secret in a
+ * `Redacted` so it stays hidden from history and diagnostics.
  */
 export const AccountProps = Schema.Struct({
   labels: AccountLabels,
   keys: Schema.Array(AccountKey),
-  created: Schema.optional(Schema.String),
+  created: Schema.optional(Schema.Redacted(Schema.String)),
   failed: Schema.optional(Schema.Boolean),
   pending: Schema.optional(Schema.Boolean)
 })
 export type AccountProps = typeof AccountProps.Type
+
+const createdValue = (created: AccountProps["created"]): string | undefined =>
+  created === undefined ? undefined : Redacted.value(created)
 
 /**
  * What the account dialog reports to its parent. `ChangedOpen` follows the
@@ -138,15 +143,18 @@ export const Account = Html.component({
   props: AccountProps,
   model: AccountModel,
   message: AccountMessage,
-  events: AccountEvents
+  events: AccountEvents,
+  restore: false
 }).make({
   init: () => ({ open: false, name: "" }),
-  onPropsChange: (props, previous) =>
-    props.created !== previous.created &&
-    props.created !== undefined &&
-    props.created !== ""
+  onPropsChange: (props, previous) => {
+    const created = createdValue(props.created)
+    return created !== createdValue(previous.created) &&
+      created !== undefined &&
+      created !== ""
       ? AccountMessage.ResetName()
-      : undefined,
+      : undefined
+  },
   update: {
     OpenedDialog: ($) =>
       $.evolve({ open: true, name: "" }).emit(
@@ -167,7 +175,7 @@ export const Account = Html.component({
   view: (h, model) => {
     const labels = h.props.labels
     const pending = h.props.pending === true
-    const created = h.props.created
+    const created = createdValue(h.props.created)
     const createdText =
       created === undefined || created === "" ? undefined : created
     const createdKeyId = h.id(CREATED_KEY_ID)
@@ -196,122 +204,126 @@ export const Account = Html.component({
                   .attr("data-slot", "dialog-overlay")
               ),
               dialog
-                .popup(
-                  h.div
-                    .class(CLASSES.content)
-                    .attr("data-slot", "dialog-content")
-                )
+                .viewport(h.div.class(CLASSES.viewport))
                 .children(
-                  h.div
-                    .class(CLASSES.header)
-                    .attr("data-slot", "dialog-header")
+                  dialog
+                    .popup(
+                      h.div
+                        .class(CLASSES.content)
+                        .attr("data-slot", "dialog-content")
+                    )
                     .children(
-                      dialog
-                        .title(
-                          h.h2
-                            .class(CLASSES.title)
-                            .attr("data-slot", "dialog-title")
-                        )
-                        .children(labels.title),
-                      dialog
-                        .description(
-                          h.p
-                            .class(CLASSES.description)
-                            .attr("data-slot", "dialog-description")
-                        )
-                        .children(labels.revokeHint)
-                    ),
-                  h.form
-                    .on("submit", ({ fields }) => {
-                      const name = (fields[KEY_NAME] ?? "").trim()
-                      return name === ""
-                        ? undefined
-                        : AccountMessage.SubmittedName({ name })
-                    })
-                    .children(
-                      FieldGroup(h).children(
-                        Field(h).children(
-                          FieldLabel(h, { htmlFor: KEY_NAME }).children(
-                            labels.keyName
-                          ),
-                          Input(h, {
-                            props: { value: model.name },
-                            onUpdate: ({ value }) =>
-                              AccountMessage.ChangedName({ value })
-                          }).attrs({
-                            id: KEY_NAME,
-                            name: KEY_NAME,
-                            required: ""
-                          })
-                        ),
-                        Button(h, {
-                          props: { type: "submit", disabled: pending }
-                        })
-                          .attr("data-slot", "button")
-                          .children(labels.create),
-                        createdText === undefined
-                          ? undefined
-                          : Field(h).children(
-                              FieldLabel(h, {
-                                htmlFor: createdKeyId
-                              }).children(labels.created),
-                              Input(h, {
-                                props: { value: createdText }
-                              }).attrs({
-                                id: createdKeyId,
-                                readonly: ""
-                              }),
-                              FieldDescription(h).children(labels.copyHint)
+                      h.div
+                        .class(CLASSES.header)
+                        .attr("data-slot", "dialog-header")
+                        .children(
+                          dialog
+                            .title(
+                              h.h2
+                                .class(CLASSES.title)
+                                .attr("data-slot", "dialog-title")
                             )
-                      )
-                    ),
-                  h.props.failed === true
-                    ? h.p
-                        .class(CLASSES.error)
-                        .attr("role", "alert")
-                        .children(labels.failed)
-                    : undefined,
-                  h.props.keys.map((key) =>
-                    h.div
-                      .key(key.id)
-                      .class(CLASSES.key)
-                      .children(
-                        h.span
-                          .class(CLASSES.keyName)
-                          .children(key.name ?? ""),
-                        Button(h, {
-                          variant: "outline",
-                          props: { type: "button", disabled: pending },
-                          onPress: AccountMessage.PressedRevoke({
-                            keyId: key.id
-                          })
+                            .children(labels.title),
+                          dialog
+                            .description(
+                              h.p
+                                .class(CLASSES.description)
+                                .attr("data-slot", "dialog-description")
+                            )
+                            .children(labels.revokeHint)
+                        ),
+                      h.form
+                        .on("submit", ({ fields }) => {
+                          const name = (fields[KEY_NAME] ?? "").trim()
+                          return name === ""
+                            ? undefined
+                            : AccountMessage.SubmittedName({ name })
                         })
-                          .attr("data-slot", "button")
-                          .children(labels.revoke)
-                      )
-                  ),
-                  h.div
-                    .class(CLASSES.footer)
-                    .attr("data-slot", "dialog-footer")
-                    .children(
-                      Button(h, {
-                        props: { type: "button", disabled: pending },
-                        onPress: AccountMessage.PressedSignOut()
-                      })
-                        .class(CLASSES.signOut)
-                        .attr("data-variant", SECONDARY_VARIANT)
-                        .attr("data-slot", "button")
-                        .children(labels.signOut)
-                    ),
-                  Button(h, { element: dialog.close(h.button) })
-                    .class(CLASSES.close)
-                    .attr("data-variant", GHOST_VARIANT)
-                    .attr("data-slot", "dialog-close")
-                    .children(
-                      CloseIcon(h),
-                      h.span
-                        .class(CLASSES.srOnly)
-                        .children(labels.close)
+                        .children(
+                          FieldGroup(h).children(
+                            Field(h).children(
+                              FieldLabel(h, { htmlFor: KEY_NAME }).children(
+                                labels.keyName
+                              ),
+                              Input(h, {
+                                props: { value: model.name },
+                                onUpdate: ({ value }) =>
+                                  AccountMessage.ChangedName({ value })
+                              }).attrs({
+                                id: KEY_NAME,
+                                name: KEY_NAME,
+                                required: ""
+                              })
+                            ),
+                            Button(h, {
+                              props: { type: "submit", disabled: pending }
+                            })
+                              .attr("data-slot", "button")
+                              .children(labels.create),
+                            createdText === undefined
+                              ? undefined
+                              : Field(h).children(
+                                  FieldLabel(h, {
+                                    htmlFor: createdKeyId
+                                  }).children(labels.created),
+                                  Input(h, {
+                                    props: { value: createdText }
+                                  }).attrs({
+                                    id: createdKeyId,
+                                    readonly: ""
+                                  }),
+                                  FieldDescription(h).children(labels.copyHint)
+                                )
+                          )
+                        ),
+                      h.props.failed === true
+                        ? h.p
+                            .class(CLASSES.error)
+                            .attr("role", "alert")
+                            .children(labels.failed)
+                        : undefined,
+                      h.props.keys.map((key) =>
+                        h.div
+                          .key(key.id)
+                          .class(CLASSES.key)
+                          .children(
+                            h.span
+                              .class(CLASSES.keyName)
+                              .children(key.name ?? ""),
+                            Button(h, {
+                              variant: "outline",
+                              props: { type: "button", disabled: pending },
+                              onPress: AccountMessage.PressedRevoke({
+                                keyId: key.id
+                              })
+                            })
+                              .attr("data-slot", "button")
+                              .children(labels.revoke)
+                          )
+                      ),
+                      h.div
+                        .class(CLASSES.footer)
+                        .attr("data-slot", "dialog-footer")
+                        .children(
+                          Button(h, {
+                            props: { type: "button", disabled: pending },
+                            onPress: AccountMessage.PressedSignOut()
+                          })
+                            .class(CLASSES.signOut)
+                            .attr("data-variant", SECONDARY_VARIANT)
+                            .attr("data-slot", "button")
+                            .children(labels.signOut)
+                        ),
+                      Button(h, { element: dialog.close(h.button) })
+                        .class(CLASSES.close)
+                        .attr("data-variant", GHOST_VARIANT)
+                        .attr("data-slot", "dialog-close")
+                        .children(
+                          CloseIcon(h),
+                          h.span
+                            .class(CLASSES.srOnly)
+                            .children(labels.close)
+                        )
                     )
                 )
             )

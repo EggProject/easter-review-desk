@@ -3,7 +3,7 @@ import { Authorize } from "@easter-review-desk/screen-authorize/authorize"
 import { SessionError } from "@easter-review-desk/screen-session-error/session-error"
 import { SignIn } from "@easter-review-desk/screen-sign-in/sign-in"
 import { Account } from "@easter-review-desk/ui-account/account"
-import { Schema } from "effect"
+import { Redacted, Schema } from "effect"
 import { UiSchema } from "effect/ui"
 import { BrowserHost, Html } from "effect/ui/html"
 import { AuthenticationLabels, authenticationLabels, consentRequest } from "./desk-auth.ts"
@@ -21,6 +21,7 @@ const AccountExampleEvents = UiSchema.TaggedEnum({ Retry: {} })
 
 const AccountExample = Html.component({
   name: "AccountExample",
+  restore: false,
   props: Schema.Struct({
     labels: AuthenticationLabels,
     view: Schema.NullOr(Schema.String),
@@ -32,25 +33,25 @@ const AccountExample = Html.component({
     failed: Schema.Boolean,
     signedOut: Schema.Boolean,
     keys: Schema.Array(Schema.Struct({ id: Schema.String, name: Schema.String })),
-    created: Schema.String,
+    created: Schema.Redacted(Schema.String),
     next: Schema.Number,
   }),
   message: AccountExampleMessage,
   events: AccountExampleEvents,
 }).make({
-  init: () => ({ failed: false, signedOut: false, keys: [], created: "", next: 1 }),
+  init: () => ({ failed: false, signedOut: false, keys: [], created: Redacted.make(""), next: 1 }),
   update: {
     Rejected: $ => $.evolve({ failed: true }),
-    Reset: $ => $.evolve({ failed: false, created: "" }),
+    Reset: $ => $.evolve({ failed: false, created: Redacted.make("") }),
     Created: ($, { name }) => $.evolve({
       keys: [...$.model.keys, { id: String($.model.next), name }],
-      created: "example-" + String($.model.next),
+      created: Redacted.make("example-" + String($.model.next)),
       next: $.model.next + 1,
     }),
     Removed: ($, { id }) => $.evolve({
       keys: $.model.keys.filter(entry => entry.id !== id),
     }),
-    SignedOut: $ => $.evolve({ signedOut: true, failed: false, keys: [], created: "" }),
+    SignedOut: $ => $.evolve({ signedOut: true, failed: false, keys: [], created: Redacted.make("") }),
     Retried: $ => $.emit(AccountExampleEvents.Retry()),
   },
   view: (h, model) => {

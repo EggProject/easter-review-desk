@@ -1,9 +1,15 @@
 import { describe, expect, it } from "@effect/vitest"
-import { Effect } from "effect"
+import { Effect, Layer, Redacted, Schema } from "effect"
+import { Route, Router, UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing"
 import { Locator, TestHost } from "effect/ui/testing"
-import { Account, AccountEvents } from "../src/account.ts"
-import type { AccountLabels, AccountProps } from "../src/account.ts"
+import {
+  Account,
+  AccountEvents,
+  AccountProps
+} from "../src/account.ts"
+import type { AccountLabels } from "../src/account.ts"
 
 const english: AccountLabels = {
   open: "Account",
@@ -43,6 +49,50 @@ const propsWith = (overrides: Partial<AccountProps>): AccountProps => ({
   ...overrides
 })
 
+const RestoreRoute = Route.union({
+  Account: Route.make("/account"),
+  Other: Route.make("/other")
+})
+
+const RestoreMessage = UiSchema.TaggedEnum({
+  ChangedRoute: { route: RestoreRoute },
+  Ignored: {}
+})
+
+const RestoreAccountHarness = Html.component({
+  name: "AccountRestoreHarness",
+  props: Schema.Struct({ route: RestoreRoute }),
+  model: Schema.Struct({ route: RestoreRoute }),
+  message: RestoreMessage
+}).make({
+  init: ($) => ({ route: $.props.route }),
+  update: ($, message) =>
+    message._tag === "ChangedRoute"
+      ? $.evolve({ route: message.route })
+      : $.model,
+  subscriptions: ({ model }) => [
+    Router.subscription(RestoreRoute, model.route, (route) =>
+      RestoreMessage.ChangedRoute({ route })
+    )
+  ],
+  view: (h, model) =>
+    model.route._tag === "Account"
+      ? Account(h, {
+          props: {
+            labels: english,
+            keys: [],
+            created: Redacted.make("sk_test_history_secret")
+          },
+          onEmit: {
+            ChangedOpen: () => RestoreMessage.Ignored(),
+            RequestedKeyCreation: () => RestoreMessage.Ignored(),
+            RequestedKeyRevocation: () => RestoreMessage.Ignored(),
+            RequestedSignOut: () => RestoreMessage.Ignored()
+          }
+        })
+      : h.p("Other page")
+})
+
 describe("Account", () => {
   it.effect("opens the account dialog with the original parts and closes from its controls", () =>
     Effect.gen(function*() {
@@ -67,6 +117,12 @@ describe("Account", () => {
 
       yield* play.expect(dialog).toExist()
       yield* play.expect(dialog).toHaveAttribute("data-slot", "dialog-content")
+      yield* play.expect(
+        Locator.inside(
+          Locator.className("review-desk-account-viewport"),
+          dialog
+        )
+      ).toExist()
       yield* play.expect(trigger).toHaveAttribute("aria-expanded", "true")
       yield* play.expect(Locator.attr("data-slot", "dialog-portal")).toExist()
       yield* play.expect(Locator.attr("data-slot", "dialog-overlay")).toExist()
@@ -185,7 +241,7 @@ describe("Account", () => {
       yield* play.expect(nameInput).toHaveValue("  Extension key  ")
       yield* play.expect(createdInput).toBeAbsent()
 
-      play.root.setProps(propsWith({ created: "sk_test_123" }))
+      play.root.setProps(propsWith({ created: Redacted.make("sk_test_123") }))
 
       yield* play.expect(nameInput).toHaveValue("")
       yield* play.expect(createdInput).toExist()
@@ -209,12 +265,32 @@ describe("Account", () => {
       expect(createdLabel.attrs["for"]).toBe(createdId)
       yield* play.expect(Locator.attr("data-slot", "field-description"))
         .toHaveText(english.copyHint)
+      yield* play.type(nameInput, "Second draft")
+      play.root.setProps(propsWith({ created: Redacted.make("sk_test_123") }))
+      yield* play.expect(nameInput).toHaveValue("Second draft")
       expect(play.root.emitted).toStrictEqual([
         AccountEvents.ChangedOpen({ open: true }),
         AccountEvents.RequestedKeyCreation({ name: "Extension key" })
       ])
     }).pipe(Effect.scoped, Effect.provide(TestHost.layer()))
   )
+
+  it("requires the newly created secret in AccountProps to be Redacted", () => {
+    const decode = Schema.decodeUnknownSync(AccountProps)
+
+    expect(() =>
+      decode({ labels: english, keys: [], created: "sk_test_plain" })
+    ).toThrow()
+    const decoded = decode({
+      labels: english,
+      keys: [],
+      created: Redacted.make("sk_test_123")
+    })
+    expect(decoded.created).toBeDefined()
+    if (decoded.created === undefined) return
+    expect(Redacted.isRedacted(decoded.created)).toBe(true)
+    expect(Redacted.value(decoded.created)).toBe("sk_test_123")
+  })
 
   it.effect("shows the failure alert and disables every action while pending", () =>
     Effect.gen(function*() {
@@ -356,4 +432,42 @@ describe("Account", () => {
       ])
     }).pipe(Effect.scoped, Effect.provide(TestHost.layer()))
   )
+
+  it.effect("starts closed after Back and keeps the created secret out of history state", () => {
+    const history = Router.memoryHistory("/account")
+    const appLayer = Router.memory({ routes: RestoreRoute, history }).pipe(
+      Layer.provideMerge(TestHost.layer())
+    )
+    return Effect.gen(function*() {
+      const router = yield* Router.Router
+      const play = yield* HtmlPlay.make(RestoreAccountHarness, {
+        route: RestoreRoute.Account()
+      })
+      const trigger = HtmlLocator.role("button", { name: english.open })
+      const dialog = HtmlLocator.role("dialog", { name: english.title })
+      const nameInput = HtmlLocator.label(english.keyName)
+      const createdInput = HtmlLocator.label(english.created)
+
+      yield* play.click(trigger)
+      yield* play.expect(dialog).toExist()
+      yield* play.expect(createdInput).toHaveValue(
+        "sk_test_history_secret"
+      )
+      yield* play.type(nameInput, "Saved draft")
+
+      yield* router.push(RestoreRoute.Other())
+      yield* play.expect(Locator.text("Other page")).toExist()
+
+      yield* router.back
+      yield* play.expect(Locator.text("Other page")).toBeAbsent()
+      yield* play.expect(dialog).toBeAbsent()
+      yield* play.expect(trigger).toHaveAttribute("aria-expanded", "false")
+      expect(JSON.stringify(history.current().state ?? {})).not.toContain(
+        "sk_test_history_secret"
+      )
+
+      yield* play.click(trigger)
+      yield* play.expect(nameInput).toHaveValue("")
+    }).pipe(Effect.scoped, Effect.provide(appLayer))
+  })
 })

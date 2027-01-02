@@ -23,6 +23,16 @@ export async function exercise(page: Page, language: Language) {
   const email = page.getByLabel(translate("signIn.email"), { exact: true })
   await button(translate("signIn.submit")).click()
   await expect(email).toBeFocused()
+  // A browser can fill the fields without dispatching input events.
+  await email.evaluate(element => {
+    if (element instanceof HTMLInputElement) element.value = "review@example.test"
+  })
+  await page.getByLabel(translate("signIn.password"), { exact: true }).evaluate(element => {
+    if (element instanceof HTMLInputElement) element.value = "example"
+  })
+  await button(translate("signIn.submit")).click()
+  await expect(page.getByRole("alert")).toHaveText(translate("signIn.invalid"))
+  await page.reload()
   await email.fill("review@example.test")
   await page.getByLabel(translate("signIn.password"), { exact: true }).fill("example")
   await button(translate("signIn.submit")).click()

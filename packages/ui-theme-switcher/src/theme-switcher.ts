@@ -72,7 +72,8 @@ export const ThemeSwitcher = Html.component({
   props: ThemeSwitcherProps,
   model: Schema.Struct({ languageOpen: Schema.Boolean }),
   message: ThemeSwitcherMessage,
-  events: ThemeSwitcherEvents
+  events: ThemeSwitcherEvents,
+  restore: false
 }).make({
   init: () => ({ languageOpen: false }),
   update: {

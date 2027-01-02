@@ -1,5 +1,6 @@
 import { describe, expect, it } from "@effect/vitest"
-import { Effect, Schema } from "effect"
+import { Effect, Layer, Schema } from "effect"
+import { Route, Router, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing"
 import { Locator, TestHost } from "effect/ui/testing"
@@ -143,6 +144,43 @@ const Harness = Html.component({
       }
     })
 })
+
+const InboxToolbarRoute = Route.union({
+  Home: Route.make("/"),
+  Other: Route.make("/other")
+})
+
+const InboxToolbarRouteMessage = UiSchema.TaggedEnum({
+  ChangedRoute: { route: InboxToolbarRoute }
+})
+
+const InboxToolbarRouteHost = Html.component({
+  name: "InboxToolbarRouteHost",
+  props: Schema.Struct({ route: InboxToolbarRoute }),
+  model: Schema.Struct({ route: InboxToolbarRoute }),
+  message: InboxToolbarRouteMessage
+}).make({
+  init: ($) => ({ route: $.props.route }),
+  update: {
+    ChangedRoute: ($, { route }) => $.evolve({ route })
+  },
+  subscriptions: ({ model }) => [
+    Router.subscription(InboxToolbarRoute, model.route, (route) =>
+      InboxToolbarRouteMessage.ChangedRoute({ route }))
+  ],
+  view: (h, model) =>
+    model.route._tag === "Home"
+      ? Harness(h, {
+          key: InboxToolbarRoute.printPath(model.route),
+          props: { initialFilter: makeFilter() }
+        })
+      : h.p("Other page")
+})
+
+const routeTestLayer = () =>
+  Router.memory({ routes: InboxToolbarRoute, url: "/" }).pipe(
+    Layer.provideMerge(TestHost.layer())
+  )
 
 const search = HtmlLocator.role("searchbox", { name: labels.search })
 const scopeGroup = HtmlLocator.role("group", { name: labels.waitingFor })
@@ -408,5 +446,26 @@ describe("InboxToolbar", () => {
       yield* play.expect(search).toBeFocused()
       expect(play.root.emitted).toStrictEqual([])
     }).pipe(Effect.scoped, Effect.provide(TestHost.layer()))
+  )
+
+  it.effect("closes the kind menu when returning to the page", () =>
+    Effect.gen(function*() {
+      const play = yield* HtmlPlay.make(
+        InboxToolbarRouteHost,
+        Router.props(InboxToolbarRoute)
+      )
+
+      yield* play.click(kindsTrigger)
+      yield* play.expect(kindsTrigger).toHaveAttribute("aria-expanded", "true")
+      const router = yield* Router.Router
+      yield* router.push(InboxToolbarRoute.Other())
+      yield* play.expect(Locator.text("Other page")).toExist()
+      yield* router.back
+      yield* play.expect(kindsTrigger).toExist()
+      yield* play.expect(kindsTrigger).toHaveAttribute(
+        "aria-expanded",
+        "false"
+      )
+    }).pipe(Effect.scoped, Effect.provide(routeTestLayer()))
   )
 })

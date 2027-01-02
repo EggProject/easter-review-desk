@@ -35,5 +35,12 @@ export async function exercise(page: Page, language: Language) {
   await save.click()
   await expect(dialog).toHaveCount(0)
   await expect(page.getByRole("heading", { level: 2, name: `${translate("submissions.assigned")} (${translate("number", { value: 1 })})`, exact: true })).toBeFocused()
-  await expect(page.getByText(translate("navigation.submission.assigned"), { exact: true })).toBeVisible()
+  const notice = page.getByText(translate("navigation.submission.assigned"), { exact: true })
+  await expect(notice).toBeVisible()
+  await page.keyboard.press("F6")
+  expect(await notice.evaluate(element =>
+    document.activeElement?.contains(element) && document.activeElement !== document.body
+  )).toBe(true)
+  await page.keyboard.press("Escape")
+  await expect(notice).toBeHidden()
 }

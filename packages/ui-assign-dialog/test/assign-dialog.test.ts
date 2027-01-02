@@ -1,5 +1,6 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Effect } from "effect"
+import { TestClock } from "effect/testing"
 import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing"
 import { Locator, TestHost } from "effect/ui/testing"
 import type { Submission } from "@easter-review-desk/domain-schemas/submission"
@@ -111,6 +112,7 @@ const assignedResult = (
   issueKey?: string
 ): AssignmentResult => ({
   attempt,
+  submissionId: submission.id,
   outcome: AssignmentOutcome.Assigned({
     ...(sessionId === undefined ? {} : { sessionId }),
     ...(issueKey === undefined ? {} : { issueKey })
@@ -119,11 +121,13 @@ const assignedResult = (
 
 const missingResult = (attempt: number): AssignmentResult => ({
   attempt,
+  submissionId: submission.id,
   outcome: AssignmentOutcome.Missing()
 })
 
 const failedResult = (attempt: number): AssignmentResult => ({
   attempt,
+  submissionId: submission.id,
   outcome: AssignmentOutcome.Failed()
 })
 
@@ -331,6 +335,34 @@ describe("AssignDialog", () => {
           assignment: { sessionId: "s-w27", issueKey: "SHOP-101" }
         })
       ])
+    }).pipe(Effect.scoped, Effect.provide(TestHost.layer())))
+
+  it.effect("keeps a second submission locked when the previous assignment returns late", () =>
+    Effect.gen(function*() {
+      const play = yield* HtmlPlay.make(AssignDialog, makeProps())
+      const issue = HtmlLocator.role("combobox", { name: labelsHu.issue })
+      const save = HtmlLocator.role("button", { name: labelsHu.assign })
+      const dialog = HtmlLocator.role("dialog", { name: labelsHu.title })
+      const second = { ...submission, id: "sub-2" }
+      yield* play.click(issue)
+      yield* play.click(HtmlLocator.role("option", { name: "SHOP-101" }))
+      yield* play.click(save)
+      play.root.setProps(makeProps({ submission: second }))
+      yield* play.click(issue)
+      yield* play.click(HtmlLocator.role("option", { name: "SHOP-101" }))
+      yield* play.click(save)
+      play.root.setProps(makeProps({ submission: second, result: assignedResult(1, undefined, "SHOP-101") }))
+      yield* play.expect(dialog).toExist()
+      yield* play.expect(issue).toBeDisabled()
+      yield* play.expect(save).toBeDisabled()
+      expect(play.root.emitted.map(event => event._tag)).toEqual(["RequestedAssign", "RequestedAssign"])
+      play.root.setProps(makeProps({ submission: second, result: { ...failedResult(2), submissionId: second.id } }))
+      yield* play.expect(save).toBeEnabled()
+      yield* play.expect(Locator.inside(dialog, HtmlLocator.role("group", { name: labelsHu.toast.error })))
+        .toHaveText(labelsHu.failed)
+      yield* TestClock.adjust("4 seconds")
+      yield* play.expect(Locator.attr("data-slot", "toast")).toBeAbsent()
+      yield* play.expect(dialog).toExist()
     }).pipe(Effect.scoped, Effect.provide(TestHost.layer())))
 
   it.effect("shows the success notice, closes on the assigned result and keeps the notice after closing", () =>

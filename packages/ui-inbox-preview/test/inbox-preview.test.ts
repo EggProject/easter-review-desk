@@ -149,6 +149,10 @@ describe("InboxPreview", () => {
       const options = HtmlLocator.role("group", { name: labels.options })
       yield* play.expect(options).toExist()
       yield* play.expect(Locator.attr("data-slot", "item")).toHaveCount(2)
+      for (const item of play.root.all(Locator.attr("data-slot", "item"))) {
+        expect(item.attrs?.role).toBeUndefined()
+      }
+      yield* play.expect(HtmlLocator.role("listitem")).toHaveCount(0)
       for (const option of review.options) {
         yield* play.expect(Locator.text(option.label)).toExist()
         yield* play.expect(Locator.text(option.description)).toExist()

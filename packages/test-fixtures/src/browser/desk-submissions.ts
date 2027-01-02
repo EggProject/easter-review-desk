@@ -1,5 +1,6 @@
 import type { Language } from "@easter-review-desk/domain-schemas/domain-schemas"
 import { createTranslations } from "@easter-review-desk/i18n/runtime"
+import { config } from "@easter-review-desk/review-state/config"
 import { waitingLabel } from "@easter-review-desk/review-state/lib/review-logic"
 import { SubmissionsScreen, type SubmissionsScreenLabels } from "@easter-review-desk/screen-submissions/submissions"
 import type { TFunction } from "@easter-review-desk/translations/translations"
@@ -47,6 +48,8 @@ export function submissionsView(translate: TFunction<"web">, settings: DeskSetti
   const issues = deskComparison.issues.map(entry => entry.key)
   return Html.component({
     name: "SubmissionsExample",
+    props: Schema.Struct({ active: Schema.Boolean }),
+    restore: false,
     model: Schema.Struct({ result: Schema.optional(AssignmentResult) }),
     message: SubmissionMessage,
   }).make({
@@ -56,6 +59,7 @@ export function submissionsView(translate: TFunction<"web">, settings: DeskSetti
         const exists = deskComparison.submissions.some(item => item.id === id)
         return $.evolve({
           result: {
+            submissionId: id,
             attempt: ($.model.result?.attempt ?? 0) + 1,
             outcome: exists ? AssignmentOutcome.Assigned(target) : AssignmentOutcome.Missing(),
           },
@@ -74,6 +78,8 @@ export function submissionsView(translate: TFunction<"web">, settings: DeskSetti
       formatAssignPage: pageTitle => translate("navigation.submission.assignPage", { pageTitle }),
       formatDescription: pageTitle => translate("navigation.submission.description", { pageTitle }),
       select: { ...settings.popup, ...settings.select },
+      active: h.props.active,
+      notificationsKeyCode: config.keys.notifications,
       result: model.result,
       onEmit: {
         RequestedAssign: ({ submissionId, assignment }) => SubmissionMessage.Assigned({ id: submissionId, target: assignment }),
@@ -84,5 +90,5 @@ export function submissionsView(translate: TFunction<"web">, settings: DeskSetti
 
 export async function submissionsExample(language: Language, root: HTMLElement) {
   const translate = (await createTranslations(language)).getFixedT(language, "web")
-  return BrowserHost.mount(submissionsView(translate, await deskSettings(root)), {}, root)
+  return BrowserHost.mount(submissionsView(translate, await deskSettings(root)), { active: true }, root)
 }

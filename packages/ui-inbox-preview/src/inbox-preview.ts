@@ -171,6 +171,7 @@ export const InboxPreview = Html.component({
                   review.options.map((option) =>
                     Item(h, { variant: "outline" })
                       .key(option.id)
+                      .attr("role", undefined)
                       .children(
                         ItemContent(h).children(
                           ItemTitle(h).children(option.label),

@@ -1,5 +1,5 @@
-import { Schema } from "effect"
-import { UiSchema } from "effect/ui"
+import { Effect, Schema, Stream } from "effect"
+import { Subscription, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Dialog } from "effect/ui/kit"
 import { Submission } from "@easter-review-desk/domain-schemas/submission"
@@ -15,6 +15,8 @@ import { Toast, Toaster } from "@easter-review-desk/ui-toast/toast"
 const ASSIGN_DIALOG_ID = "review-desk-assign-dialog"
 const SESSION_FIELD_ID = "assign-dialog-session"
 const ISSUE_FIELD_ID = "assign-dialog-issue"
+// Match the existing client’s default Sonner lifetime.
+const NOTICE_LIFETIME = 4000
 const NOTICE_KEY_PREFIX = "assign-dialog-notice-"
 
 /**
@@ -74,6 +76,7 @@ export type AssignmentOutcome = typeof AssignmentOutcome.Type
  * completed request, so an identical failure still produces a new notice.
  */
 export const AssignmentResult = Schema.Struct({
+  submissionId: Schema.String,
   attempt: Schema.Int,
   outcome: AssignmentOutcome
 })
@@ -138,6 +141,7 @@ export const AssignDialogProps = Schema.Struct({
   issues: Schema.Array(Schema.String),
   labels: AssignDialogLabels,
   select: Schema.optional(AssignDialogSelect),
+  notificationsKeyCode: Schema.optional(Schema.NonEmptyString),
   result: Schema.optional(AssignmentResult)
 })
 
@@ -199,7 +203,8 @@ const AssignDialogMessage = UiSchema.TaggedEnum({
   PressedCancel: {},
   PressedAssign: {},
   RequestedCloseDialog: {},
-  DismissedNotification: { id: Schema.Int }
+  DismissedNotification: { id: Schema.Int },
+  DismissedNotifications: {}
 })
 
 type AssignDialogMessage = typeof AssignDialogMessage.Type
@@ -246,7 +251,7 @@ const syncedMessage = (
     props.submission?.id !== previous.submission?.id
   const resultChanged =
     props.result !== undefined &&
-    props.result.attempt !== previous.result?.attempt
+    (props.result.attempt !== previous.result?.attempt || props.result.submissionId !== previous.result.submissionId)
   if (!reset && !resultChanged) return undefined
   if (props.result !== undefined && resultChanged) {
     return AssignDialogMessage.SyncedProps({
@@ -270,7 +275,8 @@ export const AssignDialog = Html.component({
   props: AssignDialogProps,
   model: AssignDialogModel,
   message: AssignDialogMessage,
-  events: AssignDialogEvents
+  events: AssignDialogEvents,
+  restore: false
 }).make({
   init: () => ({
     session: null,
@@ -292,7 +298,9 @@ export const AssignDialog = Html.component({
             pending: false
           }
         : $.model
-      if (result === undefined) {
+      // Only the pending submission may unlock its controls or return focus.
+      const current = $.props.open && $.props.submission?.id === result?.submissionId && base.pending
+      if (result === undefined || ($.props.open && !current)) {
         return reset ? $.set(base) : $.model
       }
       const noticeId = base.nextNotificationId
@@ -302,12 +310,13 @@ export const AssignDialog = Html.component({
           result.outcome.issueKey
         )
         const notice = noticeOf(noticeId, "assigned", description)
-        return $.set({
+        const assigned = $.set({
           ...base,
           pending: false,
           notifications: [...base.notifications, notice],
           nextNotificationId: noticeId + 1
-        }).emit(AssignDialogEvents.Closed({ assigned: true }))
+        })
+        return current ? assigned.emit(AssignDialogEvents.Closed({ assigned: true })) : assigned
       }
       const kind: AssignmentNoticeKind =
         result.outcome._tag === "Missing" ? "missing" : "failed"
@@ -371,6 +380,7 @@ export const AssignDialog = Html.component({
         })
       )
     },
+    DismissedNotifications: $ => $.evolve({ notifications: [] }),
     DismissedNotification: ($, { id }) =>
       $.evolve({
         notifications: $.model.notifications.filter(
@@ -378,6 +388,10 @@ export const AssignDialog = Html.component({
         )
       })
   },
+  subscriptions: ({ model }) => model.notifications.map(notice =>
+    Subscription.make(NOTICE_KEY_PREFIX + String(notice.id), [notice.id], ([id]) =>
+      Stream.fromEffect(Effect.delay(Effect.succeed(AssignDialogMessage.DismissedNotification({ id })), NOTICE_LIFETIME)))
+  ),
   view: (h, model) => {
     const labels = h.props.labels
     const submission = h.props.submission
@@ -490,6 +504,44 @@ export const AssignDialog = Html.component({
       })
     }
 
+    const toastItems = model.notifications.map((notice) => {
+      const assigned = notice.kind === "assigned"
+      const toastType: "info" | "error" = assigned ? "info" : "error"
+      const title = assigned
+        ? labels.assigned
+        : notice.kind === "missing"
+          ? labels.missing
+          : labels.failed
+      return Toast(h, {
+        key: NOTICE_KEY_PREFIX + String(notice.id),
+        props: {
+          type: toastType,
+          typeLabel: assigned ? labels.toast.info : labels.toast.error,
+          title,
+          ...(notice.description === undefined
+            ? {}
+            : { description: notice.description }),
+          closeLabel: labels.toast.close
+        },
+        onEmit: {
+          Dismissed: () =>
+            AssignDialogMessage.DismissedNotification({
+              id: notice.id
+            }),
+          ActionPressed: () => undefined
+        }
+      })
+    })
+
+    const notifications = () => Toaster(h, {
+      props: {
+        label: labels.toast.region,
+        ...(h.props.notificationsKeyCode === undefined ? {} : { notificationsKeyCode: h.props.notificationsKeyCode })
+      },
+      onDismiss: AssignDialogMessage.DismissedNotifications(),
+      children: toastItems
+    })
+    const inDialog = submission !== undefined && h.props.open
     const dialogView =
       submission === undefined
         ? undefined
@@ -583,48 +635,17 @@ export const AssignDialog = Html.component({
                                 })
                                   .attr("data-slot", "button")
                                   .children(labels.assign)
-                              )
+                              ),
+                            inDialog ? notifications() : undefined
                           )
                       )
                   )
               )
           })
 
-    const toastItems = model.notifications.map((notice) => {
-      const assigned = notice.kind === "assigned"
-      const toastType: "info" | "error" = assigned ? "info" : "error"
-      const title = assigned
-        ? labels.assigned
-        : notice.kind === "missing"
-          ? labels.missing
-          : labels.failed
-      return Toast(h, {
-        key: NOTICE_KEY_PREFIX + String(notice.id),
-        props: {
-          type: toastType,
-          typeLabel: assigned ? labels.toast.info : labels.toast.error,
-          title,
-          ...(notice.description === undefined
-            ? {}
-            : { description: notice.description }),
-          closeLabel: labels.toast.close
-        },
-        onEmit: {
-          Dismissed: () =>
-            AssignDialogMessage.DismissedNotification({
-              id: notice.id
-            }),
-          ActionPressed: () => undefined
-        }
-      })
-    })
-
     return h.div.class(CLASSES.root).children(
       dialogView,
-      Toaster(h, {
-        props: { label: labels.toast.region },
-        children: toastItems
-      })
+      inDialog ? undefined : notifications()
     )
   }
 })

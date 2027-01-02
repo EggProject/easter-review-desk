@@ -1,5 +1,6 @@
 import { describe, expect, it } from "@effect/vitest"
-import { Effect, Schema } from "effect"
+import { Effect, Layer, Schema } from "effect"
+import { Route, Router, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing"
 import { Locator, TestHost } from "effect/ui/testing"
@@ -76,6 +77,48 @@ const englishLabels: ThemeSwitcherLabels = {
   language: "Language",
   languageNames: { hu: "Magyar", en: "English" }
 }
+
+const ThemeSwitcherRoute = Route.union({
+  Home: Route.make("/"),
+  Other: Route.make("/other")
+})
+
+const ThemeSwitcherRouteMessage = UiSchema.TaggedEnum({
+  ChangedRoute: { route: ThemeSwitcherRoute }
+})
+
+const ThemeSwitcherRouteHost = Html.component({
+  name: "ThemeSwitcherRouteHost",
+  props: Schema.Struct({ route: ThemeSwitcherRoute }),
+  model: Schema.Struct({ route: ThemeSwitcherRoute }),
+  message: ThemeSwitcherRouteMessage
+}).make({
+  init: ($) => ({ route: $.props.route }),
+  update: {
+    ChangedRoute: ($, { route }) => $.evolve({ route })
+  },
+  subscriptions: ({ model }) => [
+    Router.subscription(ThemeSwitcherRoute, model.route, (route) =>
+      ThemeSwitcherRouteMessage.ChangedRoute({ route }))
+  ],
+  view: (h, model) =>
+    model.route._tag === "Home"
+      ? ThemeSwitcherHarness(h, {
+          key: ThemeSwitcherRoute.printPath(model.route),
+          props: {
+            initialMode: "light",
+            initialLanguage: "hu",
+            saving: false,
+            labels: hungarianLabels
+          }
+        })
+      : h.p("Other page")
+})
+
+const routeTestLayer = () =>
+  Router.memory({ routes: ThemeSwitcherRoute, url: "/" }).pipe(
+    Layer.provideMerge(TestHost.layer())
+  )
 
 describe("ThemeSwitcher", () => {
   it.effect("renders the Hungarian mode and language controls in order", () =>
@@ -249,5 +292,30 @@ describe("ThemeSwitcher", () => {
       ])
       expect(play.root.emitted).toStrictEqual([])
     }).pipe(Effect.scoped, Effect.provide(TestHost.layer()))
+  )
+
+  it.effect("closes the language menu when returning to the page", () =>
+    Effect.gen(function*() {
+      const play = yield* HtmlPlay.make(
+        ThemeSwitcherRouteHost,
+        Router.props(ThemeSwitcherRoute)
+      )
+      const languageTrigger = HtmlLocator.role("combobox", { name: "Nyelv" })
+
+      yield* play.click(languageTrigger)
+      yield* play.expect(languageTrigger).toHaveAttribute(
+        "aria-expanded",
+        "true"
+      )
+      const router = yield* Router.Router
+      yield* router.push(ThemeSwitcherRoute.Other())
+      yield* play.expect(Locator.text("Other page")).toExist()
+      yield* router.back
+      yield* play.expect(languageTrigger).toExist()
+      yield* play.expect(languageTrigger).toHaveAttribute(
+        "aria-expanded",
+        "false"
+      )
+    }).pipe(Effect.scoped, Effect.provide(routeTestLayer()))
   )
 })

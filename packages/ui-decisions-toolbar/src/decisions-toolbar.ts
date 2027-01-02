@@ -155,7 +155,8 @@ export const DecisionsToolbar = Html.component({
   props: DecisionsToolbarProps,
   model: Schema.Struct({ issueOpen: Schema.Boolean }),
   message: DecisionsToolbarMessage,
-  events: DecisionsToolbarEvents
+  events: DecisionsToolbarEvents,
+  restore: false
 }).make({
   init: () => ({ issueOpen: false }),
   update: {
@@ -163,9 +164,11 @@ export const DecisionsToolbar = Html.component({
     RequestedCloseIssue: ($) =>
       $.model.issueOpen ? $.evolve({ issueOpen: false }) : $.model,
     PickedIssue: ($, { value }) =>
-      $.evolve({ issueOpen: false }).emit(
-        DecisionsToolbarEvents.ChangedIssue({ issue: value })
-      ),
+      value === $.props.filter.issue
+        ? $.evolve({ issueOpen: false })
+        : $.evolve({ issueOpen: false }).emit(
+            DecisionsToolbarEvents.ChangedIssue({ issue: value })
+          ),
     ChangedQuery: ($, { query }) =>
       $.emit(DecisionsToolbarEvents.ChangedQuery({ query })),
     ToggledOutcome: ($, { value }) => {

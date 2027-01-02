@@ -60,7 +60,8 @@ export const AppReady = Html.component({
   props: AppReadyProps,
   model: AppReadyModel,
   message: AppReadyMessage,
-  events: AppReadyEvents
+  events: AppReadyEvents,
+  restore: false
 }).make({
   init: ($) =>
     $.props.hasSplash

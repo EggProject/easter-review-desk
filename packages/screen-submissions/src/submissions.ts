@@ -24,6 +24,7 @@ import {
 
 const CLASSES = {
   root: "review-desk-submissions",
+  inactive: "review-desk-submissions-inactive",
   title: "review-desk-submissions-title",
   group: "review-desk-submissions-group",
   heading: "review-desk-submissions-heading",
@@ -93,6 +94,8 @@ const SubmissionsScreenGroup = Schema.Struct({
 type SubmissionsScreenGroup = typeof SubmissionsScreenGroup.Type
 
 const SubmissionsScreenShellProps = Schema.Struct({
+  active: Schema.Boolean,
+  notificationsKeyCode: Schema.optional(Schema.NonEmptyString),
   groups: Schema.Array(SubmissionsScreenGroup),
   sessions: Schema.Array(Schema.String),
   issues: Schema.Array(Schema.String),
@@ -109,6 +112,7 @@ const SubmissionsScreenModel = Schema.Struct({
 })
 
 const SubmissionsScreenMessage = UiSchema.TaggedEnum({
+  LeftScreen: {},
   RequestedOpenAssignDialog: assignmentSubject,
   RequestedAssign: {
     submissionId: Schema.String,
@@ -129,7 +133,11 @@ const SubmissionsScreenShell = Html.component({
     selected: null,
     restoreAssignedHeading: false
   }),
+  onPropsChange: (props, previous) => previous.active && !props.active
+    ? SubmissionsScreenMessage.LeftScreen()
+    : undefined,
   update: {
+    LeftScreen: $ => $.evolve({ selected: null, restoreAssignedHeading: false }),
     RequestedOpenAssignDialog: ($, { submission, description }) =>
       $.evolve({
         selected: { submission, description },
@@ -155,17 +163,17 @@ const SubmissionsScreenShell = Html.component({
   view: (h, model) => {
     const props = h.props
     const labels = props.labels
-    const selected = model.selected
+    const selected = props.active ? model.selected : null
     const current = selected === null
       ? undefined
       : props.groups
           .flatMap((group) => group.items)
           .find((item) => item.submission.id === selected.submission.id)
     return h.section
-      .class(CLASSES.root)
-      .attr("aria-label", labels.title)
+      .class(props.active ? CLASSES.root : CLASSES.inactive)
+      .attr("aria-label", props.active ? labels.title : undefined)
       .children(
-        h.h1.class(CLASSES.title).children(labels.title),
+        props.active ? h.h1.class(CLASSES.title).children(labels.title) : undefined,
         props.groups.map((group) => {
           const heading = group.assigned
             ? h.h2
@@ -229,6 +237,7 @@ const SubmissionsScreenShell = Html.component({
             sessions: props.sessions,
             issues: props.issues,
             labels: props.labels.dialog,
+            ...(props.notificationsKeyCode === undefined ? {} : { notificationsKeyCode: props.notificationsKeyCode }),
             ...(props.select === undefined
               ? {}
               : { select: props.select }),
@@ -272,6 +281,9 @@ export interface SubmissionsScreenOptions<Msg> {
   readonly formatAssignPage: (pageTitle: string) => string
   /** Formats the assign dialog description from the page title. */
   readonly formatDescription: (pageTitle: string) => string
+  /** Keep this screen mounted and pass false when navigating away so responses remain visible. */
+  readonly active?: boolean | undefined
+  readonly notificationsKeyCode?: string | undefined
   readonly select?: AssignDialogSelect | undefined
   readonly result?: AssignmentResult | undefined
   readonly onEmit?:
@@ -323,7 +335,9 @@ export const SubmissionsScreen = <Msg>(
     items: items.map(entryOf)
   })
   const props: SubmissionsScreenShellProps = {
-    groups: [
+    active: options.active ?? true,
+    ...(options.notificationsKeyCode === undefined ? {} : { notificationsKeyCode: options.notificationsKeyCode }),
+    groups: options.active === false ? [] : [
       groupOf(false, labels.unassigned, unassigned),
       groupOf(true, labels.assigned, assigned)
     ],

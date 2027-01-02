@@ -191,6 +191,7 @@ const assignedResult = (
   issueKey?: string
 ): AssignmentResult => ({
   attempt,
+  submissionId: kosar.id,
   outcome: AssignmentOutcome.Assigned({
     ...(sessionId === undefined ? {} : { sessionId }),
     ...(issueKey === undefined ? {} : { issueKey })
@@ -199,11 +200,13 @@ const assignedResult = (
 
 const missingResult = (attempt: number): AssignmentResult => ({
   attempt,
+  submissionId: kosar.id,
   outcome: AssignmentOutcome.Missing()
 })
 
 const failedResult = (attempt: number): AssignmentResult => ({
   attempt,
+  submissionId: kosar.id,
   outcome: AssignmentOutcome.Failed()
 })
 
@@ -220,6 +223,7 @@ const ScreenHarnessProps = Schema.Struct({
   issues: Schema.Array(Schema.String),
   labels: SubmissionsScreenLabels,
   english: Schema.Boolean,
+  active: Schema.Boolean,
   result: Schema.optional(AssignmentResult)
 })
 
@@ -247,6 +251,7 @@ const ScreenHarness = Html.component({
     const english = h.props.english
     return SubmissionsScreen(h, {
       submissions: h.props.submissions,
+      active: h.props.active,
       sessions: h.props.sessions,
       issues: h.props.issues,
       labels,
@@ -279,6 +284,7 @@ interface ScreenInput {
   readonly issues?: ReadonlyArray<string>
   readonly labels?: SubmissionsScreenLabels
   readonly english?: boolean
+  readonly active?: boolean
   readonly result?: AssignmentResult
 }
 
@@ -288,6 +294,7 @@ const screenProps = (input: ScreenInput = {}): ScreenHarnessProps => ({
   issues: input.issues ?? ["SHOP-101", "none"],
   labels: input.labels ?? labelsHu,
   english: input.english ?? false,
+  active: input.active ?? true,
   ...(input.result === undefined ? {} : { result: input.result })
 })
 
@@ -747,6 +754,25 @@ describe("SubmissionsScreen", () => {
         )
       )
       yield* play.expect(toast).toBeAbsent()
+    }).pipe(Effect.scoped, Effect.provide(TestHost.layer())))
+
+  it.effect("announces an answer after navigation without reopening the old form", () =>
+    Effect.gen(function*() {
+      const play = yield* HtmlPlay.make(ScreenHarness, screenProps())
+      const dialog = HtmlLocator.role("dialog", { name: labelsHu.dialog.title })
+      yield* play.click(HtmlLocator.role("button", { name: "Hozzárendelés: Kosár" }))
+      yield* play.click(Locator.inside(dialog, HtmlLocator.role("combobox", { name: labelsHu.dialog.issue })))
+      yield* play.click(HtmlLocator.role("option", { name: "SHOP-101" }))
+      yield* play.click(Locator.inside(dialog, HtmlLocator.role("button", { name: labelsHu.dialog.assign })))
+      play.root.setProps(screenProps({ active: false }))
+      yield* play.expect(dialog).toBeAbsent()
+      yield* play.expect(Locator.attr("data-slot", "card")).toBeAbsent()
+      play.root.setProps(screenProps({ active: false, result: failedResult(1) }))
+      yield* play.expect(Locator.text(labelsHu.dialog.failed)).toExist()
+      play.root.setProps(screenProps({ result: failedResult(1) }))
+      yield* play.expect(dialog).toBeAbsent()
+      yield* play.expect(Locator.text(labelsHu.dialog.failed)).toHaveCount(1)
+      yield* play.expect(HtmlLocator.role("button", { name: "Hozzárendelés: Kosár" })).toBeEnabled()
     }).pipe(Effect.scoped, Effect.provide(TestHost.layer())))
 
   it.effect("keeps the submitted target and the open dialog when a refresh removes the card", () =>

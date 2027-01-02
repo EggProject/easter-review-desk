@@ -268,7 +268,8 @@ export const InboxToolbar = Html.component({
   props: InboxToolbarProps,
   model: InboxToolbarModel,
   message: InboxToolbarMessage,
-  events: InboxToolbarEvents
+  events: InboxToolbarEvents,
+  restore: false
 }).make({
   init: () => ({ kindsOpen: false }),
   onPropsChange: (props, previous) =>

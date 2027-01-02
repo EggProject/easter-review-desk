@@ -1,5 +1,6 @@
 import { describe, expect, it } from "@effect/vitest"
-import { Effect, Schema } from "effect"
+import { Effect, Layer, Schema } from "effect"
+import { Route, Router, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing"
 import { FocusGroupInput } from "@easter-review-desk/ui-input-group/input-group"
@@ -116,6 +117,43 @@ const harnessProps = (
   labels: extra.labels ?? labels,
   ...(extra.select === undefined ? {} : { select: extra.select })
 })
+
+const DecisionsToolbarRoute = Route.union({
+  Home: Route.make("/"),
+  Other: Route.make("/other")
+})
+
+const DecisionsToolbarRouteMessage = UiSchema.TaggedEnum({
+  ChangedRoute: { route: DecisionsToolbarRoute }
+})
+
+const DecisionsToolbarRouteHost = Html.component({
+  name: "DecisionsToolbarRouteHost",
+  props: Schema.Struct({ route: DecisionsToolbarRoute }),
+  model: Schema.Struct({ route: DecisionsToolbarRoute }),
+  message: DecisionsToolbarRouteMessage
+}).make({
+  init: ($) => ({ route: $.props.route }),
+  update: {
+    ChangedRoute: ($, { route }) => $.evolve({ route })
+  },
+  subscriptions: ({ model }) => [
+    Router.subscription(DecisionsToolbarRoute, model.route, (route) =>
+      DecisionsToolbarRouteMessage.ChangedRoute({ route }))
+  ],
+  view: (h, model) =>
+    model.route._tag === "Home"
+      ? Harness(h, {
+          key: DecisionsToolbarRoute.printPath(model.route),
+          props: harnessProps()
+        })
+      : h.p("Other page")
+})
+
+const routeTestLayer = () =>
+  Router.memory({ routes: DecisionsToolbarRoute, url: "/" }).pipe(
+    Layer.provideMerge(TestHost.layer())
+  )
 
 const searchbox = HtmlLocator.role("searchbox", { name: labels.search })
 const issueTrigger = HtmlLocator.role("combobox", { name: labels.issue })
@@ -316,6 +354,35 @@ describe("DecisionsToolbar", () => {
       ])
     }).pipe(Effect.scoped, Effect.provide(TestHost.layer())))
 
+  it.effect("closes the issue select without a report when the selected issue is picked again", () =>
+    Effect.gen(function*() {
+      const selectedLabel = issues[0]?.label ?? ""
+      const play = yield* HtmlPlay.make(
+        Harness,
+        harnessProps({
+          filter: { ...initialFilter, issue: "SHOP-101" }
+        })
+      )
+
+      yield* play.expect(Locator.attr("data-slot", "select-value"))
+        .toHaveText(selectedLabel)
+      yield* play.click(issueTrigger)
+      yield* play.expect(issueTrigger).toHaveAttribute(
+        "aria-expanded",
+        "true"
+      )
+      yield* play.click(
+        HtmlLocator.role("option", { name: selectedLabel })
+      )
+      yield* play.expect(issueTrigger).toHaveAttribute(
+        "aria-expanded",
+        "false"
+      )
+      yield* play.expect(Locator.attr("data-slot", "select-value"))
+        .toHaveText(selectedLabel)
+      expect(play.root.emitted).toStrictEqual([])
+    }).pipe(Effect.scoped, Effect.provide(TestHost.layer())))
+
   it.effect("reports outcome changes and ignores pressing the selected outcome", () =>
     Effect.gen(function*() {
       const play = yield* HtmlPlay.make(Harness, harnessProps())
@@ -371,6 +438,29 @@ describe("DecisionsToolbar", () => {
         Locator.attr("data-slot", "select-value")
       ).toHaveText(translated.allIssues)
     }).pipe(Effect.scoped, Effect.provide(TestHost.layer())))
+
+  it.effect("closes the issue menu when returning to the page", () =>
+    Effect.gen(function*() {
+      const play = yield* HtmlPlay.make(
+        DecisionsToolbarRouteHost,
+        Router.props(DecisionsToolbarRoute)
+      )
+
+      yield* play.click(issueTrigger)
+      yield* play.expect(issueTrigger).toHaveAttribute(
+        "aria-expanded",
+        "true"
+      )
+      const router = yield* Router.Router
+      yield* router.push(DecisionsToolbarRoute.Other())
+      yield* play.expect(Locator.text("Other page")).toExist()
+      yield* router.back
+      yield* play.expect(issueTrigger).toExist()
+      yield* play.expect(issueTrigger).toHaveAttribute(
+        "aria-expanded",
+        "false"
+      )
+    }).pipe(Effect.scoped, Effect.provide(routeTestLayer())))
 })
 
 describe("DecisionsToolbarEvents", () => {
