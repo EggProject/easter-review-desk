@@ -5,6 +5,11 @@ import { withRelease } from "@easter-review-desk/browser-harness/browser/rendere
 import type { Language } from "@easter-review-desk/domain-schemas/domain-schemas"
 import { eventsRoutes } from "@easter-review-desk/http-contract/events/group"
 import { preferencesPath } from "@easter-review-desk/http-contract/preferences/preferences"
+import { queriesRoutes } from "@easter-review-desk/http-contract/queries/group"
+import { submissionsRoutes } from "@easter-review-desk/http-contract/submissions/group"
+import { AssignmentRequest } from "@easter-review-desk/http-contract/submissions/requests"
+import { decisionComparison, deskComparison } from "@easter-review-desk/test-fixtures/browser/desk-samples"
+import { Schema } from "effect"
 import settings from "@easter-review-desk/i18n/config.json" with { type: "json" }
 import { themeConfig, type Mode } from "@easter-review-desk/theme-registry/theme-registry"
 import { expect, type Page } from "@playwright/test"
@@ -14,9 +19,12 @@ import { fileURLToPath } from "node:url"
 import { catalogues } from "../app-routes/decision-language.ts"
 import { workerFor } from "../live-page-marks/harness.ts"
 import { extensionSettings } from "./config.ts"
+
 import { compareControls, controlPixels, controlSurface } from "./control-images.ts"
 
 type ReviewScreen = "images" | "batches"
+
+type DeskScreen = "desk-shell" | "desk-inbox" | "desk-decisions" | "desk-submissions" | "desk-account"
 
 declare const chrome: { storage: { local: { set(values: Record<string, string>): Promise<void> } } }
 
@@ -24,7 +32,7 @@ const builds = fileURLToPath(new URL("../../../../dist/browser/", import.meta.ur
 
 export async function openControlWeb(
   page: Page, language: Language, mode: Mode, path: "/" | "/login" | "/consent" = "/",
-  controls?: "reference" | "shared" | "complex" | "complex-reference" | "marks" | "marks-reference" | "review" | "review-reference" | ReviewScreen | `${ReviewScreen}-reference`, onEscape?: "refuse" | "target" | "none",
+  controls?: "reference" | "shared" | "complex" | "complex-reference" | "marks" | "marks-reference" | "review" | "review-reference" | ReviewScreen | `${ReviewScreen}-reference` | DeskScreen | `${DeskScreen}-reference`, onEscape?: "refuse" | "target" | "none",
 ) {
   if (controls) await page.setViewportSize(extensionSettings.panel)
   const directory = join(builds, "web-controls")
@@ -52,6 +60,38 @@ export async function openControlWeb(
     if (pathname === eventsRoutes.stream && controls?.endsWith("-reference")) {
       // The reference starts with the same fixed snapshot as the shared example.
       return route.fulfill({ status: 204 })
+    }
+    if (controls?.startsWith("desk-") && controls.endsWith("-reference")) {
+      const url = new URL(request.url())
+      if (pathname === queriesRoutes.searchDecisions) {
+        const outcome = url.searchParams.get("outcome")
+        const issue = url.searchParams.get("issue")
+        const decisions = deskComparison.decisions.filter(decision =>
+          (!outcome || decision.outcome === outcome) && (!issue || decision.issueKey === issue)
+        )
+        return route.fulfill({ json: { decisions } })
+      }
+      for (const decision of deskComparison.decisions) {
+        if (pathname === queriesRoutes.decisionDetail.replace(":decisionId", decision.id)) {
+          return route.fulfill({ json: { decision, round: decisionComparison.round } })
+        }
+      }
+      for (const submission of deskComparison.submissions) {
+        if (pathname === submissionsRoutes.assign.replace(":submissionId", submission.id)) {
+          const assigned = Schema.decodeUnknownSync(AssignmentRequest)(request.postDataJSON())
+          return route.fulfill({ json: { ...submission, ...assigned } })
+        }
+      }
+      if (pathname === "/api/auth/api-key/list") {
+        return route.fulfill({ json: { apiKeys: [], total: 0 } })
+      }
+      if (pathname === "/api/auth/api-key/create") {
+        return route.fulfill({ json: { id: "1", key: "example-1" } })
+      }
+      if (pathname === "/api/auth/api-key/delete") return route.fulfill({ json: { success: true } })
+      if (pathname.startsWith("/api/auth/")) {
+        return route.fulfill({ status: 401, json: { message: "Invalid example", code: "INVALID_EXAMPLE" } })
+      }
     }
     if (pathname === "/recording.mp4") {
       const body = await readFile(join(directory, pathname))
@@ -99,6 +139,41 @@ export async function withControlExtension(
       await page.close()
     }
   }, () => loaded.close())
+}
+
+export async function compareDeskScreen(
+  page: Page, language: Language, mode: Mode, screen: DeskScreen,
+  ready: (target: Page, wide: boolean) => Promise<void>, exercise: (target: Page) => Promise<void>,
+  launchArguments: readonly string[],
+) {
+  async function capture(target: Page) {
+    await controlSurface(target, language, mode)
+    await target.setViewportSize({ width: extensionSettings.panel.width, height: extensionSettings.stackedReviewHeight })
+    await ready(target, false)
+    const stacked = await controlPixels(target, 0)
+    await target.setViewportSize(config.browser.viewport)
+    await ready(target, true)
+    const wide = await controlPixels(target, screen === "desk-shell" ? 3 : 0, config.browser.viewport.width)
+    return { stacked, wide }
+  }
+  await openControlWeb(page, language, mode, "/", `${screen}-reference`)
+  const original = await capture(page)
+  await exercise(page)
+  const check = async (target: Page) => {
+    const current = await capture(target)
+    compareControls(original.stacked, current.stacked)
+    compareControls(original.wide, current.wide)
+    await exercise(target)
+  }
+  const web = await page.context().newPage()
+  await withRelease(async () => {
+    await openControlWeb(web, language, mode, "/", screen)
+    await check(web)
+  }, () => web.close())
+  await withControlExtension(language, mode, async (tab, url) => {
+    await tab.goto(url + "?controls=" + screen)
+    await check(tab)
+  }, "sidepanel", launchArguments)
 }
 
 /** Compare both clients with the independently rendered, production React screen. */

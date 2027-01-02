@@ -1,0 +1,27 @@
+{
+  "name": "@easter-review-desk/screen-sign-in",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun -e \"import './src/sign-in.ts'\"",
+    "test": "if [ \"$CI\" = true ] && [ -z \"$REVIEW_DESK_TEST_CONFIGS\" ]; then REVIEW_DESK_TEST_CONFIGS=../../.turbo/selection; fi; if [ -n \"$REVIEW_DESK_TEST_CONFIGS\" ]; then set -- --config \"$REVIEW_DESK_TEST_CONFIGS/screen-sign-in.mjs\"; else set -- --passWithNoTests; fi; vitest run --pool=threads \"$@\"",
+    "typecheck": "tsc --project tsconfig.json",
+    "lint": "eslint \"**/*.{ts,tsx,mts,cts}\" --no-error-on-unmatched-pattern"
+  },
+  "dependencies": {
+    "@easter-review-desk/ui-button": "workspace:*",
+    "@easter-review-desk/ui-card": "workspace:*",
+    "@easter-review-desk/ui-field": "workspace:*",
+    "@easter-review-desk/ui-input": "workspace:*",
+    "effect": "4.2.3"
+  },
+  "devDependencies": {
+    "@effect/vitest": "4.2.3",
+    "@types/node": "26.6.12",
+    "vitest": "5.1.2"
+  },
+  "exports": {
+    "./sign-in": "./src/sign-in.ts",
+    "./sign-in.css": "./src/sign-in.css"
+  }
+}

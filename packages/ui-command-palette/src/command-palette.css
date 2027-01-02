@@ -1,0 +1,7 @@
+/*
+ * CommandPalette composes the shared Command and CommandDialog of
+ * @easter-review-desk/ui-command. The integrator loads that package's
+ * command.css, which styles the command list, input, groups, items and the
+ * centered top-third dialog with the active theme's variables. The palette
+ * adds no element or style of its own, so this stylesheet holds no rules.
+ */

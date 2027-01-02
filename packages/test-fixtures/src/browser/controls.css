@@ -1,7 +1,21 @@
+@import "@easter-review-desk/screen-authorize/authorize.css";
 @import "@easter-review-desk/screen-batch/batch.css";
+@import "@easter-review-desk/screen-consent/consent.css";
+@import "@easter-review-desk/screen-decisions/decisions.css";
+@import "@easter-review-desk/screen-inbox/inbox.css";
 @import "@easter-review-desk/screen-review-image/review-image.css";
+@import "@easter-review-desk/screen-session-error/session-error.css";
+@import "@easter-review-desk/screen-sign-in/sign-in.css";
+@import "@easter-review-desk/screen-submissions/submissions.css";
+@import "@easter-review-desk/ui-account/account.css";
 @import "@easter-review-desk/ui-alert-dialog/alert-dialog.css";
 @import "@easter-review-desk/ui-alert/alert.css";
+@import "@easter-review-desk/ui-app-header/app-header.css";
+@import "@easter-review-desk/ui-app-ready/app-ready.css";
+@import "@easter-review-desk/ui-app-sidebar/app-sidebar.css";
+@import "@easter-review-desk/ui-archived-thumbnail/archived-thumbnail.css";
+@import "@easter-review-desk/ui-arrival-notifier/arrival-notifier.css";
+@import "@easter-review-desk/ui-assign-dialog/assign-dialog.css";
 @import "@easter-review-desk/ui-avatar/avatar.css";
 @import "@easter-review-desk/ui-badge/badge.css";
 @import "@easter-review-desk/ui-batch-detail/batch-detail.css";
@@ -12,14 +26,19 @@
 @import "@easter-review-desk/ui-card/card.css";
 @import "@easter-review-desk/ui-checkbox/checkbox.css";
 @import "@easter-review-desk/ui-collapsible/collapsible.css";
+@import "@easter-review-desk/ui-command-palette/command-palette.css";
 @import "@easter-review-desk/ui-command/command.css";
 @import "@easter-review-desk/ui-compare-slider/compare-slider.css";
 @import "@easter-review-desk/ui-context-menu/context-menu.css";
 @import "@easter-review-desk/ui-decided-frames/decided-frames.css";
+@import "@easter-review-desk/ui-decision-sheet/decision-sheet.css";
 @import "@easter-review-desk/ui-decision-text/decision-text.css";
+@import "@easter-review-desk/ui-decisions-table/decisions-table.css";
+@import "@easter-review-desk/ui-decisions-toolbar/decisions-toolbar.css";
 @import "@easter-review-desk/ui-direction/direction.css";
 @import "@easter-review-desk/ui-dropdown-menu/dropdown-menu.css";
 @import "@easter-review-desk/ui-empty/empty.css";
+@import "@easter-review-desk/ui-enable-notifications/enable-notifications.css";
 @import "@easter-review-desk/ui-error-state/error-state.css";
 @import "@easter-review-desk/ui-field/field.css";
 @import "@easter-review-desk/ui-frame-comment/frame-comment.css";
@@ -28,16 +47,22 @@
 @import "@easter-review-desk/ui-image-toolbar/image-toolbar.css";
 @import "@easter-review-desk/ui-image-views/image-views.css";
 @import "@easter-review-desk/ui-image-warnings/image-warnings.css";
+@import "@easter-review-desk/ui-inbox-badges/inbox-badges.css";
+@import "@easter-review-desk/ui-inbox-list/inbox-list.css";
+@import "@easter-review-desk/ui-inbox-preview/inbox-preview.css";
+@import "@easter-review-desk/ui-inbox-toolbar/inbox-toolbar.css";
 @import "@easter-review-desk/ui-input-group/input-group.css";
 @import "@easter-review-desk/ui-input/input.css";
 @import "@easter-review-desk/ui-item/item.css";
 @import "@easter-review-desk/ui-kbd/kbd.css";
+@import "@easter-review-desk/ui-keyboard-help/keyboard-help.css";
 @import "@easter-review-desk/ui-label/label.css";
 @import "@easter-review-desk/ui-mark-color-picker/mark-color-picker.css";
 @import "@easter-review-desk/ui-mark-editor/mark-editor.css";
 @import "@easter-review-desk/ui-mark-shape-picker/mark-shape-picker.css";
 @import "@easter-review-desk/ui-media-player/media-player.css";
 @import "@easter-review-desk/ui-mobile-image-toolbar/mobile-image-toolbar.css";
+@import "@easter-review-desk/ui-nav-main/nav-main.css";
 @import "@easter-review-desk/ui-ok-question/ok-question.css";
 @import "@easter-review-desk/ui-picture-mark-form/picture-mark-form.css";
 @import "@easter-review-desk/ui-picture-mark-list/picture-mark-list.css";
@@ -61,10 +86,12 @@
 @import "@easter-review-desk/ui-skeleton/skeleton.css";
 @import "@easter-review-desk/ui-slider/slider.css";
 @import "@easter-review-desk/ui-spinner/spinner.css";
+@import "@easter-review-desk/ui-submission-card/submission-card.css";
 @import "@easter-review-desk/ui-switch/switch.css";
 @import "@easter-review-desk/ui-table/table.css";
 @import "@easter-review-desk/ui-tabs/tabs.css";
 @import "@easter-review-desk/ui-textarea/textarea.css";
+@import "@easter-review-desk/ui-theme-switcher/theme-switcher.css";
 @import "@easter-review-desk/ui-toast/toast.css";
 @import "@easter-review-desk/ui-toggle-group/toggle-group.css";
 @import "@easter-review-desk/ui-toggle/toggle.css";
@@ -169,4 +196,40 @@ html:has(.control-examples) {
   max-width: 100%;
   max-height: 100%;
   object-fit: contain;
+}
+
+html[data-desk-example="desk-inbox"],
+html[data-desk-example="desk-inbox"] body,
+html[data-desk-example="desk-inbox"] #root {
+  height: auto;
+}
+
+.desk-example-inset {
+  min-width: 0;
+  height: 100dvh;
+}
+
+.desk-example-scroll {
+  height: 100%;
+}
+
+.desk-example-scroll > [data-slot="scroll-area-viewport"] > [data-slot="scroll-area-content"] {
+  min-width: auto;
+  min-height: 100%;
+}
+
+.desk-example-content {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+.review-desk-app-header .desk-example-search {
+  margin-inline-start: auto;
+  padding-inline-end: 0.5rem;
+}
+
+.desk-example-search > [data-slot="kbd"] {
+  translate: 0.125rem 0;
 }

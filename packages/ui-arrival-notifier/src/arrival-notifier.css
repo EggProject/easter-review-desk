@@ -1,0 +1,6 @@
+/*
+ * ArrivalNotifier is headless: it renders no element and adds no visible
+ * content. The caller draws the arrival notification with the shared
+ * @easter-review-desk/ui-toast controls and loads their styles, so this
+ * stylesheet holds no rules.
+ */

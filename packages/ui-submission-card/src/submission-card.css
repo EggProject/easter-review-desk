@@ -1,0 +1,72 @@
+.review-desk-submission-card {
+  min-width: 0;
+  flex-grow: 1;
+  flex-basis: 24rem;
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--foreground) 10%, transparent),
+    var(--elevation-sm);
+}
+
+.review-desk-submission-card.review-desk-submission-card-multiple {
+  flex-basis: 42rem;
+}
+
+.review-desk-submission-card-title {
+  overflow-wrap: anywhere;
+}
+
+.review-desk-submission-card-url {
+  word-break: break-all;
+}
+
+.review-desk-submission-card-content {
+  display: flex;
+  flex-grow: 1;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 1rem;
+}
+
+.review-desk-submission-card-mark {
+  display: flex;
+  min-width: 0;
+  max-width: 24rem;
+  flex-grow: 1;
+  flex-basis: 16rem;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.review-desk-submission-card-picture {
+  box-sizing: border-box;
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: var(--corner-md);
+  box-shadow: 0 0 0 1px var(--border);
+}
+
+.review-desk-submission-card-image {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.review-desk-submission-card-outline {
+  box-sizing: border-box;
+  position: absolute;
+  border-width: 2px;
+  border-style: solid;
+  pointer-events: none;
+}
+
+.review-desk-submission-card-note {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.review-desk-submission-card-footer {
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}

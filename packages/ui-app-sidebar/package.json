@@ -1,0 +1,30 @@
+{
+  "name": "@easter-review-desk/ui-app-sidebar",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun -e \"import './src/app-sidebar.ts'\"",
+    "test": "if [ \"$CI\" = true ] && [ -z \"$REVIEW_DESK_TEST_CONFIGS\" ]; then REVIEW_DESK_TEST_CONFIGS=../../.turbo/selection; fi; if [ -n \"$REVIEW_DESK_TEST_CONFIGS\" ]; then set -- --config \"$REVIEW_DESK_TEST_CONFIGS/ui-app-sidebar.mjs\"; else set -- --passWithNoTests; fi; vitest run --pool=threads \"$@\"",
+    "typecheck": "tsc --project tsconfig.json",
+    "lint": "eslint \"**/*.{ts,tsx,mts,cts}\" --no-error-on-unmatched-pattern"
+  },
+  "dependencies": {
+    "@easter-review-desk/domain-schemas": "workspace:*",
+    "@easter-review-desk/ui-button": "workspace:*",
+    "@easter-review-desk/ui-enable-notifications": "workspace:*",
+    "@easter-review-desk/ui-nav-main": "workspace:*",
+    "@easter-review-desk/ui-review-desk-logo": "workspace:*",
+    "@easter-review-desk/ui-sidebar": "workspace:*",
+    "@easter-review-desk/ui-theme-switcher": "workspace:*",
+    "effect": "4.2.3"
+  },
+  "devDependencies": {
+    "@effect/vitest": "4.2.3",
+    "@types/node": "26.6.12",
+    "vitest": "5.1.2"
+  },
+  "exports": {
+    "./app-sidebar": "./src/app-sidebar.ts",
+    "./app-sidebar.css": "./src/app-sidebar.css"
+  }
+}

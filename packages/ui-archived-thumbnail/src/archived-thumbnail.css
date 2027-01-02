@@ -1,0 +1,6 @@
+.review-desk-archived-thumbnail {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  border-radius: var(--corner-md);
+}

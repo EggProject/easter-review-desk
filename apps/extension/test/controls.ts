@@ -26,7 +26,16 @@ if (examples === "panel" || examples === "panel-reference") {
   preview.src = exampleMark().dataUrl
   await preview.decode()
 }
-if (examples === "connection-reference" || examples === "panel-reference") {
+if (
+  examples === "desk-shell" ||
+  examples === "desk-inbox" ||
+  examples === "desk-decisions" ||
+  examples === "desk-submissions" ||
+  examples === "desk-account"
+) {
+  const { mountDeskExample } = await import("@easter-review-desk/test-fixtures/browser/desk-state")
+  await mountDeskExample(language, examples, images)
+} else if (examples === "connection-reference" || examples === "panel-reference") {
   const { renderExtensionReference } = await import("./reference-screens.tsx")
   await renderExtensionReference(language, examples === "panel-reference")
 } else if (examples === "connection" || examples === "panel") {

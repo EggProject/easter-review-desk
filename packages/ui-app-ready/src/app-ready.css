@@ -1,0 +1,4 @@
+/*
+ * The readiness component renders no visual element. Its stylesheet stays
+ * empty so loading it cannot affect the appearance of any other element.
+ */

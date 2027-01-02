@@ -1,0 +1,13 @@
+.review-desk-nav-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.review-desk-nav-issues:is([data-collapsible="icon"] *) {
+  display: none;
+}
+
+.review-desk-nav-issues-menu [data-slot="sidebar-menu-button"] {
+  padding-right: 2rem;
+}

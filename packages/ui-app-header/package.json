@@ -1,0 +1,27 @@
+{
+  "name": "@easter-review-desk/ui-app-header",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun -e \"import './src/app-header.ts'\"",
+    "test": "if [ \"$CI\" = true ] && [ -z \"$REVIEW_DESK_TEST_CONFIGS\" ]; then REVIEW_DESK_TEST_CONFIGS=../../.turbo/selection; fi; if [ -n \"$REVIEW_DESK_TEST_CONFIGS\" ]; then set -- --config \"$REVIEW_DESK_TEST_CONFIGS/ui-app-header.mjs\"; else set -- --passWithNoTests; fi; vitest run --pool=threads \"$@\"",
+    "typecheck": "tsc --project tsconfig.json",
+    "lint": "eslint \"**/*.{ts,tsx,mts,cts}\" --no-error-on-unmatched-pattern"
+  },
+  "dependencies": {
+    "@easter-review-desk/ui-account": "workspace:*",
+    "@easter-review-desk/ui-breadcrumb": "workspace:*",
+    "@easter-review-desk/ui-separator": "workspace:*",
+    "@easter-review-desk/ui-sidebar": "workspace:*",
+    "effect": "4.2.3"
+  },
+  "devDependencies": {
+    "@effect/vitest": "4.2.3",
+    "@types/node": "26.6.12",
+    "vitest": "5.1.2"
+  },
+  "exports": {
+    "./app-header": "./src/app-header.ts",
+    "./app-header.css": "./src/app-header.css"
+  }
+}

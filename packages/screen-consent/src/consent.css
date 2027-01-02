@@ -1,0 +1,43 @@
+.review-desk-consent {
+  box-sizing: border-box;
+  display: grid;
+  min-height: 100dvh;
+  place-items: center;
+  padding: 1rem;
+}
+
+.review-desk-consent-card {
+  width: 100%;
+  max-width: 28rem;
+}
+
+.review-desk-consent-content {
+  display: grid;
+  gap: 1rem;
+}
+
+.review-desk-consent-details {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+}
+
+.review-desk-consent-term {
+  margin: 0;
+}
+
+.review-desk-consent-value {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.review-desk-consent-text,
+.review-desk-consent-offline,
+.review-desk-consent-failed {
+  margin: 0;
+}
+
+.review-desk-consent-footer {
+  justify-content: flex-end;
+  gap: 0.5rem;
+}

@@ -1,0 +1,32 @@
+{
+  "name": "@easter-review-desk/ui-inbox-list",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun -e \"import './src/inbox-list.ts'\"",
+    "test": "if [ \"$CI\" = true ] && [ -z \"$REVIEW_DESK_TEST_CONFIGS\" ]; then REVIEW_DESK_TEST_CONFIGS=../../.turbo/selection; fi; if [ -n \"$REVIEW_DESK_TEST_CONFIGS\" ]; then set -- --config \"$REVIEW_DESK_TEST_CONFIGS/ui-inbox-list.mjs\"; else set -- --passWithNoTests; fi; vitest run --pool=threads \"$@\"",
+    "typecheck": "tsc --project tsconfig.json",
+    "lint": "eslint \"**/*.{ts,tsx,mts,cts}\" --no-error-on-unmatched-pattern"
+  },
+  "dependencies": {
+    "@easter-review-desk/domain-schemas": "workspace:*",
+    "@easter-review-desk/review-state": "workspace:*",
+    "@easter-review-desk/ui-button": "workspace:*",
+    "@easter-review-desk/ui-empty": "workspace:*",
+    "@easter-review-desk/ui-inbox-badges": "workspace:*",
+    "@easter-review-desk/ui-inbox-toolbar": "workspace:*",
+    "@easter-review-desk/ui-item": "workspace:*",
+    "@easter-review-desk/ui-kbd": "workspace:*",
+    "@easter-review-desk/ui-scroll-area": "workspace:*",
+    "effect": "4.2.3"
+  },
+  "devDependencies": {
+    "@effect/vitest": "4.2.3",
+    "@types/node": "26.6.12",
+    "vitest": "5.1.2"
+  },
+  "exports": {
+    "./inbox-list": "./src/inbox-list.ts",
+    "./inbox-list.css": "./src/inbox-list.css"
+  }
+}

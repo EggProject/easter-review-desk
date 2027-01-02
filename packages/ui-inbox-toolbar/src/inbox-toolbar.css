@@ -1,0 +1,82 @@
+.review-desk-inbox-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.review-desk-inbox-toolbar-search-field {
+  min-width: 0;
+}
+
+.review-desk-inbox-toolbar-sr-only,
+.review-desk-inbox-toolbar-search-field > .review-desk-inbox-toolbar-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
+}
+
+.review-desk-inbox-toolbar-search-icon {
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+}
+
+.review-desk-inbox-toolbar-toggles,
+.review-desk-inbox-toolbar-row,
+.review-desk-inbox-toolbar-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.review-desk-inbox-toolbar-kinds {
+  display: contents;
+}
+
+.review-desk-inbox-toolbar-chips .review-desk-inbox-toolbar-chip {
+  height: auto;
+}
+
+.review-desk-inbox-toolbar-chips .review-desk-inbox-toolbar-chip-clear {
+  box-sizing: border-box;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  gap: 0;
+  border-color: transparent;
+  border-radius: var(--corner-control-xs, var(--corner-sm));
+  background-color: transparent;
+  color: var(--foreground);
+  cursor: pointer;
+}
+
+.review-desk-inbox-toolbar-chips
+  .review-desk-inbox-toolbar-chip-clear:not([data-disabled]):hover {
+  background-color: var(--muted);
+  color: var(--foreground);
+}
+
+.review-desk-inbox-toolbar-chips
+  .review-desk-inbox-toolbar-chip-clear:is([data-mode="dark"] *):not(
+    [data-disabled]
+  ):hover {
+  background-color: color-mix(in oklab, var(--muted) 50%, transparent);
+}
+
+.review-desk-inbox-toolbar-chip-icon {
+  width: 0.75rem;
+  height: 0.75rem;
+  flex-shrink: 0;
+  pointer-events: none;
+}

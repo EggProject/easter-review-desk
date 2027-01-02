@@ -1,0 +1,7 @@
+.review-desk-theme-switcher[data-slot="field-group"] {
+  gap: 0.75rem;
+}
+
+.review-desk-theme-switcher-language .review-desk-theme-switcher-language-trigger {
+  width: 100%;
+}
