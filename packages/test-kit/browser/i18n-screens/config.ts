@@ -11,6 +11,7 @@ const fixture = Schema.Union([
 ])
 export type Fixture = typeof fixture.Type
 const configuration = Schema.Struct({
+  controlRasterizationFlag: text,
   extension: Schema.Struct({
     panel: viewport,
     shortPanel: viewport,

@@ -1,0 +1,50 @@
+.review-desk-table-container {
+  position: relative;
+  width: 100%;
+  overflow-x: auto;
+}
+
+.review-desk-table {
+  width: 100%;
+  caption-side: bottom;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.review-desk-table tr {
+  border-bottom: 1px solid var(--border);
+  transition: background-color 150ms;
+}
+
+.review-desk-table tbody tr:last-child {
+  border: 0;
+}
+
+.review-desk-table tr:is(:hover, :has([aria-expanded="true"])) {
+  background: color-mix(in oklab, var(--muted) 50%, transparent);
+}
+
+.review-desk-table tr[data-state="selected"] {
+  background: var(--muted);
+}
+
+.review-desk-table :is(th, td) {
+  padding-inline: 0.5rem;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.review-desk-table th {
+  height: 2.5rem;
+  color: var(--foreground);
+  font-weight: 500;
+  text-align: left;
+}
+
+.review-desk-table td {
+  padding-block: 0.5rem;
+}
+
+.review-desk-table :is(th, td):has([role="checkbox"]) {
+  padding-right: 0;
+}

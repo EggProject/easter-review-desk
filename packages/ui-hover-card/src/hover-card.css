@@ -1,0 +1,66 @@
+.review-desk-hover-card-positioner {
+  z-index: 50;
+  isolation: isolate;
+}
+
+.review-desk-hover-card-content {
+  box-sizing: border-box;
+  z-index: 50;
+  width: 16rem;
+  padding: 0.625rem;
+  border-radius: var(--corner-lg);
+  background-color: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow:
+    var(--elevation-md),
+    0 0 0 1px color-mix(in srgb, var(--foreground) 10%, transparent);
+  font-family: var(--type-sans);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  transform-origin: var(--transform-origin);
+  outline: none;
+  transition: opacity 100ms, scale 100ms, translate 100ms;
+}
+
+.review-desk-hover-card-content[data-starting-style],
+.review-desk-hover-card-content[data-ending-style] {
+  opacity: 0;
+  scale: 0.95;
+}
+
+.review-desk-hover-card-content[data-side="bottom"][data-starting-style],
+.review-desk-hover-card-content[data-side="bottom"][data-ending-style] {
+  translate: 0 -0.5rem;
+}
+
+.review-desk-hover-card-content[data-side="top"][data-starting-style],
+.review-desk-hover-card-content[data-side="top"][data-ending-style] {
+  translate: 0 0.5rem;
+}
+
+.review-desk-hover-card-content[data-side="inline-start"][data-starting-style],
+.review-desk-hover-card-content[data-side="inline-start"][data-ending-style],
+.review-desk-hover-card-content[data-side="left"][data-starting-style],
+.review-desk-hover-card-content[data-side="left"][data-ending-style] {
+  translate: 0.5rem 0;
+}
+
+.review-desk-hover-card-content[data-side="inline-end"][data-starting-style],
+.review-desk-hover-card-content[data-side="inline-end"][data-ending-style],
+.review-desk-hover-card-content[data-side="right"][data-starting-style],
+.review-desk-hover-card-content[data-side="right"][data-ending-style] {
+  translate: -0.5rem 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .review-desk-hover-card-content {
+    transition: none;
+  }
+
+  .review-desk-hover-card-content[data-starting-style],
+  .review-desk-hover-card-content[data-ending-style] {
+    opacity: 1;
+    scale: 1;
+    translate: none;
+  }
+}

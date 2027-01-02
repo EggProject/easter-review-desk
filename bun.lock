@@ -634,32 +634,52 @@
         "@easter-review-desk/mcp-contract": "workspace:*",
         "@easter-review-desk/translations": "workspace:*",
         "@easter-review-desk/ui-alert": "workspace:*",
+        "@easter-review-desk/ui-alert-dialog": "workspace:*",
         "@easter-review-desk/ui-avatar": "workspace:*",
         "@easter-review-desk/ui-badge": "workspace:*",
         "@easter-review-desk/ui-breadcrumb": "workspace:*",
+        "@easter-review-desk/ui-button": "workspace:*",
+        "@easter-review-desk/ui-button-group": "workspace:*",
         "@easter-review-desk/ui-card": "workspace:*",
         "@easter-review-desk/ui-checkbox": "workspace:*",
         "@easter-review-desk/ui-collapsible": "workspace:*",
+        "@easter-review-desk/ui-command": "workspace:*",
         "@easter-review-desk/ui-compare-slider": "workspace:*",
+        "@easter-review-desk/ui-context-menu": "workspace:*",
         "@easter-review-desk/ui-decision-text": "workspace:*",
         "@easter-review-desk/ui-dialog": "workspace:*",
         "@easter-review-desk/ui-direction": "workspace:*",
         "@easter-review-desk/ui-dropdown-menu": "workspace:*",
         "@easter-review-desk/ui-empty": "workspace:*",
         "@easter-review-desk/ui-error-state": "workspace:*",
+        "@easter-review-desk/ui-field": "workspace:*",
+        "@easter-review-desk/ui-hover-card": "workspace:*",
         "@easter-review-desk/ui-input": "workspace:*",
+        "@easter-review-desk/ui-input-group": "workspace:*",
+        "@easter-review-desk/ui-item": "workspace:*",
         "@easter-review-desk/ui-kbd": "workspace:*",
         "@easter-review-desk/ui-label": "workspace:*",
+        "@easter-review-desk/ui-media-player": "workspace:*",
+        "@easter-review-desk/ui-popover": "workspace:*",
         "@easter-review-desk/ui-progress": "workspace:*",
+        "@easter-review-desk/ui-radio-group": "workspace:*",
+        "@easter-review-desk/ui-resizable": "workspace:*",
         "@easter-review-desk/ui-review-desk-logo": "workspace:*",
         "@easter-review-desk/ui-scroll-area": "workspace:*",
+        "@easter-review-desk/ui-select": "workspace:*",
         "@easter-review-desk/ui-separator": "workspace:*",
         "@easter-review-desk/ui-sheet": "workspace:*",
+        "@easter-review-desk/ui-sidebar": "workspace:*",
         "@easter-review-desk/ui-skeleton": "workspace:*",
+        "@easter-review-desk/ui-slider": "workspace:*",
         "@easter-review-desk/ui-spinner": "workspace:*",
         "@easter-review-desk/ui-switch": "workspace:*",
+        "@easter-review-desk/ui-table": "workspace:*",
+        "@easter-review-desk/ui-tabs": "workspace:*",
         "@easter-review-desk/ui-textarea": "workspace:*",
+        "@easter-review-desk/ui-toast": "workspace:*",
         "@easter-review-desk/ui-toggle": "workspace:*",
+        "@easter-review-desk/ui-toggle-group": "workspace:*",
         "@easter-review-desk/ui-tooltip": "workspace:*",
         "@effect/platform-bun": "4.2.3",
         "@effect/vitest": "4.2.3",
@@ -667,6 +687,8 @@
         "@playwright/test": "1.66.1",
         "@types/bun": "1.5.0",
         "@types/node": "26.6.12",
+        "@videojs/core": "10.10.0",
+        "@videojs/utils": "10.10.0",
         "effect": "4.2.3",
         "sharp": "0.35.6",
         "vitest": "5.1.2",
@@ -820,6 +842,18 @@
         "vitest": "5.1.2",
       },
     },
+    "packages/ui-alert-dialog": {
+      "name": "@easter-review-desk/ui-alert-dialog",
+      "dependencies": {
+        "@easter-review-desk/ui-button": "workspace:*",
+        "effect": "4.2.3",
+      },
+      "devDependencies": {
+        "@effect/vitest": "4.2.3",
+        "@types/node": "26.6.12",
+        "vitest": "5.1.2",
+      },
+    },
     "packages/ui-avatar": {
       "name": "@easter-review-desk/ui-avatar",
       "dependencies": {
@@ -864,6 +898,17 @@
         "vitest": "5.1.2",
       },
     },
+    "packages/ui-button-group": {
+      "name": "@easter-review-desk/ui-button-group",
+      "dependencies": {
+        "effect": "4.2.3",
+      },
+      "devDependencies": {
+        "@effect/vitest": "4.2.3",
+        "@types/node": "26.6.12",
+        "vitest": "5.1.2",
+      },
+    },
     "packages/ui-card": {
       "name": "@easter-review-desk/ui-card",
       "dependencies": {
@@ -897,8 +942,31 @@
         "vitest": "5.1.2",
       },
     },
+    "packages/ui-command": {
+      "name": "@easter-review-desk/ui-command",
+      "dependencies": {
+        "@easter-review-desk/ui-input-group": "workspace:*",
+        "effect": "4.2.3",
+      },
+      "devDependencies": {
+        "@effect/vitest": "4.2.3",
+        "@types/node": "26.6.12",
+        "vitest": "5.1.2",
+      },
+    },
     "packages/ui-compare-slider": {
       "name": "@easter-review-desk/ui-compare-slider",
+      "dependencies": {
+        "effect": "4.2.3",
+      },
+      "devDependencies": {
+        "@effect/vitest": "4.2.3",
+        "@types/node": "26.6.12",
+        "vitest": "5.1.2",
+      },
+    },
+    "packages/ui-context-menu": {
+      "name": "@easter-review-desk/ui-context-menu",
       "dependencies": {
         "effect": "4.2.3",
       },
@@ -980,8 +1048,54 @@
         "vitest": "5.1.2",
       },
     },
+    "packages/ui-field": {
+      "name": "@easter-review-desk/ui-field",
+      "dependencies": {
+        "@easter-review-desk/ui-label": "workspace:*",
+        "effect": "4.2.3",
+      },
+      "devDependencies": {
+        "@effect/vitest": "4.2.3",
+        "@types/node": "26.6.12",
+        "vitest": "5.1.2",
+      },
+    },
+    "packages/ui-hover-card": {
+      "name": "@easter-review-desk/ui-hover-card",
+      "dependencies": {
+        "effect": "4.2.3",
+      },
+      "devDependencies": {
+        "@effect/vitest": "4.2.3",
+        "@types/node": "26.6.12",
+        "vitest": "5.1.2",
+      },
+    },
     "packages/ui-input": {
       "name": "@easter-review-desk/ui-input",
+      "dependencies": {
+        "effect": "4.2.3",
+      },
+      "devDependencies": {
+        "@effect/vitest": "4.2.3",
+        "@types/node": "26.6.12",
+        "vitest": "5.1.2",
+      },
+    },
+    "packages/ui-input-group": {
+      "name": "@easter-review-desk/ui-input-group",
+      "dependencies": {
+        "@easter-review-desk/ui-input": "workspace:*",
+        "effect": "4.2.3",
+      },
+      "devDependencies": {
+        "@effect/vitest": "4.2.3",
+        "@types/node": "26.6.12",
+        "vitest": "5.1.2",
+      },
+    },
+    "packages/ui-item": {
+      "name": "@easter-review-desk/ui-item",
       "dependencies": {
         "effect": "4.2.3",
       },
@@ -1013,8 +1127,53 @@
         "vitest": "5.1.2",
       },
     },
+    "packages/ui-media-player": {
+      "name": "@easter-review-desk/ui-media-player",
+      "dependencies": {
+        "@easter-review-desk/ui-tooltip": "workspace:*",
+        "effect": "4.2.3",
+      },
+      "devDependencies": {
+        "@effect/vitest": "4.2.3",
+        "@types/node": "26.6.12",
+        "vitest": "5.1.2",
+      },
+    },
+    "packages/ui-popover": {
+      "name": "@easter-review-desk/ui-popover",
+      "dependencies": {
+        "effect": "4.2.3",
+      },
+      "devDependencies": {
+        "@effect/vitest": "4.2.3",
+        "@types/node": "26.6.12",
+        "vitest": "5.1.2",
+      },
+    },
     "packages/ui-progress": {
       "name": "@easter-review-desk/ui-progress",
+      "dependencies": {
+        "effect": "4.2.3",
+      },
+      "devDependencies": {
+        "@effect/vitest": "4.2.3",
+        "@types/node": "26.6.12",
+        "vitest": "5.1.2",
+      },
+    },
+    "packages/ui-radio-group": {
+      "name": "@easter-review-desk/ui-radio-group",
+      "dependencies": {
+        "effect": "4.2.3",
+      },
+      "devDependencies": {
+        "@effect/vitest": "4.2.3",
+        "@types/node": "26.6.12",
+        "vitest": "5.1.2",
+      },
+    },
+    "packages/ui-resizable": {
+      "name": "@easter-review-desk/ui-resizable",
       "dependencies": {
         "effect": "4.2.3",
       },
@@ -1046,6 +1205,17 @@
         "vitest": "5.1.2",
       },
     },
+    "packages/ui-select": {
+      "name": "@easter-review-desk/ui-select",
+      "dependencies": {
+        "effect": "4.2.3",
+      },
+      "devDependencies": {
+        "@effect/vitest": "4.2.3",
+        "@types/node": "26.6.12",
+        "vitest": "5.1.2",
+      },
+    },
     "packages/ui-separator": {
       "name": "@easter-review-desk/ui-separator",
       "dependencies": {
@@ -1068,8 +1238,33 @@
         "vitest": "5.1.2",
       },
     },
+    "packages/ui-sidebar": {
+      "name": "@easter-review-desk/ui-sidebar",
+      "dependencies": {
+        "@easter-review-desk/ui-button": "workspace:*",
+        "@easter-review-desk/ui-sheet": "workspace:*",
+        "@easter-review-desk/ui-tooltip": "workspace:*",
+        "effect": "4.2.3",
+      },
+      "devDependencies": {
+        "@effect/vitest": "4.2.3",
+        "@types/node": "26.6.12",
+        "vitest": "5.1.2",
+      },
+    },
     "packages/ui-skeleton": {
       "name": "@easter-review-desk/ui-skeleton",
+      "dependencies": {
+        "effect": "4.2.3",
+      },
+      "devDependencies": {
+        "@effect/vitest": "4.2.3",
+        "@types/node": "26.6.12",
+        "vitest": "5.1.2",
+      },
+    },
+    "packages/ui-slider": {
+      "name": "@easter-review-desk/ui-slider",
       "dependencies": {
         "effect": "4.2.3",
       },
@@ -1101,6 +1296,28 @@
         "vitest": "5.1.2",
       },
     },
+    "packages/ui-table": {
+      "name": "@easter-review-desk/ui-table",
+      "dependencies": {
+        "effect": "4.2.3",
+      },
+      "devDependencies": {
+        "@effect/vitest": "4.2.3",
+        "@types/node": "26.6.12",
+        "vitest": "5.1.2",
+      },
+    },
+    "packages/ui-tabs": {
+      "name": "@easter-review-desk/ui-tabs",
+      "dependencies": {
+        "effect": "4.2.3",
+      },
+      "devDependencies": {
+        "@effect/vitest": "4.2.3",
+        "@types/node": "26.6.12",
+        "vitest": "5.1.2",
+      },
+    },
     "packages/ui-textarea": {
       "name": "@easter-review-desk/ui-textarea",
       "dependencies": {
@@ -1112,8 +1329,31 @@
         "vitest": "5.1.2",
       },
     },
+    "packages/ui-toast": {
+      "name": "@easter-review-desk/ui-toast",
+      "dependencies": {
+        "@easter-review-desk/ui-button": "workspace:*",
+        "effect": "4.2.3",
+      },
+      "devDependencies": {
+        "@effect/vitest": "4.2.3",
+        "@types/node": "26.6.12",
+        "vitest": "5.1.2",
+      },
+    },
     "packages/ui-toggle": {
       "name": "@easter-review-desk/ui-toggle",
+      "dependencies": {
+        "effect": "4.2.3",
+      },
+      "devDependencies": {
+        "@effect/vitest": "4.2.3",
+        "@types/node": "26.6.12",
+        "vitest": "5.1.2",
+      },
+    },
+    "packages/ui-toggle-group": {
+      "name": "@easter-review-desk/ui-toggle-group",
       "dependencies": {
         "effect": "4.2.3",
       },
@@ -1421,6 +1661,8 @@
 
     "@easter-review-desk/ui-alert": ["@easter-review-desk/ui-alert@workspace:packages/ui-alert"],
 
+    "@easter-review-desk/ui-alert-dialog": ["@easter-review-desk/ui-alert-dialog@workspace:packages/ui-alert-dialog"],
+
     "@easter-review-desk/ui-avatar": ["@easter-review-desk/ui-avatar@workspace:packages/ui-avatar"],
 
     "@easter-review-desk/ui-badge": ["@easter-review-desk/ui-badge@workspace:packages/ui-badge"],
@@ -1429,13 +1671,19 @@
 
     "@easter-review-desk/ui-button": ["@easter-review-desk/ui-button@workspace:packages/ui-button"],
 
+    "@easter-review-desk/ui-button-group": ["@easter-review-desk/ui-button-group@workspace:packages/ui-button-group"],
+
     "@easter-review-desk/ui-card": ["@easter-review-desk/ui-card@workspace:packages/ui-card"],
 
     "@easter-review-desk/ui-checkbox": ["@easter-review-desk/ui-checkbox@workspace:packages/ui-checkbox"],
 
     "@easter-review-desk/ui-collapsible": ["@easter-review-desk/ui-collapsible@workspace:packages/ui-collapsible"],
 
+    "@easter-review-desk/ui-command": ["@easter-review-desk/ui-command@workspace:packages/ui-command"],
+
     "@easter-review-desk/ui-compare-slider": ["@easter-review-desk/ui-compare-slider@workspace:packages/ui-compare-slider"],
+
+    "@easter-review-desk/ui-context-menu": ["@easter-review-desk/ui-context-menu@workspace:packages/ui-context-menu"],
 
     "@easter-review-desk/ui-decision-text": ["@easter-review-desk/ui-decision-text@workspace:packages/ui-decision-text"],
 
@@ -1449,31 +1697,61 @@
 
     "@easter-review-desk/ui-error-state": ["@easter-review-desk/ui-error-state@workspace:packages/ui-error-state"],
 
+    "@easter-review-desk/ui-field": ["@easter-review-desk/ui-field@workspace:packages/ui-field"],
+
+    "@easter-review-desk/ui-hover-card": ["@easter-review-desk/ui-hover-card@workspace:packages/ui-hover-card"],
+
     "@easter-review-desk/ui-input": ["@easter-review-desk/ui-input@workspace:packages/ui-input"],
+
+    "@easter-review-desk/ui-input-group": ["@easter-review-desk/ui-input-group@workspace:packages/ui-input-group"],
+
+    "@easter-review-desk/ui-item": ["@easter-review-desk/ui-item@workspace:packages/ui-item"],
 
     "@easter-review-desk/ui-kbd": ["@easter-review-desk/ui-kbd@workspace:packages/ui-kbd"],
 
     "@easter-review-desk/ui-label": ["@easter-review-desk/ui-label@workspace:packages/ui-label"],
 
+    "@easter-review-desk/ui-media-player": ["@easter-review-desk/ui-media-player@workspace:packages/ui-media-player"],
+
+    "@easter-review-desk/ui-popover": ["@easter-review-desk/ui-popover@workspace:packages/ui-popover"],
+
     "@easter-review-desk/ui-progress": ["@easter-review-desk/ui-progress@workspace:packages/ui-progress"],
+
+    "@easter-review-desk/ui-radio-group": ["@easter-review-desk/ui-radio-group@workspace:packages/ui-radio-group"],
+
+    "@easter-review-desk/ui-resizable": ["@easter-review-desk/ui-resizable@workspace:packages/ui-resizable"],
 
     "@easter-review-desk/ui-review-desk-logo": ["@easter-review-desk/ui-review-desk-logo@workspace:packages/ui-review-desk-logo"],
 
     "@easter-review-desk/ui-scroll-area": ["@easter-review-desk/ui-scroll-area@workspace:packages/ui-scroll-area"],
 
+    "@easter-review-desk/ui-select": ["@easter-review-desk/ui-select@workspace:packages/ui-select"],
+
     "@easter-review-desk/ui-separator": ["@easter-review-desk/ui-separator@workspace:packages/ui-separator"],
 
     "@easter-review-desk/ui-sheet": ["@easter-review-desk/ui-sheet@workspace:packages/ui-sheet"],
 
+    "@easter-review-desk/ui-sidebar": ["@easter-review-desk/ui-sidebar@workspace:packages/ui-sidebar"],
+
     "@easter-review-desk/ui-skeleton": ["@easter-review-desk/ui-skeleton@workspace:packages/ui-skeleton"],
+
+    "@easter-review-desk/ui-slider": ["@easter-review-desk/ui-slider@workspace:packages/ui-slider"],
 
     "@easter-review-desk/ui-spinner": ["@easter-review-desk/ui-spinner@workspace:packages/ui-spinner"],
 
     "@easter-review-desk/ui-switch": ["@easter-review-desk/ui-switch@workspace:packages/ui-switch"],
 
+    "@easter-review-desk/ui-table": ["@easter-review-desk/ui-table@workspace:packages/ui-table"],
+
+    "@easter-review-desk/ui-tabs": ["@easter-review-desk/ui-tabs@workspace:packages/ui-tabs"],
+
     "@easter-review-desk/ui-textarea": ["@easter-review-desk/ui-textarea@workspace:packages/ui-textarea"],
 
+    "@easter-review-desk/ui-toast": ["@easter-review-desk/ui-toast@workspace:packages/ui-toast"],
+
     "@easter-review-desk/ui-toggle": ["@easter-review-desk/ui-toggle@workspace:packages/ui-toggle"],
+
+    "@easter-review-desk/ui-toggle-group": ["@easter-review-desk/ui-toggle-group@workspace:packages/ui-toggle-group"],
 
     "@easter-review-desk/ui-tooltip": ["@easter-review-desk/ui-tooltip@workspace:packages/ui-tooltip"],
 

@@ -19,7 +19,13 @@ const literals = [
     source: 'export const message = "A kép mentése sikertelen"',
     reported: 'message = "A kép mentése sikertelen"',
   })),
-  ...["desk-navigation", "review-state", "ui-button", "ui-dialog", "ui-card", "ui-dropdown-menu", "ui-decision-text"].map(name => ({
+  ...[
+    "desk-navigation", "review-state", "ui-button", "ui-dialog", "ui-card", "ui-dropdown-menu", "ui-decision-text",
+    "ui-alert-dialog", "ui-button-group", "ui-command", "ui-context-menu", "ui-field",
+    "ui-hover-card", "ui-input-group", "ui-item", "ui-media-player", "ui-popover",
+    "ui-radio-group", "ui-resizable", "ui-select", "ui-sidebar", "ui-slider",
+    "ui-table", "ui-tabs", "ui-toast", "ui-toggle-group",
+  ].map(name => ({
     path: "packages/" + name + "/src/notification.ts",
     source: 'export const notification = "Mentés sikertelen"',
     reported: 'notification = "Mentés sikertelen"',
@@ -100,13 +106,15 @@ const tests = [
 ]
 
 let folder: string
-let eslint: ESLint
+let results: ReadonlyMap<string, ESLint.LintResult>
 
 aroundAll(async (runSuite) => {
   await using project = await mkdtempDisposable(join(tmpdir(), "review-desk-literal-gate-"))
   folder = project.path
   await writeFile(join(folder, "tsconfig.json"), JSON.stringify({
-    compilerOptions: { jsx: "preserve", strict: true, noEmit: true, allowImportingTsExtensions: true, types: [] },
+    compilerOptions: {
+      jsx: "preserve", strict: true, noEmit: true, allowImportingTsExtensions: true, types: [], lib: ["es2023"],
+    },
   }))
   await writeFile(join(folder, "declarations.d.ts"), [
     'declare const toast: { add(options: { type: "error", title: string }): void }',
@@ -114,40 +122,46 @@ aroundAll(async (runSuite) => {
     "declare function ReviewList(props: { emptyMessage: string }): JSX.Element",
   ].join("\n"))
   const consumers = imports.map(({ path, target }) => ({ path, source: `import "${target}"` }))
-  for (const { path, source } of [...literals, ...consumers, ...tests]) {
+  const fixtures = [...literals, ...consumers, ...tests]
+  for (const { path, source } of fixtures) {
     const file = join(folder, path)
     await mkdir(dirname(file), { recursive: true })
     await writeFile(file, source)
   }
-  eslint = new ESLint({
+  const eslint = new ESLint({
     cwd: folder,
     overrideConfigFile: resolve(import.meta.dirname, "../../../eslint.config.mjs"),
     overrideConfig: { languageOptions: { parserOptions: { tsconfigRootDir: folder } } },
   })
+  // Resolve the typed project once for the whole fixture, as the package lint command does.
+  const paths = fixtures.map(({ path }) => path)
+  const reports = await eslint.lintFiles(paths)
+  expect(reports.map(result => result.filePath).sort()).toEqual(paths.map(path => join(folder, path)).sort())
+  results = new Map(reports.map(result => [result.filePath, result]))
   await runSuite()
 })
 
-it.each(literals)("ESLint rejects the literal in $path", async ({ path, reported }) => {
-  expect(await eslint.lintFiles(path)).toMatchObject([{
+it.each(literals)("ESLint rejects the literal in $path", ({ path, reported }) => {
+  expect(results.get(join(folder, path))).toMatchObject({
     filePath: join(folder, path),
     errorCount: 1,
     messages: [{ ruleId: "i18next/no-literal-string", severity: 2, line: 1, message: `disallow literal string: ${reported}` }],
-  }])
+  })
 })
 
-it.each(imports)("ESLint rejects a production import of $target", async ({ path, target }) => {
-  expect(await eslint.lintFiles(path)).toMatchObject([{
+it.each(imports)("ESLint rejects a production import of $target", ({ path, target }) => {
+  expect(results.get(join(folder, path))).toMatchObject({
     filePath: join(folder, path),
     errorCount: 1,
     messages: [{
       ruleId: "no-restricted-imports", severity: 2, line: 1,
       message: `'${target}' import is restricted from being used by a pattern.`,
     }],
-  }])
+  })
 })
 
-it.each(tests)("ESLint accepts a literal in the test itself at $path", async ({ path }) => {
-  expect(await eslint.lintFiles(path)).toMatchObject([{ filePath: join(folder, path), messages: [] }])
+it.each(tests)("ESLint accepts a literal in the test itself at $path", ({ path }) => {
+  expect(results.get(join(folder, path))).toMatchObject({ filePath: join(folder, path), messages: [] })
 })
 
 it("i18next-cli rejects a custom component attribute outside the default list", async () => {

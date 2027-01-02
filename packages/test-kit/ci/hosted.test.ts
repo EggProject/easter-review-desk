@@ -10,7 +10,7 @@ import { prepareTests, testEnvironment } from "../../../.github/scripts/affected
 import { rootCheckIds, rootTask } from "../../../.github/scripts/affected/root-checks.ts"
 import { cachedTasks, cacheLists, partition, remainingSuites, reportRoot, runGates, verifyInstalledPlan } from "../../../.github/scripts/check/hosted.ts"
 import { shareBrowsers, shareResults, shareableGroups } from "../../../.github/scripts/check/share-results.ts"
-import { isTaskEntry, readEntries, uncheckedReaders, uncoveredFiles, undeclaredFiles } from "../../../.github/scripts/check/task-inputs.ts"
+import { checkReaderInputs, isTaskEntry, readEntries, uncheckedReaders, uncoveredFiles, undeclaredFiles } from "../../../.github/scripts/check/task-inputs.ts"
 import { record, strings } from "../../../.github/scripts/commits/local-ci-plan.ts"
 import { checks, planner } from "../../../.github/scripts/config.ts"
 import declared from "../../../.github/scripts/test-inputs.json" with { type: "json" }
@@ -604,6 +604,58 @@ it.effect("finds a deleted file only in the patterns of a task and of its depend
   for (const task of whole) expect(undeclaredFiles(graph, tasks, task, ["apps/app/five.ts", "apps/lib/two.ts"])).toEqual(["apps/lib/two.ts"])
   expect(() => undeclaredFiles(graph, [reader], reader, named)).toThrow("Missing Turbo dependency lib#build")
 }))
+
+it.effect("checks all remote readers in report order with at most four live compilers across summaries", () =>
+  Effect.gen(function* () {
+    const readers = Array.from({ length: 91 }, (_, index) => ({
+      ...entry("package-" + String(index) + (index % 2 ? "#lint" : "#typecheck"), ["source.ts"]),
+      cache: { status: "HIT", source: "REMOTE" },
+    }))
+    const release = Promise.withResolvers<undefined>()
+    const releaseFirst = Promise.withResolvers<undefined>()
+    const started: string[] = []
+    const finished: string[] = []
+    let active = 0
+    let peak = 0
+    const reports = [readers.slice(0, 2), [entry("web#build", []), ...readers.slice(2)]]
+    const pending = checkReaderInputs(reports, 4, async task => {
+      started.push(task.taskId)
+      active++
+      peak = Math.max(peak, active)
+      await (task === readers[0] ? releaseFirst.promise : release.promise)
+      finished.push(task.taskId)
+      active--
+      return [task.directory + "/source.ts", task.directory + "/extra.ts"]
+    })
+    const blocked = started.length
+    release.resolve(undefined)
+    releaseFirst.resolve(undefined)
+    const results = yield* Effect.promise(() => pending)
+    expect(blocked).toBe(4)
+    expect(finished[0]).toBe(readers[1]?.taskId)
+    expect(peak).toBe(4)
+    expect(active).toBe(0)
+    expect(started).toEqual(readers.map(reader => reader.taskId))
+    expect(results).toEqual(readers.map(reader => ({ task: reader.taskId, files: [reader.directory + "/extra.ts"] })))
+  }))
+
+it.effect.each([0, -1, 1.5, Number.NaN])("rejects an invalid compiler count %s", capacity =>
+  Effect.promise(() => expect(checkReaderInputs([], capacity, () => Promise.resolve([])))
+    .rejects.toThrow("Expected a positive compiler count")))
+
+it.effect("reports a failed program listing and checks the remaining readers", () =>
+  Effect.gen(function* () {
+    const failure = new Error("Cannot list input files")
+    const tasks = Array.from({ length: 5 }, (_, index) => entry("package-" + String(index) + "#lint", ["source.ts"]))
+    const completed: string[] = []
+    const pending = checkReaderInputs([tasks], 4, task => {
+      if (task.taskId === "package-0#lint") return Promise.reject(failure)
+      completed.push(task.taskId)
+      return Promise.resolve([task.directory + "/source.ts"])
+    })
+    yield* Effect.promise(() => expect(pending).rejects.toMatchObject({ name: "AggregateError", errors: [failure] }))
+    expect(completed).toEqual(tasks.slice(1).map(task => task.taskId))
+  }))
 
 it.effect("checks the executed readers and the results of a build machine, and trusts the other cached results", () => Effect.sync(() => {
   const cached = entry("app#typecheck", [], [], "HIT")

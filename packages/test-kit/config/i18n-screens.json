@@ -1,4 +1,5 @@
 {
+  "controlRasterizationFlag": "--disable-gpu-rasterization",
   "extension": {
     "panel": { "width": 360, "height": 640 },
     "shortPanel": { "width": 360, "height": 166 },

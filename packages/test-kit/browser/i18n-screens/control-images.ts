@@ -5,19 +5,28 @@ import sharp from "sharp"
 import { controlExamples } from "../../fixtures/i18n-screens/controls.ts"
 import { extensionSettings } from "./config.ts"
 
-export async function controlImage(page: Page, language: Language, mode: Mode) {
+export async function controlSurface(page: Page, language: Language, mode: Mode) {
   expect(page.viewportSize()).toEqual(extensionSettings.panel)
   await expect(page.locator("#splash")).toHaveCount(0)
   const root = page.locator("html")
   await expect(root).toHaveAttribute("lang", language)
   await expect(root).toHaveAttribute("data-theme", themeConfig.default)
   await expect(root).toHaveAttribute("data-mode", mode)
+}
+
+export async function controlImage(page: Page, language: Language, mode: Mode) {
+  await controlSurface(page, language, mode)
   await expect(page.locator(".control-example-group[dir=ltr]")).toHaveCount(1)
   await expect(page.locator("[data-example]")).toHaveCount(controlExamples.length)
   expect(await page.locator("[data-example]").evaluateAll(elements =>
     elements.map(element => element.getAttribute("data-example")),
   )).toEqual(controlExamples)
   await expect(page.getByRole("slider")).toBeVisible()
+  // Both wordmarks have light and dark artwork. The comparison also includes the square mark.
+  return controlPixels(page, 5)
+}
+
+export async function controlPixels(page: Page, expectedLogos: number) {
   await page.mouse.move(0, 0)
   const ready = await page.evaluate(async () => {
     // Force layout at the final viewport before waiting for the fonts it selected.
@@ -30,16 +39,18 @@ export async function controlImage(page: Page, language: Language, mode: Mode) {
     const transitions = document.getAnimations().filter(animation => animation.effect?.getTiming().iterations !== Infinity)
     await Promise.all(transitions.map(animation => animation.finished))
     return {
-      stableWidth: document.documentElement.clientWidth === width,
+      stableWidth: document.documentElement.clientWidth === width && width === window.innerWidth,
       fits: document.documentElement.scrollWidth <= window.innerWidth,
       fonts: document.fonts.status,
       logos: logos.length,
     }
   })
-  // Both wordmarks have light and dark artwork. The comparison also includes the square mark.
-  expect(ready).toEqual({ stableWidth: true, fits: true, fonts: "loaded", logos: 5 })
+  expect(ready).toEqual({ stableWidth: true, fits: true, fonts: "loaded", logos: expectedLogos })
   const frame = await page.screenshot({ fullPage: true, animations: "disabled", caret: "hide", scale: "css" })
-  return sharp(frame).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
+  const image = await sharp(frame).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
+  expect(image.info.width).toBe(extensionSettings.panel.width)
+  expect(await page.evaluate(() => document.documentElement.clientWidth)).toBe(image.info.width)
+  return image
 }
 
 type ControlImage = Awaited<ReturnType<typeof controlImage>>
