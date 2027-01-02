@@ -38,14 +38,16 @@ const ToastMessage = UiSchema.TaggedEnum({
 
 const classOf = (slot: string) => "review-desk-" + slot
 
+const ROUND_STROKE = "round" as const
+
 const svg = <Message>(h: Html.Tags<Message>) =>
   h.svg.attrs({
     viewBox: "0 0 24 24",
     fill: "none",
     stroke: "currentColor",
     "stroke-width": String(2),
-    "stroke-linecap": "round",
-    "stroke-linejoin": "round",
+    "stroke-linecap": ROUND_STROKE,
+    "stroke-linejoin": ROUND_STROKE,
     "aria-hidden": "true"
   })
 

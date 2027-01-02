@@ -41,6 +41,8 @@ type ButtonElement<Msg, R> = Html.Element<
   "button"
 >
 
+const ROUND_STROKE = "round" as const
+
 const icon = (points: string) =>
   new Html.Element<never>("svg")
     .attrs({
@@ -48,8 +50,8 @@ const icon = (points: string) =>
       fill: "none",
       stroke: "currentColor",
       "stroke-width": String(2),
-      "stroke-linejoin": "round",
-      "stroke-linecap": "round",
+      "stroke-linejoin": ROUND_STROKE,
+      "stroke-linecap": ROUND_STROKE,
       "aria-hidden": "true"
     })
     .children(new Html.Element<never>("polyline").attr("points", points))

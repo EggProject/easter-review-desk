@@ -1,5 +1,7 @@
 import type { Html } from "effect/ui/html"
 
+const ITEM_SLOT = "item" as const
+
 function part<Message>(h: Html.Tags<Message>, slot: string) {
   return h.div.class("review-desk-" + slot).attr("data-slot", slot)
 }
@@ -11,7 +13,7 @@ export function Item<Message>(h: Html.Tags<Message>, options: {
   readonly size?: "default" | "sm" | "xs"
 } = {}) {
   const { variant = "default", size = "default" } = options
-  return part(h, "item").attrs({
+  return part(h, ITEM_SLOT).attrs({
     role: "listitem",
     "data-variant": variant,
     "data-size": size,

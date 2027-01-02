@@ -8,6 +8,8 @@ import {
 
 export { SliderEvents, SliderProps }
 
+const SLIDER_SLOT = "slider" as const
+
 const inputFor = <Msg>(
   h: Html.H<Msg>,
   index: number,
@@ -55,7 +57,7 @@ export const Slider = <Msg>(
         .root(
           h.div
             .class(options.class, "review-desk-slider")
-            .attr("data-slot", "slider")
+            .attr("data-slot", SLIDER_SLOT)
             .attr("aria-label", options.ariaLabel)
             .attr("style", options.style)
         )

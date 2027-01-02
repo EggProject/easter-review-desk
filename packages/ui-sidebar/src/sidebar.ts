@@ -4,6 +4,8 @@ import { Html, HtmlSubscription } from "effect/ui/html"
 import { Button } from "@easter-review-desk/ui-button/button"
 import { Sheet } from "@easter-review-desk/ui-sheet/sheet"
 
+const SIDEBAR_SLOT = "sidebar" as const
+
 export function sidebarAttributes(slot: `sidebar-${string}`) {
   return { "data-slot": slot, "data-sidebar": slot.slice(slot.indexOf("-") + 1) }
 }
@@ -194,7 +196,7 @@ export const Sidebar = Html.component({
     if (collapsible === "none") {
       return h.div
         .class("review-desk-sidebar-plain")
-        .attr("data-slot", "sidebar")
+        .attr("data-slot", SIDEBAR_SLOT)
         .children(h.slots.content)
     }
 
@@ -214,8 +216,8 @@ export const Sidebar = Html.component({
                 .popup(h.div)
                 .class("review-desk-sidebar-mobile-content")
                 .attrs({
-                  "data-sidebar": "sidebar",
-                  "data-slot": "sidebar",
+                  "data-sidebar": SIDEBAR_SLOT,
+                  "data-slot": SIDEBAR_SLOT,
                   "data-mobile": "true"
                 })
                 .children(
@@ -239,7 +241,7 @@ export const Sidebar = Html.component({
         "data-collapsible": sidebar.state === "collapsed" ? collapsible : "",
         "data-variant": variant,
         "data-side": side,
-        "data-slot": "sidebar"
+        "data-slot": SIDEBAR_SLOT
       })
       .children(
         h.div
@@ -255,7 +257,7 @@ export const Sidebar = Html.component({
             h.div
               .class("review-desk-sidebar-inner")
               .attrs({
-                "data-sidebar": "sidebar",
+                "data-sidebar": SIDEBAR_SLOT,
                 "data-slot": "sidebar-inner"
               })
               .children(h.slots.content)

@@ -61,6 +61,9 @@ const CommandModel = Schema.Struct({
   active: Schema.NullOr(Schema.String)
 })
 
+const ROUND_STROKE = "round" as const
+
+const COMMAND_SLOT = "command" as const
 const CommandSearchInput = Html.ref("CommandSearchInput", "input")
 
 const searchIcon = <Message>(h: Html.Tags<Message>) =>
@@ -71,8 +74,8 @@ const searchIcon = <Message>(h: Html.Tags<Message>) =>
       fill: "none",
       stroke: "currentColor",
       "stroke-width": String(2),
-      "stroke-linecap": "round",
-      "stroke-linejoin": "round",
+      "stroke-linecap": ROUND_STROKE,
+      "stroke-linejoin": ROUND_STROKE,
       "aria-hidden": "true"
     })
     .children(
@@ -152,7 +155,7 @@ export const Command = Html.component({
         const root = p.part("div", (b) =>
           b
             .class("review-desk-command")
-            .attr("data-slot", "command"))
+            .attr("data-slot", COMMAND_SLOT))
 
         const input = p.part(autocomplete.input, (b) =>
           b

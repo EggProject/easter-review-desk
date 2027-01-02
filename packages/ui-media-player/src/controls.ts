@@ -18,6 +18,8 @@ import {
   normalizePlaybackRates
 } from "./playback.ts"
 
+const ROUND_STROKE = "round" as const
+
 const PLAYBACK_SPEED_MENU_SIDE_OFFSET = 10
 const playbackRateLabel = (rate: number) => String(rate) + "×"
 
@@ -42,8 +44,8 @@ export const mediaPlayerIcon = <Msg>(
       fill: "none",
       stroke: "currentColor",
       "stroke-width": String(2),
-      "stroke-linecap": "round",
-      "stroke-linejoin": "round",
+      "stroke-linecap": ROUND_STROKE,
+      "stroke-linejoin": ROUND_STROKE,
       "aria-hidden": "true"
     })
   switch (name) {
