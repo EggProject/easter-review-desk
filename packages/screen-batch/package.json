@@ -1,0 +1,35 @@
+{
+  "name": "@easter-review-desk/screen-batch",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun -e \"import './src/batch.ts'\"",
+    "test": "if [ \"$CI\" = true ] && [ -z \"$REVIEW_DESK_TEST_CONFIGS\" ]; then REVIEW_DESK_TEST_CONFIGS=../../.turbo/selection; fi; if [ -n \"$REVIEW_DESK_TEST_CONFIGS\" ]; then set -- --config \"$REVIEW_DESK_TEST_CONFIGS/screen-batch.mjs\"; else set -- --passWithNoTests; fi; vitest run --pool=threads \"$@\"",
+    "typecheck": "tsc --project tsconfig.json",
+    "lint": "eslint \"**/*.{ts,tsx,mts,cts}\" --no-error-on-unmatched-pattern"
+  },
+  "dependencies": {
+    "@easter-review-desk/domain-schemas": "workspace:*",
+    "@easter-review-desk/review-state": "workspace:*",
+    "@easter-review-desk/ui-batch-detail": "workspace:*",
+    "@easter-review-desk/ui-batch-parts": "workspace:*",
+    "@easter-review-desk/ui-batch-result": "workspace:*",
+    "@easter-review-desk/ui-mark-editor": "workspace:*",
+    "@easter-review-desk/ui-picture-mark-overlay": "workspace:*",
+    "@easter-review-desk/ui-review-decision": "workspace:*",
+    "@easter-review-desk/ui-review-details": "workspace:*",
+    "@easter-review-desk/ui-review-frame": "workspace:*",
+    "@easter-review-desk/ui-review-side-panel": "workspace:*",
+    "@easter-review-desk/ui-scroll-area": "workspace:*",
+    "effect": "4.2.3"
+  },
+  "devDependencies": {
+    "@effect/vitest": "4.2.3",
+    "@types/node": "26.6.12",
+    "vitest": "5.1.2"
+  },
+  "exports": {
+    "./batch": "./src/batch.ts",
+    "./batch.css": "./src/batch.css"
+  }
+}

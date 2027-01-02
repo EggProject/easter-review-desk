@@ -5,8 +5,8 @@ import {
   deleteReviewMark,
   editReviewMark,
   saveReviewMark,
-} from "@/components/review/image/review-mark-api"
-import { useRefreshedMarkers } from "@/components/review/image/use-refreshed-markers"
+} from "@easter-review-desk/review-state/components/review/image/review-mark-api"
+import { useRefreshedMarkers } from "@easter-review-desk/review-state/components/review/image/use-refreshed-markers"
 import { useReportDraft } from "@easter-review-desk/review-state/components/review/leave-guard"
 import type { MarkActions } from "@easter-review-desk/review-state/components/review/marks/mark-actions"
 import { Button } from "@/components/ui/button"

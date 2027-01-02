@@ -13,6 +13,10 @@ includes the class names defined by the mark palette.
 Use `components/review/marks/mark-actions` for the actions of the nearest review.
 Pass the client's notification service to `reportMarkError` from `components/review/marks/mark-error`.
 The client displays the notification and supplies the current language.
+Pass that same feedback service to `useImageMarks`. Use the image entries for saving,
+editing and deleting marks and for merging server refreshes with pending local saves.
+Pass the configured starting width to `useBatchFrames`. The current editor draft pins
+its frame until the edit ends.
 
 ## Responsibilities
 

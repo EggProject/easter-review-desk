@@ -585,14 +585,19 @@ it.effect.each(["events", "submissions", "tasks"])(
   }),
 )
 
-const controlNames = workspaceManifest.workspaces.filter(path => path.startsWith("packages/ui-"))
-  .map(path => path.slice("packages/ui-".length))
+const sharedControls = workspaceManifest.workspaces
+  .filter(path => path.startsWith("packages/ui-") || path.startsWith("packages/screen-"))
+  .map(directory => ({
+    directory,
+    name: directory.slice("packages/".length),
+    entry: directory.replace(/^packages\/(?:ui|screen)-/, ""),
+  }))
 
 it.effect("invalidates the web tests for the shared controls stylesheet and each control source", () => Effect.sync(() => {
   const tests = ["@easter-review-desk/web#test"]
   const sources = [
     "packages/test-fixtures/src/browser/controls.css",
-    ...controlNames.flatMap(name => ["ts", "css"].map(extension => "packages/ui-" + name + "/src/" + name + "." + extension)),
+    ...sharedControls.flatMap(({ directory, entry }) => ["ts", "css"].map(extension => directory + "/src/" + entry + "." + extension)),
   ]
   for (const file of sources) {
     expect(affected(tests, [file], true).map(task => task.taskId), file).toEqual(tests)
@@ -618,8 +623,8 @@ const sampleTasks = [
     paths: ["test/" + name + ".test.ts", "src/" + name + ".ts", "src/" + name + ".css"],
     outputs: [".turbo/vitest-report*.json"],
   })),
-  ...controlNames.map(name => ({
-    directory: "packages/ui-" + name, kind: "test", paths: ["test/" + name + ".test.ts", "src/" + name + ".ts", "src/" + name + ".css"],
+  ...sharedControls.map(({ directory, entry }) => ({
+    directory, kind: "test", paths: ["test/" + entry + ".test.ts", "src/" + entry + ".ts", "src/" + entry + ".css"],
     outputs: [".turbo/vitest-report*.json"]
   })),
   ...[...contractPackages, ...markingPackages, ...extensionPackages, "theme-registry", "theme-styles", "theme-boot", "theme-preferences", "desk-navigation", "review-state", "translations", "catalogue-checks", "browser-harness", "browser-inputs", "test-fixtures"].map(name => ({
@@ -678,7 +683,7 @@ it.effect("ships registered build sources and the production server's workspace 
     "packages/translation-catalogues/**", "packages/translations/**", "packages/catalogue-checks/package.json",
     "packages/desk-navigation/**", "packages/review-state/**", "packages/i18n/**", "packages/theme/**",
     "packages/theme-registry/**", "packages/theme-styles/**", "packages/theme-boot/**", "packages/theme-preferences/**",
-    ...controlNames.map(name => "packages/ui-" + name + "/**"),
+    ...sharedControls.map(({ directory }) => directory + "/**"),
     "packages/contract/package.json", "packages/contract/openapi.json",
     "packages/mark-engine/package.json", ...packages.map(directory => directory + "/**")]) {
     expect(included).toContain("!" + path)
@@ -694,7 +699,7 @@ it.effect("ships registered build sources and the production server's workspace 
   expect(instructions.filter(line => line.includes("/src/packages/contract/"))).toEqual([
     "COPY --from=deps /src/packages/contract/openapi.json ./packages/contract/openapi.json",
   ])
-  for (const name of ["desk-navigation", "review-state", "theme", "theme-styles", "theme-boot", "theme-preferences", ...controlNames.map(name => "ui-" + name)]) {
+  for (const name of ["desk-navigation", "review-state", "theme", "theme-styles", "theme-boot", "theme-preferences", ...sharedControls.map(({ name }) => name)]) {
     expect(instructions.some(line => line.includes("/src/packages/" + name + "/"))).toBe(false)
   }
   expect(instructions.some(line => line.includes("/src/packages/mark-engine/"))).toBe(false)

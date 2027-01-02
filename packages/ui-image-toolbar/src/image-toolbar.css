@@ -1,0 +1,18 @@
+.review-desk-image-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.review-desk-image-toolbar-option {
+  display: contents;
+}
+
+.review-desk-image-toolbar .review-desk-image-toolbar-group {
+  flex-wrap: wrap;
+}
+
+.review-desk-image-toolbar .review-desk-image-toolbar-mark-field {
+  width: auto;
+}

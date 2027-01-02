@@ -1,0 +1,22 @@
+.review-desk-frame-picture {
+  display: contents;
+}
+
+.review-desk-frame-picture-picture {
+  position: relative;
+  box-sizing: border-box;
+}
+
+.review-desk-frame-picture-image {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+}
+
+.review-desk-frame-picture-actions {
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}

@@ -15,11 +15,11 @@ import { ImageToolbar } from "@/components/review/image/image-toolbar"
 import type { ImageSize, ImageView } from "@easter-review-desk/review-state/image-toolbar-model"
 import { ImageViews } from "@/components/review/image/image-views"
 import { ImageWarnings } from "@/components/review/image/image-warnings"
-import { deleteReviewMark } from "@/components/review/image/review-mark-api"
+import { deleteReviewMark } from "@easter-review-desk/review-state/components/review/image/review-mark-api"
 import {
   useImageMarks,
   type ImageMarks,
-} from "@/components/review/image/use-image-marks"
+} from "@easter-review-desk/review-state/components/review/image/use-image-marks"
 import { ReviewFrame } from "@/components/review/review-frame"
 import { ReviewSidePanel } from "@/components/review/review-side-panel"
 import { useScreenKeys } from "@easter-review-desk/desk-navigation/hooks/use-screen-keys"
@@ -209,7 +209,7 @@ function ImageViewer({ review }: { review: ImageReview }) {
     review.sides.length === 1 && !viewShowsMarks(config.image.layout) ? "side" : config.image.layout
   )
   const [size, setSize] = useState<ImageSize>(config.image.zoom)
-  const marks = useImageMarks(review, width, view)
+  const marks = useImageMarks(review, width, view, toast)
   useCancelDrawing(marks, viewerRef)
   // ReviewFrame sits outside the review key, so reset its scroll offset when switching reviews.
   useLayoutEffect(() => {

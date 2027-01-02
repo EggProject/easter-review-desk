@@ -19,7 +19,7 @@ const resolvedModule = {
 }
 
 const literalGate = {
-  files: ["apps/{web,extension}/src/**/*.{ts,tsx}", "packages/theme-boot/src/splash/**/*.{ts,tsx}", "packages/{desk-navigation,i18n,review-state,theme-preferences,translations,translation-catalogues,ui-*}/src/**/*.{ts,tsx}", "packages/{chrome-integration,extension-mark-card,extension-options,extension-panel,extension-sign-in,extension-submit-feedback,extension-target-select,page-capture,tab-drafts}/src/**/*.{ts,tsx}"],
+  files: ["apps/{web,extension}/src/**/*.{ts,tsx}", "packages/theme-boot/src/splash/**/*.{ts,tsx}", "packages/{desk-navigation,i18n,review-state,theme-preferences,translations,translation-catalogues,screen-*,ui-*}/src/**/*.{ts,tsx}", "packages/{chrome-integration,extension-mark-card,extension-options,extension-panel,extension-sign-in,extension-submit-feedback,extension-target-select,page-capture,tab-drafts}/src/**/*.{ts,tsx}"],
   ignores: ["**/*.test.{ts,tsx}", "packages/translation-catalogues/src/{i18next,resources}.d.ts"],
   languageOptions: {
     parser: tseslint.parser,
@@ -53,7 +53,7 @@ export default defineConfig(
       "packages/{catalogue-checks,contract,deployment-settings,i18n,image-build,mark-anchor,mark-drawing,mark-engine,mark-target,theme,theme-boot,theme-registry,theme-styles,translation-catalogues,translations,upgrade-checks}/**/*.{ts,tsx,mts,cts}",
       "packages/{browser-harness,browser-inputs,planner-tests,test-fixtures,test-kit}/**/*.{ts,tsx,mts,cts}",
       "packages/{domain-schemas,extension-messages,frame-messages,http-contract,mcp-contract}/**/*.{ts,tsx,mts,cts}",
-      "packages/{desk-navigation,review-state,theme-preferences,ui-*}/**/*.{ts,tsx,mts,cts}",
+      "packages/{desk-navigation,review-state,theme-preferences,screen-*,ui-*}/**/*.{ts,tsx,mts,cts}",
       "packages/{chrome-integration,extension-mark-card,extension-options,extension-panel,extension-sign-in,extension-submit-feedback,extension-target-select,page-capture,tab-drafts}/**/*.{ts,tsx,mts,cts}",
       "packages/{event-delivery,hyper-transport,identity,review-operations,storage,submission-access}/**/*.{ts,tsx,mts,cts}",
       "scripts/**/*.{ts,tsx,mts,cts}",

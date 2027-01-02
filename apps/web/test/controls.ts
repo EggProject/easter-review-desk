@@ -31,12 +31,13 @@ theme.apply(preferences)
 window.addEventListener("pagehide", () => { theme.dispose() }, { once: true })
 const language = controlLanguage(preferences?.language, cachedLanguage())
 const examples = new URLSearchParams(location.search).get("controls")
-if (examples === "reference" || examples === "complex-reference" || examples === "marks-reference" || examples === "review-reference") {
+if (examples === "reference" || examples === "complex-reference" || examples === "marks-reference" || examples === "review-reference"
+  || examples === "images-reference" || examples === "batches-reference") {
   const { renderReference } = await import("./reference-controls.tsx")
   await renderReference(language, examples)
 } else {
   await mountControls(language, examples === "shared" ? { logo, inverseLogo, mark }
-    : examples === "complex" || examples === "marks" || examples === "review" ? examples : undefined)
+    : examples === "complex" || examples === "marks" || examples === "review" || examples === "images" || examples === "batches" ? examples : undefined)
 }
 requestAnimationFrame(() => {
   requestAnimationFrame(() => document.getElementById("splash")?.dispatchEvent(new Event("app-ready")))

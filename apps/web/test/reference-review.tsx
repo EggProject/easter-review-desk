@@ -1,3 +1,4 @@
+import type { Review } from "@easter-review-desk/domain-schemas/review"
 import type { ReactNode } from "react"
 import { createPortal } from "react-dom"
 import { useLowerPanel } from "@easter-review-desk/review-state/components/review/review-lower-panel"
@@ -77,12 +78,15 @@ function ReferenceReviewContent() {
   )
 }
 
-export function ReferenceProviders({ children }: { children: ReactNode }) {
+export function ReferenceProviders({ children, review }: { children: ReactNode; review?: Review }) {
+  const initialState = review === undefined
+    ? referenceInitialState
+    : deskStateFromSnapshot({ ...reviewExampleSnapshot, reviews: [review] }, referenceScreen, reviewExampleNow)
   return (
     <AppProviders
       dialog={LeaveDialog}
       feedback={referenceFeedback}
-      initialState={referenceInitialState}
+      initialState={initialState}
       initialScreen={referenceInitialScreen}
     >
       <TooltipProvider>{children}</TooltipProvider>
