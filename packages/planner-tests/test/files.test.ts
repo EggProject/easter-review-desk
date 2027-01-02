@@ -48,8 +48,12 @@ const extensionControlTasks = extensionControlBuilds + " extension-options#lint 
 const markControlBuilds = [
   "ui-badge", "ui-item", "ui-mark-color-picker", "ui-mark-shape-picker",
   "ui-picture-mark-form", "ui-toggle-group", "ui-tooltip",
+  "ui-avatar", "ui-radio-group", "ui-review-draft", "ui-tabs",
 ].map(name => name + "#build").join(" ")
-const markControlTasks = ["ui-mark-editor", "ui-picture-mark-list", "ui-picture-mark-overlay"]
+const markControlTasks = [
+  "ui-mark-editor", "ui-picture-mark-list", "ui-picture-mark-overlay",
+  "ui-review-decision", "ui-review-details", "ui-review-side-panel",
+]
   .flatMap(name => [name + "#build", name + "#lint", name + "#typecheck"]).join(" ")
 const cases: [string, string[], string][] = [
   ["six", consumers, "hyper-transport#build test-kit#lint test-kit#test test-kit#typecheck"],

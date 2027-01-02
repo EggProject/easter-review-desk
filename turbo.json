@@ -2657,7 +2657,11 @@
         "$TURBO_ROOT$/packages/ui-review-draft/src/**",
         "$TURBO_ROOT$/packages/ui-textarea/package.json",
         "$TURBO_ROOT$/packages/ui-textarea/src/**",
-        "$TURBO_ROOT$/packages/domain-schemas/config.json"
+        "$TURBO_ROOT$/packages/domain-schemas/config.json",
+        "$TURBO_ROOT$/packages/ui-decision-text/package.json",
+        "$TURBO_ROOT$/packages/ui-decision-text/src/decision-text.ts",
+        "$TURBO_ROOT$/packages/review-state/package.json",
+        "$TURBO_ROOT$/packages/review-state/src/lib/decision-labels.ts"
       ],
       "outputs": [
         ".turbo/vitest-report*.json"
@@ -2696,7 +2700,11 @@
         "$TURBO_ROOT$/packages/ui-textarea/src/**",
         "$TURBO_ROOT$/packages/ui-tooltip/package.json",
         "$TURBO_ROOT$/packages/ui-tooltip/src/**",
-        "$TURBO_ROOT$/packages/domain-schemas/config.json"
+        "$TURBO_ROOT$/packages/domain-schemas/config.json",
+        "$TURBO_ROOT$/packages/ui-decision-text/package.json",
+        "$TURBO_ROOT$/packages/ui-decision-text/src/decision-text.ts",
+        "$TURBO_ROOT$/packages/review-state/package.json",
+        "$TURBO_ROOT$/packages/review-state/src/lib/decision-labels.ts"
       ],
       "outputs": [
         ".turbo/vitest-report*.json"
@@ -2804,7 +2812,11 @@
         "$TURBO_ROOT$/packages/ui-textarea/src/**",
         "$TURBO_ROOT$/packages/ui-tooltip/package.json",
         "$TURBO_ROOT$/packages/ui-tooltip/src/**",
-        "$TURBO_ROOT$/packages/domain-schemas/config.json"
+        "$TURBO_ROOT$/packages/domain-schemas/config.json",
+        "$TURBO_ROOT$/packages/ui-decision-text/package.json",
+        "$TURBO_ROOT$/packages/ui-decision-text/src/decision-text.ts",
+        "$TURBO_ROOT$/packages/review-state/package.json",
+        "$TURBO_ROOT$/packages/review-state/src/lib/decision-labels.ts"
       ],
       "outputs": [
         ".turbo/vitest-report*.json"
@@ -5094,7 +5106,17 @@
         "$TURBO_ROOT$/packages/ui-review-draft/src/**",
         "$TURBO_ROOT$/packages/ui-textarea/package.json",
         "$TURBO_ROOT$/packages/ui-textarea/src/**",
-        "$TURBO_ROOT$/packages/domain-schemas/config.json"
+        "$TURBO_ROOT$/packages/domain-schemas/config.json",
+        "$TURBO_ROOT$/packages/ui-decision-text/package.json",
+        "$TURBO_ROOT$/packages/ui-decision-text/src/decision-text.ts",
+        "$TURBO_ROOT$/packages/review-state/package.json",
+        "$TURBO_ROOT$/packages/review-state/src/lib/decision-labels.ts",
+        "$TURBO_ROOT$/packages/i18n/package.json",
+        "$TURBO_ROOT$/packages/i18n/src/runtime.ts",
+        "$TURBO_ROOT$/packages/translations/package.json",
+        "$TURBO_ROOT$/packages/translations/src/**",
+        "$TURBO_ROOT$/packages/translation-catalogues/package.json",
+        "$TURBO_ROOT$/packages/translation-catalogues/src/**"
       ]
     },
     "@easter-review-desk/ui-review-details#lint": {
@@ -5124,7 +5146,17 @@
         "$TURBO_ROOT$/packages/ui-textarea/src/**",
         "$TURBO_ROOT$/packages/ui-tooltip/package.json",
         "$TURBO_ROOT$/packages/ui-tooltip/src/**",
-        "$TURBO_ROOT$/packages/domain-schemas/config.json"
+        "$TURBO_ROOT$/packages/domain-schemas/config.json",
+        "$TURBO_ROOT$/packages/ui-decision-text/package.json",
+        "$TURBO_ROOT$/packages/ui-decision-text/src/decision-text.ts",
+        "$TURBO_ROOT$/packages/review-state/package.json",
+        "$TURBO_ROOT$/packages/review-state/src/lib/decision-labels.ts",
+        "$TURBO_ROOT$/packages/i18n/package.json",
+        "$TURBO_ROOT$/packages/i18n/src/runtime.ts",
+        "$TURBO_ROOT$/packages/translations/package.json",
+        "$TURBO_ROOT$/packages/translations/src/**",
+        "$TURBO_ROOT$/packages/translation-catalogues/package.json",
+        "$TURBO_ROOT$/packages/translation-catalogues/src/**"
       ]
     },
     "@easter-review-desk/ui-review-draft#lint": {
@@ -5205,7 +5237,17 @@
         "$TURBO_ROOT$/packages/ui-textarea/src/**",
         "$TURBO_ROOT$/packages/ui-tooltip/package.json",
         "$TURBO_ROOT$/packages/ui-tooltip/src/**",
-        "$TURBO_ROOT$/packages/domain-schemas/config.json"
+        "$TURBO_ROOT$/packages/domain-schemas/config.json",
+        "$TURBO_ROOT$/packages/ui-decision-text/package.json",
+        "$TURBO_ROOT$/packages/ui-decision-text/src/decision-text.ts",
+        "$TURBO_ROOT$/packages/review-state/package.json",
+        "$TURBO_ROOT$/packages/review-state/src/lib/decision-labels.ts",
+        "$TURBO_ROOT$/packages/i18n/package.json",
+        "$TURBO_ROOT$/packages/i18n/src/runtime.ts",
+        "$TURBO_ROOT$/packages/translations/package.json",
+        "$TURBO_ROOT$/packages/translations/src/**",
+        "$TURBO_ROOT$/packages/translation-catalogues/package.json",
+        "$TURBO_ROOT$/packages/translation-catalogues/src/**"
       ]
     },
     "@easter-review-desk/ui-media-player#lint": {
@@ -6026,7 +6068,18 @@
         "$TURBO_ROOT$/packages/ui-review-draft/src/**",
         "$TURBO_ROOT$/packages/ui-textarea/package.json",
         "$TURBO_ROOT$/packages/ui-textarea/src/**",
-        "$TURBO_ROOT$/packages/domain-schemas/config.json"
+        "$TURBO_ROOT$/packages/domain-schemas/config.json",
+        "$TURBO_ROOT$/packages/ui-decision-text/package.json",
+        "$TURBO_ROOT$/packages/ui-decision-text/src/decision-text.ts",
+        "$TURBO_ROOT$/packages/review-state/package.json",
+        "$TURBO_ROOT$/packages/review-state/src/lib/decision-labels.ts",
+        "$TURBO_ROOT$/packages/i18n/package.json",
+        "$TURBO_ROOT$/packages/i18n/src/runtime.ts",
+        "$TURBO_ROOT$/packages/translations/package.json",
+        "$TURBO_ROOT$/packages/translations/src/**",
+        "$TURBO_ROOT$/packages/translation-catalogues/package.json",
+        "$TURBO_ROOT$/packages/translation-catalogues/src/**",
+        "$TURBO_ROOT$/packages/i18n/config.json"
       ]
     },
     "@easter-review-desk/ui-review-details#typecheck": {
@@ -6054,7 +6107,18 @@
         "$TURBO_ROOT$/packages/ui-textarea/src/**",
         "$TURBO_ROOT$/packages/ui-tooltip/package.json",
         "$TURBO_ROOT$/packages/ui-tooltip/src/**",
-        "$TURBO_ROOT$/packages/domain-schemas/config.json"
+        "$TURBO_ROOT$/packages/domain-schemas/config.json",
+        "$TURBO_ROOT$/packages/ui-decision-text/package.json",
+        "$TURBO_ROOT$/packages/ui-decision-text/src/decision-text.ts",
+        "$TURBO_ROOT$/packages/review-state/package.json",
+        "$TURBO_ROOT$/packages/review-state/src/lib/decision-labels.ts",
+        "$TURBO_ROOT$/packages/i18n/package.json",
+        "$TURBO_ROOT$/packages/i18n/src/runtime.ts",
+        "$TURBO_ROOT$/packages/translations/package.json",
+        "$TURBO_ROOT$/packages/translations/src/**",
+        "$TURBO_ROOT$/packages/translation-catalogues/package.json",
+        "$TURBO_ROOT$/packages/translation-catalogues/src/**",
+        "$TURBO_ROOT$/packages/i18n/config.json"
       ]
     },
     "@easter-review-desk/ui-review-draft#typecheck": {
@@ -6129,7 +6193,18 @@
         "$TURBO_ROOT$/packages/ui-textarea/src/**",
         "$TURBO_ROOT$/packages/ui-tooltip/package.json",
         "$TURBO_ROOT$/packages/ui-tooltip/src/**",
-        "$TURBO_ROOT$/packages/domain-schemas/config.json"
+        "$TURBO_ROOT$/packages/domain-schemas/config.json",
+        "$TURBO_ROOT$/packages/ui-decision-text/package.json",
+        "$TURBO_ROOT$/packages/ui-decision-text/src/decision-text.ts",
+        "$TURBO_ROOT$/packages/review-state/package.json",
+        "$TURBO_ROOT$/packages/review-state/src/lib/decision-labels.ts",
+        "$TURBO_ROOT$/packages/i18n/package.json",
+        "$TURBO_ROOT$/packages/i18n/src/runtime.ts",
+        "$TURBO_ROOT$/packages/translations/package.json",
+        "$TURBO_ROOT$/packages/translations/src/**",
+        "$TURBO_ROOT$/packages/translation-catalogues/package.json",
+        "$TURBO_ROOT$/packages/translation-catalogues/src/**",
+        "$TURBO_ROOT$/packages/i18n/config.json"
       ]
     },
     "@easter-review-desk/ui-media-player#typecheck": {

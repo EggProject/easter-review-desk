@@ -5,6 +5,7 @@ import { withRelease } from "@easter-review-desk/browser-harness/browser/rendere
 import { expect, type Page } from "@playwright/test"
 import { reviewMarksFixture, reviewMarksRequests, reviewMarksResponses, reviewMarksSample } from "../../fixtures/i18n-screens/review-marks.ts"
 import { extensionSettings, settings } from "./config.ts"
+import { controlSurface } from "./control-images.ts"
 import { useMarks, useReview } from "./review-marks-events.ts"
 import { compareReviewImages, reviewImages } from "./review-marks-images.ts"
 import { openControlWeb, withControlExtension } from "./shared-controls.ts"
@@ -106,20 +107,30 @@ async function captureReviewWrites(page: Page) {
 
 for (const language of ["hu", "en"] as const) {
   for (const mode of ["light", "dark"] as const) {
-    for (const screen of ["marks", "review"] as const) {
-      const events = screen === "marks" ? useMarks : useReview
-      test(screen + " matches the original in both clients in " + language + " " + mode, async ({ page, context }) => {
+    for (const scenario of ["marks", "review images", "review decision", "review queue"] as const) {
+      const screen = scenario === "marks" ? "marks" : "review"
+      const pictures = scenario === "marks" || scenario === "review images"
+      const events = scenario === "marks" ? useMarks
+        : scenario === "review queue" ? useReviewQueue
+        : scenario === "review decision" ? useReview
+        : undefined
+
+      test(scenario + " matches the original in both clients in " + language + " " + mode, async ({ page, context }) => {
         await openControlWeb(page, language, mode, "/", screen === "marks" ? "marks-reference" : "review-reference")
-        const original = await reviewImages(page, language, mode, screen)
-        const writes = await captureReviewWrites(page)
-        await events(page, language)
-        if (screen === "review") await useReviewQueue(page, language)
-        expect(writes).toEqual(screen === "marks" ? [] : [reviewMarksRequests.comment, reviewMarksRequests.decision])
+        const original = pictures ? await reviewImages(page, language, mode, screen) : undefined
+        if (events) {
+          if (!pictures) await controlSurface(page, language, mode)
+          const writes = await captureReviewWrites(page)
+          await events(page, language)
+          expect(writes).toEqual(scenario === "review decision"
+            ? [reviewMarksRequests.comment, reviewMarksRequests.decision]
+            : [])
+        }
 
         const check = async (target: Page) => {
-          compareReviewImages(original, await reviewImages(target, language, mode, screen))
-          await events(target, language)
-          if (screen === "review") await useReviewQueue(target, language)
+          if (original) compareReviewImages(original, await reviewImages(target, language, mode, screen))
+          else await controlSurface(target, language, mode)
+          if (events) await events(target, language)
         }
         const shared = await context.newPage()
         await withRelease(async () => {
