@@ -251,6 +251,8 @@ export function importedInputs(suite: string, files: SuiteFiles, snapshotText?: 
     entries.push("apps/server/src/main.ts", "apps/server/test/runtime/session.ts", "packages/hyper-transport/build-frame.ts", `${web}/dist`,
       ...["deployment-settings", "image-build", "upgrade-checks", "test-kit",
         "chrome-integration", "extension-sign-in", "page-capture", "tab-drafts",
+        "extension-mark-card", "extension-options", "extension-panel",
+        "extension-submit-feedback", "extension-target-select",
         "browser-harness", "browser-inputs", "test-fixtures", "planner-tests"].map(name => `packages/${name}/package.json`),
       ...manifest.workspaces.filter(path => path.startsWith("packages/ui-")).flatMap(directory =>
         globSync(directory + "/{package.json,tsconfig.json,src/**/*.{ts,css}}", { cwd: workspaceRoot })),

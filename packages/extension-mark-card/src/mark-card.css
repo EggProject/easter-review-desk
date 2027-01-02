@@ -1,0 +1,116 @@
+.review-desk-mark-card {
+  container-type: inline-size;
+}
+
+.review-desk-mark-card .review-desk-mark-card-card {
+  box-sizing: border-box;
+  border-inline-start-width: 4px;
+  border-inline-start-style: solid;
+}
+
+.review-desk-mark-card .review-desk-mark-card-header {
+  align-items: center;
+}
+
+.review-desk-mark-card-heading {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.375;
+  font-weight: 500;
+}
+
+.review-desk-mark-card .review-desk-mark-card-action {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  grid-row: span 1 / span 1;
+}
+
+.review-desk-mark-card .review-desk-mark-card-content {
+  display: grid;
+  gap: 0.75rem;
+}
+
+@container (width >= 16rem) {
+  .review-desk-mark-card .review-desk-mark-card-content {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.review-desk-mark-card-color {
+  display: contents;
+}
+
+.review-desk-mark-card-color-dot,
+.review-desk-mark-card-swatch {
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 9999px;
+}
+
+.review-desk-mark-card-preview {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--corner-md);
+  background-color: var(--muted);
+}
+
+.review-desk-mark-card-preview-inner {
+  position: relative;
+  max-width: 100%;
+}
+
+.review-desk-mark-card-image {
+  display: block;
+  height: auto;
+  width: auto;
+  max-height: 9rem;
+  max-width: 100%;
+}
+
+.review-desk-mark-card-outline {
+  box-sizing: border-box;
+  position: absolute;
+  border-width: 2px;
+  border-style: solid;
+  pointer-events: none;
+}
+
+.review-desk-mark-card-field {
+  min-width: 0;
+}
+
+.review-desk-mark-card-note {
+  flex: 1 1 0%;
+}
+
+.review-desk-mark-card button.review-desk-button.review-desk-mark-card-remove[data-variant="default"] {
+  box-sizing: border-box;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  gap: 0;
+  border-radius: var(--corner-control-sm);
+  background-color: transparent;
+  color: var(--foreground);
+}
+
+.review-desk-mark-card button.review-desk-button.review-desk-mark-card-remove[data-variant="default"]:not([data-disabled]):hover {
+  background-color: var(--muted);
+  color: var(--foreground);
+}
+
+.review-desk-mark-card button.review-desk-button.review-desk-mark-card-remove[data-variant="default"]:is([data-mode="dark"] *):not([data-disabled]):hover {
+  background-color: color-mix(in oklab, var(--muted) 50%, transparent);
+}
+
+.review-desk-mark-card .review-desk-mark-card-remove > svg {
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+  pointer-events: none;
+}

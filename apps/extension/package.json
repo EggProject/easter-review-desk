@@ -30,7 +30,12 @@
   },
   "devDependencies": {
     "@easter-review-desk/browser-harness": "workspace:*",
+    "@easter-review-desk/extension-mark-card": "workspace:*",
     "@easter-review-desk/extension-messages": "workspace:*",
+    "@easter-review-desk/extension-options": "workspace:*",
+    "@easter-review-desk/extension-panel": "workspace:*",
+    "@easter-review-desk/extension-submit-feedback": "workspace:*",
+    "@easter-review-desk/extension-target-select": "workspace:*",
     "@easter-review-desk/http-contract": "workspace:*",
     "@easter-review-desk/mark-anchor": "workspace:*",
     "@easter-review-desk/mark-target": "workspace:*",

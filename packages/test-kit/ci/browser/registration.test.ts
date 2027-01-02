@@ -551,6 +551,7 @@ interface TaskSettings {
 }
 
 const extensionPackages = ["chrome-integration", "extension-sign-in", "page-capture", "tab-drafts"]
+const screenNames = ["mark-card", "options", "panel", "submit-feedback", "target-select"]
 const markingPackages = ["mark-anchor", "mark-drawing", "mark-target"]
 const serverPackages = ["storage", "identity", "submission-access", "event-delivery", "review-operations"]
 const contractPackages = ["domain-schemas", "http-contract", "frame-messages", "extension-messages", "mcp-contract"]
@@ -612,6 +613,11 @@ const sampleTasks = [
     outputs: [".turbo/vitest-report*.json"] },
   { directory: "packages/upgrade-checks", kind: "test", paths: ["test/upgrade-checks.test.ts", "src/upgrade-checks.ts", "src/deploy/check.ts"],
     outputs: [".turbo/vitest-report*.json"] },
+  ...screenNames.map(name => ({
+    directory: "packages/extension-" + name, kind: "test",
+    paths: ["test/" + name + ".test.ts", "src/" + name + ".ts", "src/" + name + ".css"],
+    outputs: [".turbo/vitest-report*.json"],
+  })),
   ...controlNames.map(name => ({
     directory: "packages/ui-" + name, kind: "test", paths: ["test/" + name + ".test.ts", "src/" + name + ".ts", "src/" + name + ".css"],
     outputs: [".turbo/vitest-report*.json"]
@@ -707,7 +713,7 @@ it.effect("includes only the extension sources the web build consumes and keeps 
   const file = join(root, "apps/deploy/docker/Dockerfile")
   const included = readFileSync(file + ".dockerignore", "utf8").split("\n")
   const instructions = readFileSync(file, "utf8").split("\n")
-  for (const name of extensionPackages) {
+  for (const name of [...extensionPackages, ...screenNames.map(screen => "extension-" + screen)]) {
     const directory = "packages/" + name
     expect(included.filter(line => line.startsWith("!" + directory + "/"))).toEqual([
       "!" + directory + (name === "page-capture" ? "/**" : "/package.json"),

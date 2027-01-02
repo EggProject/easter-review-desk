@@ -162,6 +162,11 @@ it("scans client and package sources and the web entry point, including repeated
       "packages/ui-dropdown-menu/src/dropdown-menu.css", "packages/ui-card/src/card.ts",
       "packages/chrome-integration/src/chrome-integration.ts", "packages/extension-sign-in/src/preferences/language.ts",
       "packages/page-capture/src/live/capture/overlay.ts", "packages/tab-drafts/src/tab-draft.ts",
+      "packages/extension-mark-card/src/mark-card.css",
+      "packages/extension-options/src/options.css",
+      "packages/extension-panel/src/panel.css",
+      "packages/extension-submit-feedback/src/submit-feedback.css",
+      "packages/extension-target-select/src/target-select.css",
       "apps/extension/src/entrypoints/options/index.html", "apps/extension/src/panel.tsx",
     ]
     const palettes = ["packages/theme-styles/src/themes/example.css", "packages/theme-boot/src/splash.css"]

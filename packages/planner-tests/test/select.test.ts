@@ -42,6 +42,9 @@ const packages = [
   "@easter-review-desk/review-operations", "@easter-review-desk/event-delivery", "@easter-review-desk/hyper-transport",
   "@easter-review-desk/mark-anchor", "@easter-review-desk/mark-drawing", "@easter-review-desk/mark-target",
   "@easter-review-desk/chrome-integration", "@easter-review-desk/extension-sign-in",
+  "@easter-review-desk/extension-mark-card", "@easter-review-desk/extension-options",
+  "@easter-review-desk/extension-panel", "@easter-review-desk/extension-submit-feedback",
+  "@easter-review-desk/extension-target-select",
   "@easter-review-desk/page-capture", "@easter-review-desk/tab-drafts",
 ]
 
@@ -400,6 +403,29 @@ it.effect("serves ordered legacy checks and supplies file ownership only on requ
     expect(() => readSelection("selection {}", plan.checks, base, head)).toThrow("Invalid test selection")
     const detailed = (await select(false, 0, true)).output.join("\n")
     expect(readSelection(detailed, plan.checks, base, head).tasks).toEqual([])
+  }))
+
+it.effect("selects extension screen text and style readers for each changed source", () =>
+  withFixtureEffect(async fixture => {
+    const screens = ["mark-card", "options", "panel", "submit-feedback", "target-select"]
+    const scripts = screens.map(name => "packages/extension-" + name + "/src/" + name + ".ts")
+    const styles = screens.map(name => "packages/extension-" + name + "/src/" + name + ".css")
+    const translation = "packages/i18n/test/cli.test.ts"
+    const colors = "packages/theme/test/literals.test.ts"
+    const registration = "packages/test-kit/ci/browser/registration.test.ts"
+    fixture.write(".github/scripts/test-inputs.json", JSON.stringify(ledger))
+    for (const path of [...scripts, translation, colors, registration]) fixture.write(path, "export {}")
+    for (const path of styles) fixture.write(path, ".control {}")
+    const base = fixture.commit("register the extension screens and readers")
+    for (const path of [...scripts, ...styles]) fixture.append(path, "\n")
+    const head = fixture.commit("change every extension screen and style")
+    const result = await selectAsync(fixture.root, base, head)
+    expect(result.status, result.stderr).toBe(0)
+    const selection = readSelection(result.stdout, [checks.quality], base, head).files
+    const reasons = (file: string) => selection.find(test => test.file === file)?.reasons
+    expect(reasons(translation)).toEqual(scripts)
+    expect(reasons(colors)).toEqual([...scripts, ...styles].toSorted())
+    expect(reasons(registration)).toEqual([...scripts, ...styles].toSorted())
   }))
 
 it.effect("selects the local Compose command test when only its entry point changes", () =>

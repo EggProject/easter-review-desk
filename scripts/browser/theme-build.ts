@@ -78,8 +78,13 @@ async function buildCopy(destination: string, variant: Page) {
       await cp(join(root, project, "test/controls.ts"), join(directory, "test/controls.ts"))
       await cp(join(root, "packages/test-kit/fixtures/prototype/media/recording.mp4"), join(directory, "public/recording.mp4"))
       if (extension) {
+        await cp(join(root, project, "test/controls.css"), join(directory, "test/controls.css"))
+        for (const file of ["reference-screens.tsx", "reference-options.tsx", "reference-panel.tsx"]) {
+          await cp(join(root, project, "test", file), join(directory, "test", file))
+        }
         for (const page of ["options", "sidepanel"]) {
-          await writeFile(join(directory, "src/entrypoints", page, "main.tsx"), 'import "../../../test/controls.ts"\n')
+          const sizing = page === "sidepanel" ? 'import "./height.css"\n' : ""
+          await writeFile(join(directory, "src/entrypoints", page, "main.tsx"), 'import "../../../test/controls.ts"\n' + sizing)
         }
       } else {
         for (const file of [
