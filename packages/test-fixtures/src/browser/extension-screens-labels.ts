@@ -24,6 +24,7 @@ export async function panelLabels(language: Language) {
   if (!heading?.[1] || !heading[2]) throw new Error("Missing drawing introduction")
   const position = 1
   return {
+    missingDeskAddress: t("error.missingDeskAddress"),
     labels: {
       brand: translations.getFixedT(language, "common")("brand"),
       draw: t("panel.draw"), restricted: t("panel.restricted"),
@@ -39,7 +40,7 @@ export async function panelLabels(language: Language) {
         send: t("submit.send"), sending: t("submit.sending"), pending: t("submit.pending"),
         capturing: t("submit.capturing"), addMark: t("submit.addMark"), addServer: t("submit.addServer"),
         sent: t("submit.sent"), open: t("submit.open"), settings: t("submit.settings"),
-        settingsFailed: t("submit.settingsFailed"), loading: t("submit.sending"),
+        settingsFailed: t("submit.settingsFailed"),
       },
     },
     mark: {

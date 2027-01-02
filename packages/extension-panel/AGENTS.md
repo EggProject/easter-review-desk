@@ -13,7 +13,8 @@ and receives each intent as a typed event.
 
 ## Public entry
 
-`@easter-review-desk/extension-panel/panel` exports:
+`@easter-review-desk/extension-panel/panel` re-exports the schemas and types
+from `src/schema.ts` and renders with the icons of `src/icons.ts`. It exports:
 
 - `Panel`, an `Html.component` with no local state, built on the shared
   `Alert`, `Button`, `Empty`, `Field`, `Kbd`, `ReviewDeskLogo`, `ScrollArea`
@@ -45,7 +46,7 @@ and receives each intent as a typed event.
 - `PanelInstructions`: the `beforeKey`, `key` and `afterKey` parts of the stop
   drawing hint, where `key` is the text inside the `Kbd` hint.
 - `PanelStartInstructions`: the `intro` sentence followed by the same three
-  parts around the key shown while drawing.
+  parts around the key shown before drawing starts.
 - `PanelTab`, `PanelMark`, `PanelDraft`, `PanelChoices`, `PanelImages`,
   `PanelLabels` and `PanelProps` as value and type exports.
 - `PanelEvents`: the typed intents the panel emits:
@@ -120,7 +121,7 @@ Panel(h, {
     settingsFailed,
     images,
     labels: {
-      brand: t("panel.brand"),
+      brand: t("brand", { ns: "common" }),
       draw: t("panel.draw"),
       restricted: t("panel.restricted"),
       captureFailed: t("panel.captureFailed"),
@@ -136,8 +137,8 @@ Panel(h, {
       session: t("panel.session"),
       issue: t("panel.issue"),
       target: {
-        none: t("panel.target.none"),
-        unavailable: t("panel.target.unavailable")
+        none: t("panel.none"),
+        unavailable: t("panel.unavailableTarget")
       },
       submit: submitLabels
     }

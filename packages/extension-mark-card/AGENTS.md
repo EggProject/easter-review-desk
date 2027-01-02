@@ -12,7 +12,9 @@ as typed events.
 
 ## Public entry
 
-`@easter-review-desk/extension-mark-card/mark-card` exports:
+`@easter-review-desk/extension-mark-card/mark-card` re-exports the schemas
+and types from `src/schema.ts` and renders with the icon of `src/icons.ts`.
+It exports:
 
 - `MarkCard`, an `Html.component` built on the shared `Card`, `Button`,
   `Field`, `Select` and `Textarea` views. It owns only whether its colour

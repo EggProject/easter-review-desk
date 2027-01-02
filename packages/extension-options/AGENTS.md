@@ -25,10 +25,10 @@ translated errors, and answers the page's events with new props.
     same shape as `LogoImages` of `@easter-review-desk/ui-review-desk-logo`.
   - `saving`: whether the parent is saving the address.
   - `savedAddress`: the exact address of the last successful save, or `null`.
-  - `errors`: the translated `OptionsErrors`; each of `address`, `storage` and
-    `signIn` is omitted when it has no error. The parent maps its error codes
-    and the sign-in failures to these strings and translates them again when
-    the language changes.
+  - `errors`: omit each field without an error. For `address`, pass the
+    translated `message` and increment `attempt` on each rejection of the
+    same input. A language change keeps the same attempt. Both `storage`
+    and `signIn` take a translated message.
 - `OptionsConnection`, `OptionsErrors`, `OptionsImages`, `OptionsLabels` and
   `OptionsProps` as value and type exports.
 - `OptionsEvents`: the typed intents the page emits:
@@ -88,6 +88,7 @@ BrowserHost.mount(
     labels,
     images,
     saving,
+    savedAddress,
     errors
   },
   container,
@@ -114,7 +115,7 @@ BrowserHost.mount(
 
 The parent owns the address storage, the save operation, the sign-in and
 sign-out flow and the mapping from its failures to the translated
-`errors.address`, `errors.storage` and `errors.signIn` messages. When the
+`errors.address.message`, `errors.storage` and `errors.signIn` messages. When the
 address is saved, the parent supplies `savedAddress` with the result, even if
 the operation completes before the next render. Clear it on edit or failure. When a failure is shown, the parent keeps its
 failure data so a language change can translate it again.

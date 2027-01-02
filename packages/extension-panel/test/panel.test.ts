@@ -56,8 +56,7 @@ const submitHu: SubmitFeedbackLabels = {
   sent: "Beküldve",
   open: "Megnyitás a Deskben",
   settings: "Beállítások megnyitása",
-  settingsFailed: "Nem sikerült megnyitni a beállításokat.",
-  loading: "Betöltés"
+  settingsFailed: "Nem sikerült megnyitni a beállításokat."
 }
 
 const submitEn: SubmitFeedbackLabels = {
@@ -70,8 +69,7 @@ const submitEn: SubmitFeedbackLabels = {
   sent: "Submitted",
   open: "Open in Desk",
   settings: "Open settings",
-  settingsFailed: "Could not open settings.",
-  loading: "Loading"
+  settingsFailed: "Could not open settings."
 }
 
 const labelsHu: PanelLabels = {

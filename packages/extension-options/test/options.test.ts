@@ -18,6 +18,7 @@ const address = "https://desk.example.com"
 const account = "ada@example.test"
 const storageError = "A beállítások mentése nem sikerült."
 const addressError = "Érvénytelen Desk-cím."
+const invalidAddress = { message: addressError, attempt: 1 }
 const signInError = "A bejelentkezés megszakadt."
 
 const images: OptionsImages = {
@@ -303,7 +304,7 @@ describe("Options", () => {
       const scene = yield* HtmlScene.make(
         Options,
         props({
-          errors: { address: addressError, storage: storageError }
+          errors: { address: invalidAddress, storage: storageError }
         })
       )
       const addressInput = HtmlLocator.role("textbox", {
@@ -386,7 +387,7 @@ describe("Options", () => {
       play.root.setProps(props({ saving: true }))
       yield* play.expect(feedback).toHaveText("")
       play.root.setProps(
-        props({ saving: false, errors: { address: addressError } })
+        props({ saving: false, errors: { address: invalidAddress } })
       )
       yield* play.expect(Locator.attr("id", "desk-address-error")).toHaveText(
         addressError
@@ -394,6 +395,18 @@ describe("Options", () => {
       yield* play.expect(feedback).toHaveText("")
       yield* play.expect(Locator.text(labelsHu.saved)).toBeAbsent()
       yield* play.expect(addressInput).toBeFocused()
+    }).pipe(Effect.scoped, Effect.provide(TestHost.layer())))
+
+  it.effect("returns focus on another rejection of the same address without an intermediate render", () =>
+    Effect.gen(function*() {
+      const play = yield* HtmlPlay.make(Options, props({ errors: { address: invalidAddress } }))
+      const input = HtmlLocator.role("textbox", { name: labelsHu.address })
+      yield* play.expect(input).toBeFocused(false)
+      play.root.setProps(props({ errors: { address: { ...invalidAddress } } }))
+      yield* play.expect(input).toBeFocused(false)
+      play.root.setProps(props({ errors: { address: { message: addressError, attempt: 2 } } }))
+      yield* play.expect(input).toBeFocused()
+      yield* play.expect(Locator.attr("id", "desk-address-error")).toHaveText(addressError)
     }).pipe(Effect.scoped, Effect.provide(TestHost.layer())))
 
   it.effect("focuses the address field when an address error appears outside a save", () =>
@@ -404,7 +417,7 @@ describe("Options", () => {
       })
 
       yield* play.expect(addressInput).toBeFocused(false)
-      play.root.setProps(props({ errors: { address: addressError } }))
+      play.root.setProps(props({ errors: { address: invalidAddress } }))
       yield* play.expect(Locator.attr("id", "desk-address-error")).toHaveText(
         addressError
       )

@@ -49,7 +49,9 @@ export const ConnectionExample = Html.component({
       return $.evolve({
         saving: false,
         savedAddress: signIn ? $.model.savedAddress : valid ? address : null,
-        errors: valid ? {} : { address: error },
+        errors: valid ? {} : {
+          address: { message: error, attempt: ($.model.errors.address?.attempt ?? 0) + 1 },
+        },
         connection: !signIn ? $.model.connection : valid
           ? OptionsConnection.Connected({ account: $.props.account })
           : OptionsConnection.Disconnected(),

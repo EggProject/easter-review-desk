@@ -1,21 +1,25 @@
 import {
   Panel, PanelDraft, PanelEvents, type PanelImages, PanelProps,
 } from "@easter-review-desk/extension-panel/panel"
-import { SubmitFeedbackStatus } from "@easter-review-desk/extension-submit-feedback/submit-feedback"
+import { SubmitFeedbackChoiceError, SubmitFeedbackStatus } from "@easter-review-desk/extension-submit-feedback/submit-feedback"
 import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import type { Language } from "@easter-review-desk/domain-schemas/domain-schemas"
 import { panelLabels } from "./extension-screens-labels.ts"
-import { choices, exampleMark, exampleTab, submissionsUrl } from "./extension-screens-samples.ts"
+import { choices, exampleMark, panelState, submissionsUrl } from "./extension-screens-samples.ts"
 
 export async function panelSample(language: Language, images: PanelImages) {
-  const { labels, mark } = await panelLabels(language)
+  const { tab, needsReload, sending, missingAddress } = panelState()
+  const { labels, mark, missingDeskAddress } = await panelLabels(language)
   return {
-    labels, images, choices, tab: exampleTab, settingsFailed: false,
+    labels, images, choices, tab, settingsFailed: false,
+    ...(missingAddress ? {
+      choicesError: SubmitFeedbackChoiceError.MissingDeskAddress({ message: missingDeskAddress }),
+    } : {}),
     draft: {
       marks: [{ item: exampleMark(), labels: mark }],
       sessionId: "", issueKey: "", picking: false, changingMode: false,
-      needsReload: false, sending: false, capturing: false,
+      needsReload, sending, capturing: false,
     },
   } satisfies PanelProps
 }

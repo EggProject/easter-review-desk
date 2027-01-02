@@ -35,12 +35,14 @@ server. It is required for marking an HTML item, and only Chrome is supported.
 ## Layout
 
 - WXT discovers the service worker, both content scripts and the two HTML pages in
-  `src/entrypoints/`. Each page keeps only its HTML and React mount here.
+  `src/entrypoints/`. Each page keeps its HTML and React mount here.
+  The side panel sets the window height in `src/entrypoints/sidepanel/height.css`.
 - `src/config/` loads the public settings and connects the options page and panel
   to the existing Desk credentials. Keep key handling here.
 - Use separate Chrome entries for the worker, the Desk bridge and the live page.
   WXT uses Acorn to distinguish injected browser arguments from its automatic imports.
-- `src/screens/options/` and `src/screens/sidepanel/` own their views and styles.
+- `src/screens/options/` and `src/screens/sidepanel/` own their views.
+  Both use `src/screens/styles.css`.
   Import the same UI components as the web app. Keep only the screen layout and
   Chrome behavior here. Follow the [shared UI rule](../../AGENTS.md#shared-ui-components).
 - `test/` mirrors capture, config, live, screens and theme. Shared fakes belong in

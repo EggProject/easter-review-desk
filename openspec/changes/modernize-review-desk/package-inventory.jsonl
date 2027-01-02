@@ -3962,3 +3962,9 @@
 {"id":8874,"file":"packages/test-kit/browser/i18n-screens/extension-screens-images.ts","action":"létrehozás","units":[138],"local":"packages/test-kit","uses":[8875],"checks":[8875]}
 {"id":8875,"file":"packages/test-kit/browser/i18n-screens/extension-screens.spec.ts","action":"létrehozás","units":[138],"local":"packages/test-kit","checks":[8875],"uses":[8876],"runtime":[3295,3298],"note":"A beállítások és az oldalpanel eseményei és képe magyarul és angolul, világos és sötét módban."}
 {"id":8876,"file":"packages/test-kit/fixtures/i18n-screens/extension-screens.ts","action":"létrehozás","units":[138],"local":"packages/test-kit","uses":[8873,8874],"checks":[8875]}
+{"id":8877,"file":"packages/extension-mark-card/src/icons.ts","action":"létrehozás","units":[138],"owner":"extension-mark-card","uses":[179],"checks":[3065,8875]}
+{"id":8878,"file":"packages/extension-mark-card/src/schema.ts","action":"létrehozás","units":[138],"owner":"extension-mark-card","uses":[179],"checks":[3065,8875]}
+{"id":8879,"file":"packages/extension-panel/src/icons.ts","action":"létrehozás","units":[138],"owner":"extension-panel","uses":[181],"checks":[3069,8875]}
+{"id":8880,"file":"packages/extension-panel/src/schema.ts","action":"létrehozás","units":[138],"owner":"extension-panel","uses":[181],"checks":[3069,8875]}
+{"id":8881,"file":"packages/extension-submit-feedback/src/icons.ts","action":"létrehozás","units":[138],"owner":"extension-submit-feedback","uses":[183],"checks":[3072,8875]}
+{"id":8882,"file":"packages/extension-submit-feedback/src/schema.ts","action":"létrehozás","units":[138],"owner":"extension-submit-feedback","uses":[183],"checks":[3072,8875]}

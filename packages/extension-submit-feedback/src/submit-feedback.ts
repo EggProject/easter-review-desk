@@ -2,8 +2,23 @@ import { Alert, AlertStatusIcon, AlertDescription, AlertTitle } from "@easter-re
 import { Button } from "@easter-review-desk/ui-button/button"
 import { Spinner } from "@easter-review-desk/ui-spinner/spinner"
 import { Schema } from "effect"
-import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
+import { sendIcon, settingsIcon } from "./icons.ts"
+import {
+  SubmitFeedbackEvents,
+  SubmitFeedbackLabels,
+  SubmitFeedbackMessage,
+  SubmitFeedbackProps
+} from "./schema.ts"
+
+export {
+  SubmitFeedbackChoiceError,
+  SubmitFeedbackDraft,
+  SubmitFeedbackEvents,
+  SubmitFeedbackLabels,
+  SubmitFeedbackProps,
+  SubmitFeedbackStatus
+} from "./schema.ts"
 
 const CLASSES = {
   settings: "review-desk-submit-feedback-settings",
@@ -17,129 +32,7 @@ const CLASSES = {
 } as const
 
 const SUBMIT_SLOT = "submit"
-
-/**
- * Every visible text of the submit feedback, already translated by the
- * caller. `loading` names the busy spinner and `settingsFailed` reports that
- * the settings page could not be opened.
- */
-export const SubmitFeedbackLabels = Schema.Struct({
-  send: Schema.NonEmptyString,
-  sending: Schema.NonEmptyString,
-  pending: Schema.NonEmptyString,
-  capturing: Schema.NonEmptyString,
-  addMark: Schema.NonEmptyString,
-  addServer: Schema.NonEmptyString,
-  sent: Schema.NonEmptyString,
-  open: Schema.NonEmptyString,
-  settings: Schema.NonEmptyString,
-  settingsFailed: Schema.NonEmptyString,
-  loading: Schema.NonEmptyString
-})
-
-export type SubmitFeedbackLabels = typeof SubmitFeedbackLabels.Type
-
-/**
- * The translated choice error shown above the submit button. The parent
- * marks a missing Desk address and passes every other failure with its
- * translated message.
- */
-export const SubmitFeedbackChoiceError = UiSchema.TaggedEnum({
-  MissingDeskAddress: { message: Schema.NonEmptyString },
-  Failure: { message: Schema.NonEmptyString }
-})
-
-export type SubmitFeedbackChoiceError = typeof SubmitFeedbackChoiceError.Type
-
-/**
- * The outcome of the last submission: its receipt link on success, or the
- * translated failure message.
- */
-export const SubmitFeedbackStatus = UiSchema.TaggedEnum({
-  Success: { submissionsUrl: Schema.String },
-  Error: { message: Schema.NonEmptyString }
-})
-
-export type SubmitFeedbackStatus = typeof SubmitFeedbackStatus.Type
-
-/**
- * The part of the active tab draft the feedback reads: how many marks exist,
- * whether a submission or a mark capture is in progress, and the last
- * submission status.
- */
-export const SubmitFeedbackDraft = Schema.Struct({
-  markCount: Schema.Int,
-  sending: Schema.Boolean,
-  capturing: Schema.Boolean,
-  status: Schema.optional(SubmitFeedbackStatus)
-})
-
-export type SubmitFeedbackDraft = typeof SubmitFeedbackDraft.Type
-
-/**
- * Everything the parent controls in the submit feedback: the active tab
- * draft, the translated choice error, whether opening the settings page
- * failed, and the translated labels.
- */
-export const SubmitFeedbackProps = Schema.Struct({
-  draft: Schema.optional(SubmitFeedbackDraft),
-  choicesError: Schema.optional(SubmitFeedbackChoiceError),
-  settingsFailed: Schema.Boolean,
-  labels: SubmitFeedbackLabels
-})
-
-export type SubmitFeedbackProps = typeof SubmitFeedbackProps.Type
-
-/**
- * The intents the submit feedback reports to the parent. The parent performs
- * the submission and opens the options page in answer to them.
- */
-export const SubmitFeedbackEvents = UiSchema.TaggedEnum({
-  RequestedSubmit: {},
-  RequestedOpenSettings: {}
-})
-
-export type SubmitFeedbackEvents = typeof SubmitFeedbackEvents.Type
-
-const SubmitFeedbackMessage = UiSchema.TaggedEnum({
-  PressedSubmit: {},
-  PressedOpenSettings: {}
-})
-
-type SubmitFeedbackMessage = typeof SubmitFeedbackMessage.Type
-
-const SEND_OUTLINE = "M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z"
-const SEND_FOLD = "M20.7 3.3 9.34 14.66"
-const SETTINGS_OUTLINE = "M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"
-const SETTINGS_CENTER = { cx: "12", cy: "12", r: "3" } as const
 const LINK_RELATION = "noopener noreferrer"
-const ICON_ATTRIBUTES = {
-  viewBox: "0 0 24 24",
-  fill: "none",
-  stroke: "currentColor",
-  "stroke-width": "1.75",
-  "stroke-linecap": "round",
-  "stroke-linejoin": "round",
-  "aria-hidden": "true"
-} as const
-
-const icon = <Message>(h: Html.Tags<Message>) => h.svg.attrs(ICON_ATTRIBUTES)
-
-const sendIcon = <Message>(h: Html.Tags<Message>) =>
-  icon(h)
-    .attr("data-icon", "inline-start")
-    .children(
-      h.path.attr("d", SEND_OUTLINE),
-      h.path.attr("d", SEND_FOLD)
-    )
-
-const settingsIcon = <Message>(h: Html.Tags<Message>) =>
-  icon(h)
-    .attr("data-icon", "inline-start")
-    .children(
-      h.path.attr("d", SETTINGS_OUTLINE),
-      h.circle.attrs(SETTINGS_CENTER)
-    )
 
 const disabledReason = (
   props: SubmitFeedbackProps
@@ -262,7 +155,7 @@ export const SubmitFeedback = Html.component({
           .class(CLASSES.submit)
           .children(
             sending
-              ? Spinner(h, labels.loading)
+              ? Spinner(h, labels.sending)
                   .attr("aria-hidden", "true")
                   .attr("data-icon", "inline-start")
                   .class(CLASSES.spinner)

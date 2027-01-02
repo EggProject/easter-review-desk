@@ -11,30 +11,53 @@ export async function settingsImage(page: Page, language: Language, mode: Mode) 
   await expect(page.getByRole("heading", { name: options.heading })).toBeVisible()
   await expect(page.getByRole("textbox", { name: options.address })).toBeVisible()
   const image = await controlPixels(page, 1)
-  // The account row replaces the key and has its own instructions. Compare every unchanged region.
-  const title = page.locator('[data-slot="card-title"]')
-  const address = page.locator('[data-slot="field"]').filter({ has: page.locator("#desk-server-url") })
-  const footer = page.locator('[data-slot="card-footer"]')
-  return Promise.all([title, address, footer].map(async region => {
-    const box = await region.boundingBox()
-    if (!box) throw new Error("Missing settings region")
-    const { width, height, channels } = image.info
-    return sharp(image.data, { raw: { width, height, channels } })
-      .extract({
-        left: Math.round(box.x), top: Math.round(box.y),
-        width: Math.round(box.width), height: Math.round(box.height),
-      })
-      .raw().toBuffer({ resolveWithObject: true })
-  }))
+  // Only the instructions and the key / sign-in row have different content.
+  // Align the full-width bands on these two rows, including the card edges and spacing.
+  const box = async (selector: string) => {
+    const bounds = await page.locator(selector).boundingBox()
+    if (!bounds) throw new Error("Missing settings region " + selector)
+    return bounds
+  }
+  const pageBounds = await box("main")
+  const description = await box('[data-slot="card-description"]')
+  const address = await box('[data-slot="field"]:has(#desk-server-url)')
+  const action = await box('[data-slot="field"]:has(input[type="password"]), [data-slot="card-content"] button')
+  const footer = await box('[data-slot="card-footer"]')
+  const { width, height, channels } = image.info
+  const band = (from: number, until: number) => sharp(image.data, { raw: { width, height, channels } })
+    .extract({ left: 0, top: Math.round(from), width, height: Math.round(until) - Math.round(from) })
+    .raw().toBuffer({ resolveWithObject: true })
+
+  return {
+    layout: {
+      description: [description.x, description.y, description.width],
+      address: [address.x, address.y - description.y - description.height, address.width, address.height],
+      action: [action.x, action.y - address.y - address.height],
+      footer: [footer.x, footer.y - action.y - action.height, footer.width, footer.height],
+    },
+    heading: await band(0, description.y),
+    server: await band(description.y + description.height, action.y),
+    actions: await band(action.y + action.height, pageBounds.y + pageBounds.height),
+  }
 }
 
 export function compareSettings(reference: Awaited<ReturnType<typeof settingsImage>>, next: typeof reference) {
-  expect(next).toHaveLength(reference.length)
-  for (const [index, original] of reference.entries()) {
-    const current = next[index]
-    if (!current) throw new Error("Missing settings pixels")
-    compareControls(original, current)
-  }
+  expect(next.layout).toEqual(reference.layout)
+  compareControls(reference.heading, next.heading)
+  compareControls(reference.server, next.server)
+  compareControls(reference.actions, next.actions)
+}
+
+export async function panelPixels(page: Page) {
+  const viewport = page.locator('[data-slot="scroll-area-viewport"]')
+  const overflow = await viewport.evaluate(async element => {
+    await Promise.all([...document.images].filter(image => image.currentSrc).map(image => image.decode()))
+    await document.fonts.ready
+    return element.scrollHeight - element.clientHeight
+  })
+  // The thumb is laid out by the scroll area's resize observer after the preview loads.
+  await expect(viewport).toHaveCSS("--scroll-area-overflow-y-end", String(overflow) + "px")
+  return controlPixels(page, 1)
 }
 
 export async function panelImage(page: Page, language: Language, mode: Mode) {
@@ -44,7 +67,7 @@ export async function panelImage(page: Page, language: Language, mode: Mode) {
   await expect(preview).toBeVisible()
   await expect(page.locator('[data-mark-id="mark-a"] img + div')).toBeVisible()
   await expect(page.locator("textarea")).toHaveValue("A")
-  const upper = await controlPixels(page, 1)
+  const upper = await panelPixels(page)
   const bounds = await preview.evaluate(image => {
     const frame = image.getBoundingClientRect()
     const outline = image.nextElementSibling?.getBoundingClientRect()

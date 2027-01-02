@@ -1,6 +1,6 @@
 import type { Language } from "@easter-review-desk/domain-schemas/domain-schemas"
 import { expect, type Page } from "@playwright/test"
-import { invalidAddress, screenText, validAddress } from "../../fixtures/i18n-screens/extension-screens.ts"
+import { invalidAddress, screenText, validAddress, type PanelState } from "../../fixtures/i18n-screens/extension-screens.ts"
 
 export async function saveAddress(page: Page, language: Language) {
   const { options, error } = screenText[language]
@@ -37,6 +37,63 @@ export async function signInAndOut(page: Page, language: Language) {
   await page.getByRole("button", { name: signOut }).click()
   await expect(start).toBeEnabled()
   await expect(page.getByText("Ada Example", { exact: true })).toHaveCount(0)
+  const input = page.getByRole("textbox", { name: options.address })
+  await input.fill(invalidAddress)
+  for (const action of [start, start, page.getByRole("button", { name: options.save, exact: true })]) {
+    await action.click()
+    await expect(input).toBeFocused()
+    await expect(input).toHaveAccessibleDescription(screenText[language].error.invalidDeskAddress)
+  }
+}
+
+declare const chrome: { runtime: { openOptionsPage: () => Promise<void> } }
+
+async function rejectSettings(page: Page, language: Language) {
+  const { submit } = screenText[language]
+  const restore = await page.evaluateHandle(() => {
+    const open = chrome.runtime.openOptionsPage
+    chrome.runtime.openOptionsPage = () => Promise.reject(new Error("Settings unavailable"))
+    return () => { chrome.runtime.openOptionsPage = open }
+  })
+  try {
+    await page.getByRole("button", { name: submit.settings }).click()
+    await expect(page.getByText(submit.settingsFailed, { exact: true })).toBeVisible()
+  } finally {
+    await restore.evaluate(reset => { reset() })
+    await restore.dispose()
+  }
+}
+
+export async function checkPanelState(page: Page, language: Language, state: PanelState) {
+  const { panel, submit, error } = screenText[language]
+  const draw = page.getByRole("button", { name: panel.draw })
+  const send = page.locator('[data-slot="submit"]')
+  if (state === "restricted") {
+    await expect(draw).toBeDisabled()
+    await expect(draw).toHaveAccessibleDescription(panel.restricted)
+  } else if (state === "reload") {
+    const help = page.locator("#drawing-help")
+    await expect(help).toBeVisible()
+    await expect(help).toContainText(panel.reloadHint)
+    await page.getByRole("button", { name: panel.reload }).click()
+    await expect(help).toHaveCount(0)
+    await expect(draw).toBeEnabled()
+    await page.locator('[data-mark-id="mark-a"]').getByRole("button").click()
+    await expect(page.locator("[data-mark-id]")).toHaveCount(0)
+    await expect(send).toBeDisabled()
+    await expect(send).toHaveAccessibleDescription(submit.addMark)
+  } else if (state === "sending") {
+    await expect(draw).toBeDisabled()
+    await expect(send).toBeDisabled()
+    await expect(send).toHaveText(submit.sending)
+    await expect(send).toHaveAccessibleDescription(submit.pending)
+    await expect(page.getByRole("textbox")).toBeDisabled()
+  } else {
+    await expect(page.getByText(error.missingDeskAddress, { exact: true })).toBeVisible()
+    await expect(send).toBeDisabled()
+    await expect(send).toHaveAccessibleDescription(submit.addServer)
+    await rejectSettings(page, language)
+  }
 }
 
 export async function usePanel(page: Page, language: Language) {

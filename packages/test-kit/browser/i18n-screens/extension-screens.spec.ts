@@ -1,9 +1,10 @@
 import { test } from "@easter-review-desk/browser-harness/browser/pinned-theme"
 import { expect } from "@playwright/test"
 import { extensionSettings, settings } from "./config.ts"
-import { saveAddress, signInAndOut, usePanel } from "./extension-screens-events.ts"
-import { compareControls } from "./control-images.ts"
-import { compareSettings, panelImage, settingsImage } from "./extension-screens-images.ts"
+import { panelStates } from "../../fixtures/i18n-screens/extension-screens.ts"
+import { checkPanelState, saveAddress, signInAndOut, usePanel } from "./extension-screens-events.ts"
+import { compareControls, controlSurface } from "./control-images.ts"
+import { compareSettings, panelImage, panelPixels, settingsImage } from "./extension-screens-images.ts"
 import { withControlExtension } from "./shared-controls.ts"
 
 const launchArguments = [settings.controlRasterizationFlag]
@@ -27,6 +28,24 @@ for (const language of ["hu", "en"] as const) {
         await signInAndOut(page, language)
         expect(requested).toEqual([])
       }, "options", launchArguments)
+    })
+
+    test("extension panel shows restrictions, warnings, submission progress and errors in " + language + " " + mode, async () => {
+      await withControlExtension(language, mode, async (page, url) => {
+        for (const state of panelStates) {
+          const inspect = async (target: "panel-reference" | "panel") => {
+            await page.goto(url + "?controls=" + target + "&state=" + state)
+            await controlSurface(page, language, mode)
+            await expect(page.locator('[data-mark-id="mark-a"] img')).toBeVisible()
+            const frame = await panelPixels(page)
+            await checkPanelState(page, language, state)
+            return frame
+          }
+          await test.step(state, async () => {
+            compareControls(await inspect("panel-reference"), await inspect("panel"))
+          })
+        }
+      }, "sidepanel", launchArguments)
     })
 
     test("extension panel matches the original drawing, marks and submission in " + language + " " + mode, async () => {

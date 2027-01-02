@@ -189,7 +189,7 @@ export const Options = Html.component({
   init: () => null,
   onPropsChange: (props, previous) =>
     !props.saving && props.errors.address !== undefined &&
-      (previous.saving || props.errors.address !== previous.errors.address)
+      (previous.saving || props.errors.address.attempt !== previous.errors.address?.attempt)
       ? OptionsMessage.AddressErrorShown()
       : undefined,
   update: {
@@ -262,7 +262,7 @@ export const Options = Html.component({
                   )
                   .attr("placeholder", labels.example),
                 FieldError(h, {
-                  errors: [{ message: errors.address }]
+                  errors: [{ message: errors.address?.message }]
                 })?.attr("id", ADDRESS_ERROR_ID)
               ),
               connectionSection(h, h.props),

@@ -25,8 +25,7 @@ const labelsHu: SubmitFeedbackLabels = {
   sent: "Beküldve",
   open: "Megnyitás a Deskben",
   settings: "Beállítások megnyitása",
-  settingsFailed: "Nem sikerült megnyitni a beállításokat.",
-  loading: "Betöltés"
+  settingsFailed: "Nem sikerült megnyitni a beállításokat."
 }
 
 const labelsEn: SubmitFeedbackLabels = {
@@ -39,8 +38,7 @@ const labelsEn: SubmitFeedbackLabels = {
   sent: "Submitted",
   open: "Open in Desk",
   settings: "Open settings",
-  settingsFailed: "Could not open settings.",
-  loading: "Loading"
+  settingsFailed: "Could not open settings."
 }
 
 const submissionsUrl = "https://desk.example.com/submissions/1"
@@ -508,7 +506,7 @@ describe("SubmitFeedback", () => {
         .toBeAbsent()
     }))
 
-  it.effect("shows the busy spinner with its loading name while sending", () =>
+  it.effect("shows the busy spinner with the sending name while sending", () =>
     Effect.gen(function*() {
       const play = yield* HtmlPlay.make(
         SubmitFeedback,
@@ -532,7 +530,7 @@ describe("SubmitFeedback", () => {
       )
       yield* play.expect(spinner).toHaveAttributes({
         role: "status",
-        "aria-label": labelsHu.loading,
+        "aria-label": labelsHu.sending,
         "aria-hidden": "true",
         "data-icon": "inline-start"
       })
@@ -648,7 +646,7 @@ describe("SubmitFeedback", () => {
       )
       yield* play.expect(Locator.attr("data-slot", "spinner")).toHaveAttribute(
         "aria-label",
-        labelsHu.loading
+        labelsHu.sending
       )
 
       play.root.setProps(
@@ -679,7 +677,7 @@ describe("SubmitFeedback", () => {
       )
       yield* play.expect(Locator.attr("data-slot", "spinner")).toHaveAttribute(
         "aria-label",
-        labelsEn.loading
+        labelsEn.sending
       )
 
       play.root.setProps(

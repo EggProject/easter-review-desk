@@ -53,11 +53,11 @@ export function optionsLabels(t: TFunction<"extension">): OptionsLabels {
 
 /**
  * The translated messages shown for the address field, the address storage
- * and a failed sign-in. The parent maps its own error codes to these strings
- * and omits a field that has no error.
+ * and a failed sign-in. Each rejected address carries its attempt number
+ * so identical errors still return focus after a batched update.
  */
 export const OptionsErrors = Schema.Struct({
-  address: Schema.optional(Schema.NonEmptyString),
+  address: Schema.optional(Schema.Struct({ message: Schema.NonEmptyString, attempt: Schema.Int })),
   storage: Schema.optional(Schema.NonEmptyString),
   signIn: Schema.optional(Schema.NonEmptyString)
 })

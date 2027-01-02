@@ -1,12 +1,13 @@
 import type { PanelSnapshot } from "@easter-review-desk/tab-drafts/tab-drafts"
-import { choices, exampleMark, exampleTab, submissionsUrl } from "@easter-review-desk/test-fixtures/browser/extension-screens-samples"
+import { choices, exampleMark, panelState, submissionsUrl } from "@easter-review-desk/test-fixtures/browser/extension-screens-samples"
 import { useState } from "react"
 import { Panel } from "../src/screens/sidepanel/panel.tsx"
 
 export function ReferencePanel() {
+  const { tab, needsReload, sending, missingAddress } = panelState()
   const [values, setValues] = useState<Omit<PanelSnapshot, "actions">>({
-    tab: exampleTab, marks: [exampleMark()], sessionId: "", issueKey: "",
-    picking: false, changingMode: false, needsReload: false, sending: false,
+    tab, marks: [exampleMark()], sessionId: "", issueKey: "",
+    picking: false, changingMode: false, needsReload, sending,
   })
   const actions: PanelSnapshot["actions"] = {
     setSession: sessionId => { setValues(state => ({ ...state, sessionId })) },
@@ -33,5 +34,9 @@ export function ReferencePanel() {
       return Promise.resolve()
     },
   }
-  return <Panel draft={{ ...values, actions }} choices={choices} choicesError={undefined} />
+  return <Panel
+    draft={{ ...values, actions }}
+    choices={choices}
+    choicesError={missingAddress ? { _tag: "MissingDeskAddress" } : undefined}
+  />
 }

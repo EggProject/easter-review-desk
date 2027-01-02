@@ -1,4 +1,3 @@
-import { MarkColor as MarkCardColor } from "@easter-review-desk/domain-schemas/mark"
 import { Button } from "@easter-review-desk/ui-button/button"
 import {
   Card,
@@ -10,8 +9,25 @@ import { Field, FieldLabel } from "@easter-review-desk/ui-field/field"
 import { Select } from "@easter-review-desk/ui-select/select"
 import { Textarea } from "@easter-review-desk/ui-textarea/textarea"
 import { Schema } from "effect"
-import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
+import { trashIcon } from "./icons.ts"
+import {
+  isMarkCardColor,
+  MarkCardColor,
+  MarkCardEvents,
+  MarkCardLabels,
+  MarkCardMessage,
+  MarkCardProps
+} from "./schema.ts"
+
+export {
+  isMarkCardColor,
+  MarkCardColor,
+  MarkCardEvents,
+  MarkCardItem,
+  MarkCardLabels,
+  MarkCardProps
+} from "./schema.ts"
 
 const CLASSES = {
   root: "review-desk-mark-card",
@@ -32,95 +48,6 @@ const CLASSES = {
   note: "review-desk-mark-card-note"
 } as const
 
-export { MarkCardColor }
-
-const KIND_ELEMENT = "element" as const
-const KIND_AREA = "area" as const
-
-/**
- * Recognizes one of the five mark colours. Use it before reading a selected
- * colour as a `MarkCardColor`.
- */
-export const isMarkCardColor = (value: unknown): value is MarkCardColor =>
-  Schema.is(MarkCardColor)(value)
-
-/**
- * The part of a draft mark the card draws: its identifier, kind and
- * normalised rectangle, the captured picture, its natural size, the chosen
- * colour and the note.
- */
-export const MarkCardItem = Schema.Struct({
-  mark: Schema.Struct({
-    id: Schema.NonEmptyString,
-    kind: Schema.Literals([KIND_ELEMENT, KIND_AREA]),
-    x: Schema.Finite,
-    y: Schema.Finite,
-    w: Schema.Finite,
-    h: Schema.Finite
-  }),
-  dataUrl: Schema.NonEmptyString,
-  width: Schema.Finite,
-  height: Schema.Finite,
-  color: MarkCardColor,
-  note: Schema.String
-})
-
-export type MarkCardItem = typeof MarkCardItem.Type
-
-/**
- * Every visible text of a mark card, already translated by the caller.
- * `heading`, `color`, `remove` and `image` include the mark position the
- * caller formats; the five colour names label the select options.
- */
-export const MarkCardLabels = Schema.Struct({
-  heading: Schema.NonEmptyString,
-  color: Schema.NonEmptyString,
-  remove: Schema.NonEmptyString,
-  image: Schema.NonEmptyString,
-  note: Schema.NonEmptyString,
-  red: Schema.NonEmptyString,
-  blue: Schema.NonEmptyString,
-  green: Schema.NonEmptyString,
-  yellow: Schema.NonEmptyString,
-  purple: Schema.NonEmptyString
-})
-
-export type MarkCardLabels = typeof MarkCardLabels.Type
-
-/**
- * Everything the parent controls on a mark card: the mark item, the
- * translated labels and whether a submission is in progress.
- */
-export const MarkCardProps = Schema.Struct({
-  item: MarkCardItem,
-  sending: Schema.Boolean,
-  labels: MarkCardLabels
-})
-
-export type MarkCardProps = typeof MarkCardProps.Type
-
-/**
- * The intents a mark card reports to the parent. Every event carries the
- * card's mark identifier; a colour change and a note change also carry the
- * new value.
- */
-export const MarkCardEvents = UiSchema.TaggedEnum({
-  RequestedColorChange: { id: Schema.NonEmptyString, color: MarkCardColor },
-  RequestedNoteChange: { id: Schema.NonEmptyString, note: Schema.String },
-  RequestedRemove: { id: Schema.NonEmptyString }
-})
-
-export type MarkCardEvents = typeof MarkCardEvents.Type
-
-const MarkCardMessage = UiSchema.TaggedEnum({
-  RequestedOpenColorSelect: {},
-  RequestedCloseColorSelect: {},
-  PickedColor: { color: MarkCardColor },
-  EditedNote: { note: Schema.String },
-  PressedRemove: {}
-})
-
-const ROUND_STROKE = "round" as const
 const MARK_SLOT = "mark" as const
 const PREVIEW_SLOT = "mark-preview" as const
 const MARK_ID_ATTRIBUTE = "data-mark-id" as const
@@ -128,29 +55,6 @@ const MARK_KIND_ATTRIBUTE = "data-mark-kind" as const
 const COLOR_GROUP = "mark-colors" as const
 const COLOR_ID_PREFIX = "color-" as const
 const NOTE_ID_PREFIX = "note-" as const
-const TRASH_ICON_ATTRIBUTES = {
-  viewBox: "0 0 24 24",
-  fill: "none",
-  stroke: "currentColor",
-  "stroke-width": "1.75",
-  "stroke-linecap": ROUND_STROKE,
-  "stroke-linejoin": ROUND_STROKE,
-  "aria-hidden": "true"
-} as const
-const TRASH_PATH_LEFT = "M10 11v6" as const
-const TRASH_PATH_RIGHT = "M14 11v6" as const
-const TRASH_PATH_BODY = "M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" as const
-const TRASH_PATH_LID = "M3 6h18" as const
-const TRASH_PATH_HANDLE = "M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" as const
-
-const trashIcon = <Message>(h: Html.Tags<Message>) =>
-  h.svg.attrs(TRASH_ICON_ATTRIBUTES).children(
-    h.path.attr("d", TRASH_PATH_LEFT),
-    h.path.attr("d", TRASH_PATH_RIGHT),
-    h.path.attr("d", TRASH_PATH_BODY),
-    h.path.attr("d", TRASH_PATH_LID),
-    h.path.attr("d", TRASH_PATH_HANDLE)
-  )
 
 const MARK_VARIABLE_PREFIX = "var(--mark-" as const
 

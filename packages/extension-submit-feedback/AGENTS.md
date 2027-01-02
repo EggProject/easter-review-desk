@@ -11,12 +11,14 @@ as typed events.
 
 ## Public entry
 
-`@easter-review-desk/extension-submit-feedback/submit-feedback` exports:
+`@easter-review-desk/extension-submit-feedback/submit-feedback` re-exports
+the schemas and types from `src/schema.ts` and renders with the icons of
+`src/icons.ts`. It exports:
 
 - `SubmitFeedback`, an `Html.component` with no local state.
 - `SubmitFeedbackLabels`: the translated `send`, `sending`, `pending`,
-  `capturing`, `addMark`, `addServer`, `sent`, `open`, `settings`,
-  `settingsFailed` and `loading` texts. `loading` names the busy spinner.
+  `capturing`, `addMark`, `addServer`, `sent`, `open`, `settings` and
+  `settingsFailed` texts. `sending` also names the busy spinner.
 - `SubmitFeedbackChoiceError`: the translated choice error as a tagged union:
   `MissingDeskAddress` with its `message`, or `Failure` with any other desk
   failure's translated `message`.
@@ -58,7 +60,7 @@ also carries its translated message in `choicesError`.
   true it shows `labels.settingsFailed` in a nested alert description. Pressing
   the button emits `RequestedOpenSettings`.
 - While sending, the submit button shows the shared spinner with the
-  `labels.loading` name, `aria-hidden="true"` and the `labels.sending` text;
+  `labels.sending` name, `aria-hidden="true"` and the `labels.sending` text;
   otherwise it shows the original send icon and `labels.send` text. The submit
   button keeps `data-slot="submit"`, its `type="button"` and its report icon.
 - The interface renders no API key, password or other credential field and no
@@ -116,8 +118,7 @@ SubmitFeedback(h, {
       sent: t("submit.sent"),
       open: t("submit.open"),
       settings: t("submit.settings"),
-      settingsFailed: t("submit.settingsFailed"),
-      loading: t("ui.loading", { ns: "web" })
+      settingsFailed: t("submit.settingsFailed")
     }
   },
   onEmit: {

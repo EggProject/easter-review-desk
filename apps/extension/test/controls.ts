@@ -19,6 +19,13 @@ const cached = await preferenceStorage(config.storageArea).get(storageKey).catch
 const examples = new URLSearchParams(location.search).get("controls")
 const language = controlLanguage(undefined, cached?.[storageKey])
 const images = { logo, inverseLogo, mark }
+if (examples === "panel" || examples === "panel-reference") {
+  const { exampleMark } = await import("@easter-review-desk/test-fixtures/browser/extension-screens-samples")
+  // The original scroll area measures its children on mount, before a cold image has dimensions.
+  const preview = new Image()
+  preview.src = exampleMark().dataUrl
+  await preview.decode()
+}
 if (examples === "connection-reference" || examples === "panel-reference") {
   const { renderExtensionReference } = await import("./reference-screens.tsx")
   await renderExtensionReference(language, examples === "panel-reference")
