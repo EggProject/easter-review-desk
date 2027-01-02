@@ -16,4 +16,5 @@ theme.apply(undefined)
 window.addEventListener("pagehide", () => { theme.dispose() }, { once: true })
 const cached = await preferenceStorage(config.storageArea).get(storageKey).catch(() => undefined)
 const examples = new URLSearchParams(location.search).get("controls")
-await mountControls(controlLanguage(undefined, cached?.[storageKey]), examples === "shared" ? { logo, inverseLogo, mark } : examples === "complex" ? "complex" : undefined)
+await mountControls(controlLanguage(undefined, cached?.[storageKey]), examples === "shared" ? { logo, inverseLogo, mark }
+    : examples === "complex" || examples === "marks" || examples === "review" ? examples : undefined)

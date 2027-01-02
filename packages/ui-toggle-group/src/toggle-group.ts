@@ -75,6 +75,7 @@ const decorateItem = <B extends ToggleGroupElement<"button">>(
 export const ToggleGroup = <Msg, RV = never>(
   h: Html.H<Msg>,
   options: {
+    readonly key?: string | undefined
     readonly props: ToggleGroupProps
     readonly onEmit?:
       | View.Child.Options<
@@ -95,6 +96,7 @@ export const ToggleGroup = <Msg, RV = never>(
   const size = options.size ?? "default"
   const spacing = options.spacing ?? 2
   return KitToggleGroup(h, {
+    key: options.key,
     props: options.props,
     onEmit: options.onEmit,
     view: (parts) => {

@@ -75,7 +75,7 @@ import { LeaveGuardProvider } from "@easter-review-desk/review-state/components/
 import {
   MarkActionsProvider,
   type MarkActions,
-} from "@/components/review/marks/mark-actions"
+} from "@easter-review-desk/review-state/components/review/marks/mark-actions"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Toaster } from "@/components/ui/toast"
 import { TooltipProvider } from "@/components/ui/tooltip"

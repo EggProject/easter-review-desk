@@ -11,6 +11,7 @@ variants, sizes, spacing and shared styles of the original component.
 
 - `ToggleGroup`, an `h`-first view function. It takes the caller's `h` and
   options:
+  - `key` distinguishes sibling groups in one component. Give each a stable value.
   - `props`: the kit's `ToggleGroupProps` (`value` and `items` are required;
     `disabled`, `multiple`, `orientation` and `loopFocus` are optional).
   - `onEmit`: the kit's `ToggleGroupEvents` handler, either a callback or one

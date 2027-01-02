@@ -74,6 +74,7 @@ async function buildCopy(destination: string, variant: Page) {
         for (const file of [
           "reference-controls.tsx", "reference-feedback.tsx", "reference-fields.tsx", "reference-overlays.tsx",
           "reference-choices.tsx", "reference-layout.tsx", "reference-actions.tsx", "reference-media.tsx",
+          "reference-marks.tsx", "reference-review.tsx",
         ]) {
           await cp(join(root, project, "test", file), join(directory, "test", file))
         }

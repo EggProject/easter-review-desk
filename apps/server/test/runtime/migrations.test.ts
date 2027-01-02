@@ -1,6 +1,5 @@
-import { config } from "../../src/settings.ts"
 import { tempFolder } from "@easter-review-desk/browser-harness/effect/temp-folder"
-import { expect, it } from "@effect/vitest"
+import { beforeAll, describe, expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { SqlClient } from "effect/sql"
 import { migrations } from "../../src/runtime/store.ts"
@@ -12,7 +11,7 @@ import { testStore } from "../storage/test-store.ts"
 import { migrate, storeLayer } from "@easter-review-desk/storage/storage"
 import { releaseSchema } from "../storage/release-records.ts"
 import { entry } from "./bundled-entry.ts"
-import { openTestPostgres } from "./postgres.ts"
+import { openTestPostgres, openTransientPostgres } from "./postgres.ts"
 import { launchServer } from "./process.ts"
 
 const history = Effect.flatMap(SqlClient.SqlClient, (sql) => sql`
@@ -54,8 +53,8 @@ it.live.each([7, 8])("rejects a migration-%i seed with no retained follow task",
   })))
 
 // Stop the server before reading its committed state. The outer scope closes PostgreSQL before the next start.
-const afterStartup = (folder: string) => Effect.scoped(Effect.gen(function* () {
-  const database = yield* openTestPostgres(folder)
+const afterStartup = (folder: string, open = openTestPostgres) => Effect.scoped(Effect.gen(function* () {
+  const database = yield* open(folder)
   yield* Effect.scoped(launchServer(folder, database, entry))
   return yield* Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient
@@ -68,34 +67,45 @@ const afterStartup = (folder: string) => Effect.scoped(Effect.gen(function* () {
   }).pipe(Effect.provide(services(folder, storeLayer(folder, database))))
 }))
 
-it.live.each([7, 8])("upgrades production schema %i and reopens without replay or data loss", (prefix) =>
-  Effect.scoped(Effect.gen(function* () {
-    const fresh = yield* tempFolder
+describe("production schema upgrades", () => {
+  const expectedHistory = [
+    { migration_id: 1, name: "review" }, { migration_id: 2, name: "lifecycle" },
+    { migration_id: 3, name: "intake" }, { migration_id: 4, name: "marks" },
+    { migration_id: 5, name: "batch" }, { migration_id: 6, name: "tasks" },
+    { migration_id: 7, name: "submissions" }, { migration_id: 8, name: "task-updated-at" },
+    { migration_id: 9, name: "sessions" }, { migration_id: 10, name: "no-option-label" },
+    { migration_id: 11, name: "batch-summary" },
+    { migration_id: 12, name: "whole-element-marks" },
+    { migration_id: 13, name: "better-auth" }, { migration_id: 14, name: "login-attempts" },
+    { migration_id: 15, name: "eggproject-theme" }, { migration_id: 16, name: "extension-connection" },
+  ]
+  let expectedSchema: readonly string[]
+
+  // Both upgrades target the same fresh release. Only its schema survives the fixture scope.
+  beforeAll(() => Effect.scoped(Effect.gen(function* () {
     const folder = yield* tempFolder
-    const [expected, before] = yield* Effect.all([afterStartup(fresh), prepare(folder, prefix)], {
-      concurrency: config.tests.fanoutConcurrency,
-    })
-    const expectedHistory = [
-      { migration_id: 1, name: "review" }, { migration_id: 2, name: "lifecycle" },
-      { migration_id: 3, name: "intake" }, { migration_id: 4, name: "marks" },
-      { migration_id: 5, name: "batch" }, { migration_id: 6, name: "tasks" },
-      { migration_id: 7, name: "submissions" }, { migration_id: 8, name: "task-updated-at" },
-      { migration_id: 9, name: "sessions" }, { migration_id: 10, name: "no-option-label" },
-      { migration_id: 11, name: "batch-summary" },
-      { migration_id: 12, name: "whole-element-marks" },
-      { migration_id: 13, name: "better-auth" }, { migration_id: 14, name: "login-attempts" },
-      { migration_id: 15, name: "eggproject-theme" }, { migration_id: 16, name: "extension-connection" },
-    ]
-    expect(expected.history).toMatchObject(expectedHistory)
-    const task = seededTask(before.tasks, prefix)
-    const upgraded = yield* afterStartup(folder)
-    expect(upgraded.schema).toStrictEqual(expected.schema)
-    expect(upgraded.history.slice(0, prefix)).toStrictEqual(before.history)
-    expect(upgraded.history).toMatchObject(expectedHistory)
-    expect(upgraded.tasks).toStrictEqual(task)
-    expect(upgraded.reviews).toStrictEqual([{ id: "retained-review" }])
-    expect(yield* afterStartup(folder)).toStrictEqual(upgraded)
+    const fresh = yield* afterStartup(folder, openTransientPostgres)
+    expect(fresh.history).toMatchObject(expectedHistory)
+    expect(fresh.reviews).toStrictEqual([])
+    expect(fresh.tasks).toStrictEqual([])
+    expectedSchema = Object.freeze(fresh.schema)
   })))
+
+  it.live.each([7, 8])("upgrades production schema %i and reopens without replay or data loss", (prefix) =>
+    Effect.gen(function* () {
+      const folder = yield* tempFolder
+      const before = yield* prepare(folder, prefix)
+      const task = seededTask(before.tasks, prefix)
+      const upgraded = yield* afterStartup(folder)
+      expect(upgraded.schema).toStrictEqual(expectedSchema)
+      expect(upgraded.history.slice(0, prefix)).toStrictEqual(before.history)
+      expect(upgraded.history).toMatchObject(expectedHistory)
+      expect(upgraded.tasks).toStrictEqual(task)
+      expect(upgraded.reviews).toStrictEqual([{ id: "retained-review" }])
+      const reopened = yield* afterStartup(folder)
+      expect(reopened).toStrictEqual(upgraded)
+    }))
+})
 
 it.live("rolls back step ten when eleven fails and reports no private rows, readiness or listener", () =>
   expectRefusal(Effect.gen(function* () {

@@ -1,6 +1,7 @@
-import type { MarkActions } from "@/components/review/marks/mark-actions"
+import type { MarkActions } from "@easter-review-desk/review-state/components/review/marks/mark-actions"
 import { useRefreshedMarkers } from "@/components/review/image/use-refreshed-markers"
-import { reportMarkError } from "@/components/review/marks/mark-error"
+import { reportMarkError } from "@easter-review-desk/review-state/components/review/marks/mark-error"
+import { toast } from "@/components/ui/toast"
 import {
   deleteReviewMark,
   editReviewMark,
@@ -24,7 +25,7 @@ export function useVariantMarkStore(review: VariantsReview) {
       acknowledge(saved, startedAt)
       return true
     } catch (error) {
-      reportMarkError("markFailed", error)
+      reportMarkError(toast, "markFailed", error)
       return false
     }
   }
@@ -34,7 +35,7 @@ export function useVariantMarkStore(review: VariantsReview) {
       void editReviewMark(reviewId, markerId, change)
         .then(replace)
         .catch((error: unknown) => {
-          reportMarkError("markFailed", error)
+          reportMarkError(toast, "markFailed", error)
         })
     },
     deleteMark(reviewId, markerId) {
@@ -43,7 +44,7 @@ export function useVariantMarkStore(review: VariantsReview) {
           remove(markerId)
         })
         .catch((error: unknown) => {
-          reportMarkError("deleteFailed", error)
+          reportMarkError(toast, "deleteFailed", error)
         })
     },
   }

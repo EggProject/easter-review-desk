@@ -105,6 +105,55 @@ const archivedLocator = HtmlLocator.role("button", { name: "Archived" })
 const statusLocator = Locator.attr("role", "status")
 
 describe("ToggleGroup", () => {
+  it.effect("keeps the selection and events of two sibling groups independent", () =>
+    Effect.gen(function*() {
+      const Pair = Html.component({
+        name: "ToggleGroupPair",
+        model: Schema.Struct({ selected: Schema.Array(Schema.String) }),
+        message: HarnessMessage,
+        events: HarnessEvents
+      }).make({
+        init: () => ({ selected: [] }),
+        update: {
+          Toggled: ($, { value }) =>
+            $.evolve({ selected: value }).emit(HarnessEvents.Toggled({ value }))
+        },
+        view: (h, { selected }) =>
+          h.div(
+            ["Color", "Shape"].map((key) =>
+              ToggleGroup(h, {
+                key,
+                props: {
+                  items: [{ value: key }],
+                  value: selected.filter((item) => item === key)
+                },
+                onEmit: {
+                  Toggled: ({ value }) => HarnessMessage.Toggled({
+                    value: [...selected.filter((item) => item !== key), ...value]
+                  })
+                },
+                view: (group) =>
+                  group.root(h.div.attr("aria-label", key)).children(
+                    group.item({ element: h.button.attr("aria-label", key), value: key }).children(key)
+                  )
+              })
+            )
+          )
+      })
+      const play = yield* HtmlPlay.make(Pair, {})
+      const color = HtmlLocator.role("button", { name: "Color" })
+      const shape = HtmlLocator.role("button", { name: "Shape" })
+      yield* play.click(color)
+      yield* play.expect(shape).toHaveAttribute("aria-pressed", "false")
+      yield* play.click(shape)
+      yield* play.expect(color).toHaveAttribute("aria-pressed", "true")
+      yield* play.expect(shape).toHaveAttribute("aria-pressed", "true")
+      expect(play.root.emitted).toStrictEqual([
+        HarnessEvents.Toggled({ value: ["Color"] }),
+        HarnessEvents.Toggled({ value: ["Color", "Shape"] })
+      ])
+    }).pipe(Effect.scoped, Effect.provide(TestHost.layer())))
+
   it.effect("renders the decorated root and items with their variant, size and spacing", () =>
     Effect.gen(function*() {
       const scene = yield* HtmlScene.make(Harness, {

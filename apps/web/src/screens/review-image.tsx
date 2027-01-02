@@ -1,5 +1,6 @@
 import { useTranslation } from "@easter-review-desk/i18n/react"
-import { reportMarkError } from "@/components/review/marks/mark-error"
+import { reportMarkError } from "@easter-review-desk/review-state/components/review/marks/mark-error"
+import { toast } from "@/components/ui/toast"
 import { config } from "@easter-review-desk/review-state/config"
 import { useCallback, useLayoutEffect, useRef, useState, type RefObject } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -7,7 +8,7 @@ import {
   MarkActionsProvider,
   useMarkActions,
   type MarkActions,
-} from "@/components/review/marks/mark-actions"
+} from "@easter-review-desk/review-state/components/review/marks/mark-actions"
 import { PictureMarkForm } from "@/components/review/marks/picture-mark-form"
 import { PictureMarkList } from "@/components/review/marks/picture-mark-list"
 import { ImageToolbar } from "@/components/review/image/image-toolbar"
@@ -166,7 +167,7 @@ function ImageList({
           marks.remove(markerId)
         })
         .catch((error: unknown) => {
-          reportMarkError("deleteFailed", error)
+          reportMarkError(toast, "deleteFailed", error)
         })
     },
   }

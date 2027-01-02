@@ -8,10 +8,11 @@ import {
 } from "@/components/review/image/review-mark-api"
 import { useRefreshedMarkers } from "@/components/review/image/use-refreshed-markers"
 import { useReportDraft } from "@easter-review-desk/review-state/components/review/leave-guard"
-import type { MarkActions } from "@/components/review/marks/mark-actions"
+import type { MarkActions } from "@easter-review-desk/review-state/components/review/marks/mark-actions"
 import { Button } from "@/components/ui/button"
 import { Kbd } from "@/components/ui/kbd"
-import { reportMarkError } from "@/components/review/marks/mark-error"
+import { reportMarkError } from "@easter-review-desk/review-state/components/review/marks/mark-error"
+import { toast } from "@/components/ui/toast"
 import { useScreenKeys } from "@easter-review-desk/desk-navigation/hooks/use-screen-keys"
 import { diffStats, wordDiff } from "@easter-review-desk/review-state/lib/text-view"
 import { TextControls, type TextLayout } from "./text-controls"
@@ -96,7 +97,7 @@ export function TextWorkspace({
       })
       acknowledge(saved, startedAt)
     } catch (error) {
-      reportMarkError("markFailed", error)
+      reportMarkError(toast, "markFailed", error)
       return
     } finally {
       pendingSave.current = false
@@ -109,14 +110,14 @@ export function TextWorkspace({
       void editReviewMark(reviewId, markerId, change)
         .then(replace)
         .catch((error: unknown) => {
-          reportMarkError("markFailed", error)
+          reportMarkError(toast, "markFailed", error)
         })
     },
     deleteMark(reviewId, markerId) {
       void deleteReviewMark(reviewId, markerId)
         .then(() => { remove(markerId) })
         .catch((error: unknown) => {
-          reportMarkError("deleteFailed", error)
+          reportMarkError(toast, "deleteFailed", error)
         })
     },
   }

@@ -1,5 +1,5 @@
-@import "@easter-review-desk/ui-alert/alert.css";
 @import "@easter-review-desk/ui-alert-dialog/alert-dialog.css";
+@import "@easter-review-desk/ui-alert/alert.css";
 @import "@easter-review-desk/ui-avatar/avatar.css";
 @import "@easter-review-desk/ui-badge/badge.css";
 @import "@easter-review-desk/ui-breadcrumb/breadcrumb.css";
@@ -17,17 +17,29 @@
 @import "@easter-review-desk/ui-error-state/error-state.css";
 @import "@easter-review-desk/ui-field/field.css";
 @import "@easter-review-desk/ui-hover-card/hover-card.css";
-@import "@easter-review-desk/ui-input/input.css";
 @import "@easter-review-desk/ui-input-group/input-group.css";
+@import "@easter-review-desk/ui-input/input.css";
 @import "@easter-review-desk/ui-item/item.css";
 @import "@easter-review-desk/ui-kbd/kbd.css";
 @import "@easter-review-desk/ui-label/label.css";
+@import "@easter-review-desk/ui-mark-color-picker/mark-color-picker.css";
+@import "@easter-review-desk/ui-mark-editor/mark-editor.css";
+@import "@easter-review-desk/ui-mark-shape-picker/mark-shape-picker.css";
 @import "@easter-review-desk/ui-media-player/media-player.css";
+@import "@easter-review-desk/ui-picture-mark-form/picture-mark-form.css";
+@import "@easter-review-desk/ui-picture-mark-list/picture-mark-list.css";
+@import "@easter-review-desk/ui-picture-mark-overlay/picture-mark-overlay.css";
+@import "@easter-review-desk/ui-pixel-width/pixel-width.css";
 @import "@easter-review-desk/ui-popover/popover.css";
 @import "@easter-review-desk/ui-progress/progress.css";
 @import "@easter-review-desk/ui-radio-group/radio-group.css";
 @import "@easter-review-desk/ui-resizable/resizable.css";
+@import "@easter-review-desk/ui-review-decision/review-decision.css";
 @import "@easter-review-desk/ui-review-desk-logo/review-desk-logo.css";
+@import "@easter-review-desk/ui-review-details/review-details.css";
+@import "@easter-review-desk/ui-review-draft/review-draft.css";
+@import "@easter-review-desk/ui-review-frame/review-frame.css";
+@import "@easter-review-desk/ui-review-side-panel/review-side-panel.css";
 @import "@easter-review-desk/ui-scroll-area/scroll-area.css";
 @import "@easter-review-desk/ui-select/select.css";
 @import "@easter-review-desk/ui-separator/separator.css";
@@ -41,8 +53,8 @@
 @import "@easter-review-desk/ui-tabs/tabs.css";
 @import "@easter-review-desk/ui-textarea/textarea.css";
 @import "@easter-review-desk/ui-toast/toast.css";
-@import "@easter-review-desk/ui-toggle/toggle.css";
 @import "@easter-review-desk/ui-toggle-group/toggle-group.css";
+@import "@easter-review-desk/ui-toggle/toggle.css";
 @import "@easter-review-desk/ui-tooltip/tooltip.css";
 
 /* Full-page capture hides the browser scrollbar. Give both renderers the full
@@ -124,4 +136,24 @@ html:has(.control-examples) {
 
 .control-example-image[data-side="after"] {
   background: var(--accent);
+}
+
+.control-example-picture {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  background: var(--muted);
+}
+
+.review-example-viewer {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  min-height: 0;
+}
+
+.review-example-viewer-image {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
 }

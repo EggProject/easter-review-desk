@@ -13,7 +13,7 @@ import { useScreenKeys } from "@easter-review-desk/desk-navigation/hooks/use-scr
 import { markerColor } from "@easter-review-desk/review-state/lib/mark-colors"
 import { markerShape } from "@easter-review-desk/review-state/lib/mark-view"
 import type { Marker } from "@easter-review-desk/domain-schemas/mark"
-import { useMarkActions, type MarkChange } from "./mark-actions"
+import { useMarkActions, type MarkChange } from "@easter-review-desk/review-state/components/review/marks/mark-actions"
 import { PictureMarkForm } from "./picture-mark-form"
 
 /** Which mark of a list is being rewritten. A list is mounted with its screen, so its Escape acts before the screen's. */

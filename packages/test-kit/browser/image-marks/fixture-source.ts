@@ -76,7 +76,7 @@ import { LeaveGuardProvider, useReportDraft } from "@easter-review-desk/review-s
 import { PictureMarkForm } from "@/components/review/marks/picture-mark-form"
 import { PictureMarkList } from "@/components/review/marks/picture-mark-list"
 import { PictureMarkOverlay, type MarkerRect } from "@/components/review/marks/picture-mark-overlay"
-import { MarkActionsProvider, type MarkActions } from "@/components/review/marks/mark-actions"
+import { MarkActionsProvider, type MarkActions } from "@easter-review-desk/review-state/components/review/marks/mark-actions"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Switch } from "@/components/ui/switch"

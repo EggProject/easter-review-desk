@@ -25,6 +25,9 @@ const literals = [
     "ui-hover-card", "ui-input-group", "ui-item", "ui-media-player", "ui-popover",
     "ui-radio-group", "ui-resizable", "ui-select", "ui-sidebar", "ui-slider",
     "ui-table", "ui-tabs", "ui-toast", "ui-toggle-group",
+    "ui-mark-color-picker", "ui-mark-editor", "ui-mark-shape-picker", "ui-picture-mark-form",
+    "ui-picture-mark-list", "ui-picture-mark-overlay", "ui-pixel-width", "ui-review-decision",
+    "ui-review-details", "ui-review-draft", "ui-review-frame", "ui-review-side-panel",
   ].map(name => ({
     path: "packages/" + name + "/src/notification.ts",
     source: 'export const notification = "Mentés sikertelen"',

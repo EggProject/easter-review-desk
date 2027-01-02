@@ -1,0 +1,47 @@
+.review-desk-review-decision-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.review-desk-review-decision-actions .review-desk-review-decision-reject {
+  border-color: transparent;
+  background-color: color-mix(in oklab, var(--destructive) 10%, transparent);
+  color: var(--destructive);
+}
+
+.review-desk-review-decision-actions .review-desk-review-decision-reject:not([data-disabled]):hover {
+  background-color: color-mix(in oklab, var(--destructive) 20%, transparent);
+}
+
+.review-desk-review-decision-actions .review-desk-review-decision-reject:focus-visible {
+  border-color: color-mix(in oklab, var(--destructive) 40%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--destructive) 20%, transparent);
+}
+
+.review-desk-review-decision-actions .review-desk-review-decision-reject:is([data-mode="dark"] *) {
+  background-color: color-mix(in oklab, var(--destructive) 20%, transparent);
+}
+
+.review-desk-review-decision-actions .review-desk-review-decision-reject:is([data-mode="dark"] *):not([data-disabled]):hover {
+  background-color: color-mix(in oklab, var(--destructive) 30%, transparent);
+}
+
+.review-desk-review-decision-actions .review-desk-review-decision-reject:is([data-mode="dark"] *):focus-visible {
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--destructive) 40%, transparent);
+}
+
+.review-desk-review-decision-summary-description {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.review-desk-review-decision-summary-description p {
+  overflow-wrap: break-word;
+  white-space: pre-wrap;
+}
+
+.review-desk-review-decision-summary .review-desk-review-decision-summary-description p:not(:last-child) {
+  margin-bottom: 0;
+}

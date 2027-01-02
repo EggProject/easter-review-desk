@@ -1,0 +1,11 @@
+.review-desk-mark-color-picker .review-desk-mark-color-picker-item {
+  padding-inline: 0.375rem;
+}
+
+.review-desk-mark-color-picker-swatch {
+  box-sizing: border-box;
+  width: 1rem;
+  height: 1rem;
+  background-color: var(--swatch-color);
+  border-radius: 9999px;
+}

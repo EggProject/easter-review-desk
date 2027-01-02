@@ -1,0 +1,214 @@
+.review-desk-review-frame {
+  box-sizing: border-box;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.review-desk-review-frame-wide {
+  height: calc(100dvh - 3.5rem);
+}
+
+.review-desk-review-frame-header {
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 1rem;
+}
+
+.review-desk-review-frame-back:has([data-icon="inline-start"]),
+.review-desk-review-frame-exit:has([data-icon="inline-start"]) {
+  padding-left: 0.5rem;
+}
+
+.review-desk-review-frame-exit:has([data-icon="inline-end"]) {
+  padding-right: 0.5rem;
+}
+
+.review-desk-review-frame-icon-button {
+  box-sizing: border-box;
+  width: 2rem;
+  padding: 0;
+}
+
+.review-desk-review-frame-icon {
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+  pointer-events: none;
+}
+
+.review-desk-review-frame-heading {
+  display: flex;
+  min-width: 8rem;
+  flex: 1 1 0%;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.review-desk-review-frame-title,
+.review-desk-review-frame-maximized-title {
+  margin: 0;
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+.review-desk-review-frame-title {
+  outline: none;
+}
+
+.review-desk-review-frame-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.review-desk-review-frame-maximize {
+  display: contents;
+}
+
+.review-desk-review-frame-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.review-desk-review-frame-layout {
+  box-sizing: border-box;
+  min-height: 0;
+  flex: 1 1 0%;
+}
+
+.review-desk-review-frame-columns-narrow {
+  height: auto;
+  flex-direction: column;
+  overflow: visible;
+}
+
+.review-desk-review-frame-columns-narrow
+  > [data-slot="resizable-panel"] {
+  width: 100%;
+  max-height: none;
+  flex: none !important;
+  overflow: visible;
+}
+
+.review-desk-review-frame-columns-narrow
+  > [data-slot="resizable-handle"] {
+  display: none;
+}
+
+.review-desk-review-frame-marks-narrow {
+  height: auto;
+  overflow: visible;
+}
+
+.review-desk-review-frame-marks-narrow
+  > [data-slot="resizable-panel"] {
+  max-height: none;
+  flex: none !important;
+  overflow: visible;
+}
+
+.review-desk-review-frame-marks-narrow
+  > [data-slot="resizable-panel"][data-index="1"] {
+  display: none;
+}
+
+.review-desk-review-frame-marks-narrow
+  > [data-slot="resizable-handle"] {
+  display: none;
+}
+
+.review-desk-review-frame-viewer {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+}
+
+.review-desk-review-frame-viewer-wide {
+  height: 100%;
+}
+
+.review-desk-review-frame-viewer-maximized {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  height: auto;
+  background-color: var(--background);
+}
+
+.review-desk-review-frame-maximized-bar {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 1rem;
+}
+
+.review-desk-review-frame-maximized-title {
+  min-width: 0;
+  flex: 1 1 0%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.review-desk-review-frame-exit-key {
+  translate: 0.125rem 0;
+}
+
+.review-desk-review-frame-fill {
+  min-height: 0;
+  flex: 1 1 0%;
+}
+
+.review-desk-review-frame-height-full {
+  height: 100%;
+}
+
+.review-desk-review-frame-overflow-visible
+  > [data-slot="scroll-area-viewport"] {
+  overflow: visible !important;
+}
+
+.review-desk-review-frame-viewer-scroll
+  > [data-slot="scroll-area-viewport"]
+  > [data-slot="scroll-area-content"] {
+  display: flex;
+  flex-direction: column;
+  min-width: auto;
+}
+
+.review-desk-review-frame-own-scroll
+  > [data-slot="scroll-area-viewport"]
+  > [data-slot="scroll-area-content"] {
+  height: 100%;
+}
+
+.review-desk-review-frame-upper-scroll [data-slot="scroll-area-content"],
+.review-desk-review-frame-lower-scroll [data-slot="scroll-area-content"] {
+  min-width: auto;
+}
+
+.review-desk-review-frame-lower-scroll [data-slot="scroll-area-content"] {
+  box-sizing: border-box;
+  padding: 1rem;
+}
+
+.review-desk-review-frame-side {
+  box-sizing: border-box;
+  height: 100%;
+  min-height: 0;
+}
+
+.review-desk-review-frame-side-narrow {
+  height: auto;
+  overflow: visible;
+}
+
+.review-desk-review-frame-side-maximized {
+  visibility: hidden;
+}

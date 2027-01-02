@@ -10,6 +10,9 @@ Use `@easter-review-desk/review-state/review-state` for `deskStateFromSnapshot`,
 the state types, `AppProviders`, `useDesk` and `useLeaveGuard`. The package manifest lists the
 other supported imports. Import the public mark-colors.css sheet in the web entry so Tailwind
 includes the class names defined by the mark palette.
+Use `components/review/marks/mark-actions` for the actions of the nearest review.
+Pass the client's notification service to `reportMarkError` from `components/review/marks/mark-error`.
+The client displays the notification and supplies the current language.
 
 ## Responsibilities
 

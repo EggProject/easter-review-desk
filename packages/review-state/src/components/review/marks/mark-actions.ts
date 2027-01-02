@@ -1,4 +1,4 @@
-import { createContext, useContext, type ReactNode } from "react"
+import { createContext, createElement, useContext, type ReactNode } from "react"
 import type { MarkColor, MarkShape } from "@easter-review-desk/domain-schemas/mark"
 
 export type MarkChange = {
@@ -21,11 +21,7 @@ export function MarkActionsProvider({
   actions: MarkActions
   children: ReactNode
 }) {
-  return (
-    <MarkActionsContext.Provider value={actions}>
-      {children}
-    </MarkActionsContext.Provider>
-  )
+  return createElement(MarkActionsContext.Provider, { value: actions }, children)
 }
 
 export function useMarkActions(): MarkActions {

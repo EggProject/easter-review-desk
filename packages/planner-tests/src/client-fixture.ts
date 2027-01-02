@@ -14,6 +14,9 @@ export const controlPackages = [
   "ui-select", "ui-separator", "ui-sheet", "ui-sidebar", "ui-skeleton", "ui-slider", "ui-spinner",
   "ui-switch", "ui-table", "ui-tabs", "ui-textarea", "ui-toast", "ui-toggle", "ui-toggle-group",
   "ui-tooltip",
+  "ui-mark-color-picker", "ui-mark-editor", "ui-mark-shape-picker", "ui-picture-mark-form",
+  "ui-picture-mark-list", "ui-picture-mark-overlay", "ui-pixel-width", "ui-review-decision",
+  "ui-review-details", "ui-review-draft", "ui-review-frame", "ui-review-side-panel",
 ]
 
 export const webTest = "apps/web/test/capture/client.test.ts"

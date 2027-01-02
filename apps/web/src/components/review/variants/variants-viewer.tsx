@@ -5,7 +5,7 @@ import { HtmlSchemeProvider, HtmlSchemeToggle } from "@/components/review/html/h
 import { HtmlFrame, type HtmlFrameHandle } from "@/components/review/html/html-frame"
 import type { VariantHtmlEntries } from "@easter-review-desk/desk-navigation/lib/navigation/html-entries"
 import { resolveVariantHtmlUrl } from "@/components/review/html/variant-html"
-import { MarkActionsProvider } from "@/components/review/marks/mark-actions"
+import { MarkActionsProvider } from "@easter-review-desk/review-state/components/review/marks/mark-actions"
 import { PictureMarkOverlay } from "@/components/review/marks/picture-mark-overlay"
 import { useReviewDraft } from "@/components/review/review-draft"
 import { Badge } from "@/components/ui/badge"
