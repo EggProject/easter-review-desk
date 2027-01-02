@@ -70,8 +70,9 @@ The caller supplies every translated label and the state:
   second from the nearest whole second. Shift with an arrow or the page keys
   moves ten. Pointer input keeps fractional seconds.
 - `MediaPlayerPlaybackSpeed` is an `Html.component` around the kit `Menu`. It
-  owns its open state, lists the normalized speeds as radio items with `${rate}x`
-  labels, defaults to a non-modal menu with a 10 px offset, and emits
+  owns its open state. At double speed, the trigger reads `2x` and the
+  corresponding radio item reads `2×`. The menu defaults to a non-modal
+  popup with a 10 px offset. The component emits
   `PlaybackRateRequested` when a speed is picked. It draws nothing when no
   speeds are offered.
 - `MediaPlayerShortcuts` is an `Html.component` around the in-place kit
@@ -82,7 +83,7 @@ The caller supplies every translated label and the state:
   package implements; every label comes from the caller.
 - Keyboard shortcuts on the player: Space/K toggles playback, M toggles mute,
   F toggles fullscreen, ArrowLeft/Right seeks 5 seconds, J/L seeks 10 seconds,
-  ArrowUp/Down changes volume by 0.1, 0–9 seeks to 0–90 percent, Home/End seeks
+  ArrowUp/Down changes volume by 0.05, 0–9 seeks to 0–90 percent, Home/End seeks
   to the edges, and `<`/`>` steps through the offered playback rates. While
   paused, comma and period request one frame in either direction. The caller
   knows the frame rate of the recording. Space on a button activates that button.
