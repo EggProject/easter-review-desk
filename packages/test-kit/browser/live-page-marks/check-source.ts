@@ -48,7 +48,7 @@ export async function checkPanelSource() {
       await page.goto(server.url)
       const app = await readCommonTheme(page, new URL("src/index.css", web))
       await page.goto(`chrome-extension://${chrome.extensionId}/sidepanel.html`)
-      const side = await readCommonTheme(page, new URL("src/screens/sidepanel/style.css", product))
+      const side = await readCommonTheme(page, new URL("src/screens/styles.css", product))
       expect(side, "all common theme tokens and Tailwind mappings match the built app").toEqual(app)
     } finally {
       await chrome.close()

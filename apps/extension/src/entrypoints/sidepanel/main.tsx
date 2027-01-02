@@ -4,7 +4,8 @@ import { config } from "../../config/settings.ts"
 import { followPagePreferences } from "@easter-review-desk/extension-sign-in/follow"
 import { createRoot } from "react-dom/client"
 import { LivePanel } from "../../screens/sidepanel/panel.tsx"
-import "../../screens/sidepanel/style.css"
+import "../../screens/styles.css"
+import "./height.css"
 
 const root = document.getElementById("root")
 if (root) {

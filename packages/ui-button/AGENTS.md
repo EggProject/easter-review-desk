@@ -14,7 +14,8 @@ and `options` (`element`, `props`, `onPress`) and an optional `variant`:
 `@easter-review-desk/ui-button/button.css` holds the shared styles. The
 integrator loads it after the active theme; TypeScript sources never import
 CSS. The styles select only the button's own class and data attributes and use
-the active theme variables.
+the active theme variables. A leading icon marked with `data-icon="inline-start"`
+gets the same start padding as the original button.
 
 ## Checks
 

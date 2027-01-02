@@ -57,7 +57,12 @@
       },
       "devDependencies": {
         "@easter-review-desk/browser-harness": "workspace:*",
+        "@easter-review-desk/extension-mark-card": "workspace:*",
         "@easter-review-desk/extension-messages": "workspace:*",
+        "@easter-review-desk/extension-options": "workspace:*",
+        "@easter-review-desk/extension-panel": "workspace:*",
+        "@easter-review-desk/extension-submit-feedback": "workspace:*",
+        "@easter-review-desk/extension-target-select": "workspace:*",
         "@easter-review-desk/http-contract": "workspace:*",
         "@easter-review-desk/mark-anchor": "workspace:*",
         "@easter-review-desk/mark-target": "workspace:*",
@@ -296,10 +301,68 @@
         "vitest": "5.1.2",
       },
     },
+    "packages/extension-mark-card": {
+      "name": "@easter-review-desk/extension-mark-card",
+      "dependencies": {
+        "@easter-review-desk/domain-schemas": "workspace:*",
+        "@easter-review-desk/ui-button": "workspace:*",
+        "@easter-review-desk/ui-card": "workspace:*",
+        "@easter-review-desk/ui-field": "workspace:*",
+        "@easter-review-desk/ui-select": "workspace:*",
+        "@easter-review-desk/ui-textarea": "workspace:*",
+        "effect": "4.2.3",
+      },
+      "devDependencies": {
+        "@effect/vitest": "4.2.3",
+        "@types/node": "26.6.12",
+        "vitest": "5.1.2",
+      },
+    },
     "packages/extension-messages": {
       "name": "@easter-review-desk/extension-messages",
       "dependencies": {
         "@easter-review-desk/domain-schemas": "workspace:*",
+        "effect": "4.2.3",
+      },
+      "devDependencies": {
+        "@effect/vitest": "4.2.3",
+        "@types/node": "26.6.12",
+        "vitest": "5.1.2",
+      },
+    },
+    "packages/extension-options": {
+      "name": "@easter-review-desk/extension-options",
+      "dependencies": {
+        "@easter-review-desk/translations": "workspace:*",
+        "@easter-review-desk/ui-alert": "workspace:*",
+        "@easter-review-desk/ui-button": "workspace:*",
+        "@easter-review-desk/ui-card": "workspace:*",
+        "@easter-review-desk/ui-field": "workspace:*",
+        "@easter-review-desk/ui-input": "workspace:*",
+        "@easter-review-desk/ui-review-desk-logo": "workspace:*",
+        "@easter-review-desk/ui-spinner": "workspace:*",
+        "effect": "4.2.3",
+      },
+      "devDependencies": {
+        "@effect/vitest": "4.2.3",
+        "@types/node": "26.6.12",
+        "vitest": "5.1.2",
+      },
+    },
+    "packages/extension-panel": {
+      "name": "@easter-review-desk/extension-panel",
+      "dependencies": {
+        "@easter-review-desk/extension-mark-card": "workspace:*",
+        "@easter-review-desk/extension-submit-feedback": "workspace:*",
+        "@easter-review-desk/extension-target-select": "workspace:*",
+        "@easter-review-desk/ui-alert": "workspace:*",
+        "@easter-review-desk/ui-button": "workspace:*",
+        "@easter-review-desk/ui-empty": "workspace:*",
+        "@easter-review-desk/ui-field": "workspace:*",
+        "@easter-review-desk/ui-kbd": "workspace:*",
+        "@easter-review-desk/ui-review-desk-logo": "workspace:*",
+        "@easter-review-desk/ui-scroll-area": "workspace:*",
+        "@easter-review-desk/ui-separator": "workspace:*",
         "effect": "4.2.3",
       },
       "devDependencies": {
@@ -316,6 +379,33 @@
         "@easter-review-desk/i18n": "workspace:*",
         "@easter-review-desk/theme-preferences": "workspace:*",
         "@easter-review-desk/translations": "workspace:*",
+        "effect": "4.2.3",
+      },
+      "devDependencies": {
+        "@effect/vitest": "4.2.3",
+        "@types/node": "26.6.12",
+        "vitest": "5.1.2",
+      },
+    },
+    "packages/extension-submit-feedback": {
+      "name": "@easter-review-desk/extension-submit-feedback",
+      "dependencies": {
+        "@easter-review-desk/ui-alert": "workspace:*",
+        "@easter-review-desk/ui-button": "workspace:*",
+        "@easter-review-desk/ui-spinner": "workspace:*",
+        "effect": "4.2.3",
+      },
+      "devDependencies": {
+        "@effect/vitest": "4.2.3",
+        "@types/node": "26.6.12",
+        "vitest": "5.1.2",
+      },
+    },
+    "packages/extension-target-select": {
+      "name": "@easter-review-desk/extension-target-select",
+      "dependencies": {
+        "@easter-review-desk/ui-field": "workspace:*",
+        "@easter-review-desk/ui-select": "workspace:*",
         "effect": "4.2.3",
       },
       "devDependencies": {
@@ -628,6 +718,10 @@
       "devDependencies": {
         "@easter-review-desk/browser-harness": "workspace:*",
         "@easter-review-desk/domain-schemas": "workspace:*",
+        "@easter-review-desk/extension-options": "workspace:*",
+        "@easter-review-desk/extension-panel": "workspace:*",
+        "@easter-review-desk/extension-sign-in": "workspace:*",
+        "@easter-review-desk/extension-submit-feedback": "workspace:*",
         "@easter-review-desk/frame-messages": "workspace:*",
         "@easter-review-desk/http-contract": "workspace:*",
         "@easter-review-desk/i18n": "workspace:*",
@@ -1599,9 +1693,19 @@
 
     "@easter-review-desk/extension": ["@easter-review-desk/extension@workspace:apps/extension"],
 
+    "@easter-review-desk/extension-mark-card": ["@easter-review-desk/extension-mark-card@workspace:packages/extension-mark-card"],
+
     "@easter-review-desk/extension-messages": ["@easter-review-desk/extension-messages@workspace:packages/extension-messages"],
 
+    "@easter-review-desk/extension-options": ["@easter-review-desk/extension-options@workspace:packages/extension-options"],
+
+    "@easter-review-desk/extension-panel": ["@easter-review-desk/extension-panel@workspace:packages/extension-panel"],
+
     "@easter-review-desk/extension-sign-in": ["@easter-review-desk/extension-sign-in@workspace:packages/extension-sign-in"],
+
+    "@easter-review-desk/extension-submit-feedback": ["@easter-review-desk/extension-submit-feedback@workspace:packages/extension-submit-feedback"],
+
+    "@easter-review-desk/extension-target-select": ["@easter-review-desk/extension-target-select@workspace:packages/extension-target-select"],
 
     "@easter-review-desk/frame-messages": ["@easter-review-desk/frame-messages@workspace:packages/frame-messages"],
 

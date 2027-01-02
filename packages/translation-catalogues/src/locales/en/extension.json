@@ -29,6 +29,13 @@
   },
   "options": {
     "address": "Desk server address",
+    "connection": {
+      "account": "Signed in as",
+      "description": "Enter the server address and sign in to submit marks.",
+      "signIn": "Sign in",
+      "signingIn": "Signing in…",
+      "signOut": "Sign out"
+    },
     "description": "To submit marks, enter the server address and the API key you created in Account.",
     "example": "https://desk.example.com",
     "heading": "Connect to Review Desk",

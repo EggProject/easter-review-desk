@@ -27,7 +27,6 @@ export function LivePanel({ connection, preferences }: {
   connection: DeskConnection
   preferences: ReturnType<typeof followPreferences>
 }) {
-  const { t } = useTranslation("extension")
   const [draft, setDraft] = useState<PanelSnapshot>()
   const [choices, setChoices] = useState(noChoices)
   const [choicesError, setChoicesError] = useState<DeskFailure>()
@@ -53,6 +52,15 @@ export function LivePanel({ connection, preferences }: {
     }
   }, [connection, preferences])
 
+  return <Panel draft={draft} choices={choices} choicesError={choicesError} />
+}
+
+export function Panel({ draft, choices, choicesError }: {
+  draft: PanelSnapshot | undefined
+  choices: DeskChoices
+  choicesError: DeskFailure | undefined
+}) {
+  const { t } = useTranslation("extension")
   const tab = draft?.tab
   const sending = draft?.sending ?? false
   const picking = draft?.picking ?? false

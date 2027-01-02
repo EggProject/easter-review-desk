@@ -7,7 +7,7 @@
     "input": [
       "../../apps/web/src/**/*.{ts,tsx}",
       "../{desk-navigation,review-state,theme-boot,theme-preferences,ui-*}/src/**/*.{ts,tsx}",
-      "../{chrome-integration,extension-sign-in,page-capture,tab-drafts}/src/**/*.{ts,tsx}",
+      "../{chrome-integration,extension-mark-card,extension-options,extension-panel,extension-sign-in,extension-submit-feedback,extension-target-select,page-capture,tab-drafts}/src/**/*.{ts,tsx}",
       "../../apps/extension/src/**/*.{ts,tsx}",
       "src/**/*.{ts,tsx}",
       "../translations/src/**/*.{ts,tsx}"
