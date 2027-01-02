@@ -78,7 +78,20 @@
     "@videojs/utils": "10.10.0",
     "effect": "4.2.3",
     "sharp": "0.35.6",
-    "vitest": "5.1.2"
+    "vitest": "5.1.2",
+    "@easter-review-desk/review-state": "workspace:*",
+    "@easter-review-desk/ui-mark-color-picker": "workspace:*",
+    "@easter-review-desk/ui-mark-editor": "workspace:*",
+    "@easter-review-desk/ui-mark-shape-picker": "workspace:*",
+    "@easter-review-desk/ui-picture-mark-form": "workspace:*",
+    "@easter-review-desk/ui-picture-mark-list": "workspace:*",
+    "@easter-review-desk/ui-picture-mark-overlay": "workspace:*",
+    "@easter-review-desk/ui-pixel-width": "workspace:*",
+    "@easter-review-desk/ui-review-decision": "workspace:*",
+    "@easter-review-desk/ui-review-details": "workspace:*",
+    "@easter-review-desk/ui-review-draft": "workspace:*",
+    "@easter-review-desk/ui-review-frame": "workspace:*",
+    "@easter-review-desk/ui-review-side-panel": "workspace:*"
   },
   "exports": {
     "./config/review-flows.json": "./config/review-flows.json",
@@ -143,6 +156,8 @@
     "./server/submissions/serve": "./src/server/submissions/serve.ts",
     "./server/uploads/archive/fixtures": "./src/server/uploads/archive/fixtures.ts",
     "./server/uploads/archive/zip-writer": "./src/server/uploads/archive/zip-writer.ts",
-    "./test-fixtures": "./src/test-fixtures.ts"
+    "./test-fixtures": "./src/test-fixtures.ts",
+    "./browser/review-marks-samples": "./src/browser/review-marks-samples.ts",
+    "./browser/review-decisions": "./src/browser/review-decisions.ts"
   }
 }

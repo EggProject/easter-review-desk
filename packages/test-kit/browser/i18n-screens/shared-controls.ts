@@ -2,6 +2,7 @@ import { fixtureAddress } from "@easter-review-desk/browser-harness/config"
 import { launchChromeWithExtension } from "@easter-review-desk/browser-harness/browser/extension-loader"
 import { withRelease } from "@easter-review-desk/browser-harness/browser/rendered"
 import type { Language } from "@easter-review-desk/domain-schemas/domain-schemas"
+import { eventsRoutes } from "@easter-review-desk/http-contract/events/group"
 import { preferencesPath } from "@easter-review-desk/http-contract/preferences/preferences"
 import settings from "@easter-review-desk/i18n/config.json" with { type: "json" }
 import { themeConfig, type Mode } from "@easter-review-desk/theme-registry/theme-registry"
@@ -19,7 +20,7 @@ const builds = fileURLToPath(new URL("../../../../dist/browser/", import.meta.ur
 
 export async function openControlWeb(
   page: Page, language: Language, mode: Mode, path: "/" | "/login" | "/consent" = "/",
-  controls?: "reference" | "shared" | "complex" | "complex-reference", onEscape?: "refuse" | "target" | "none",
+  controls?: "reference" | "shared" | "complex" | "complex-reference" | "marks" | "marks-reference" | "review" | "review-reference", onEscape?: "refuse" | "target" | "none",
 ) {
   if (controls) await page.setViewportSize(extensionSettings.panel)
   const directory = join(builds, "web-controls")
@@ -43,6 +44,10 @@ export async function openControlWeb(
     if (pathname === "/html/.session") {
       requests.push(request.method() + " " + pathname)
       return route.fulfill({ status: request.postData() === "test-session" ? 204 : 400 })
+    }
+    if (pathname === eventsRoutes.stream && (controls === "review-reference" || controls === "marks-reference")) {
+      // The reference starts with the same fixed snapshot as the shared example.
+      return route.fulfill({ status: 204 })
     }
     if (pathname === "/recording.mp4") {
       const body = await readFile(join(directory, pathname))

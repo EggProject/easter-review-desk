@@ -1,0 +1,61 @@
+.review-desk-picture-mark-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.review-desk-picture-mark-list-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.review-desk-picture-mark-list
+  .review-desk-picture-mark-list-row-button {
+  flex: 1 1 0%;
+  width: auto;
+  min-width: 0;
+  align-items: flex-start;
+  text-align: left;
+  appearance: none;
+  cursor: pointer;
+  color: inherit;
+  font-family: inherit;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.review-desk-picture-mark-list
+  .review-desk-picture-mark-list-row-button[data-variant="outline"] {
+  border-color: var(--input);
+  background-color: transparent;
+}
+
+.review-desk-picture-mark-list-content {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 0%;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.review-desk-picture-mark-list-note {
+  overflow-wrap: anywhere;
+}
+
+.review-desk-picture-mark-list
+  .review-desk-picture-mark-list-badge[data-color] {
+  background-color: var(--picture-mark-list-color);
+  color: var(--picture-mark-list-badge-foreground);
+}
+
+.review-desk-picture-mark-list-editor-row {
+  width: 100%;
+  min-width: 0;
+}
+
+.review-desk-picture-mark-list .review-desk-picture-mark-list-empty {
+  align-items: flex-start;
+  padding: 0;
+  text-align: left;
+}

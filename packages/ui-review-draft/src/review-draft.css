@@ -1,0 +1,5 @@
+/*
+ * ReviewDraftProvider is headless: it renders no element of its own and adds
+ * no visible content. Its readers draw the option controls and load their own
+ * styles, so this stylesheet holds no rules.
+ */

@@ -3,7 +3,8 @@ import type { SaveMarkRequest } from "@easter-review-desk/http-contract/reviews/
 import type { Side } from "@easter-review-desk/domain-schemas/media"
 import { useReportDraft } from "@easter-review-desk/review-state/components/review/leave-guard"
 import type { MarkerRect } from "@/components/review/marks/picture-mark-overlay"
-import { reportMarkError } from "@/components/review/marks/mark-error"
+import { reportMarkError } from "@easter-review-desk/review-state/components/review/marks/mark-error"
+import { toast } from "@/components/ui/toast"
 import {
   draftAfterDrag,
   markersFor,
@@ -121,7 +122,7 @@ export function useImageMarks(
         pendingVersionRef.current = null
         setSaving(false)
       }
-      reportMarkError("imageMarkFailed", error)
+      reportMarkError(toast, "imageMarkFailed", error)
       return false
     }
   }

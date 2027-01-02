@@ -4,6 +4,8 @@ import { createTranslations, defaultLanguage } from "@easter-review-desk/i18n/ru
 import { DeskDialog } from "@easter-review-desk/ui-dialog/dialog"
 import { Effect, Fiber, Layer, Schema } from "effect"
 import { BrowserHost } from "effect/ui/html"
+import { marksExample } from "./review-marks.ts"
+import { reviewExample } from "./review-frame.ts"
 import { ComplexControls } from "./complex-controls.ts"
 import { ControlExamples, type ExampleImages } from "./control-examples.ts"
 import { exampleLabels } from "./control-labels.ts"
@@ -50,11 +52,13 @@ export async function complexLabels(language: Language) {
   }
 }
 
-export async function mountControls(language: Language, images?: ExampleImages | "complex") {
+export async function mountControls(language: Language, images?: ExampleImages | "complex" | "marks" | "review") {
   const root = document.getElementById("root")
   if (!root) throw new Error("Missing application root")
   const onEscape = new URLSearchParams(location.search).get("onEscape")
-  const application = images === "complex"
+  const application = images === "marks" ? await marksExample(language, root)
+    : images === "review" ? await reviewExample(language, root)
+    : images === "complex"
     ? BrowserHost.mount(ComplexControls, await complexLabels(language), root)
     : images
     ? BrowserHost.mount(ControlExamples, {

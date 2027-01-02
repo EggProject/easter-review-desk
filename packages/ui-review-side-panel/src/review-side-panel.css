@@ -1,0 +1,29 @@
+.review-desk-review-side-panel {
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 1rem;
+}
+
+.review-desk-review-side-panel
+  > [role="tablist"].review-desk-review-side-panel-tabs {
+  max-width: 100%;
+  height: auto;
+  flex-wrap: wrap;
+}
+
+.review-desk-review-side-panel .review-desk-review-side-panel-question {
+  margin: 0;
+}
+
+.review-desk-review-side-panel
+  > [role="tabpanel"].review-desk-review-side-panel-decision:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.review-desk-review-side-panel-facts {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}

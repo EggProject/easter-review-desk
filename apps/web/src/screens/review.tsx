@@ -1,7 +1,8 @@
 import { useTranslation } from "@easter-review-desk/i18n/react"
-import { reportMarkError } from "@/components/review/marks/mark-error"
+import { reportMarkError } from "@easter-review-desk/review-state/components/review/marks/mark-error"
+import { toast } from "@/components/ui/toast"
 import { useLeaveGuard } from "@easter-review-desk/review-state/components/review/leave-guard"
-import { MarkActionsProvider, type MarkActions } from "@/components/review/marks/mark-actions"
+import { MarkActionsProvider, type MarkActions } from "@easter-review-desk/review-state/components/review/marks/mark-actions"
 import { deleteReviewMark, editReviewMark } from "@/components/review/image/review-mark-api"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyContent, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
@@ -22,12 +23,12 @@ function ImageReview({ review }: { review: ImageReview }) {
   const actions: MarkActions = {
     updateMark(reviewId, markerId, change) {
       void editReviewMark(reviewId, markerId, change).catch((error: unknown) => {
-        reportMarkError("markFailed", error)
+        reportMarkError(toast, "markFailed", error)
       })
     },
     deleteMark(reviewId, markerId) {
       void deleteReviewMark(reviewId, markerId).catch((error: unknown) => {
-        reportMarkError("deleteFailed", error)
+        reportMarkError(toast, "deleteFailed", error)
       })
     },
   }

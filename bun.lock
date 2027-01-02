@@ -726,6 +726,7 @@
         "@easter-review-desk/http-contract": "workspace:*",
         "@easter-review-desk/i18n": "workspace:*",
         "@easter-review-desk/mcp-contract": "workspace:*",
+        "@easter-review-desk/review-state": "workspace:*",
         "@easter-review-desk/translations": "workspace:*",
         "@easter-review-desk/ui-alert": "workspace:*",
         "@easter-review-desk/ui-alert-dialog": "workspace:*",
@@ -753,12 +754,24 @@
         "@easter-review-desk/ui-item": "workspace:*",
         "@easter-review-desk/ui-kbd": "workspace:*",
         "@easter-review-desk/ui-label": "workspace:*",
+        "@easter-review-desk/ui-mark-color-picker": "workspace:*",
+        "@easter-review-desk/ui-mark-editor": "workspace:*",
+        "@easter-review-desk/ui-mark-shape-picker": "workspace:*",
         "@easter-review-desk/ui-media-player": "workspace:*",
+        "@easter-review-desk/ui-picture-mark-form": "workspace:*",
+        "@easter-review-desk/ui-picture-mark-list": "workspace:*",
+        "@easter-review-desk/ui-picture-mark-overlay": "workspace:*",
+        "@easter-review-desk/ui-pixel-width": "workspace:*",
         "@easter-review-desk/ui-popover": "workspace:*",
         "@easter-review-desk/ui-progress": "workspace:*",
         "@easter-review-desk/ui-radio-group": "workspace:*",
         "@easter-review-desk/ui-resizable": "workspace:*",
+        "@easter-review-desk/ui-review-decision": "workspace:*",
         "@easter-review-desk/ui-review-desk-logo": "workspace:*",
+        "@easter-review-desk/ui-review-details": "workspace:*",
+        "@easter-review-desk/ui-review-draft": "workspace:*",
+        "@easter-review-desk/ui-review-frame": "workspace:*",
+        "@easter-review-desk/ui-review-side-panel": "workspace:*",
         "@easter-review-desk/ui-scroll-area": "workspace:*",
         "@easter-review-desk/ui-select": "workspace:*",
         "@easter-review-desk/ui-separator": "workspace:*",
@@ -1221,10 +1234,115 @@
         "vitest": "5.1.2",
       },
     },
+    "packages/ui-mark-color-picker": {
+      "name": "@easter-review-desk/ui-mark-color-picker",
+      "dependencies": {
+        "@easter-review-desk/domain-schemas": "workspace:*",
+        "@easter-review-desk/ui-toggle-group": "workspace:*",
+        "effect": "4.2.3",
+      },
+      "devDependencies": {
+        "@effect/vitest": "4.2.3",
+        "@types/node": "26.6.12",
+        "vitest": "5.1.2",
+      },
+    },
+    "packages/ui-mark-editor": {
+      "name": "@easter-review-desk/ui-mark-editor",
+      "dependencies": {
+        "@easter-review-desk/domain-schemas": "workspace:*",
+        "@easter-review-desk/review-state": "workspace:*",
+        "@easter-review-desk/ui-button": "workspace:*",
+        "@easter-review-desk/ui-mark-color-picker": "workspace:*",
+        "@easter-review-desk/ui-mark-shape-picker": "workspace:*",
+        "@easter-review-desk/ui-picture-mark-form": "workspace:*",
+        "@easter-review-desk/ui-tooltip": "workspace:*",
+        "effect": "4.2.3",
+      },
+      "devDependencies": {
+        "@effect/vitest": "4.2.3",
+        "@types/node": "26.6.12",
+        "vitest": "5.1.2",
+      },
+    },
+    "packages/ui-mark-shape-picker": {
+      "name": "@easter-review-desk/ui-mark-shape-picker",
+      "dependencies": {
+        "@easter-review-desk/domain-schemas": "workspace:*",
+        "@easter-review-desk/ui-toggle-group": "workspace:*",
+        "effect": "4.2.3",
+      },
+      "devDependencies": {
+        "@effect/vitest": "4.2.3",
+        "@types/node": "26.6.12",
+        "vitest": "5.1.2",
+      },
+    },
     "packages/ui-media-player": {
       "name": "@easter-review-desk/ui-media-player",
       "dependencies": {
         "@easter-review-desk/ui-tooltip": "workspace:*",
+        "effect": "4.2.3",
+      },
+      "devDependencies": {
+        "@effect/vitest": "4.2.3",
+        "@types/node": "26.6.12",
+        "vitest": "5.1.2",
+      },
+    },
+    "packages/ui-picture-mark-form": {
+      "name": "@easter-review-desk/ui-picture-mark-form",
+      "dependencies": {
+        "@easter-review-desk/ui-button": "workspace:*",
+        "@easter-review-desk/ui-field": "workspace:*",
+        "@easter-review-desk/ui-mark-color-picker": "workspace:*",
+        "@easter-review-desk/ui-mark-shape-picker": "workspace:*",
+        "@easter-review-desk/ui-textarea": "workspace:*",
+        "effect": "4.2.3",
+      },
+      "devDependencies": {
+        "@effect/vitest": "4.2.3",
+        "@types/node": "26.6.12",
+        "vitest": "5.1.2",
+      },
+    },
+    "packages/ui-picture-mark-list": {
+      "name": "@easter-review-desk/ui-picture-mark-list",
+      "dependencies": {
+        "@easter-review-desk/domain-schemas": "workspace:*",
+        "@easter-review-desk/review-state": "workspace:*",
+        "@easter-review-desk/ui-badge": "workspace:*",
+        "@easter-review-desk/ui-empty": "workspace:*",
+        "@easter-review-desk/ui-item": "workspace:*",
+        "@easter-review-desk/ui-mark-color-picker": "workspace:*",
+        "@easter-review-desk/ui-mark-editor": "workspace:*",
+        "@easter-review-desk/ui-mark-shape-picker": "workspace:*",
+        "effect": "4.2.3",
+      },
+      "devDependencies": {
+        "@effect/vitest": "4.2.3",
+        "@types/node": "26.6.12",
+        "vitest": "5.1.2",
+      },
+    },
+    "packages/ui-picture-mark-overlay": {
+      "name": "@easter-review-desk/ui-picture-mark-overlay",
+      "dependencies": {
+        "@easter-review-desk/domain-schemas": "workspace:*",
+        "@easter-review-desk/review-state": "workspace:*",
+        "@easter-review-desk/ui-badge": "workspace:*",
+        "@easter-review-desk/ui-tooltip": "workspace:*",
+        "effect": "4.2.3",
+      },
+      "devDependencies": {
+        "@effect/vitest": "4.2.3",
+        "@types/node": "26.6.12",
+        "vitest": "5.1.2",
+      },
+    },
+    "packages/ui-pixel-width": {
+      "name": "@easter-review-desk/ui-pixel-width",
+      "dependencies": {
         "effect": "4.2.3",
       },
       "devDependencies": {
@@ -1277,9 +1395,95 @@
         "vitest": "5.1.2",
       },
     },
+    "packages/ui-review-decision": {
+      "name": "@easter-review-desk/ui-review-decision",
+      "dependencies": {
+        "@easter-review-desk/domain-schemas": "workspace:*",
+        "@easter-review-desk/ui-alert": "workspace:*",
+        "@easter-review-desk/ui-badge": "workspace:*",
+        "@easter-review-desk/ui-button": "workspace:*",
+        "@easter-review-desk/ui-decision-text": "workspace:*",
+        "@easter-review-desk/ui-field": "workspace:*",
+        "@easter-review-desk/ui-radio-group": "workspace:*",
+        "@easter-review-desk/ui-review-draft": "workspace:*",
+        "@easter-review-desk/ui-textarea": "workspace:*",
+        "effect": "4.2.3",
+      },
+      "devDependencies": {
+        "@effect/vitest": "4.2.3",
+        "@types/node": "26.6.12",
+        "vitest": "5.1.2",
+      },
+    },
     "packages/ui-review-desk-logo": {
       "name": "@easter-review-desk/ui-review-desk-logo",
       "dependencies": {
+        "effect": "4.2.3",
+      },
+      "devDependencies": {
+        "@effect/vitest": "4.2.3",
+        "@types/node": "26.6.12",
+        "vitest": "5.1.2",
+      },
+    },
+    "packages/ui-review-details": {
+      "name": "@easter-review-desk/ui-review-details",
+      "dependencies": {
+        "@easter-review-desk/domain-schemas": "workspace:*",
+        "@easter-review-desk/ui-avatar": "workspace:*",
+        "@easter-review-desk/ui-badge": "workspace:*",
+        "@easter-review-desk/ui-button": "workspace:*",
+        "@easter-review-desk/ui-decision-text": "workspace:*",
+        "@easter-review-desk/ui-field": "workspace:*",
+        "@easter-review-desk/ui-item": "workspace:*",
+        "@easter-review-desk/ui-textarea": "workspace:*",
+        "@easter-review-desk/ui-tooltip": "workspace:*",
+        "effect": "4.2.3",
+      },
+      "devDependencies": {
+        "@effect/vitest": "4.2.3",
+        "@types/node": "26.6.12",
+        "vitest": "5.1.2",
+      },
+    },
+    "packages/ui-review-draft": {
+      "name": "@easter-review-desk/ui-review-draft",
+      "dependencies": {
+        "effect": "4.2.3",
+      },
+      "devDependencies": {
+        "@effect/vitest": "4.2.3",
+        "@types/node": "26.6.12",
+        "vitest": "5.1.2",
+      },
+    },
+    "packages/ui-review-frame": {
+      "name": "@easter-review-desk/ui-review-frame",
+      "dependencies": {
+        "@easter-review-desk/domain-schemas": "workspace:*",
+        "@easter-review-desk/ui-badge": "workspace:*",
+        "@easter-review-desk/ui-button": "workspace:*",
+        "@easter-review-desk/ui-kbd": "workspace:*",
+        "@easter-review-desk/ui-resizable": "workspace:*",
+        "@easter-review-desk/ui-review-draft": "workspace:*",
+        "@easter-review-desk/ui-scroll-area": "workspace:*",
+        "@easter-review-desk/ui-tooltip": "workspace:*",
+        "effect": "4.2.3",
+      },
+      "devDependencies": {
+        "@effect/vitest": "4.2.3",
+        "@types/node": "26.6.12",
+        "vitest": "5.1.2",
+      },
+    },
+    "packages/ui-review-side-panel": {
+      "name": "@easter-review-desk/ui-review-side-panel",
+      "dependencies": {
+        "@easter-review-desk/domain-schemas": "workspace:*",
+        "@easter-review-desk/ui-review-decision": "workspace:*",
+        "@easter-review-desk/ui-review-details": "workspace:*",
+        "@easter-review-desk/ui-review-draft": "workspace:*",
+        "@easter-review-desk/ui-tabs": "workspace:*",
         "effect": "4.2.3",
       },
       "devDependencies": {
@@ -1815,7 +2019,21 @@
 
     "@easter-review-desk/ui-label": ["@easter-review-desk/ui-label@workspace:packages/ui-label"],
 
+    "@easter-review-desk/ui-mark-color-picker": ["@easter-review-desk/ui-mark-color-picker@workspace:packages/ui-mark-color-picker"],
+
+    "@easter-review-desk/ui-mark-editor": ["@easter-review-desk/ui-mark-editor@workspace:packages/ui-mark-editor"],
+
+    "@easter-review-desk/ui-mark-shape-picker": ["@easter-review-desk/ui-mark-shape-picker@workspace:packages/ui-mark-shape-picker"],
+
     "@easter-review-desk/ui-media-player": ["@easter-review-desk/ui-media-player@workspace:packages/ui-media-player"],
+
+    "@easter-review-desk/ui-picture-mark-form": ["@easter-review-desk/ui-picture-mark-form@workspace:packages/ui-picture-mark-form"],
+
+    "@easter-review-desk/ui-picture-mark-list": ["@easter-review-desk/ui-picture-mark-list@workspace:packages/ui-picture-mark-list"],
+
+    "@easter-review-desk/ui-picture-mark-overlay": ["@easter-review-desk/ui-picture-mark-overlay@workspace:packages/ui-picture-mark-overlay"],
+
+    "@easter-review-desk/ui-pixel-width": ["@easter-review-desk/ui-pixel-width@workspace:packages/ui-pixel-width"],
 
     "@easter-review-desk/ui-popover": ["@easter-review-desk/ui-popover@workspace:packages/ui-popover"],
 
@@ -1825,7 +2043,17 @@
 
     "@easter-review-desk/ui-resizable": ["@easter-review-desk/ui-resizable@workspace:packages/ui-resizable"],
 
+    "@easter-review-desk/ui-review-decision": ["@easter-review-desk/ui-review-decision@workspace:packages/ui-review-decision"],
+
     "@easter-review-desk/ui-review-desk-logo": ["@easter-review-desk/ui-review-desk-logo@workspace:packages/ui-review-desk-logo"],
+
+    "@easter-review-desk/ui-review-details": ["@easter-review-desk/ui-review-details@workspace:packages/ui-review-details"],
+
+    "@easter-review-desk/ui-review-draft": ["@easter-review-desk/ui-review-draft@workspace:packages/ui-review-draft"],
+
+    "@easter-review-desk/ui-review-frame": ["@easter-review-desk/ui-review-frame@workspace:packages/ui-review-frame"],
+
+    "@easter-review-desk/ui-review-side-panel": ["@easter-review-desk/ui-review-side-panel@workspace:packages/ui-review-side-panel"],
 
     "@easter-review-desk/ui-scroll-area": ["@easter-review-desk/ui-scroll-area@workspace:packages/ui-scroll-area"],
 

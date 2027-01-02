@@ -7,7 +7,7 @@ import {
   type SyntheticEvent,
 } from "react"
 import { PictureMarkOverlay } from "@/components/review/marks/picture-mark-overlay"
-import { MarkActionsProvider, type MarkActions } from "@/components/review/marks/mark-actions"
+import { MarkActionsProvider, type MarkActions } from "@easter-review-desk/review-state/components/review/marks/mark-actions"
 import { deleteReviewMark, editReviewMark, saveReviewMark } from "@/components/review/image/review-mark-api"
 import { useRefreshedMarkers } from "@/components/review/image/use-refreshed-markers"
 import { Button } from "@/components/ui/button"

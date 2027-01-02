@@ -2,7 +2,7 @@ import type { Marker, Passage } from "@easter-review-desk/domain-schemas/mark"
 import {
   MarkActionsProvider,
   type MarkActions,
-} from "@/components/review/marks/mark-actions"
+} from "@easter-review-desk/review-state/components/review/marks/mark-actions"
 import { TextMarkForm } from "./text-mark-form"
 import { TextMarkList } from "./text-mark-list"
 import type { TextReview } from "./text-review"

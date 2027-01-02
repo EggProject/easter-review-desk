@@ -204,7 +204,6 @@
     "package to application: packages/test-kit/browser/image-marks/fixture-source.ts": [
       "../../../../apps/web/build-options.ts",
       "@/components/review/leave-guard",
-      "@/components/review/marks/mark-actions",
       "@/components/review/marks/picture-mark-form",
       "@/components/review/marks/picture-mark-list",
       "@/components/review/marks/picture-mark-overlay",
@@ -219,7 +218,6 @@
     "package to application: packages/test-kit/browser/image-pair/fixture-source.ts": [
       "../../../../apps/web/build-options.ts",
       "@/components/review/leave-guard",
-      "@/components/review/marks/mark-actions",
       "@/components/theme-provider",
       "@/components/ui/scroll-area",
       "@/components/ui/toast",
@@ -253,7 +251,6 @@
       "@/components/app-providers",
       "@/components/app-sidebar",
       "@/components/review/leave-guard",
-      "@/components/review/marks/mark-actions",
       "@/components/theme-provider",
       "@/components/ui/scroll-area",
       "@/components/ui/sidebar",

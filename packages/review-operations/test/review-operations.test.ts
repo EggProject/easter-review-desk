@@ -11,8 +11,8 @@ import { reviewMigrations } from "@easter-review-desk/storage/migrations"
 import { BunFileSystem } from "@effect/platform-bun"
 import { PgliteClient } from "@effect/sql-pglite"
 import { dataDir } from "@electric-sql/pglite-prepopulatedfs"
-import { expect, it } from "@effect/vitest"
-import { Effect, FileSystem, Layer } from "effect"
+import { beforeEach, expect, it } from "@effect/vitest"
+import { type Context, Effect, FileSystem, Layer } from "effect"
 import { SqlClient } from "effect/sql"
 import sharp from "sharp"
 
@@ -27,6 +27,18 @@ const settings = Layer.succeed(StorageSettings, {
 
 const database = Layer.unwrap(Effect.map(Effect.promise(dataDir), (loadDataDir) => PgliteClient.layer({ loadDataDir })))
 
+const services = Layer.mergeAll(settings, database, MediaFinalizer.layer, ImageService.layer)
+  .pipe(Layer.provideMerge(BunFileSystem.layer))
+let context: Context.Context<Layer.Success<typeof services>>
+
+// Each test gets a fresh migrated store. The hook scope closes it after the test.
+beforeEach(() => Effect.gen(function* () {
+  context = yield* Layer.build(services)
+  for (const migration of reviewMigrations(restoreArchivedBatch, archiveChecksum())) {
+    yield* migration.run.pipe(Effect.provide(context))
+  }
+}))
+
 it.live("uses the current round and persisted submissions, and rechecks targets after staging the pictures", () =>
   Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient
@@ -34,7 +46,6 @@ it.live("uses the current round and persisted submissions, and rechecks targets 
     const folder = yield* fs.makeTempDirectoryScoped()
     const directory = join(folder, "assets")
     yield* fs.makeDirectory(directory)
-    for (const migration of reviewMigrations(restoreArchivedBatch, archiveChecksum())) yield* migration.run
     const text = {
       kind: "text", title: "Test", question: "Keep it?", page: "Page", tags: ["tag"],
       before: { label: "Before", text: "Old" }, after: { label: "After", text: "New" },
@@ -88,7 +99,4 @@ it.live("uses the current round and persisted submissions, and rechecks targets 
     expect(yield* readAllSubmissions).toContainEqual(saved)
     expect(yield* fs.readDirectory(directory)).toStrictEqual([saved.id])
     expect(Buffer.from(yield* fs.readFile(join(directory, saved.id, "1.png")))).toEqual(bytes)
-  }).pipe(
-    Effect.provide(Layer.mergeAll(settings, database, MediaFinalizer.layer, ImageService.layer)),
-    Effect.provide(BunFileSystem.layer),
-  ))
+  }).pipe(Effect.provide(context)))

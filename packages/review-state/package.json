@@ -35,6 +35,8 @@
     "./components/decisions/decision-thumbnail": "./src/components/decisions/decision-thumbnail.ts",
     "./components/inbox-filter-context": "./src/components/inbox-filter-context.ts",
     "./components/review/leave-guard": "./src/components/review/leave-guard.ts",
+    "./components/review/marks/mark-actions": "./src/components/review/marks/mark-actions.ts",
+    "./components/review/marks/mark-error": "./src/components/review/marks/mark-error.ts",
     "./components/review/marks/note-escape": "./src/components/review/marks/note-escape.ts",
     "./components/review/review-lower-panel": "./src/components/review/review-lower-panel.ts",
     "./components/review/review-maximized": "./src/components/review/review-maximized.ts",

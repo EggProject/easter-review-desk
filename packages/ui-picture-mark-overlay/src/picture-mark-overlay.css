@@ -1,0 +1,68 @@
+.review-desk-picture-mark-overlay {
+  display: contents;
+}
+
+.review-desk-picture-mark-overlay-mark-layer {
+  display: contents;
+}
+
+.review-desk-picture-mark-overlay-mark,
+.review-desk-picture-mark-overlay-draft,
+.review-desk-picture-mark-overlay-preview {
+  position: absolute;
+  box-sizing: border-box;
+  outline: 2px solid var(--picture-mark-color);
+  outline-offset: -2px;
+  pointer-events: none;
+}
+
+.review-desk-picture-mark-overlay-mark[data-shape="ellipse"],
+.review-desk-picture-mark-overlay-draft[data-shape="ellipse"],
+.review-desk-picture-mark-overlay-preview[data-shape="ellipse"] {
+  border-radius: 50%;
+}
+
+.review-desk-picture-mark-overlay-mark-button {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  appearance: none;
+  color: inherit;
+  font: inherit;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.review-desk-picture-mark-overlay-mark-button[aria-current="true"] {
+  box-shadow: 0 0 0 2px var(--picture-mark-color);
+}
+
+.review-desk-picture-mark-overlay-mark-button:focus-visible {
+  box-shadow: 0 0 0 2px var(--ring);
+}
+
+.review-desk-picture-mark-overlay-mark-drawing {
+  pointer-events: none;
+}
+
+.review-desk-picture-mark-overlay .review-desk-picture-mark-overlay-badge {
+  position: absolute;
+  top: 0;
+  left: 0;
+  translate: 0 -100%;
+}
+
+.review-desk-picture-mark-overlay .review-desk-picture-mark-overlay-badge[data-color] {
+  background-color: var(--picture-mark-color);
+  color: var(--picture-mark-badge-foreground);
+}
+
+.review-desk-picture-mark-overlay-surface {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  pointer-events: auto;
+  cursor: crosshair;
+  touch-action: none;
+}

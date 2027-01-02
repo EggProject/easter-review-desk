@@ -26,7 +26,7 @@ export async function controlImage(page: Page, language: Language, mode: Mode) {
   return controlPixels(page, 5)
 }
 
-export async function controlPixels(page: Page, expectedLogos: number) {
+export async function controlPixels(page: Page, expectedLogos: number, expectedWidth = extensionSettings.panel.width) {
   await page.mouse.move(0, 0)
   const ready = await page.evaluate(async () => {
     // Force layout at the final viewport before waiting for the fonts it selected.
@@ -48,7 +48,7 @@ export async function controlPixels(page: Page, expectedLogos: number) {
   expect(ready).toEqual({ stableWidth: true, fits: true, fonts: "loaded", logos: expectedLogos })
   const frame = await page.screenshot({ fullPage: true, animations: "disabled", caret: "hide", scale: "css" })
   const image = await sharp(frame).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
-  expect(image.info.width).toBe(extensionSettings.panel.width)
+  expect(image.info.width).toBe(expectedWidth)
   expect(await page.evaluate(() => document.documentElement.clientWidth)).toBe(image.info.width)
   return image
 }

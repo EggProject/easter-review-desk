@@ -1,5 +1,6 @@
 import { useTranslation } from "@easter-review-desk/i18n/react"
-import { reportMarkError } from "@/components/review/marks/mark-error"
+import { reportMarkError } from "@easter-review-desk/review-state/components/review/marks/mark-error"
+import { toast } from "@/components/ui/toast"
 import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { createPortal } from "react-dom"
 import { cn } from "cn"
@@ -18,7 +19,7 @@ import { useReportDraft } from "@easter-review-desk/review-state/components/revi
 import { ReviewFrame } from "@/components/review/review-frame"
 import { deleteReviewMark, editReviewMark, saveReviewMark } from "@/components/review/image/review-mark-api"
 import { useRefreshedMarkers } from "@/components/review/image/use-refreshed-markers"
-import { MarkActionsProvider, type MarkActions } from "@/components/review/marks/mark-actions"
+import { MarkActionsProvider, type MarkActions } from "@easter-review-desk/review-state/components/review/marks/mark-actions"
 import { useLowerPanel } from "@easter-review-desk/review-state/components/review/review-lower-panel"
 import { ReviewSidePanel } from "@/components/review/review-side-panel"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
@@ -122,7 +123,7 @@ function HtmlViewer({
         acknowledge(saved, started)
         return true
       } catch (error) {
-        reportMarkError("markFailed", error)
+        reportMarkError(toast, "markFailed", error)
         return false
       }
     }, cancelDrawing)
@@ -133,12 +134,12 @@ function HtmlViewer({
   const actions: MarkActions = {
     updateMark(reviewId, markerId, change) {
       void editReviewMark(reviewId, markerId, change).then(replace).catch((error: unknown) => {
-        reportMarkError("markFailed", error)
+        reportMarkError(toast, "markFailed", error)
       })
     },
     deleteMark(reviewId, markerId) {
       void deleteReviewMark(reviewId, markerId).then(() => { remove(markerId) }).catch((error: unknown) => {
-        reportMarkError("deleteFailed", error)
+        reportMarkError(toast, "deleteFailed", error)
       })
     },
   }
