@@ -38,6 +38,18 @@ const stateWith = (changes: Partial<PlaybackState>): PlaybackState => ({
 })
 
 describe("playback data and normalization", () => {
+  it.effect("restores sound at zero and at the muted upper limit", () =>
+    Effect.sync(() => {
+      for (const muted of [true, false]) {
+        const silent = stateWith({ volume: 0, muted })
+        expect(keyboardIntent(silent, [], { key: "m" }))
+          .toStrictEqual(PlaybackIntent.VolumeRequested({ volume: 0.25 }))
+        expect(keyboardIntent(silent, [], { key: "m", repeat: true })).toBeUndefined()
+      }
+      expect(keyboardIntent(stateWith({ volume: 1, muted: true }), [], { key: "ArrowUp" }))
+        .toStrictEqual(PlaybackIntent.VolumeRequested({ volume: 1 }))
+    }))
+
   it.effect("keeps the original default steps and rates", () =>
     Effect.gen(function*() {
       expect(DEFAULT_PLAYBACK_RATES).toStrictEqual([0.5, 0.75, 1, 1.25, 1.5, 1.75, 2])

@@ -70,7 +70,7 @@ async function applyIntent(video: HTMLVideoElement, request: PlaybackIntent) {
       break
     case "VolumeRequested":
       video.volume = request.volume
-      video.muted = false
+      if (request.volume > 0) video.muted = false
       break
     case "FullscreenToggleRequested":
       if (video.ownerDocument.fullscreenElement) await video.ownerDocument.exitFullscreen()
@@ -126,7 +126,7 @@ export const ComplexMedia = Html.component({
       playback: state.paused ? text.status.paused : text.status.playing,
       fullscreen: state.fullscreen ? text.status.fullscreen : text.fullscreen.exit,
       speed: rate,
-      volume: state.muted ? text.volume.muted : translate(valueText, { value: String(Math.round(state.volume * 100)) + "%" }),
+      volume: state.muted || state.volume === 0 ? text.volume.muted : translate(valueText, { value: String(Math.round(state.volume * 100)) + "%" }),
       seeking: model.seeking,
       seek: translate(seekedToText, { time: formatTimeAsPhrase(state.currentTime, { locale: language }) }),
     }

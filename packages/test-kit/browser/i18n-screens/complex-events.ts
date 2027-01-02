@@ -309,6 +309,25 @@ export async function checkPlayback(page: Page, language: Language) {
   await page.keyboard.press("Escape")
   await expect(shortcuts).toBeHidden()
   await expect(speed).toBeFocused()
+  await player.press("ArrowUp")
+  await expect(video).toHaveJSProperty("volume", 1)
+  await expect(video).toHaveJSProperty("muted", false)
+  await expect(announcement).toHaveText(volume)
+  await player.press("m")
+  await expect(announcement).toHaveText(muted)
+  await player.press("ArrowUp")
+  await expect(video).toHaveJSProperty("volume", 1)
+  await expect(video).toHaveJSProperty("muted", false)
+  await expect(announcement).toHaveText(volume)
+  await video.evaluate(element => {
+    if (!(element instanceof HTMLVideoElement)) throw new Error("Missing recording")
+    element.volume = 0
+  })
+  await expect(announcement).toHaveText(muted)
+  await player.press("m")
+  await expect(video).toHaveJSProperty("volume", 0.25)
+  await expect(video).toHaveJSProperty("muted", false)
+  await expect(announcement).toHaveText(language === "hu" ? "Hangerő 25%" : "Volume 25%")
   const playback = await video.evaluate(element => {
     if (!(element instanceof HTMLVideoElement)) throw new Error("Missing recording")
     return { position: element.currentTime, paused: element.paused, rate: element.playbackRate }

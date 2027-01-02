@@ -177,7 +177,10 @@ export function keyboardIntent(
       : PlaybackIntent.TogglePlaybackRequested()
   }
   if (lowercase === "m") {
-    return input.repeat === true ? undefined : PlaybackIntent.MuteToggleRequested()
+    if (input.repeat === true) return undefined
+    return normalized.volume === 0
+      ? PlaybackIntent.VolumeRequested({ volume: 0.25 })
+      : PlaybackIntent.MuteToggleRequested()
   }
   if (lowercase === "f") {
     return input.repeat === true
@@ -206,7 +209,8 @@ export function keyboardIntent(
   if (key === "ArrowUp" || key === "ArrowDown") {
     const direction = key === "ArrowUp" ? 1 : -1
     const volume = stepVolume(normalized.volume, direction * PLAYBACK_VOLUME_STEP)
-    return volume === normalized.volume ? undefined : PlaybackIntent.VolumeRequested({ volume })
+    if (volume === normalized.volume && !(normalized.muted && volume > 0)) return undefined
+    return PlaybackIntent.VolumeRequested({ volume })
   }
   if (key.length === 1 && key >= "0" && key <= "9") {
     const percent = Number(key) * 10

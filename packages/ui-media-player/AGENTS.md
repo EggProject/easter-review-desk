@@ -87,6 +87,8 @@ The caller supplies every translated label and the state:
   to the edges, and `<`/`>` steps through the offered playback rates. While
   paused, comma and period request one frame in either direction. The caller
   knows the frame rate of the recording. Space on a button activates that button.
+  A positive volume request also unmutes the recording, even at full volume.
+  At zero volume, M requests 25% to restore audible playback.
 
 The caller translates the returned intents into media element actions and
 feeds the resulting state back as `state`. The package has no copy, no
