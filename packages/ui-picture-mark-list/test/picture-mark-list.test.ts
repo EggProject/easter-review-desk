@@ -568,7 +568,7 @@ describe("PictureMarkList", () => {
 
   it.effect("leaves editing state to the parent when editingId is controlled", () =>
     Effect.gen(function*() {
-      const rows = [rowFor(userMarker), rowFor(agentMarker)]
+      const rows = [rowFor(userMarker), rowFor(secondUserMarker)]
       const play = yield* HtmlPlay.make(
         Harness,
         listProps({
@@ -619,12 +619,52 @@ describe("PictureMarkList", () => {
         listProps({
           rows,
           reviewId: "review-1",
-          editingId: "mark-1"
+          editingId: secondUserMarker.id
         })
       )
       yield* play.expect(
-        HtmlLocator.role("textbox", { name: "Text of mark 1" })
-      ).toHaveValue("Check contrast")
+        HtmlLocator.role("textbox", { name: "Text of mark 3" })
+      ).toHaveValue(secondUserMarker.note)
+    }).pipe(Effect.scoped, Effect.provide(TestHost.layer()))
+  )
+
+  it.effect("ignores an agent editing id without blocking edits to user marks", () =>
+    Effect.gen(function*() {
+      const play = yield* HtmlPlay.make(
+        Harness,
+        listProps({
+          rows: [rowFor(agentMarker), rowFor(userMarker)],
+          reviewId: "review-1",
+          editingId: agentMarker.id
+        })
+      )
+      yield* play.expect(HtmlLocator.role("textbox")).toBeAbsent()
+      yield* play.expect(HtmlLocator.role("button", { name: "Save" })).toBeAbsent()
+      yield* play.click(HtmlLocator.role("button", { name: "Edit mark 2" }))
+      expect(play.root.emitted).toStrictEqual([
+        PictureMarkListEvents.RequestedEdit({ id: userMarker.id })
+      ])
+    }).pipe(Effect.scoped, Effect.provide(TestHost.layer()))
+  )
+
+  it.effect("closes a live editor when the row no longer belongs to the user", () =>
+    Effect.gen(function*() {
+      const owned = rowFor(userMarker)
+      const replaced = rowFor({ ...userMarker, author: "agent" })
+      const play = yield* HtmlPlay.make(
+        Harness,
+        listProps({ rows: [owned], reviewId: "review-1" })
+      )
+      yield* play.click(HtmlLocator.role("button", { name: "Edit mark 2" }))
+      yield* play.expect(HtmlLocator.role("textbox")).toHaveValue(userMarker.note)
+      play.root.setProps(listProps({ rows: [replaced], reviewId: "review-1" }))
+      yield* play.expect(HtmlLocator.role("textbox")).toBeAbsent()
+      play.root.setProps(listProps({ rows: [owned], reviewId: "review-1" }))
+      yield* play.expect(HtmlLocator.role("button", { name: "Edit mark 2" })).toBeEnabled()
+      expect(play.root.emitted).toStrictEqual([
+        PictureMarkListEvents.RequestedEdit({ id: userMarker.id }),
+        PictureMarkListEvents.RequestedCancelEdit({ id: userMarker.id })
+      ])
     }).pipe(Effect.scoped, Effect.provide(TestHost.layer()))
   )
 

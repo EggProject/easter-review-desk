@@ -134,11 +134,11 @@ const PictureMarkListModel = Schema.Struct({
 
 type PictureMarkListModel = typeof PictureMarkListModel.Type
 
-const rowOf = (
+const editableRow = (
   rows: ReadonlyArray<PictureMarkListRow>,
   id: string
 ): PictureMarkListRow | undefined =>
-  rows.find((row) => row.marker.id === id)
+  rows.find((row) => row.marker.id === id && row.marker.author === "user")
 
 const requestedEditingId = (
   props: PictureMarkListProps,
@@ -150,8 +150,9 @@ const editingIdOf = (
   props: PictureMarkListProps,
   model: PictureMarkListModel
 ): string | null => {
+  if (props.reviewId === undefined) return null
   const id = requestedEditingId(props, model)
-  return id !== null && rowOf(props.rows, id) !== undefined ? id : null
+  return id !== null && editableRow(props.rows, id) !== undefined ? id : null
 }
 
 const authorText = (
@@ -186,7 +187,7 @@ export const PictureMarkList = Html.component({
   onPropsChange: (props, previous) => {
     if (props.rows === previous.rows || props.editingId === null) return undefined
     // A controlled id may still name the missing row on later renders.
-    if (props.editingId !== undefined && rowOf(previous.rows, props.editingId) === undefined) {
+    if (props.editingId !== undefined && editableRow(previous.rows, props.editingId) === undefined) {
       return undefined
     }
     return PictureMarkListMessage.ChangedRows()
@@ -197,8 +198,8 @@ export const PictureMarkList = Html.component({
     PressedEdit: ($, { id }) => {
       const editingId = editingIdOf($.props, $.model)
       if ($.props.reviewId === undefined || editingId !== null) return $.model
-      const row = rowOf($.props.rows, id)
-      if (row === undefined || row.marker.author !== "user") return $.model
+      const row = editableRow($.props.rows, id)
+      if (row === undefined) return $.model
       const step = $.props.editingId === undefined
         ? $.evolve({ editingId: id })
         : $.set($.model)
@@ -207,8 +208,8 @@ export const PictureMarkList = Html.component({
     PressedDelete: ($, { reviewId, markerId }) => {
       const editingId = editingIdOf($.props, $.model)
       if ($.props.reviewId !== reviewId || editingId !== null) return $.model
-      const row = rowOf($.props.rows, markerId)
-      if (row === undefined || row.marker.author !== "user") return $.model
+      const row = editableRow($.props.rows, markerId)
+      if (row === undefined) return $.model
       return $.emit(
         PictureMarkListEvents.RequestedDelete({ reviewId, markerId })
       )
@@ -218,7 +219,6 @@ export const PictureMarkList = Html.component({
       if ($.props.reviewId !== reviewId || editingId !== markerId) {
         return $.model
       }
-      if (rowOf($.props.rows, markerId) === undefined) return $.model
       const step = $.props.editingId === undefined
         ? $.evolve({ editingId: null })
         : $.set($.model)
@@ -236,7 +236,7 @@ export const PictureMarkList = Html.component({
     },
     ChangedRows: ($) => {
       const editingId = requestedEditingId($.props, $.model)
-      if (editingId === null || rowOf($.props.rows, editingId) !== undefined) return $.model
+      if (editingId === null || editableRow($.props.rows, editingId) !== undefined) return $.model
       return $.evolve({ editingId: null }).emit(
         PictureMarkListEvents.RequestedCancelEdit({ id: editingId })
       )
