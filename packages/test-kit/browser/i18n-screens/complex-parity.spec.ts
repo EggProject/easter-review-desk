@@ -4,8 +4,13 @@ import { withRelease } from "@easter-review-desk/browser-harness/browser/rendere
 import { expect, type Page } from "@playwright/test"
 import { checkActions, checkChoices, checkLayout, checkPlayback } from "./complex-events.ts"
 import { complexImage, observeRecording } from "./complex-images.ts"
+import { settings } from "./config.ts"
 import { compareControls } from "./control-images.ts"
 import { openControlWeb, withControlExtension } from "./shared-controls.ts"
+
+const launchArguments = [settings.controlRasterizationFlag]
+test.use({ launchOptions: { args: launchArguments } })
+test.describe.configure({ mode: "parallel" })
 
 async function checkComplexEvents(page: Page, language: Language) {
   const choices = await checkChoices(page, language)
@@ -51,7 +56,7 @@ for (const language of ["hu", "en"] as const) {
             await tab.goto(url + "?controls=complex")
             if (original) compareControls(original, await complexImage(tab, language, mode))
             expect(await events(tab, language)).toEqual(states)
-          }, target)
+          }, target, launchArguments)
         })
       }
     }

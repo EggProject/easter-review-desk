@@ -72,8 +72,9 @@ export async function openControlWeb(
 export async function withControlExtension(
   language: Language, mode: Mode, check: (page: Page, url: string) => Promise<void>,
   target?: "options" | "sidepanel",
+  launchArguments: readonly string[] = [],
 ) {
-  const loaded = await launchChromeWithExtension(join(builds, "extension-controls"))
+  const loaded = await launchChromeWithExtension(join(builds, "extension-controls"), undefined, launchArguments)
   await withRelease(async () => {
     const worker = await workerFor(loaded.context, loaded.extensionId)
     await worker.evaluate(async ({ key, language }) => {
