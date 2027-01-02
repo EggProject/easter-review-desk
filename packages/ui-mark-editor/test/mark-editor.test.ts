@@ -1,6 +1,7 @@
 import { describe, expect, it } from "@effect/vitest"
 import type { Marker } from "@easter-review-desk/domain-schemas/mark"
 import { Effect, Layer, Schema } from "effect"
+import { Route, Router, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import {
   HtmlLocator,
@@ -153,6 +154,47 @@ const DeleteHarness = Html.component({
       props: h.props,
       onEmit: (event) => event
     })
+})
+
+const RestoreRoute = Route.union({
+  Editor: Route.make("/editor"),
+  Other: Route.make("/other")
+})
+
+const RestoreMessage = UiSchema.TaggedEnum({
+  ChangedRoute: { route: RestoreRoute },
+  Ignored: {}
+})
+
+const RestoreHarness = Html.component({
+  name: "MarkEditorRestoreHarness",
+  props: Schema.Struct({ route: RestoreRoute }),
+  model: Schema.Struct({ route: RestoreRoute }),
+  message: RestoreMessage
+}).make({
+  init: ($) => ({ route: $.props.route }),
+  update: ($, message) =>
+    message._tag === "ChangedRoute"
+      ? $.evolve({ route: message.route })
+      : $.model,
+  subscriptions: ({ model }) => [
+    Router.subscription(RestoreRoute, model.route, (route) =>
+      RestoreMessage.ChangedRoute({ route })
+    )
+  ],
+  view: (h, model) =>
+    model.route._tag === "Editor"
+      ? MarkEditor(h, {
+          props: editorProps({
+            marker: userMarker,
+            look: "color-and-shape"
+          }),
+          onEmit: {
+            RequestedSave: () => RestoreMessage.Ignored(),
+            RequestedCancel: () => RestoreMessage.Ignored()
+          }
+        })
+      : h.p("Other page")
 })
 
 interface HostCall {
@@ -548,6 +590,33 @@ describe("MarkEditor", () => {
       yield* play.expect(Locator.tag("fieldset")).toBeAbsent()
     }).pipe(Effect.scoped, Effect.provide(TestHost.layer()))
   )
+
+  it.effect("does not restore a half-written draft after Back", () => {
+    const history = Router.memoryHistory("/editor")
+    const appLayer = Router.memory({ routes: RestoreRoute, history }).pipe(
+      Layer.provideMerge(TestHost.layer())
+    )
+    return Effect.gen(function*() {
+      const router = yield* Router.Router
+      const play = yield* HtmlPlay.make(RestoreHarness, {
+        route: RestoreRoute.Editor()
+      })
+      const note = HtmlLocator.role("textbox", { name: "Text of mark 2" })
+
+      yield* play.expect(note).toHaveValue("Spacing")
+      yield* play.type(note, "Half written note")
+      yield* play.expect(note).toHaveValue("Half written note")
+
+      yield* router.push(RestoreRoute.Other())
+      yield* play.expect(Locator.text("Other page")).toExist()
+      yield* play.expect(note).toBeAbsent()
+
+      yield* router.back
+      yield* play.expect(note).toHaveValue("Spacing")
+      yield* play.expect(HtmlLocator.role("button", { name: "Save" }))
+        .toBeEnabled()
+    }).pipe(Effect.scoped, Effect.provide(appLayer))
+  })
 })
 
 describe("EditMarkButton and DeleteMarkButton", () => {

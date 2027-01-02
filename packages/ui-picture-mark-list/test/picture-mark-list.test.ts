@@ -1,6 +1,7 @@
 import { describe, expect, it } from "@effect/vitest"
 import type { Marker } from "@easter-review-desk/domain-schemas/mark"
-import { Effect, Schema } from "effect"
+import { Effect, Layer, Schema } from "effect"
+import { Route, Router, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing"
 import { Locator, TestHost } from "effect/ui/testing"
@@ -158,6 +159,50 @@ const Harness = Html.component({
       props: h.props,
       onEmit: (event) => event
     })
+})
+
+const RestoreRoute = Route.union({
+  Marks: Route.make("/marks"),
+  Other: Route.make("/other")
+})
+
+const RestoreMessage = UiSchema.TaggedEnum({
+  ChangedRoute: { route: RestoreRoute },
+  Ignored: {}
+})
+
+const RestoreHarness = Html.component({
+  name: "PictureMarkListRestoreHarness",
+  props: Schema.Struct({ route: RestoreRoute }),
+  model: Schema.Struct({ route: RestoreRoute }),
+  message: RestoreMessage
+}).make({
+  init: ($) => ({ route: $.props.route }),
+  update: ($, message) =>
+    message._tag === "ChangedRoute"
+      ? $.evolve({ route: message.route })
+      : $.model,
+  subscriptions: ({ model }) => [
+    Router.subscription(RestoreRoute, model.route, (route) =>
+      RestoreMessage.ChangedRoute({ route })
+    )
+  ],
+  view: (h, model) =>
+    model.route._tag === "Marks"
+      ? PictureMarkList(h, {
+          props: listProps({
+            rows: [rowFor(userMarker), rowFor(secondUserMarker)],
+            reviewId: "review-1"
+          }),
+          onEmit: {
+            SelectedMark: () => RestoreMessage.Ignored(),
+            RequestedEdit: () => RestoreMessage.Ignored(),
+            RequestedDelete: () => RestoreMessage.Ignored(),
+            RequestedSave: () => RestoreMessage.Ignored(),
+            RequestedCancelEdit: () => RestoreMessage.Ignored()
+          }
+        })
+      : h.p("Other page")
 })
 
 const rowButtonClass = "review-desk-picture-mark-list-row-button"
@@ -637,4 +682,255 @@ describe("PictureMarkList", () => {
         .toBeEnabled()
     }).pipe(Effect.scoped, Effect.provide(TestHost.layer()))
   )
+
+  it.effect("cancels editing once when the edited mark leaves the rows and enables the other actions", () =>
+    Effect.gen(function*() {
+      const play = yield* HtmlPlay.make(
+        Harness,
+        listProps({
+          rows: [
+            rowFor(userMarker),
+            rowFor(secondUserMarker),
+            rowFor(agentMarker)
+          ],
+          reviewId: "review-1"
+        })
+      )
+      const note = HtmlLocator.role("textbox", { name: "Text of mark 2" })
+      const editSecond = HtmlLocator.role("button", { name: "Edit mark 3" })
+      const deleteSecond = HtmlLocator.role("button", {
+        name: "Delete mark 3"
+      })
+
+      yield* play.click(HtmlLocator.role("button", { name: "Edit mark 2" }))
+      yield* play.type(note, "Unsaved draft")
+      play.root.setProps(
+        listProps({
+          rows: [rowFor(secondUserMarker), rowFor(agentMarker)],
+          reviewId: "review-1"
+        })
+      )
+      yield* play.expect(Locator.tag("form")).toBeAbsent()
+      yield* play.expect(HtmlLocator.role("button", { name: "Edit mark 2" }))
+        .toBeAbsent()
+      yield* play.expect(editSecond).toBeEnabled()
+      yield* play.expect(deleteSecond).toBeEnabled()
+
+      play.root.setProps(
+        listProps({
+          rows: [rowFor(secondUserMarker)],
+          reviewId: "review-1"
+        })
+      )
+      yield* play.expect(editSecond).toBeEnabled()
+      yield* play.expect(deleteSecond).toBeEnabled()
+      yield* play.click(deleteSecond)
+      yield* play.click(editSecond)
+      yield* play.expect(
+        HtmlLocator.role("textbox", { name: "Text of mark 3" })
+      ).toHaveValue("Contrast")
+      yield* play.click(HtmlLocator.role("button", { name: "Cancel" }))
+      yield* play.expect(editSecond).toBeEnabled()
+
+      expect(play.root.emitted).toStrictEqual([
+        PictureMarkListEvents.RequestedEdit({ id: "mark-2" }),
+        PictureMarkListEvents.RequestedCancelEdit({ id: "mark-2" }),
+        PictureMarkListEvents.RequestedDelete({
+          reviewId: "review-1",
+          markerId: "mark-3"
+        }),
+        PictureMarkListEvents.RequestedEdit({ id: "mark-3" }),
+        PictureMarkListEvents.RequestedCancelEdit({ id: "mark-3" })
+      ])
+    }).pipe(Effect.scoped, Effect.provide(TestHost.layer()))
+  )
+
+  it.effect("cancels the old edited id once when rows replace it with another id", () =>
+    Effect.gen(function*() {
+      const replacementMarker: Marker = {
+        ...userMarker,
+        id: "mark-9",
+        n: 9,
+        note: "Replacement"
+      }
+      const play = yield* HtmlPlay.make(
+        Harness,
+        listProps({
+          rows: [rowFor(userMarker), rowFor(secondUserMarker)],
+          reviewId: "review-1"
+        })
+      )
+      const note = HtmlLocator.role("textbox", { name: "Text of mark 2" })
+
+      yield* play.click(HtmlLocator.role("button", { name: "Edit mark 2" }))
+      yield* play.type(note, "Unsaved draft")
+      play.root.setProps(
+        listProps({
+          rows: [rowFor(replacementMarker), rowFor(secondUserMarker)],
+          reviewId: "review-1"
+        })
+      )
+      yield* play.expect(Locator.tag("form")).toBeAbsent()
+      yield* play.expect(HtmlLocator.role("button", { name: "Edit mark 2" }))
+        .toBeAbsent()
+      const editReplacement = HtmlLocator.role("button", {
+        name: "Edit mark 9"
+      })
+      const deleteReplacement = HtmlLocator.role("button", {
+        name: "Delete mark 9"
+      })
+      const editSecond = HtmlLocator.role("button", { name: "Edit mark 3" })
+      const deleteSecond = HtmlLocator.role("button", {
+        name: "Delete mark 3"
+      })
+      yield* play.expect(editReplacement).toBeEnabled()
+      yield* play.expect(deleteReplacement).toBeEnabled()
+      yield* play.expect(editSecond).toBeEnabled()
+      yield* play.expect(deleteSecond).toBeEnabled()
+
+      yield* play.click(editReplacement)
+      yield* play.expect(
+        HtmlLocator.role("textbox", { name: "Text of mark 9" })
+      ).toHaveValue("Replacement")
+      yield* play.click(HtmlLocator.role("button", { name: "Cancel" }))
+
+      expect(play.root.emitted).toStrictEqual([
+        PictureMarkListEvents.RequestedEdit({ id: "mark-2" }),
+        PictureMarkListEvents.RequestedCancelEdit({ id: "mark-2" }),
+        PictureMarkListEvents.RequestedEdit({ id: "mark-9" }),
+        PictureMarkListEvents.RequestedCancelEdit({ id: "mark-9" })
+      ])
+    }).pipe(Effect.scoped, Effect.provide(TestHost.layer()))
+  )
+
+  it.effect("keeps the editor and its draft when rows change but the edited mark stays", () =>
+    Effect.gen(function*() {
+      const play = yield* HtmlPlay.make(
+        Harness,
+        listProps({
+          rows: [
+            rowFor(userMarker),
+            rowFor(secondUserMarker),
+            rowFor(agentMarker)
+          ],
+          reviewId: "review-1"
+        })
+      )
+      const note = HtmlLocator.role("textbox", { name: "Text of mark 2" })
+      const editSecond = HtmlLocator.role("button", { name: "Edit mark 3" })
+      const deleteSecond = HtmlLocator.role("button", {
+        name: "Delete mark 3"
+      })
+
+      yield* play.click(HtmlLocator.role("button", { name: "Edit mark 2" }))
+      yield* play.type(note, "Draft kept")
+      play.root.setProps(
+        listProps({
+          rows: [
+            rowFor(agentMarker),
+            rowFor(secondUserMarker),
+            rowFor({ ...userMarker, note: "Server note" })
+          ],
+          reviewId: "review-1"
+        })
+      )
+      yield* play.expect(Locator.tag("form")).toExist()
+      yield* play.expect(note).toHaveValue("Draft kept")
+      yield* play.expect(editSecond).toBeDisabled()
+      yield* play.expect(deleteSecond).toBeDisabled()
+
+      expect(play.root.emitted).toStrictEqual([
+        PictureMarkListEvents.RequestedEdit({ id: "mark-2" })
+      ])
+    }).pipe(Effect.scoped, Effect.provide(TestHost.layer()))
+  )
+
+  it.effect("cancels once for a controlled editing id that leaves the rows", () =>
+    Effect.gen(function*() {
+      const play = yield* HtmlPlay.make(
+        Harness,
+        listProps({
+          rows: [rowFor(userMarker), rowFor(secondUserMarker)],
+          reviewId: "review-1",
+          editingId: "mark-2"
+        })
+      )
+      const note = HtmlLocator.role("textbox", { name: "Text of mark 2" })
+      yield* play.expect(note).toHaveValue("Spacing")
+
+      play.root.setProps(
+        listProps({
+          rows: [rowFor(secondUserMarker)],
+          reviewId: "review-1",
+          editingId: "mark-2"
+        })
+      )
+      yield* play.expect(Locator.tag("form")).toBeAbsent()
+      const other = HtmlLocator.role("button", { name: "Edit mark 3" })
+      yield* play.expect(other).toBeEnabled()
+      yield* play.expect(
+        HtmlLocator.role("button", { name: "Delete mark 3" })
+      ).toBeEnabled()
+      yield* play.click(other)
+
+      play.root.setProps(
+        listProps({
+          rows: [],
+          reviewId: "review-1",
+          editingId: "mark-2"
+        })
+      )
+      play.root.setProps(
+        listProps({
+          rows: [rowFor(secondUserMarker)],
+          reviewId: "review-1",
+          editingId: null
+        })
+      )
+      yield* play.expect(
+        HtmlLocator.role("button", { name: "Edit mark 3" })
+      ).toBeEnabled()
+      yield* play.expect(
+        HtmlLocator.role("button", { name: "Delete mark 3" })
+      ).toBeEnabled()
+      yield* play.expect(Locator.tag("form")).toBeAbsent()
+
+      expect(play.root.emitted).toStrictEqual([
+        PictureMarkListEvents.RequestedCancelEdit({ id: "mark-2" }),
+        PictureMarkListEvents.RequestedEdit({ id: "mark-3" })
+      ])
+    }).pipe(Effect.scoped, Effect.provide(TestHost.layer()))
+  )
+
+  it.effect("does not restore an open edit or its draft after Back", () => {
+    const history = Router.memoryHistory("/marks")
+    const appLayer = Router.memory({ routes: RestoreRoute, history }).pipe(
+      Layer.provideMerge(TestHost.layer())
+    )
+    return Effect.gen(function*() {
+      const router = yield* Router.Router
+      const play = yield* HtmlPlay.make(RestoreHarness, {
+        route: RestoreRoute.Marks()
+      })
+      const note = HtmlLocator.role("textbox", { name: "Text of mark 2" })
+      const edit = HtmlLocator.role("button", { name: "Edit mark 2" })
+
+      yield* play.click(edit)
+      yield* play.type(note, "Half written note")
+      yield* play.expect(note).toHaveValue("Half written note")
+
+      yield* router.push(RestoreRoute.Other())
+      yield* play.expect(Locator.text("Other page")).toExist()
+      yield* play.expect(Locator.tag("form")).toBeAbsent()
+
+      yield* router.back
+      yield* play.expect(Locator.tag("form")).toBeAbsent()
+      yield* play.expect(edit).toBeEnabled()
+      yield* play.expect(
+        HtmlLocator.role("button", { name: "Delete mark 2" })
+      ).toBeEnabled()
+      yield* play.click(edit)
+      yield* play.expect(note).toHaveValue("Spacing")
+    }).pipe(Effect.scoped, Effect.provide(appLayer))
+  })
 })

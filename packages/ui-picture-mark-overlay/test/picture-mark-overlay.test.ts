@@ -1,8 +1,8 @@
 import { describe, expect, it } from "@effect/vitest"
 import type { Marker } from "@easter-review-desk/domain-schemas/mark"
-import { Effect, Layer, Schema, Stream } from "effect"
-import { Mount } from "effect/ui"
-import { Html } from "effect/ui/html"
+import { Effect, Layer, Option, Schema, Stream } from "effect"
+import { Command, Mount, Route, Router, UiSchema } from "effect/ui"
+import { Html, HtmlCommand } from "effect/ui/html"
 import {
   HtmlLocator,
   HtmlPlay,
@@ -11,6 +11,7 @@ import {
 } from "effect/ui/html/testing"
 import { Locator, TestHost } from "effect/ui/testing"
 import {
+  MarkerRect,
   PictureMarkOverlay,
   PictureMarkOverlayEvents,
   PictureMarkOverlayProps
@@ -93,6 +94,69 @@ const Harness = Html.component({
       h.span
         .attr("role", "status")
         .children(`${String(model.clicks)}:${String(model.finishes)}`)
+    )
+})
+
+const RestoreRoute = Route.union({
+  First: Route.make("/first"),
+  Second: Route.make("/second")
+})
+
+const RestoreNavigation = Router.navigable(RestoreRoute)
+
+const RestoreMessage = UiSchema.TaggedEnum({
+  ChangedRoute: { route: RestoreRoute },
+  ClickedSecond: {},
+  SelectedMark: { id: Schema.String },
+  FinishedDrag: { rect: Schema.NullOr(MarkerRect) }
+})
+
+const RestoreApp = Html.component({
+  name: "PictureMarkOverlayRestoreApp",
+  props: Schema.Struct({ route: RestoreRoute }),
+  model: Schema.Struct({
+    route: RestoreRoute,
+    finishes: Schema.Number
+  }),
+  message: RestoreMessage
+}).make({
+  init: ($) => ({ route: $.props.route, finishes: 0 }),
+  update: {
+    ChangedRoute: ($, { route }) => $.evolve({ route }),
+    ClickedSecond: ($) =>
+      $.run(RestoreNavigation.Second.push().pipe(Command.asNoop)),
+    SelectedMark: ($) => $.model,
+    FinishedDrag: ($) => $.evolve({ finishes: $.model.finishes + 1 })
+  },
+  subscriptions: ({ model }) => [
+    Router.subscription(
+      RestoreRoute,
+      model.route,
+      (route) => RestoreMessage.ChangedRoute({ route })
+    )
+  ],
+  view: (h, model) =>
+    h.div(
+      model.route._tag === "First"
+        ? h.div(
+          PictureMarkOverlay(h, {
+            props: { marks: [], drawing: true },
+            onEmit: {
+              SelectedMark: ({ id }) =>
+                RestoreMessage.SelectedMark({ id }),
+              FinishedDrag: ({ rect }) =>
+                RestoreMessage.FinishedDrag({ rect })
+            }
+          }),
+          h.button
+            .attr("type", "button")
+            .on("click", RestoreMessage.ClickedSecond())
+            .children("Next")
+        )
+        : h.p("Second"),
+      h.span
+        .attr("role", "status")
+        .children(String(model.finishes))
     )
 })
 
@@ -481,6 +545,113 @@ describe("PictureMarkOverlay", () => {
     }).pipe(Effect.scoped, Effect.provide(measuredHost(() => measured)))
   })
 
+  it.effect("finishes a drag released before the start measurement completes", () =>
+    Effect.gen(function*() {
+      const scene = yield* HtmlScene.make(PictureMarkOverlay, {
+        marks: [],
+        drawing: true
+      })
+
+      scene
+        .expectMount(surface, lostPointerCapture({}))
+        .fire(surface, "pointerdown", pointerAt(25, 25))
+        .expectExact(HtmlCommand.Measure)
+        .keepPending(HtmlCommand.Measure)
+        .fire(surface, "pointerup", pointerAt(75, 75))
+        .expect(preview).toBeAbsent()
+        .expectExact(HtmlCommand.Measure)
+        .resolve(HtmlCommand.Measure, Option.some(box()))
+        .expectExact(HtmlCommand.Measure)
+        .resolve(HtmlCommand.Measure, Option.some(box()))
+        .emitted(
+          PictureMarkOverlayEvents.FinishedDrag({
+            rect: { x: 0.25, y: 0.25, w: 0.5, h: 0.5 }
+          })
+        )
+        .expect(preview).toBeAbsent()
+    }))
+
+  it.effect("keeps a pending release apart from foreign and cancelled pointer events", () =>
+    Effect.gen(function*() {
+      const scene = yield* HtmlScene.make(PictureMarkOverlay, {
+        marks: [],
+        drawing: true
+      })
+
+      scene
+        .expectMount(surface, lostPointerCapture({}))
+        .fire(surface, "pointerdown", pointerAt(25, 25, 1))
+        .keepPending(HtmlCommand.Measure)
+        .fire(surface, "pointerup", pointerAt(75, 75, 1))
+        .fire(surface, "pointercancel", pointerAt(75, 75, 1))
+        .expectIgnored()
+        .fire(surface, "pointermove", pointerAt(60, 60, 2))
+        .expectIgnored()
+        .fire(surface, "pointerup", pointerAt(90, 90, 2))
+        .expectIgnored()
+        .fire(surface, "pointermove", pointerAt(10, 10, 1))
+        .expectIgnored()
+        .resolve(HtmlCommand.Measure, Option.some(box()))
+        .expectExact(HtmlCommand.Measure)
+        .resolve(HtmlCommand.Measure, Option.some(box()))
+        .emitted(
+          PictureMarkOverlayEvents.FinishedDrag({
+            rect: { x: 0.25, y: 0.25, w: 0.5, h: 0.5 }
+          })
+        )
+        .expect(preview).toBeAbsent()
+    }))
+
+  it.effect("ignores a cancelled drag when another pointer starts a new drag", () =>
+    Effect.gen(function*() {
+      const scene = yield* HtmlScene.make(PictureMarkOverlay, {
+        marks: [],
+        drawing: true
+      })
+
+      scene
+        .expectMount(surface, lostPointerCapture({}))
+        .fire(surface, "pointerdown", pointerAt(25, 25, 1))
+        .keepPending(HtmlCommand.Measure)
+        .fire(surface, "pointercancel", pointerAt(25, 25, 1))
+        .fire(surface, "pointerdown", pointerAt(50, 50, 2))
+        .keepPending(HtmlCommand.Measure)
+        .fire(surface, "pointermove", pointerAt(90, 90, 1))
+        .expectIgnored()
+        .fire(surface, "pointerup", pointerAt(90, 90, 1))
+        .expectIgnored()
+        .fire(surface, "pointerup", pointerAt(75, 75, 2))
+        .expectExact(HtmlCommand.Measure, HtmlCommand.Measure)
+        .resolve(HtmlCommand.Measure, Option.some(box()))
+        .expectExact(HtmlCommand.Measure)
+        .resolve(HtmlCommand.Measure, Option.some(box()))
+        .expectExact(HtmlCommand.Measure)
+        .resolve(HtmlCommand.Measure, Option.some(box()))
+        .emitted(
+          PictureMarkOverlayEvents.FinishedDrag({
+            rect: { x: 0.5, y: 0.5, w: 0.25, h: 0.25 }
+          })
+        )
+        .expect(preview).toBeAbsent()
+    }))
+
+  it.effect("finishes a release before measurement as null when the surface has no size", () =>
+    Effect.gen(function*() {
+      const scene = yield* HtmlScene.make(PictureMarkOverlay, {
+        marks: [],
+        drawing: true
+      })
+
+      scene
+        .expectMount(surface, lostPointerCapture({}))
+        .fire(surface, "pointerdown", pointerAt(10, 10))
+        .keepPending(HtmlCommand.Measure)
+        .fire(surface, "pointerup", pointerAt(20, 20))
+        .resolve(HtmlCommand.Measure, Option.some(box(0, 0)))
+        .emitted(PictureMarkOverlayEvents.FinishedDrag({ rect: null }))
+        .expectNone()
+    }))
+
   it.effect("clamps reversed and out-of-bounds drags to the picture edges", () =>
     Effect.gen(function*() {
       const play = yield* HtmlPlay.make(Harness, {
@@ -636,4 +807,47 @@ describe("PictureMarkOverlay", () => {
       yield* play.fire(surface, "pointermove", pointerAt(60, 60))
       yield* play.expectIgnored()
     }).pipe(Effect.scoped, Effect.provide(host())))
+
+  it.effect("clears an unfinished drag and preview when navigating back", () => {
+    const history = Router.memoryHistory("/first")
+    return Effect.gen(function*() {
+      const play = yield* HtmlPlay.make(
+        RestoreApp,
+        Router.props(RestoreRoute)
+      )
+
+      yield* play.fire(surface, "pointerdown", pointerAt(25, 25))
+      yield* play.fire(surface, "pointermove", pointerAt(60, 60))
+      yield* play.expect(preview).toExist()
+      yield* play.click(HtmlLocator.role("button", { name: "Next" }))
+      yield* play.expect(Locator.text("Second")).toExist()
+      expect(history.entries()).toStrictEqual(["/first", "/second"])
+
+      history.go(-1)
+      yield* TestHost.settle
+
+      yield* play.expect(Locator.text("Second")).toBeAbsent()
+      yield* play.expect(preview).toBeAbsent()
+      yield* play.expect(status).toHaveText("0")
+      yield* play.fire(surface, "pointerdown", pointerAt(25, 25))
+      yield* play.fire(surface, "pointermove", pointerAt(50, 50))
+      yield* play.expect(preview).toHaveStyle({
+        left: "25%",
+        top: "25%",
+        right: "50%",
+        bottom: "50%"
+      })
+      yield* play.fire(surface, "pointerup", pointerAt(75, 100))
+      yield* play.expect(preview).toBeAbsent()
+      yield* play.expect(status).toHaveText("1")
+    }).pipe(
+      Effect.scoped,
+      Effect.provide(
+        Layer.mergeAll(
+          Router.memory({ routes: RestoreRoute, history }),
+          TestHtmlHost.layer({ measure: () => box() })
+        ).pipe(Layer.provideMerge(TestHost.layer()))
+      )
+    )
+  })
 })

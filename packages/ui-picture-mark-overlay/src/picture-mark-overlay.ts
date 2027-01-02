@@ -119,10 +119,14 @@ const PictureMarkOverlayMessage = UiSchema.TaggedEnum({
   },
   MeasuredStart: {
     pointerId: Schema.Number,
+    dragId: Schema.Number,
     startX: Schema.Number,
     startY: Schema.Number
   },
-  StartUnavailable: { pointerId: Schema.Number },
+  StartUnavailable: {
+    pointerId: Schema.Number,
+    dragId: Schema.Number
+  },
   MovedDrag: {
     pointerId: Schema.Number,
     x: Schema.Number,
@@ -130,6 +134,7 @@ const PictureMarkOverlayMessage = UiSchema.TaggedEnum({
   },
   MeasuredMove: {
     pointerId: Schema.Number,
+    dragId: Schema.Number,
     endX: Schema.Number,
     endY: Schema.Number
   },
@@ -141,19 +146,28 @@ const PictureMarkOverlayMessage = UiSchema.TaggedEnum({
   },
   MeasuredFinish: {
     pointerId: Schema.Number,
+    dragId: Schema.Number,
     endX: Schema.Number,
     endY: Schema.Number
   },
-  FinishUnavailable: { pointerId: Schema.Number },
+  FinishUnavailable: {
+    pointerId: Schema.Number,
+    dragId: Schema.Number
+  },
   CancelledDrag: { pointerId: Schema.Number },
   ResetDrag: {}
 })
 
 const PictureMarkOverlayModel = Schema.Struct({
   pointerId: Schema.Number,
+  dragId: Schema.Number,
   startX: Schema.Number,
   startY: Schema.Number,
   startReady: Schema.Boolean,
+  startFailed: Schema.Boolean,
+  releaseX: Schema.Number,
+  releaseY: Schema.Number,
+  released: Schema.Boolean,
   previewEndX: Schema.Number,
   previewEndY: Schema.Number,
   previewing: Schema.Boolean
@@ -164,10 +178,36 @@ const clearedDrag = {
   startX: 0,
   startY: 0,
   startReady: false,
+  startFailed: false,
+  releaseX: 0,
+  releaseY: 0,
+  released: false,
   previewEndX: 0,
   previewEndY: 0,
   previewing: false
 } as const
+
+const finishDragCommand = (
+  pointerId: number,
+  dragId: number,
+  x: number,
+  y: number
+) =>
+  HtmlCommand.measure(surface, (box) => {
+    if (Option.isNone(box)) {
+      return PictureMarkOverlayMessage.FinishUnavailable({ pointerId, dragId })
+    }
+    const end = pointInBox(box.value, x, y)
+    if (end === undefined) {
+      return PictureMarkOverlayMessage.FinishUnavailable({ pointerId, dragId })
+    }
+    return PictureMarkOverlayMessage.MeasuredFinish({
+      pointerId,
+      dragId,
+      endX: end.x,
+      endY: end.y
+    })
+  })
 
 const markClasses = (drawing: boolean): string =>
   drawing ? `${CLASSES.mark} ${CLASSES.markDrawing}` : CLASSES.mark
@@ -198,43 +238,83 @@ export const PictureMarkOverlay = Html.component({
   props: PictureMarkOverlayProps,
   model: PictureMarkOverlayModel,
   message: PictureMarkOverlayMessage,
-  events: PictureMarkOverlayEvents
+  events: PictureMarkOverlayEvents,
+  restore: (model) => ({ ...clearedDrag, dragId: model.dragId })
 }).make({
-  init: () => ({ ...clearedDrag }),
+  init: () => ({ ...clearedDrag, dragId: 0 }),
   update: {
     SelectedMark: ($, { id }) =>
       $.emit(PictureMarkOverlayEvents.SelectedMark({ id })),
     StartedDrag: ($, { pointerId, x, y }) => {
       if ($.model.pointerId !== -1) return $.model
-      return $.evolve({ pointerId }).run(
+      const dragId = $.model.dragId + 1
+      return $.evolve({
+        ...clearedDrag,
+        pointerId,
+        dragId
+      }).run(
         HtmlCommand.measure(surface, (box) => {
           if (Option.isNone(box)) {
-            return PictureMarkOverlayMessage.StartUnavailable({ pointerId })
+            return PictureMarkOverlayMessage.StartUnavailable({
+              pointerId,
+              dragId
+            })
           }
           const start = pointInBox(box.value, x, y)
           if (start === undefined) {
-            return PictureMarkOverlayMessage.StartUnavailable({ pointerId })
+            return PictureMarkOverlayMessage.StartUnavailable({
+              pointerId,
+              dragId
+            })
           }
           return PictureMarkOverlayMessage.MeasuredStart({
             pointerId,
+            dragId,
             startX: start.x,
             startY: start.y
           })
         })
       )
     },
-    MeasuredStart: ($, { pointerId, startX, startY }) => {
-      if ($.model.pointerId !== pointerId) return $.model
+    MeasuredStart: ($, { pointerId, dragId, startX, startY }) => {
+      if (
+        $.model.pointerId !== pointerId ||
+        $.model.dragId !== dragId ||
+        $.model.startReady
+      ) return $.model
+      if ($.model.released) {
+        return $.evolve({ startX, startY, startReady: true }).run(
+          finishDragCommand(
+            pointerId,
+            dragId,
+            $.model.releaseX,
+            $.model.releaseY
+          )
+        )
+      }
       return $.evolve({ startX, startY, startReady: true })
     },
-    StartUnavailable: ($, { pointerId }) => {
-      if ($.model.pointerId !== pointerId) return $.model
-      return $.evolve({ startReady: false })
+    StartUnavailable: ($, { pointerId, dragId }) => {
+      if (
+        $.model.pointerId !== pointerId ||
+        $.model.dragId !== dragId
+      ) return $.model
+      if ($.model.released) {
+        return $.evolve(clearedDrag).emit(
+          PictureMarkOverlayEvents.FinishedDrag({ rect: null })
+        )
+      }
+      return $.evolve({ startReady: false, startFailed: true })
     },
     MovedDrag: ($, { pointerId, x, y }) => {
-      if ($.model.pointerId !== pointerId || !$.model.startReady) {
+      if (
+        $.model.pointerId !== pointerId ||
+        $.model.released ||
+        !$.model.startReady
+      ) {
         return $.model
       }
+      const dragId = $.model.dragId
       return $.run(
         HtmlCommand.measure(surface, (box) => {
           if (Option.isNone(box)) {
@@ -246,14 +326,19 @@ export const PictureMarkOverlay = Html.component({
           }
           return PictureMarkOverlayMessage.MeasuredMove({
             pointerId,
+            dragId,
             endX: end.x,
             endY: end.y
           })
         })
       )
     },
-    MeasuredMove: ($, { pointerId, endX, endY }) => {
-      if ($.model.pointerId !== pointerId) return $.model
+    MeasuredMove: ($, { pointerId, dragId, endX, endY }) => {
+      if (
+        $.model.pointerId !== pointerId ||
+        $.model.dragId !== dragId ||
+        $.model.released
+      ) return $.model
       return $.evolve({
         previewEndX: endX,
         previewEndY: endY,
@@ -262,31 +347,27 @@ export const PictureMarkOverlay = Html.component({
     },
     MoveUnavailable: ($) => $.model,
     ReleasedPointer: ($, { pointerId, x, y }) => {
-      if ($.model.pointerId !== pointerId) return $.model
-      if (!$.model.startReady) {
+      if ($.model.pointerId !== pointerId || $.model.released) return $.model
+      if ($.model.startFailed) {
         return $.evolve(clearedDrag).emit(
           PictureMarkOverlayEvents.FinishedDrag({ rect: null })
         )
       }
-      return $.run(
-        HtmlCommand.measure(surface, (box) => {
-          if (Option.isNone(box)) {
-            return PictureMarkOverlayMessage.FinishUnavailable({ pointerId })
-          }
-          const end = pointInBox(box.value, x, y)
-          if (end === undefined) {
-            return PictureMarkOverlayMessage.FinishUnavailable({ pointerId })
-          }
-          return PictureMarkOverlayMessage.MeasuredFinish({
-            pointerId,
-            endX: end.x,
-            endY: end.y
-          })
-        })
+      const released = $.evolve({
+        releaseX: x,
+        releaseY: y,
+        released: true
+      })
+      if (!$.model.startReady) return released
+      return released.run(
+        finishDragCommand(pointerId, $.model.dragId, x, y)
       )
     },
-    MeasuredFinish: ($, { pointerId, endX, endY }) => {
-      if ($.model.pointerId !== pointerId) return $.model
+    MeasuredFinish: ($, { pointerId, dragId, endX, endY }) => {
+      if (
+        $.model.pointerId !== pointerId ||
+        $.model.dragId !== dragId
+      ) return $.model
       const rect = rectFromDrag(
         { x: $.model.startX, y: $.model.startY },
         { x: endX, y: endY }
@@ -295,14 +376,17 @@ export const PictureMarkOverlay = Html.component({
         PictureMarkOverlayEvents.FinishedDrag({ rect })
       )
     },
-    FinishUnavailable: ($, { pointerId }) => {
-      if ($.model.pointerId !== pointerId) return $.model
+    FinishUnavailable: ($, { pointerId, dragId }) => {
+      if (
+        $.model.pointerId !== pointerId ||
+        $.model.dragId !== dragId
+      ) return $.model
       return $.evolve(clearedDrag).emit(
         PictureMarkOverlayEvents.FinishedDrag({ rect: null })
       )
     },
     CancelledDrag: ($, { pointerId }) =>
-      $.model.pointerId === pointerId
+      $.model.pointerId === pointerId && !$.model.released
         ? $.evolve(clearedDrag)
         : $.model,
     ResetDrag: ($) => $.evolve(clearedDrag)
@@ -369,14 +453,14 @@ export const PictureMarkOverlay = Html.component({
         .on(
           "pointermove",
           ({ pointerId, x, y }) =>
-            model.pointerId === pointerId
+            model.pointerId === pointerId && !model.released
               ? PictureMarkOverlayMessage.MovedDrag({ pointerId, x, y })
               : undefined
         )
         .on(
           "pointerup",
           ({ pointerId, x, y }) =>
-            model.pointerId === pointerId
+            model.pointerId === pointerId && !model.released
               ? PictureMarkOverlayMessage.ReleasedPointer({
                 pointerId,
                 x,
@@ -387,7 +471,7 @@ export const PictureMarkOverlay = Html.component({
         .on(
           "pointercancel",
           ({ pointerId }) =>
-            model.pointerId === pointerId
+            model.pointerId === pointerId && !model.released
               ? PictureMarkOverlayMessage.CancelledDrag({ pointerId })
               : undefined
         )

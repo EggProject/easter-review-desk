@@ -73,7 +73,10 @@ endpoints are clamped with `clampFraction` and the final rectangle comes from
 `rectFromDrag`, so reversed and out-of-bounds drags clamp to the picture edges
 and below-minimum drags finish with `rect: null`. `pointerdown` uses
 `capturePointer: true`.
-`pointercancel` cancels the active drag through the same pointer id check.
+A release that arrives before the first measurement keeps its coordinates
+until the measured start arrives. Each reply belongs to a drag and pointer.
+Losing pointer capture after a release leaves the final measurement intact.
+`pointercancel` cancels the active drag before release.
 A mount stream on the surface listens for the DOM `lostpointercapture` event
 and cancels only the active pointer; a capture loss for another pointer leaves
 the drag untouched. Stopping `drawing` resets an active drag. The shared

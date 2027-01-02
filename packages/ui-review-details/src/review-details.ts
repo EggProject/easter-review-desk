@@ -5,6 +5,7 @@ import { Html, HtmlCommand } from "effect/ui/html"
 import { Avatar } from "@easter-review-desk/ui-avatar/avatar"
 import { Badge } from "@easter-review-desk/ui-badge/badge"
 import { Button } from "@easter-review-desk/ui-button/button"
+import { DecisionNotes } from "@easter-review-desk/ui-decision-text/decision-text"
 import {
   Field,
   FieldGroup,
@@ -404,12 +405,7 @@ export const ReviewRounds = <Msg>(
                   h.div.class(CLASSES.roundDecision).children(
                     h.p.class(CLASSES.mutedText).children(labels.decided),
                     Badge(h, COMMENT_BADGE_VARIANT).children(decision.label),
-                    decision.notes.map((note, index) =>
-                      h.p
-                        .key(String(index))
-                        .class(CLASSES.text)
-                        .children(note)
-                    )
+                    DecisionNotes(h, decision.notes)
                   )
                 )
           )

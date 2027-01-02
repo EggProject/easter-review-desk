@@ -27,6 +27,7 @@ const CLASSES = {
   heightFull: "review-desk-review-frame-height-full",
   overflowVisible: "review-desk-review-frame-overflow-visible",
   marks: "review-desk-review-frame-marks",
+  marksNarrow: "review-desk-review-frame-marks-narrow",
   lowerScroll: "review-desk-review-frame-lower-scroll",
   lowerNarrow: "review-desk-review-frame-lower-narrow",
   side: "review-desk-review-frame-side",
@@ -149,7 +150,8 @@ export const ReviewFrameStateProvider = Html.component({
     }),
     schema: ReviewFrameState,
     receives: ["ChangedMaximized"]
-  }
+  },
+  restore: false
 }).make({
   init: () => ({ maximized: false }),
   update: {
@@ -169,7 +171,6 @@ export const useMaximized = (
 ): boolean => h.reads.reviewFrame.maximized
 
 const ReviewFrameShellProps = Schema.Struct({
-  reviewId: Schema.String,
   title: Schema.String,
   issueKey: Schema.String,
   sessionId: Schema.String,
@@ -189,14 +190,15 @@ type ReviewFrameShellProps = typeof ReviewFrameShellProps.Type
 const ReviewFrameMessage = UiSchema.TaggedEnum({
   PressedBack: {},
   PressedEscape: {},
+  ChangedHint: { open: Schema.Boolean },
+  DismissedHint: {},
   OpenedReview: { reviewId: Schema.String },
   PressedMaximize: {},
   PressedExit: {},
-  ChangedReview: {},
   BecameReady: {}
 })
 
-const ReviewFrameModel = Schema.Null
+const ReviewFrameModel = Schema.Struct({ hintOpen: Schema.Boolean })
 
 const VIEWER_KEY = "viewer"
 const PANEL_KEY = "panel"
@@ -221,15 +223,15 @@ const ReviewFrameShell = Html.component({
   model: ReviewFrameModel,
   message: ReviewFrameMessage,
   events: ReviewFrameEvents,
-  reads: { reviewFrame: ReviewFrameStateProvider },
-  slots: ["content", "panel", "lowerPanel"]
+  reads: { reviewFrame: ReviewFrameStateProvider, reviewDraft: ReviewDraftProvider },
+  slots: ["content", "panel", "lowerPanel"],
+  restore: false
 }).make({
-  init: ($) =>
-    $.props.focusReady ? $.set(null).run(focusTitle) : null,
+  init: ($) => {
+    const initial = { hintOpen: false }
+    return $.props.focusReady ? $.set(initial).run(focusTitle) : initial
+  },
   onPropsChange: (props, previous) => {
-    if (props.reviewId !== previous.reviewId) {
-      return ReviewFrameMessage.ChangedReview()
-    }
     if (!previous.focusReady && props.focusReady) {
       return ReviewFrameMessage.BecameReady()
     }
@@ -237,6 +239,10 @@ const ReviewFrameShell = Html.component({
   },
   update: {
     PressedBack: ($) => $.emit(ReviewFrameEvents.RequestedBack()),
+    ChangedHint: ($, { open }) => $.evolve({ hintOpen: open }),
+    DismissedHint: ($) => $.reads.reviewDraft.optionFocused
+      ? $.emit(ReviewFrameEvents.RequestedBack())
+      : $.model,
     PressedEscape: ($) =>
       $.reads.reviewFrame.maximized
         ? $.send(
@@ -260,20 +266,19 @@ const ReviewFrameShell = Html.component({
             ReviewFrameStateMessage.ChangedMaximized({ maximized: false })
           ).run(focusMaximizeButton)
         : $.model,
-    ChangedReview: ($) => {
-      const reset = $.send(
-        ReviewFrameStateProvider,
-        ReviewFrameStateMessage.ChangedMaximized({ maximized: false })
-      )
-      return $.props.focusReady ? reset.run(focusTitle) : reset
-    },
     BecameReady: ($) =>
       $.props.focusReady ? $.set($.model).run(focusTitle) : $.model
   },
-  subscriptions: ({ props }) => [
+  subscriptions: ({ props, model }) => [
     HtmlSubscription.onWindow(
       "keydown",
       (payload) => {
+        // Escape also leaves the decision when the pointer rests on the
+        // maximize button but keyboard focus remains on a decision option.
+        if (payload.defaultPrevented && model.hintOpen && payload.key === "Escape" &&
+          navigationKeyIntent({ ...payload, defaultPrevented: false }) === "back") {
+          return ReviewFrameMessage.DismissedHint()
+        }
         const intent = navigationKeyIntent(payload)
         if (intent === undefined) return undefined
         if (intent === "back") return ReviewFrameMessage.PressedEscape()
@@ -318,11 +323,11 @@ const ReviewFrameShell = Html.component({
         })
       : undefined
 
-    const sideContent = props.hasLowerPanel && wide && lower !== undefined
+    const sideContent = props.hasLowerPanel
       ? Resizable(h, {
           orientation: "vertical",
-          class: CLASSES.marks,
-          disabled: false,
+          class: Html.classNames(CLASSES.marks, narrow && CLASSES.marksNarrow),
+          disabled: narrow,
           withHandle: true,
           handleLabel: labels.resizeMarks,
           panels: [
@@ -331,11 +336,13 @@ const ReviewFrameShell = Html.component({
               defaultSize: props.layout.upperPct,
               minSize: props.layout.upperMinPct
             },
-            {
-              content: lower,
-              defaultSize: 100 - props.layout.upperPct,
-              minSize: props.layout.upperMinPct
-            }
+            ...(wide && lower !== undefined
+              ? [{
+                  content: lower,
+                  defaultSize: 100 - props.layout.upperPct,
+                  minSize: props.layout.upperMinPct
+                }]
+              : [])
           ]
         })
       : upper
@@ -360,7 +367,7 @@ const ReviewFrameShell = Html.component({
         props.ownScroll && wide && CLASSES.ownScroll
       ),
       orientation: bounded ? "both" : "vertical",
-      children: [h.slots.content]
+      children: [h.slots.content, narrow ? lower : undefined]
     })
 
     const viewer = h.div
@@ -379,8 +386,7 @@ const ReviewFrameShell = Html.component({
               onExit: ReviewFrameMessage.PressedExit()
             })
           : undefined,
-        viewerScroll,
-        narrow ? lower : undefined
+        viewerScroll
       )
 
     const columns = Resizable(h, {
@@ -426,7 +432,8 @@ const ReviewFrameShell = Html.component({
           onBack: ReviewFrameMessage.PressedBack(),
           onOpen: (reviewId) =>
             ReviewFrameMessage.OpenedReview({ reviewId }),
-          onMaximize: ReviewFrameMessage.PressedMaximize()
+          onMaximize: ReviewFrameMessage.PressedMaximize(),
+          onHintChange: (open) => ReviewFrameMessage.ChangedHint({ open })
         }),
         h.div.class(CLASSES.layout).children(columns)
       )
@@ -517,7 +524,6 @@ export const ReviewFrame = <Msg, R = never>(
     waiting: inQueue ? "" : options.formatWaiting(neighbours.total)
   }
   const props: ReviewFrameShellProps = {
-    reviewId: options.review.id,
     title: options.review.title,
     issueKey: options.review.issueKey,
     sessionId: options.review.sessionId,
@@ -537,7 +543,7 @@ export const ReviewFrame = <Msg, R = never>(
     ...(options.popup === undefined ? {} : { popup: options.popup })
   }
   return ReviewDraftProvider(h, {
-    key: options.review.id,
+    key: `${options.review.id}:${String(options.review.rounds.at(-1)?.n ?? 0)}`,
     props: {},
     view: () =>
       ReviewFrameStateProvider(h, {

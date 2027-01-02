@@ -124,7 +124,8 @@ const PictureMarkListMessage = UiSchema.TaggedEnum({
     markerId: Schema.String,
     change: MarkChange
   },
-  CancelledEdit: { id: Schema.String }
+  CancelledEdit: { id: Schema.String },
+  ChangedRows: {}
 })
 
 const PictureMarkListModel = Schema.Struct({
@@ -133,17 +134,25 @@ const PictureMarkListModel = Schema.Struct({
 
 type PictureMarkListModel = typeof PictureMarkListModel.Type
 
-const editingIdOf = (
-  props: PictureMarkListProps,
-  model: PictureMarkListModel
-): string | null =>
-  props.editingId === undefined ? model.editingId : props.editingId
-
 const rowOf = (
   rows: ReadonlyArray<PictureMarkListRow>,
   id: string
 ): PictureMarkListRow | undefined =>
   rows.find((row) => row.marker.id === id)
+
+const requestedEditingId = (
+  props: PictureMarkListProps,
+  model: PictureMarkListModel
+): string | null =>
+  props.editingId === undefined ? model.editingId : props.editingId
+
+const editingIdOf = (
+  props: PictureMarkListProps,
+  model: PictureMarkListModel
+): string | null => {
+  const id = requestedEditingId(props, model)
+  return id !== null && rowOf(props.rows, id) !== undefined ? id : null
+}
 
 const authorText = (
   row: PictureMarkListRow,
@@ -160,17 +169,28 @@ const authorText = (
  * `reviewId`, expose the edit and delete actions on the user's own marks.
  * The list owns the editing state unless `editingId` is given, replaces the
  * edited row with the shared `MarkEditor`, and reports every action as a
- * typed event. Escape cancels editing outside fields and modals, on the
- * caller's cancel key. Storage and network writes stay with the parent.
+ * typed event. When the edited mark leaves `rows`, the list clears its
+ * editing state and reports `RequestedCancelEdit` once. Escape cancels
+ * editing outside fields and modals, on the caller's cancel key. Storage and
+ * network writes stay with the parent.
  */
 export const PictureMarkList = Html.component({
   name: "PictureMarkList",
   props: PictureMarkListProps,
   model: PictureMarkListModel,
   message: PictureMarkListMessage,
-  events: PictureMarkListEvents
+  events: PictureMarkListEvents,
+  restore: false
 }).make({
   init: ($) => ({ editingId: $.props.editingId ?? null }),
+  onPropsChange: (props, previous) => {
+    if (props.rows === previous.rows || props.editingId === null) return undefined
+    // A controlled id may still name the missing row on later renders.
+    if (props.editingId !== undefined && rowOf(previous.rows, props.editingId) === undefined) {
+      return undefined
+    }
+    return PictureMarkListMessage.ChangedRows()
+  },
   update: {
     SelectedMark: ($, { id }) =>
       $.emit(PictureMarkListEvents.SelectedMark({ id })),
@@ -213,6 +233,13 @@ export const PictureMarkList = Html.component({
         ? $.evolve({ editingId: null })
         : $.set($.model)
       return step.emit(PictureMarkListEvents.RequestedCancelEdit({ id }))
+    },
+    ChangedRows: ($) => {
+      const editingId = requestedEditingId($.props, $.model)
+      if (editingId === null || rowOf($.props.rows, editingId) !== undefined) return $.model
+      return $.evolve({ editingId: null }).emit(
+        PictureMarkListEvents.RequestedCancelEdit({ id: editingId })
+      )
     }
   },
   subscriptions: ({ model, props }) => {

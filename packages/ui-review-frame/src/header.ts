@@ -52,6 +52,7 @@ export interface ReviewHeaderOptions<Msg> {
   readonly onBack: Msg
   readonly onOpen: (reviewId: string) => Msg
   readonly onMaximize: Msg
+  readonly onHintChange: (open: boolean) => Msg
 }
 
 export interface MaximizedBarOptions<Msg> {
@@ -145,6 +146,10 @@ export const ReviewHeader = <Msg>(
           ...(popup?.alignOffset === undefined
             ? {}
             : { alignOffset: popup.alignOffset })
+        },
+        onEmit: {
+          Opened: () => options.onHintChange(true),
+          Closed: () => options.onHintChange(false)
         },
         view: (tooltip) =>
           h.div.class(CLASSES.maximize).children(

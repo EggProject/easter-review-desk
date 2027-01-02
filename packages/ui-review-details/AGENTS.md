@@ -76,7 +76,8 @@ every localized text and handles every event.
   group builder. The rounds appear newest first, each with the localized
   title, an agent avatar, the muted sent line and the summary, and, when
   the entry has a decision, a user avatar, the muted decided line, the
-  secondary outcome badge and one paragraph per decision note line.
+  secondary outcome badge and the shared `DecisionNotes` paragraphs from
+  `@easter-review-desk/ui-decision-text/decision-text`.
 - `ReviewFactsLabels`: `{ issue, session, page, tags, received }`.
 - `ReviewFactsFields`: `{ issueKey, issueTitle?, sessionId, page, tags,
   received }`, with the received waiting text already localized.

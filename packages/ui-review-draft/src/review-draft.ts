@@ -4,10 +4,12 @@ import { Html } from "effect/ui/html"
 
 /**
  * The shared value of a `ReviewDraftProvider`: the option the reviewer picked
- * on the decision panel, or `null` while none is picked.
+ * on the decision panel, or `null` while none is picked, and whether the
+ * option group owns keyboard focus.
  */
 export const ReviewDraftState = Schema.Struct({
-  optionId: Schema.NullOr(Schema.String)
+  optionId: Schema.NullOr(Schema.String),
+  optionFocused: Schema.Boolean
 })
 export type ReviewDraftState = typeof ReviewDraftState.Type
 
@@ -35,6 +37,7 @@ export type ReviewDraftProviderEvents = typeof ReviewDraftProviderEvents.Type
  */
 export const ReviewDraftProviderMessage = UiSchema.TaggedEnum({
   SelectedOption: { optionId: Schema.String },
+  ChangedOptionFocus: { focused: Schema.Boolean },
   ClearedOption: {}
 })
 export type ReviewDraftProviderMessage = typeof ReviewDraftProviderMessage.Type
@@ -42,22 +45,25 @@ export type ReviewDraftProviderMessage = typeof ReviewDraftProviderMessage.Type
 export const ReviewDraftProvider = Html.component({
   name: "ReviewDraftProvider",
   props: ReviewDraftProviderProps,
-  model: Schema.Struct({ optionId: Schema.NullOr(Schema.String) }),
+  model: ReviewDraftState,
   message: ReviewDraftProviderMessage,
   events: ReviewDraftProviderEvents,
   shares: {
     value: ({ model, props }): ReviewDraftState => ({
-      optionId: props.optionId === undefined ? model.optionId : props.optionId
+      optionId: props.optionId === undefined ? model.optionId : props.optionId,
+      optionFocused: model.optionFocused
     }),
     schema: ReviewDraftState,
-    receives: ["SelectedOption", "ClearedOption"]
+    receives: ["SelectedOption", "ClearedOption", "ChangedOptionFocus"]
   },
   // After Back, start with no selected option rather than restore a draft the
   // reviewer already left.
   restore: false
 }).make({
-  init: ($) => ({ optionId: $.props.optionId ?? null }),
+  init: ($) => ({ optionId: $.props.optionId ?? null, optionFocused: false }),
   update: {
+    ChangedOptionFocus: ($, { focused }) =>
+      $.model.optionFocused === focused ? $.model : $.evolve({ optionFocused: focused }),
     SelectedOption: ($, { optionId }) => {
       const current = $.props.optionId === undefined
         ? $.model.optionId

@@ -9,10 +9,10 @@ element of its own.
 `@easter-review-desk/ui-review-draft/review-draft` exports:
 
 - `ReviewDraftProvider`, a headless provider with an optional controlled
-  `optionId` prop. Its model holds `optionId` (`string | null`) and its shared
-  value is `ReviewDraftState` (`{ optionId }`). With `optionId` given, the
-  shared value comes from the prop and updates leave the model alone; without
-  it, the provider keeps the selection in its model. Selecting the option that
+  `optionId` prop. Its shared `ReviewDraftState` holds the selected
+  `optionId` and whether the decision group has focus (`optionFocused`).
+  With `optionId` given, the parent supplies the selected option. Otherwise
+  the provider keeps the selection in its model. Selecting the option that
   is already selected or clearing an empty selection reports nothing. Mount it
   inside a component view:
   `ReviewDraftProvider(h, { props, onEmit, view: () => content })`. The `view`
@@ -21,8 +21,8 @@ element of its own.
 - `ReviewDraftProviderEvents`: `ChangedOption`, with `optionId` set to the new
   id or `null`. The parent receives it from `onEmit`, so a controlled parent
   can store the option and pass it back as `optionId`.
-- `ReviewDraftProviderMessage`: `SelectedOption` (`{ optionId }`) and
-  `ClearedOption`. A reader component sends them with
+- `ReviewDraftProviderMessage` includes `SelectedOption` (`{ optionId }`),
+  `ClearedOption` and `ChangedOptionFocus` (`{ focused }`). A reader sends them with
   `$.send(ReviewDraftProvider, message)` from its update.
 - `useReviewDraft(h)`: a reader helper for a component whose definition
   declares `reads: { reviewDraft: ReviewDraftProvider }`; it returns the

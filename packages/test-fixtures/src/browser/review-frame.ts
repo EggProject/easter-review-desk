@@ -317,7 +317,10 @@ const ReviewExample = Html.component({
       }),
       onEmit: {
         RequestedOpenReview: ({ reviewId }) => ReviewExampleMessage.OpenedReview({ reviewId }),
-        RequestedBack: () => undefined
+        // In the pair the first item is the return target of the second.
+        RequestedBack: () => h.props.paired && review.id !== h.props.review.id
+          ? ReviewExampleMessage.OpenedReview({ reviewId: h.props.review.id })
+          : undefined
       }
     })
   }

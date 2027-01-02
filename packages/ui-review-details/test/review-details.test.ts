@@ -691,7 +691,12 @@ describe("ReviewRounds", () => {
       expect(
         Locator.all(secondItem, Locator.attr("data-slot", "badge"))
       ).toHaveLength(1)
-      expect(textParagraphs(firstItem)).toHaveLength(3)
+      expect(textParagraphs(firstItem)).toHaveLength(1)
+      const notes = Locator.all(firstItem, Locator.className("review-desk-decision-note"))
+      expect(notes.map((note) => Locator.textOf(note))).toStrictEqual([
+        "Tighten spacing",
+        "Fix copy"
+      ])
       expect(Locator.textOf(firstItem)).toContain(roundFirst.title)
       expect(Locator.textOf(firstItem)).toContain("Tighten spacing")
       expect(Locator.textOf(firstItem)).toContain("Fix copy")

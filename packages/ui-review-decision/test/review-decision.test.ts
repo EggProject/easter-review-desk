@@ -777,6 +777,9 @@ describe("ReviewDecision", () => {
       yield* play.expect(Locator.inside(description, Locator.tag("p")))
         .toHaveCount(2)
       yield* play.expect(
+        Locator.inside(description, Locator.className("review-desk-decision-note"))
+      ).toHaveCount(2)
+      yield* play.expect(
         Locator.inside(description, Locator.text("Line one\nLine two"))
       ).toExist()
       yield* play.expect(

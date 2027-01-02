@@ -66,7 +66,9 @@ mark's author is `"user"`. While a mark is being edited, the other rows'
 actions are disabled and the edited row is replaced by a `role="listitem"`
 wrapper holding `MarkEditor` with `look="color-and-shape"`. In the
 uncontrolled list, editing opens in the list model; in the controlled list,
-the parent changes `editingId`. A document-level keydown subscription is
+the parent changes `editingId`. If the edited row disappears, the list
+requests cancellation once. Other rows become editable immediately, even
+while the parent still passes the removed ID. A document-level keydown subscription is
 active while editing: it cancels on the configured cancel key outside
 composition, repeat, Ctrl, Meta, editable targets, a prevented default and an
 open modal, and prevents the default when it does. The editor's own textarea

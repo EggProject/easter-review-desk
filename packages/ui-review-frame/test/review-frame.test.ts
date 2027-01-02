@@ -844,7 +844,7 @@ describe("ReviewFrame", () => {
       yield* play.expect(
         Locator.className("review-desk-review-frame-wide")
       ).toHaveCount(0)
-      yield* play.expect(narrowMarks).toHaveCount(0)
+      yield* play.expect(narrowMarks).toExist()
       yield* play.expect(
         Locator.className("review-desk-review-frame-side-narrow")
       ).toExist()
@@ -854,9 +854,9 @@ describe("ReviewFrame", () => {
       })
       yield* play.expect(marksSeparator).toHaveCount(0)
       yield* play.expect(Locator.attr("data-slot", "resizable-panel-group"))
-        .toHaveCount(1)
-      yield* play.expect(Locator.attr("data-slot", "resizable-panel"))
         .toHaveCount(2)
+      yield* play.expect(Locator.attr("data-slot", "resizable-panel"))
+        .toHaveCount(3)
       yield* play.expect(
         HtmlLocator.role("heading", { level: 1, name: r2.title })
       ).toBeFocused()
@@ -864,6 +864,13 @@ describe("ReviewFrame", () => {
       yield* play.expect(panelContent).toHaveText("Marks panel")
       yield* play.expect(lowerContent).toHaveText("Lower marks")
       yield* play.expect(Locator.inside(viewer, lowerContent)).toExist()
+      const scrollingContent = Locator.inside(
+        Locator.className("review-desk-review-frame-viewer-scroll"),
+        Locator.attr("data-slot", "scroll-area-content")
+      )
+      yield* play.click(maximizeButton)
+      yield* play.expect(Locator.inside(scrollingContent, lowerContent)).toExist()
+      yield* play.expect(Locator.inside(scrollingContent, viewerContent)).toExist()
       yield* play.expect(Locator.inside(side, lowerContent)).toHaveCount(0)
       yield* play.expect(
         Locator.inside(
@@ -913,6 +920,22 @@ describe("ReviewFrame", () => {
       yield* play.expect(draftValue).toHaveText("none")
       yield* play.expect(Locator.inside(queueNavigation, Locator.tag("span")))
         .toHaveText("1 / 3")
+      expect(play.root.emitted).toStrictEqual([])
+    }).pipe(Effect.scoped, Effect.provide(TestHost.layer()))
+  )
+
+  it.effect("keeps the selection for the current round and clears it on a new one", () =>
+    Effect.gen(function*() {
+      const first = { n: 1, at: r1.createdAt, summary: "First" }
+      const second = { ...first, n: 2, summary: "Second" }
+      const props = (rounds: Review["rounds"]) =>
+        frameProps({ review: { ...r1, rounds }, reviews: waitingQueue })
+      const play = yield* HtmlPlay.make(Harness, props([first]))
+      yield* play.click(Locator.testId("pick-draft"))
+      play.root.setProps(props([{ ...first, summary: "Revised" }]))
+      yield* play.expect(draftValue).toHaveText("compact")
+      play.root.setProps(props([first, second]))
+      yield* play.expect(draftValue).toHaveText("none")
       expect(play.root.emitted).toStrictEqual([])
     }).pipe(Effect.scoped, Effect.provide(TestHost.layer()))
   )

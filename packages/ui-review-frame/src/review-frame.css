@@ -81,14 +81,15 @@
   flex: 1 1 0%;
 }
 
+.review-desk-review-frame-marks-narrow,
 .review-desk-review-frame-columns-narrow {
   height: auto;
   flex-direction: column;
   overflow: visible;
 }
 
-.review-desk-review-frame-columns-narrow
-  > [data-slot="resizable-panel"] {
+.review-desk-review-frame-marks-narrow > [data-slot="resizable-panel"],
+.review-desk-review-frame-columns-narrow > [data-slot="resizable-panel"] {
   width: 100%;
   max-height: none;
   flex: none !important;

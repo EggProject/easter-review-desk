@@ -37,11 +37,6 @@
   gap: 0.25rem;
 }
 
-.review-desk-review-decision-summary-description p {
-  overflow-wrap: break-word;
-  white-space: pre-wrap;
-}
-
 .review-desk-review-decision-summary .review-desk-review-decision-summary-description p:not(:last-child) {
   margin-bottom: 0;
 }

@@ -6,6 +6,7 @@ import { Outcome, Review } from "@easter-review-desk/domain-schemas/review"
 import { Alert, AlertDescription, AlertTitle } from "@easter-review-desk/ui-alert/alert"
 import { Badge } from "@easter-review-desk/ui-badge/badge"
 import { Button } from "@easter-review-desk/ui-button/button"
+import { DecisionNotes } from "@easter-review-desk/ui-decision-text/decision-text"
 import {
   Field,
   FieldContent,
@@ -111,6 +112,7 @@ export type ReviewDecisionEvents = typeof ReviewDecisionEvents.Type
 
 const ReviewDecisionMessage = UiSchema.TaggedEnum({
   PickedOption: { optionId: Schema.String },
+  ChangedOptionFocus: { focused: Schema.Boolean },
   ChangedNote: { note: Schema.String },
   ConfirmedDecision: { outcome: Outcome },
   ChangedReview: {}
@@ -182,6 +184,8 @@ export const ReviewDecision = Html.component({
       ? ReviewDecisionMessage.ChangedReview()
       : undefined,
   update: {
+    ChangedOptionFocus: ($, { focused }) =>
+      $.send(ReviewDraftProvider, ReviewDraftProviderMessage.ChangedOptionFocus({ focused })),
     PickedOption: ($, { optionId }) =>
       $.send(
         ReviewDraftProvider,
@@ -229,9 +233,7 @@ export const ReviewDecision = Html.component({
               .class(CLASSES.summaryDescription)
               .children(
                 h.div.children(h.props.summary.choice),
-                h.props.summary.notes.map((note, index) =>
-                  h.p.key(String(index)).children(note)
-                ),
+                DecisionNotes(h, h.props.summary.notes),
                 h.div.children(h.props.summary.waiting)
               )
             : undefined
@@ -279,7 +281,13 @@ export const ReviewDecision = Html.component({
                 },
                 view: (group) =>
                   group
-                    .root(h.div.attr("aria-labelledby", optionsLegendId))
+                    .root(
+                      h.div.attr("aria-labelledby", optionsLegendId)
+                        .on("focusin", ReviewDecisionMessage.ChangedOptionFocus({ focused: true }))
+                        .on("focusout", ({ within }) =>
+                          ReviewDecisionMessage.ChangedOptionFocus({ focused: within })
+                        )
+                    )
                     .children(
                       review.options.map((option) => {
                         const id = h.id(IDENTIFIERS.option, option.id)

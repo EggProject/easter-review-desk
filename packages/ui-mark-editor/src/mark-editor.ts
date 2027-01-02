@@ -116,7 +116,8 @@ export const MarkEditor = Html.component({
   props: MarkEditorProps,
   model: MarkEditorModel,
   message: MarkEditorMessage,
-  events: MarkEditorEvents
+  events: MarkEditorEvents,
+  restore: false
 }).make({
   init: ($) => ({
     note: $.props.marker.note,

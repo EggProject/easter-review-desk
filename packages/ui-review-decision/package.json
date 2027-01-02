@@ -13,6 +13,7 @@
     "@easter-review-desk/ui-alert": "workspace:*",
     "@easter-review-desk/ui-badge": "workspace:*",
     "@easter-review-desk/ui-button": "workspace:*",
+    "@easter-review-desk/ui-decision-text": "workspace:*",
     "@easter-review-desk/ui-field": "workspace:*",
     "@easter-review-desk/ui-radio-group": "workspace:*",
     "@easter-review-desk/ui-review-draft": "workspace:*",

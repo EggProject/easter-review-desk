@@ -37,6 +37,8 @@ shared `@easter-review-desk/ui-review-draft` provider.
   label, the three buttons, both hints and the three outcome labels. The
   summary lines are the caller's localized choice, notes and waiting text,
   shown only when the matching decision and a summary are both supplied.
+  `DecisionNotes` from `@easter-review-desk/ui-decision-text/decision-text`
+  renders the same paragraphs as the round history.
 - `decisionProblem(review, { outcome, optionId, note })` and
   `outcomeLabel(outcome, labels)` with their types from `src/summary.ts`, also
   exported here. `decisionProblem` returns `"kind"` for a batch review,

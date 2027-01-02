@@ -48,8 +48,8 @@ and reports every screen operation to its parent.
   that mounts `ReviewFrameStateProvider` and `ReviewDraftProvider` for the
   displayed review around the shell and all slots, so content that reads or
   sends to either provider, or cancels Escape before the frame, compiles
-  without a provider requirement on the caller. A change of `review.id` starts
-  new providers, a new draft and leaves full screen. The options are:
+  without a provider requirement on the caller. A change of review ID or
+  round number starts a new draft and leaves full screen.
   - `review` (the domain `Review`) and `reviews` (every review of the desk,
     or at least the wait queue entries as `ReviewQueueEntry`).
   - `wide`: whether the screen has the wide layout. The caller computes it;
@@ -123,26 +123,20 @@ it emits `RequestedBack`. The shared state provider reports every full-screen
 entry and exit to the slot content through `useMaximized`, and a review change
 resets it to `false`.
 
-The screen keys are heard on the window in the bubble phase, not on the
-document. Inner element handlers and document keydown subscriptions therefore
-run first: when the mark list or an editor cancels its configured cancel key,
-or a tooltip closes on Escape, that event has its default prevented by the
-time the frame hears it, and `navigationKeyIntent` ignores it. The queue keys
-act wherever focus is, except in editable fields and under the guards of
-`navigationKeyIntent`. The frame prevents the default only when one of its own
-actions matches.
+The frame listens on the window after the element and document handlers.
+An editor or a list can cancel Escape before it reaches the frame. The
+maximize hint has one exception. When the keyboard focus stays on a decision
+option, Escape closes that hint and also requests Back. The frame checks the
+hint's events and the option group's focus separately. A modal, an editable
+field or a repeated key still blocks navigation.
 
-The layout is a horizontal `Resizable` group with the viewer and the side
-panel. In the wide layout the side panel holds a vertical `Resizable` group
-with the upper marks panel and the lower panel when `lowerPanel` is given;
-each scroll area uses the shared `ScrollArea`; the separators carry the
-configured percentage and pixel minimums and the handle grip. In the narrow
-layout the outer group stacks the viewer and side panel in one column and
-disables its separator, so it leaves the tab order and the panels keep their
-content height; the CSS hides the separator. There is no vertical group in the
-narrow side panel: the upper marks panel fills the side panel, and when
-`lowerPanel` is given its content is shown below the viewer inside the viewer
-column, so it stays visible.
+The outer resizable group places the viewer beside the side panel on wide
+screens. With a lower panel, the side panel holds a vertical group with two
+scroll areas. In the narrow layout the outer group stacks the viewer above
+the side panel. Its separator is disabled and hidden. The same vertical
+group keeps the upper panel mounted in both layouts so the active tab and
+draft survive resizing. In the narrow layout the lower panel follows the
+image inside the viewer's scroll area, including in full screen.
 
 The frame waits for no splash element and touches no document node directly:
 the title focus command runs when the frame is ready and the caller supplies
