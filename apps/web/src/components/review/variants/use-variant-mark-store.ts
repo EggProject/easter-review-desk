@@ -1,12 +1,12 @@
 import type { MarkActions } from "@easter-review-desk/review-state/components/review/marks/mark-actions"
-import { useRefreshedMarkers } from "@/components/review/image/use-refreshed-markers"
+import { useRefreshedMarkers } from "@easter-review-desk/review-state/components/review/image/use-refreshed-markers"
 import { reportMarkError } from "@easter-review-desk/review-state/components/review/marks/mark-error"
 import { toast } from "@/components/ui/toast"
 import {
   deleteReviewMark,
   editReviewMark,
   saveReviewMark,
-} from "@/components/review/image/review-mark-api"
+} from "@easter-review-desk/review-state/components/review/image/review-mark-api"
 import type { OptionMarkDraft } from "./variant-marks"
 import type { VariantsReview } from "./variants-review"
 

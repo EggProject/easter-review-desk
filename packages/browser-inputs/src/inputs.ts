@@ -254,7 +254,7 @@ export function importedInputs(suite: string, files: SuiteFiles, snapshotText?: 
         "extension-mark-card", "extension-options", "extension-panel",
         "extension-submit-feedback", "extension-target-select",
         "browser-harness", "browser-inputs", "test-fixtures", "planner-tests"].map(name => `packages/${name}/package.json`),
-      ...manifest.workspaces.filter(path => path.startsWith("packages/ui-")).flatMap(directory =>
+      ...manifest.workspaces.filter(path => path.startsWith("packages/ui-") || path.startsWith("packages/screen-")).flatMap(directory =>
         globSync(directory + "/{package.json,tsconfig.json,src/**/*.{ts,css}}", { cwd: workspaceRoot })),
       ...["Dockerfile", "Dockerfile.dockerignore", "compose.yaml", "local.env"].map((name) => `apps/deploy/docker/${name}`))
   }

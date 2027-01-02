@@ -1,7 +1,5 @@
-import { config } from "@/config"
 import { useState } from "react"
-import { openFrames, selectedFrame, visibleFrames } from "@easter-review-desk/review-state/lib/batch-view"
-import type { BatchReview } from "@easter-review-desk/review-state/lib/batch-view"
+import { openFrames, selectedFrame, visibleFrames, type BatchReview } from "../../../lib/batch-view.ts"
 
 /**
  * The draft state of the batch editor place. The production batch detail owns it: a half-written
@@ -10,9 +8,9 @@ import type { BatchReview } from "@easter-review-desk/review-state/lib/batch-vie
  */
 export type BatchEditorDraft = { frameId: string } | null
 
-export function useBatchFrames(review: BatchReview, draft: BatchEditorDraft) {
+export function useBatchFrames(review: BatchReview, draft: BatchEditorDraft, initialWidth: number | "all") {
   const [width, setWidth] = useState<number | "all">(() =>
-    review.frames.some(({ shot }) => shot.width === config.batchWidth) ? config.batchWidth : "all"
+    review.frames.some(({ shot }) => shot.width === initialWidth) ? initialWidth : "all"
   )
   const [selectedId, setSelectedId] = useState<string>()
   const frames = visibleFrames(review, width)

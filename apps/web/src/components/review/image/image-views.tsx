@@ -17,7 +17,7 @@ import { shotAt, viewShowsMarks, type ImageView } from "@easter-review-desk/revi
 import type { Shot, Side } from "@easter-review-desk/domain-schemas/media"
 import { PictureMarkOverlay } from "@/components/review/marks/picture-mark-overlay"
 import type { ImageSize } from "@easter-review-desk/review-state/image-toolbar-model"
-import type { ImageMarks } from "./use-image-marks"
+import type { ImageMarks } from "@easter-review-desk/review-state/components/review/image/use-image-marks"
 
 function MissingImage() {
   const { t } = useTranslation("web")

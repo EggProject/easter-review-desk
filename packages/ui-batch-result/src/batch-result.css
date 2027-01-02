@@ -1,0 +1,18 @@
+.review-desk-batch-result {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.review-desk-batch-result-remaining {
+  margin: 0;
+}
+
+.review-desk-batch-result-rest {
+  outline-color: color-mix(in oklab, var(--ring) 50%, transparent);
+}
+
+.review-desk-batch-result-rest[aria-disabled="true"] {
+  opacity: 0.5;
+}

@@ -1,23 +1,22 @@
 import { useRef, useState } from "react"
 import type { SaveMarkRequest } from "@easter-review-desk/http-contract/reviews/requests"
 import type { Side } from "@easter-review-desk/domain-schemas/media"
-import { useReportDraft } from "@easter-review-desk/review-state/components/review/leave-guard"
-import type { MarkerRect } from "@/components/review/marks/picture-mark-overlay"
-import { reportMarkError } from "@easter-review-desk/review-state/components/review/marks/mark-error"
-import { toast } from "@/components/ui/toast"
+import { useReportDraft } from "../leave-guard.ts"
+import { reportMarkError } from "../marks/mark-error.ts"
 import {
   draftAfterDrag,
   markersFor,
   viewShowsMarks,
   type ImageReview,
   type ImageView,
-} from "@easter-review-desk/review-state/lib/image-view"
-import { markControls } from "@easter-review-desk/review-state/lib/mark-view"
-import { defaultMarkColor } from "@easter-review-desk/review-state/lib/mark-colors"
-import type { MarkColor, MarkShape } from "@easter-review-desk/domain-schemas/mark"
-import { saveImageMark } from "./image-mark-request"
-import { useRefreshedMarkers } from "./use-refreshed-markers"
+} from "../../../lib/image-view.ts"
+import { markControls } from "../../../lib/mark-view.ts"
+import { defaultMarkColor } from "../../../lib/mark-colors.ts"
+import type { Marker, MarkColor, MarkShape } from "@easter-review-desk/domain-schemas/mark"
+import { saveImageMark } from "./image-mark-request.ts"
+import { useRefreshedMarkers } from "./use-refreshed-markers.ts"
 
+type MarkerRect = Pick<Marker, "x" | "y" | "w" | "h">
 type MarkerDraft = MarkerRect & {
   sideId: Side["id"]
   note: string
@@ -28,7 +27,8 @@ type MarkerDraft = MarkerRect & {
 export function useImageMarks(
   review: ImageReview,
   width: number,
-  view: ImageView
+  view: ImageView,
+  feedback: Parameters<typeof reportMarkError>[0],
 ) {
   const [visible, setVisible] = useState(true)
   const [drawing, setDrawing] = useState(false)
@@ -122,7 +122,7 @@ export function useImageMarks(
         pendingVersionRef.current = null
         setSaving(false)
       }
-      reportMarkError(toast, "imageMarkFailed", error)
+      reportMarkError(feedback, "imageMarkFailed", error)
       return false
     }
   }

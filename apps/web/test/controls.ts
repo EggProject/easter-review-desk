@@ -51,12 +51,13 @@ if (
 ) {
   const { mountDeskExample } = await import("@easter-review-desk/test-fixtures/browser/desk-state")
   await mountDeskExample(language, examples, { logo, inverseLogo, mark })
-} else if (examples === "reference" || examples === "complex-reference" || examples === "marks-reference" || examples === "review-reference") {
+} else if (examples === "reference" || examples === "complex-reference" || examples === "marks-reference" || examples === "review-reference"
+  || examples === "images-reference" || examples === "batches-reference") {
   const { renderReference } = await import("./reference-controls.tsx")
   await renderReference(language, examples)
 } else {
   await mountControls(language, examples === "shared" ? { logo, inverseLogo, mark }
-    : examples === "complex" || examples === "marks" || examples === "review" ? examples : undefined)
+    : examples === "complex" || examples === "marks" || examples === "review" || examples === "images" || examples === "batches" ? examples : undefined)
 }
 if (examples !== "desk-shell" && examples !== "desk-shell-reference") requestAnimationFrame(() => {
   requestAnimationFrame(() => document.getElementById("splash")?.dispatchEvent(new Event("app-ready")))

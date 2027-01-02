@@ -1,0 +1,43 @@
+.review-desk-frame-comment {
+  display: contents;
+}
+
+.review-desk-frame-comment-saved,
+.review-desk-frame-comment-form {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.review-desk-frame-comment-title {
+  margin: 0;
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+.review-desk-frame-comment-text {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.review-desk-frame-comment-actions {
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.review-desk-frame-comment-cancel[data-variant="ghost"]:not(
+    [data-disabled]
+  ):hover {
+  background-color: var(--muted);
+  color: var(--foreground);
+}
+
+.review-desk-frame-comment-cancel[data-variant="ghost"]:is(
+    [data-mode="dark"] *
+  ):not([data-disabled]):hover {
+  background-color: color-mix(in oklab, var(--muted) 50%, transparent);
+}

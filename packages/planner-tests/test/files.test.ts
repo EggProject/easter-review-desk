@@ -55,11 +55,23 @@ const markControlTasks = [
   "ui-review-decision", "ui-review-details", "ui-review-side-panel",
 ]
   .flatMap(name => [name + "#build", name + "#lint", name + "#typecheck"]).join(" ")
+const imageControlBuilds = [
+  "ui-alert-dialog", "ui-batch-parts", "ui-batch-result",
+  "ui-compare-slider", "ui-decided-frames", "ui-frame-comment",
+  "ui-image-toolbar", "ui-mobile-image-toolbar", "ui-ok-question",
+  "ui-pixel-width", "ui-progress", "ui-resizable",
+  "ui-review-frame", "ui-sheet", "ui-slider",
+  "ui-switch", "ui-toggle",
+].map(name => name + "#build").join(" ")
+const imageControlTasks = [
+  "screen-batch", "screen-review-image", "ui-batch-detail",
+  "ui-frame-picture", "ui-image-views", "ui-image-warnings",
+].flatMap(name => [name + "#build", name + "#lint", name + "#typecheck"]).join(" ")
 const cases: [string, string[], string][] = [
   ["six", consumers, "hyper-transport#build test-kit#lint test-kit#test test-kit#typecheck"],
   [commit, [commit], "hyper-transport#build test-kit#lint test-kit#test test-kit#typecheck"],
   [helper, [commit], "hyper-transport#build test-kit#lint test-kit#test test-kit#typecheck"],
-  [catalogue, [catalogueTest], `${themeReaders} ${markControlBuilds} ${markControlTasks} test-fixtures#lint test-fixtures#typecheck browser-harness#build browser-inputs#build ${translationBuilds} ${extensionPackageTasks} ${extensionControlTasks} desk-navigation#build domain-schemas#build extension-messages#build frame-messages#build http-contract#build review-state#build deploy#build extension#build extension#lint extension#typecheck i18n#build desk-navigation#lint desk-navigation#typecheck review-state#lint review-state#typecheck i18n#lint i18n#test i18n#typecheck mark-anchor#build mark-drawing#build mark-target#build hyper-transport#build test-kit#lint test-kit#typecheck ${controlBuilds} ui-decision-text#build ui-decision-text#lint ui-decision-text#typecheck ${themeBuilds} translation-catalogues#lint translation-catalogues#typecheck translations#lint translations#typecheck web#build web#lint web#typecheck`],
+  [catalogue, [catalogueTest], `${themeReaders} ${markControlBuilds} ${imageControlBuilds} ${imageControlTasks} ${markControlTasks} test-fixtures#lint test-fixtures#typecheck browser-harness#build browser-inputs#build ${translationBuilds} ${extensionPackageTasks} ${extensionControlTasks} desk-navigation#build domain-schemas#build extension-messages#build frame-messages#build http-contract#build review-state#build deploy#build extension#build extension#lint extension#typecheck i18n#build desk-navigation#lint desk-navigation#typecheck review-state#lint review-state#typecheck i18n#lint i18n#test i18n#typecheck mark-anchor#build mark-drawing#build mark-target#build hyper-transport#build test-kit#lint test-kit#typecheck ${controlBuilds} ui-decision-text#build ui-decision-text#lint ui-decision-text#typecheck ${themeBuilds} translation-catalogues#lint translation-catalogues#typecheck translations#lint translations#typecheck web#build web#lint web#typecheck`],
   [source, [server], `browser-inputs#build ${translationBuilds} ${webCaptureBuilds} desk-navigation#build domain-schemas#build extension-messages#build frame-messages#build http-contract#build review-state#build deploy#build i18n#build mark-drawing#build hyper-transport#build server#build server#lint server#test server#typecheck test-kit#lint test-kit#typecheck ${controlBuilds} ${themeBuilds} web#build`],
   ["apps/server/src/index.ts", [integration, server], `browser-inputs#build ${translationBuilds} ${webCaptureBuilds} desk-navigation#build domain-schemas#build extension-messages#build frame-messages#build http-contract#build review-state#build deploy#build i18n#build mark-drawing#build hyper-transport#build server#build server#lint server#test server#typecheck test-kit#lint test-kit#typecheck ${controlBuilds} ${themeBuilds} web#build`],
   ["packages/test-fixtures/src/server/media/images/interior-crop.json", [golden], `browser-inputs#build ${translationBuilds} ${webCaptureBuilds} desk-navigation#build domain-schemas#build extension-messages#build frame-messages#build http-contract#build review-state#build i18n#build mark-drawing#build hyper-transport#build server#build server#lint server#test server#typecheck test-fixtures#lint test-fixtures#typecheck test-kit#lint test-kit#typecheck ${controlBuilds} ${themeBuilds} web#build`],

@@ -98,7 +98,7 @@
     "packages/i18n/{config,i18next-lint-baseline}.json",
     "packages/translation-catalogues/src/locales/**/*.json",
     "packages/i18n/src/**/*.{ts,tsx}",
-    "packages/{desk-navigation,review-state,theme-boot,theme-preferences,ui-*}/src/**/*.{ts,tsx}",
+    "packages/{desk-navigation,review-state,theme-boot,theme-preferences,screen-*,ui-*}/src/**/*.{ts,tsx}",
     "packages/{chrome-integration,extension-mark-card,extension-options,extension-panel,extension-sign-in,extension-submit-feedback,extension-target-select,page-capture,tab-drafts}/src/**/*.{ts,tsx}",
     "packages/translations/src/**/*.{ts,tsx}",
     "packages/translation-catalogues/src/{i18next,resources}.d.ts",
@@ -127,7 +127,7 @@
     "packages/theme-styles/src/themes/eggproject/assets/fonts/*"
   ],
   "packages/theme/test/literals.test.ts": [
-    "packages/{desk-navigation,review-state,theme-boot,theme-preferences,theme-registry,theme-styles,ui-*}/src/**/*.{ts,tsx,css,html}",
+    "packages/{desk-navigation,review-state,theme-boot,theme-preferences,theme-registry,theme-styles,screen-*,ui-*}/src/**/*.{ts,tsx,css,html}",
     "packages/{chrome-integration,extension-mark-card,extension-options,extension-panel,extension-sign-in,extension-submit-feedback,extension-target-select,page-capture,tab-drafts}/src/**/*.{ts,tsx,css,html}",
     "apps/web/index.html",
     "apps/web/src/**/*.{ts,tsx,css,html}",
@@ -188,7 +188,7 @@
     "packages/theme-styles/{src/theme-styles.ts,test/theme-styles.test.ts}",
     "packages/theme-boot/{src/theme-boot.ts,test/theme-boot.test.ts}",
     "packages/theme-preferences/{src/theme-preferences.ts,test/theme-preferences.test.ts}",
-    "packages/ui-*/{src/*.{ts,css},test/*.test.ts}",
+    "packages/{screen-*,ui-*}/{src/*.{ts,css},test/*.test.ts}",
     "packages/browser-harness/{src/browser-harness.ts,test/browser-harness.test.ts}",
     "packages/browser-inputs/{src/browser-inputs.ts,test/browser-inputs.test.ts}",
     "packages/test-fixtures/{src/test-fixtures.ts,test/test-fixtures.test.ts}",

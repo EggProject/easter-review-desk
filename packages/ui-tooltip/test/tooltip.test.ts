@@ -18,6 +18,10 @@ const HarnessMessage = UiSchema.TaggedEnum({
 
 const Harness = Html.component({
   name: "TooltipHarness",
+  props: Schema.Struct({
+    openOnFocus: Schema.optional(Schema.Boolean),
+    disableHoverablePopup: Schema.optional(Schema.Boolean)
+  }),
   model: Schema.Struct({
     opens: Schema.Number,
     closes: Schema.Number
@@ -41,7 +45,11 @@ const Harness = Html.component({
         children: [
           h.div.class("toolbar").children(
             Tooltip(h, {
-              props: { delay: 500 },
+              props: {
+                delay: 500,
+                openOnFocus: h.props.openOnFocus ?? true,
+                disableHoverablePopup: h.props.disableHoverablePopup ?? false
+              },
               onEmit: {
                 Opened: ({ triggerId }) =>
                   HarnessMessage.OpenedTooltip({ triggerId }),
@@ -126,6 +134,25 @@ describe("Tooltip", () => {
         TooltipEvents.Opened({ triggerId: "bold-trigger" }),
         TooltipEvents.Closed()
       ])
+    }).pipe(Effect.scoped, Effect.provide(TestHost.layer()))
+  )
+
+  it.effect("can reserve keyboard focus for the trigger without losing hover or its description", () =>
+    Effect.gen(function*() {
+      // Outside a browser there is no positioner to report leaving its hover area.
+      const play = yield* HtmlPlay.make(Harness, { openOnFocus: false, disableHoverablePopup: true })
+      const trigger = HtmlLocator.role("button", { name: "Bold" })
+      const tooltip = Locator.attr("data-slot", "tooltip-content")
+      yield* play.focus(trigger)
+      yield* play.expect(trigger).toHaveAttribute("aria-describedby")
+      yield* play.expect(tooltip).toHaveAttribute("data-closed")
+      expect(play.root.emitted).toStrictEqual([])
+      yield* play.fire(trigger, "pointerenter", { pointerType: "mouse" })
+      yield* TestClock.adjust("500 millis")
+      yield* play.expect(tooltip).toHaveAttribute("data-open")
+      expect(play.root.emitted).toStrictEqual([TooltipEvents.Opened({ triggerId: "bold-trigger" })])
+      yield* play.fire(trigger, "pointerleave", { pointerType: "mouse" })
+      yield* play.expect(tooltip).toHaveAttribute("data-closed")
     }).pipe(Effect.scoped, Effect.provide(TestHost.layer()))
   )
 

@@ -43,5 +43,5 @@ if (
   const settingsPage = settingsPageLayer(() => chrome.runtime.openOptionsPage())
   await mountExtensionScreen(examples, language, images, config.protocols, settingsPage)
 } else {
-  await mountControls(language, examples === "shared" ? images : examples === "complex" || examples === "marks" || examples === "review" ? examples : undefined)
+  await mountControls(language, examples === "shared" ? images : examples === "complex" || examples === "marks" || examples === "review" || examples === "images" || examples === "batches" ? examples : undefined)
 }

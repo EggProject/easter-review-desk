@@ -178,7 +178,7 @@ export function applicationLiterals(root: string) {
     "packages/extension-submit-feedback", "packages/extension-target-select",
     "packages/theme-boot", "packages/theme-preferences", "packages/theme-registry", "packages/theme-styles",
     ...readdirSync(join(root, "packages"), { withFileTypes: true })
-      .filter(entry => entry.isDirectory() && entry.name.startsWith("ui-"))
+      .filter(entry => entry.isDirectory() && (entry.name.startsWith("ui-") || entry.name.startsWith("screen-")))
       .map(entry => "packages/" + entry.name),
   ]) {
     const folder = join(root, workspace, "src")

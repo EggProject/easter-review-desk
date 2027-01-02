@@ -1,5 +1,6 @@
 import { config, fixtureAddress } from "@easter-review-desk/browser-harness/config"
 import { launchChromeWithExtension } from "@easter-review-desk/browser-harness/browser/extension-loader"
+import { pinTheme } from "@easter-review-desk/browser-harness/browser/pinned-theme"
 import { withRelease } from "@easter-review-desk/browser-harness/browser/rendered"
 import type { Language } from "@easter-review-desk/domain-schemas/domain-schemas"
 import { eventsRoutes } from "@easter-review-desk/http-contract/events/group"
@@ -21,6 +22,8 @@ import { extensionSettings } from "./config.ts"
 
 import { compareControls, controlPixels, controlSurface } from "./control-images.ts"
 
+type ReviewScreen = "images" | "batches"
+
 type DeskScreen = "desk-shell" | "desk-inbox" | "desk-decisions" | "desk-submissions" | "desk-account"
 
 declare const chrome: { storage: { local: { set(values: Record<string, string>): Promise<void> } } }
@@ -29,7 +32,7 @@ const builds = fileURLToPath(new URL("../../../../dist/browser/", import.meta.ur
 
 export async function openControlWeb(
   page: Page, language: Language, mode: Mode, path: "/" | "/login" | "/consent" = "/",
-  controls?: "reference" | "shared" | "complex" | "complex-reference" | "marks" | "marks-reference" | "review" | "review-reference" | DeskScreen | `${DeskScreen}-reference`, onEscape?: "refuse" | "target" | "none",
+  controls?: "reference" | "shared" | "complex" | "complex-reference" | "marks" | "marks-reference" | "review" | "review-reference" | ReviewScreen | `${ReviewScreen}-reference` | DeskScreen | `${DeskScreen}-reference`, onEscape?: "refuse" | "target" | "none",
 ) {
   if (controls) await page.setViewportSize(extensionSettings.panel)
   const directory = join(builds, "web-controls")
@@ -170,6 +173,56 @@ export async function compareDeskScreen(
   await withControlExtension(language, mode, async (tab, url) => {
     await tab.goto(url + "?controls=" + screen)
     await check(tab)
+  }, "sidepanel", launchArguments)
+}
+
+/** Compare both clients with the independently rendered, production React screen. */
+export async function compareReviewScreen(
+  language: Language, mode: Mode, screen: ReviewScreen,
+  ready: (target: Page) => Promise<void>, exercise: (target: Page) => Promise<void>,
+  launchArguments: readonly string[],
+) {
+  const width = extensionSettings.panel.width
+  async function stackedHeight(target: Page) {
+    await controlSurface(target, language, mode)
+    await ready(target)
+    await target.setViewportSize({ width, height: extensionSettings.stackedReviewHeight })
+    await expect(target.getByRole("separator")).toHaveCount(0)
+    return target.evaluate(async () => {
+      await document.fonts.ready
+      await Promise.all([...document.images].filter(image => image.currentSrc).map(image => image.decode()))
+      return document.documentElement.scrollHeight
+    })
+  }
+  async function capture(target: Page, height: number) {
+    await target.setViewportSize({ width, height })
+    const stacked = await controlPixels(target, 0)
+    await target.setViewportSize(config.browser.viewport)
+    await expect(target.getByRole("separator").first()).toBeVisible()
+    const wide = await controlPixels(target, 0, config.browser.viewport.width)
+    return { stacked, wide }
+  }
+  // Keep the reference and both clients in the same Chrome renderer configuration.
+  // withControlExtension owns the isolated context and closes all three tabs.
+  await withControlExtension(language, mode, async (tab, url) => {
+    const reference = await tab.context().newPage()
+    const web = await tab.context().newPage()
+    await pinTheme(reference)
+    await pinTheme(web)
+    await openControlWeb(reference, language, mode, "/", `${screen}-reference`)
+    await openControlWeb(web, language, mode, "/", screen)
+    await tab.goto(url + "?controls=" + screen)
+    // Use one full-page height so a native scrollbar never narrows just one client.
+    const heights = await Promise.all([reference, web, tab].map(stackedHeight))
+    const height = Math.max(...heights)
+    const original = await capture(reference, height)
+    await exercise(reference)
+    for (const target of [web, tab]) {
+      const current = await capture(target, height)
+      compareControls(original.stacked, current.stacked)
+      compareControls(original.wide, current.wide)
+      await exercise(target)
+    }
   }, "sidepanel", launchArguments)
 }
 

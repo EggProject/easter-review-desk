@@ -1,0 +1,51 @@
+.review-desk-batch-parts-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.review-desk-batch-parts-list-wide {
+  height: 100%;
+  min-height: 0;
+}
+
+.review-desk-batch-parts-list-wide .review-desk-batch-parts-list-scroll {
+  height: 100%;
+}
+
+.review-desk-batch-parts-list-narrow [data-slot="scroll-area-viewport"] {
+  overflow: visible !important;
+}
+
+.review-desk-batch-parts-list [data-slot="scroll-area-content"] {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: auto;
+  padding: 0.25rem;
+}
+
+.review-desk-batch-parts-list-wide [data-slot="scroll-area-content"] {
+  padding-inline-end: 1rem;
+}
+
+.review-desk-batch-parts-frame-selectable {
+  cursor: pointer;
+}
+
+.review-desk-batch-parts-frame-selected {
+  outline: 2px solid var(--primary-text);
+}
+
+.review-desk-batch-parts-frame-title {
+  overflow-wrap: anywhere;
+}
+
+.review-desk-batch-parts-frame-image {
+  width: 100%;
+}
+
+.review-desk-batch-parts-frame-footer {
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}

@@ -1,0 +1,13 @@
+.review-desk-review-image-viewer {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1rem;
+}
+
+.review-desk-review-image-draft-card {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
