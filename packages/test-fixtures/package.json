@@ -91,7 +91,35 @@
     "@easter-review-desk/ui-review-details": "workspace:*",
     "@easter-review-desk/ui-review-draft": "workspace:*",
     "@easter-review-desk/ui-review-frame": "workspace:*",
-    "@easter-review-desk/ui-review-side-panel": "workspace:*"
+    "@easter-review-desk/ui-review-side-panel": "workspace:*",
+    "@easter-review-desk/desk-navigation": "workspace:*",
+    "@easter-review-desk/ui-nav-main": "workspace:*",
+    "@easter-review-desk/ui-enable-notifications": "workspace:*",
+    "@easter-review-desk/ui-theme-switcher": "workspace:*",
+    "@easter-review-desk/ui-app-sidebar": "workspace:*",
+    "@easter-review-desk/ui-account": "workspace:*",
+    "@easter-review-desk/ui-app-header": "workspace:*",
+    "@easter-review-desk/ui-app-ready": "workspace:*",
+    "@easter-review-desk/ui-command-palette": "workspace:*",
+    "@easter-review-desk/ui-keyboard-help": "workspace:*",
+    "@easter-review-desk/ui-arrival-notifier": "workspace:*",
+    "@easter-review-desk/screen-consent": "workspace:*",
+    "@easter-review-desk/screen-authorize": "workspace:*",
+    "@easter-review-desk/screen-session-error": "workspace:*",
+    "@easter-review-desk/screen-sign-in": "workspace:*",
+    "@easter-review-desk/ui-inbox-badges": "workspace:*",
+    "@easter-review-desk/ui-inbox-toolbar": "workspace:*",
+    "@easter-review-desk/ui-inbox-preview": "workspace:*",
+    "@easter-review-desk/ui-archived-thumbnail": "workspace:*",
+    "@easter-review-desk/ui-decision-sheet": "workspace:*",
+    "@easter-review-desk/ui-decisions-table": "workspace:*",
+    "@easter-review-desk/ui-decisions-toolbar": "workspace:*",
+    "@easter-review-desk/screen-decisions": "workspace:*",
+    "@easter-review-desk/ui-assign-dialog": "workspace:*",
+    "@easter-review-desk/ui-submission-card": "workspace:*",
+    "@easter-review-desk/screen-submissions": "workspace:*",
+    "@easter-review-desk/ui-inbox-list": "workspace:*",
+    "@easter-review-desk/screen-inbox": "workspace:*"
   },
   "exports": {
     "./config/review-flows.json": "./config/review-flows.json",
@@ -158,6 +186,8 @@
     "./server/uploads/archive/zip-writer": "./src/server/uploads/archive/zip-writer.ts",
     "./test-fixtures": "./src/test-fixtures.ts",
     "./browser/review-marks-samples": "./src/browser/review-marks-samples.ts",
-    "./browser/review-decisions": "./src/browser/review-decisions.ts"
+    "./browser/review-decisions": "./src/browser/review-decisions.ts",
+    "./browser/desk-state": "./src/browser/desk-state.ts",
+    "./browser/desk-samples": "./src/browser/desk-samples.ts"
   }
 }

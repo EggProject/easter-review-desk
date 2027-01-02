@@ -72,6 +72,8 @@ async function buildCopy(destination: string, variant: Page) {
           upperMinPct: webSettings.nested.minPct
         },
         popup: webSettings.popup,
+        select: webSettings.select,
+        inbox: webSettings.inbox,
         initialTab: webSettings.reviewTab,
         wideQuery: "(min-width: " + String(screenSettings.reviewWideWidth) + "px)"
       }))
@@ -90,6 +92,7 @@ async function buildCopy(destination: string, variant: Page) {
         for (const file of [
           "reference-controls.tsx", "reference-feedback.tsx", "reference-fields.tsx", "reference-overlays.tsx",
           "reference-choices.tsx", "reference-layout.tsx", "reference-actions.tsx", "reference-media.tsx",
+          "reference-desk-shell.tsx", "reference-desk-account.tsx", "reference-desk-decisions.tsx",
           "reference-marks.tsx", "reference-review.tsx",
         ]) {
           await cp(join(root, project, "test", file), join(directory, "test", file))

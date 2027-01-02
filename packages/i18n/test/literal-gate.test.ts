@@ -29,6 +29,13 @@ const literals = [
     "ui-radio-group", "ui-resizable", "ui-select", "ui-sidebar", "ui-slider",
     "ui-table", "ui-tabs", "ui-toast", "ui-toggle-group",
     "ui-mark-color-picker", "ui-mark-editor", "ui-mark-shape-picker", "ui-picture-mark-form",
+    "screen-authorize", "screen-consent", "screen-decisions", "screen-inbox",
+    "screen-session-error", "screen-sign-in", "screen-submissions", "ui-account",
+    "ui-app-header", "ui-app-ready", "ui-app-sidebar", "ui-archived-thumbnail",
+    "ui-arrival-notifier", "ui-assign-dialog", "ui-command-palette", "ui-decision-sheet",
+    "ui-decisions-table", "ui-decisions-toolbar", "ui-enable-notifications", "ui-inbox-badges",
+    "ui-inbox-list", "ui-inbox-preview", "ui-inbox-toolbar", "ui-keyboard-help",
+    "ui-nav-main", "ui-submission-card", "ui-theme-switcher",
     "ui-picture-mark-list", "ui-picture-mark-overlay", "ui-pixel-width", "ui-review-decision",
     "ui-review-details", "ui-review-draft", "ui-review-frame", "ui-review-side-panel",
   ].map(name => ({

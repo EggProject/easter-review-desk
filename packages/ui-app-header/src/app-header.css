@@ -1,0 +1,30 @@
+.review-desk-app-header {
+  box-sizing: border-box;
+  display: flex;
+  height: 3.5rem;
+  align-items: center;
+  gap: 0.75rem;
+  padding-inline: 1rem;
+}
+
+.review-desk-app-header .review-desk-app-header-separator[data-orientation="vertical"] {
+  height: 1rem;
+  align-self: center;
+}
+
+.review-desk-app-header-inbox-link {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background-color: transparent;
+  color: inherit;
+  font: inherit;
+  text-decoration: inherit;
+  cursor: pointer;
+  transition: color 150ms;
+}
+
+.review-desk-app-header-inbox-link:hover {
+  color: var(--foreground);
+}

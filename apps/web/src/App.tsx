@@ -22,7 +22,7 @@ import { InboxScreen } from "@/screens/inbox"
 import { ReviewScreen } from "@/screens/review"
 import { SubmissionsScreen } from "@/screens/submissions"
 
-function AppShell() {
+export function AppShell() {
   const { t } = useTranslation("web")
   const { state } = useDesk()
   const { openScreen } = useLeaveGuard()

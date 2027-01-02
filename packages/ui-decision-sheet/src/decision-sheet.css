@@ -1,0 +1,55 @@
+.review-desk-decision-sheet-host {
+  display: contents;
+}
+
+.review-desk-decision-sheet {
+  min-height: 0;
+}
+
+.review-desk-decision-sheet .review-desk-decision-sheet-header {
+  padding-right: 3rem;
+}
+
+.review-desk-decision-sheet .review-desk-decision-sheet-scroll {
+  min-height: 0;
+}
+
+.review-desk-decision-sheet .review-desk-decision-sheet-details {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+  padding-inline: 1rem;
+}
+
+.review-desk-decision-sheet .review-desk-decision-sheet-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.review-desk-decision-sheet .review-desk-decision-sheet-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.review-desk-decision-sheet .review-desk-decision-sheet-review-title,
+.review-desk-decision-sheet .review-desk-decision-sheet-question {
+  margin: 0;
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+.review-desk-decision-sheet .review-desk-decision-sheet-code {
+  font-family: var(--type-mono);
+}
+
+.review-desk-decision-sheet .review-desk-decision-sheet-close-icon {
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+  pointer-events: none;
+}

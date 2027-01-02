@@ -1,0 +1,41 @@
+.review-desk-decisions-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.review-desk-decisions-toolbar .review-desk-decisions-toolbar-search {
+  width: 100%;
+}
+
+@media (min-width: 40rem) {
+  .review-desk-decisions-toolbar .review-desk-decisions-toolbar-search {
+    width: 16rem;
+  }
+}
+
+.review-desk-decisions-toolbar .review-desk-decisions-toolbar-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
+}
+
+.review-desk-decisions-toolbar .review-desk-decisions-toolbar-issue {
+  display: contents;
+}
+
+.review-desk-decisions-toolbar
+  .review-desk-decisions-toolbar-issue-trigger {
+  max-width: 100%;
+}
+
+.review-desk-decisions-toolbar .review-desk-decisions-toolbar-outcomes {
+  flex-wrap: wrap;
+}

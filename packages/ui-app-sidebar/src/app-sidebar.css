@@ -1,0 +1,58 @@
+.review-desk-app-sidebar-brand {
+  display: flex;
+  align-items: center;
+}
+
+.review-desk-app-sidebar-brand:is([data-collapsible="icon"] *) {
+  justify-content: center;
+}
+
+.review-desk-app-sidebar-wordmark {
+  height: 1.5rem;
+}
+
+.review-desk-app-sidebar-wordmark:is([data-collapsible="icon"] *) {
+  display: none;
+}
+
+.review-desk-app-sidebar-mark {
+  display: none;
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.review-desk-app-sidebar-mark:is([data-collapsible="icon"] *) {
+  display: block;
+}
+
+.review-desk-app-sidebar-sessions:is([data-collapsible="icon"] *) {
+  display: none;
+}
+
+.review-desk-app-sidebar-footer:is([data-collapsible="icon"] *) {
+  display: none;
+}
+
+.review-desk-app-sidebar-footer
+  .review-desk-app-sidebar-help[data-variant="ghost"] {
+  border-color: transparent;
+  background-color: transparent;
+  color: inherit;
+}
+
+.review-desk-app-sidebar-footer
+  .review-desk-app-sidebar-help[data-variant="ghost"]:not(
+    [data-disabled]
+  ):hover,
+.review-desk-app-sidebar-footer
+  .review-desk-app-sidebar-help[data-variant="ghost"][aria-expanded="true"] {
+  background-color: var(--muted);
+  color: var(--foreground);
+}
+
+.review-desk-app-sidebar-footer
+  .review-desk-app-sidebar-help[data-variant="ghost"]:is(
+    [data-mode="dark"] *
+  ):not([data-disabled]):hover {
+  background-color: color-mix(in oklab, var(--muted) 50%, transparent);
+}

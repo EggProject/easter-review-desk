@@ -31,13 +31,33 @@ theme.apply(preferences)
 window.addEventListener("pagehide", () => { theme.dispose() }, { once: true })
 const language = controlLanguage(preferences?.language, cachedLanguage())
 const examples = new URLSearchParams(location.search).get("controls")
-if (examples === "reference" || examples === "complex-reference" || examples === "marks-reference" || examples === "review-reference") {
+if (
+  examples === "desk-shell-reference" ||
+  examples === "desk-inbox-reference" ||
+  examples === "desk-decisions-reference" ||
+  examples === "desk-submissions-reference" ||
+  examples === "desk-account-reference"
+) {
+  const { renderReferenceDesk } = await import("./reference-desk-shell.tsx")
+  const { webPreferences } = await import("../src/components/theme-provider.tsx")
+  webPreferences.apply(preferences)
+  await renderReferenceDesk(language, examples)
+} else if (
+  examples === "desk-shell" ||
+  examples === "desk-inbox" ||
+  examples === "desk-decisions" ||
+  examples === "desk-submissions" ||
+  examples === "desk-account"
+) {
+  const { mountDeskExample } = await import("@easter-review-desk/test-fixtures/browser/desk-state")
+  await mountDeskExample(language, examples, { logo, inverseLogo, mark })
+} else if (examples === "reference" || examples === "complex-reference" || examples === "marks-reference" || examples === "review-reference") {
   const { renderReference } = await import("./reference-controls.tsx")
   await renderReference(language, examples)
 } else {
   await mountControls(language, examples === "shared" ? { logo, inverseLogo, mark }
     : examples === "complex" || examples === "marks" || examples === "review" ? examples : undefined)
 }
-requestAnimationFrame(() => {
+if (examples !== "desk-shell" && examples !== "desk-shell-reference") requestAnimationFrame(() => {
   requestAnimationFrame(() => document.getElementById("splash")?.dispatchEvent(new Event("app-ready")))
 })

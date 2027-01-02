@@ -1,0 +1,5 @@
+.review-desk-screen-inbox {
+  box-sizing: border-box;
+  height: calc(100dvh - 3.5rem);
+  min-width: 0;
+}

@@ -1,0 +1,20 @@
+.review-desk-sign-in {
+  box-sizing: border-box;
+  display: grid;
+  min-height: 100dvh;
+  place-items: center;
+  padding: 1rem;
+}
+
+.review-desk-sign-in-form {
+  width: 100%;
+  max-width: 24rem;
+}
+
+.review-desk-sign-in-failure {
+  margin: 0;
+}
+
+.review-desk-sign-in-submit {
+  width: 100%;
+}
