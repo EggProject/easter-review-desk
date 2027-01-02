@@ -187,12 +187,12 @@ const sidePanelLabels: ReviewSidePanelLabels = {
   facts: factsLabels
 }
 
-const translate: ReviewImageTranslate = (key, values) => {
+const translate: ReviewImageTranslate = (...[key, values]) => {
   switch (key) {
     case "editors.pixels":
-      return String(values?.width ?? "") + " px"
+      return String(values.width) + " px"
     case "editors.image.widthHint":
-      return "Width hint " + String(values?.width ?? "")
+      return "Width hint " + String(values.width)
     case "editors.fit":
       return "Fit"
     case "editors.image.fitHint":
@@ -202,34 +202,34 @@ const translate: ReviewImageTranslate = (key, values) => {
     case "editors.image.doubleHint":
       return "Double hint"
     case "editors.image.zoomHint":
-      return "Zoom " + String(values?.zoom ?? "") + " hint"
+      return "Zoom " + String(values.zoom) + " hint"
     case "editors.image.compare":
       return (
         "Compare " +
-        String(values?.first ?? "") +
+        values.first +
         " and " +
-        String(values?.second ?? "")
+        values.second
       )
     case "editors.image.draft":
-      return String(values?.label ?? "") + ", " + String(values?.width ?? "") + " px"
+      return values.label + ", " + String(values.width) + " px"
     case "editors.image.measured":
       return (
         "<part>" +
-        String(values?.label ?? "") +
+        values.label +
         "</part>: specified <part>" +
-        String(values?.width ?? "") +
+        String(values.width) +
         "</part>, measured <part>" +
-        String(values?.measured ?? "") +
+        String(values.measured) +
         "</part>"
       )
     case "editors.mark.target":
-      return "Mark " + String(values?.n ?? "") + ", " + String(values?.label ?? "")
+      return "Mark " + String(values.n) + ", " + values.label
     case "editors.mark.text":
-      return "Text of mark " + String(values?.n ?? "")
+      return "Text of mark " + String(values.n)
     case "editors.mark.editLabel":
-      return "Edit mark " + String(values?.n ?? "")
+      return "Edit mark " + String(values.n)
     case "editors.mark.deleteLabel":
-      return "Delete mark " + String(values?.n ?? "")
+      return "Delete mark " + String(values.n)
     default:
       return ""
   }

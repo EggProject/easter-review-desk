@@ -1,5 +1,5 @@
 import { Effect, Schema } from "effect"
-import { Command, UiSchema } from "effect/ui"
+import { Command, UiSchema, type View } from "effect/ui"
 import { Html, HtmlSubscription } from "effect/ui/html"
 import { Marker, MarkColor, MarkShape, NormalizedCoordinate } from "@easter-review-desk/domain-schemas/mark"
 import {
@@ -92,44 +92,20 @@ const ImageReviewSchema = Schema.Union([
   Single
 ])
 
-/**
- * The translation keys the image screen asks its supplied translator for.
- * Static control labels arrive in `ReviewImageLabels`; the screen calls the
- * translator for derived and interpolated texts: pixel widths, zoom labels
- * and hints, the compare label, the draft title, measured-width lines and
- * mark names and row labels.
- */
-export type ReviewImageTranslationKey =
-  | "editors.pixels"
-  | "editors.image.widthHint"
-  | "editors.fit"
-  | "editors.image.fitHint"
-  | "editors.image.originalHint"
-  | "editors.image.doubleHint"
-  | "editors.image.zoomHint"
-  | "editors.image.compare"
-  | "editors.image.draft"
-  | "editors.image.measured"
-  | "editors.mark.target"
-  | "editors.mark.text"
-  | "editors.mark.editLabel"
-  | "editors.mark.deleteLabel"
-
-/**
- * The values the screen interpolates into the translation keys. Numbers are
- * the widths, zooms, mark numbers and measured widths; strings are side
- * labels and mark side labels.
- */
-export type ReviewImageTranslateValues = Readonly<Record<string, string | number>>
-
-/**
- * The translator of one screen instance. The caller supplies the active
- * language's translator; the package carries no translations.
- */
-export type ReviewImageTranslate = (
-  key: ReviewImageTranslationKey,
-  values?: ReviewImageTranslateValues
+/** The translator receives only the values required by the requested key. */
+export type ReviewImageTranslate = (...args:
+  | [key: "editors.fit" | "editors.image.fitHint" | "editors.image.originalHint" | "editors.image.doubleHint"]
+  | [key: "editors.pixels" | "editors.image.widthHint", values: { readonly width: number }]
+  | [key: "editors.image.zoomHint", values: { readonly zoom: number }]
+  | [key: "editors.image.compare", values: { readonly first: string; readonly second: string }]
+  | [key: "editors.image.draft", values: { readonly label: string; readonly width: number }]
+  | [key: "editors.image.measured", values: { readonly label: string; readonly width: number; readonly measured: number }]
+  | [key: "editors.mark.target", values: { readonly n: number; readonly label: string }]
+  | [key: "editors.mark.text" | "editors.mark.editLabel" | "editors.mark.deleteLabel", values: { readonly n: number }]
 ) => string
+
+export type ReviewImageTranslationKey = Parameters<ReviewImageTranslate>[0]
+export type ReviewImageTranslateValues = NonNullable<Parameters<ReviewImageTranslate>[1]>
 
 /**
  * Tells whether a value can serve as the screen translator. Any function is
@@ -991,7 +967,7 @@ export const ReviewImageScreen = <Msg, R = never>(
         )
     }
   })
-  return ReviewFrame(h, {
+  return ReviewFrame<Msg, R | View.Requirements<typeof sidePanel>>(h, {
     ...options.frame,
     review: options.review,
     children: viewer,

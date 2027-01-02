@@ -45,7 +45,32 @@ export async function imageExample(language: Language, root: HTMLElement) {
     view: (h, model) => ReviewImageScreen(h, {
       ...comparisonOptions(h.props, imageComparison, model.wide, model.ready),
       labels: text,
-      translate: (key, values) => translate(key, values),
+      translate: (...[key, values]) => {
+        switch (key) {
+          case "editors.fit":
+          case "editors.image.fitHint":
+          case "editors.image.originalHint":
+          case "editors.image.doubleHint":
+            return translate(key)
+          case "editors.pixels":
+          case "editors.image.widthHint":
+            return translate(key, values)
+          case "editors.image.zoomHint":
+            return translate(key, values)
+          case "editors.image.compare":
+            return translate(key, values)
+          case "editors.image.draft":
+            return translate(key, values)
+          case "editors.image.measured":
+            return translate(key, values)
+          case "editors.mark.target":
+            return translate(key, values)
+          case "editors.mark.text":
+          case "editors.mark.editLabel":
+          case "editors.mark.deleteLabel":
+            return translate(key, values)
+        }
+      },
       review: imageComparison,
       config: {
         ...config.image,

@@ -1106,7 +1106,7 @@ const BatchScreenShell = Html.component({
           BatchScreenMessage.DetailRequestedAccept({ frameId })
       }
     })
-    return ReviewFrame(h, {
+    return ReviewFrame<BatchScreenMessage, View.Requirements<typeof sidePanel | typeof layout>>(h, {
       review: props.review,
       reviews: props.frame.reviews,
       wide: props.frame.wide,

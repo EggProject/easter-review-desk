@@ -5,7 +5,7 @@ import type { TFunction } from "@easter-review-desk/translations/translations"
 import type { BatchToolbarLabels, FrameGridLabels, VerdictLabels } from "@easter-review-desk/ui-batch-parts/batch-parts"
 import type { DecidedFramesLabels } from "@easter-review-desk/ui-decided-frames/decided-frames"
 import type { FrameCommentLabels } from "@easter-review-desk/ui-frame-comment/frame-comment"
-import type { OkQuestionLabels } from "@easter-review-desk/ui-ok-question/ok-question"
+import type { BatchDetailQuestionLabels } from "@easter-review-desk/ui-batch-detail/batch-detail"
 
 export function batchLabels(translate: TFunction<"web">) {
   const verdict: VerdictLabels = {
@@ -34,10 +34,8 @@ export function batchLabels(translate: TFunction<"web">) {
     save: translate("editors.batch.saveComment"),
     cancel: translate("editors.cancel"),
   }
-  const question: OkQuestionLabels = {
+  const question: BatchDetailQuestionLabels = {
     clearComment: translate("editors.batch.clearComment"),
-    clearBoth: translate("editors.batch.clearBoth"),
-    clearMarks: translate("editors.batch.clearMarks"),
     clearHint: translate("editors.batch.clearHint"),
     cancel: translate("editors.cancel"),
     confirm: translate("editors.batch.confirmDelete"),
