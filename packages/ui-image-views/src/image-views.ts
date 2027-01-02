@@ -485,6 +485,13 @@ function comparison(
     )
 }
 
+function showsComparison(props: ImageViewsProps): boolean {
+  if (props.view !== "fade" && props.view !== "difference") return false
+  return [FIRST_SIDE, SECOND_SIDE].every(id =>
+    props.sides.some(side => side.id === id && shotAt(side, props.width) !== undefined)
+  )
+}
+
 function imageViewsContent(
   h: Html.H<ImageViewsMessageValue>,
   props: ImageViewsProps,
@@ -555,6 +562,10 @@ export const ImageViews = Html.component({
   events: ImageViewsEvents
 }).make({
   init: ($) => ({ opacity: $.props.opacityPct }),
+  onPropsChange: (props, previous) =>
+    showsComparison(props) && !showsComparison(previous)
+      ? ImageViewsMessage.ChangedOpacity({ value: props.opacityPct })
+      : undefined,
   update: {
     SelectedMark: ($, { id }) =>
       $.emit(ImageViewsEvents.SelectedMark({ id })),

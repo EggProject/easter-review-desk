@@ -1,5 +1,6 @@
 import type { Language } from "@easter-review-desk/domain-schemas/domain-schemas"
 import { createTranslations } from "@easter-review-desk/i18n/runtime"
+import { config } from "@easter-review-desk/review-state/config"
 import { expect, type Page } from "@playwright/test"
 
 export async function exerciseImages(page: Page, language: Language) {
@@ -38,6 +39,9 @@ export async function exerciseImages(page: Page, language: Language) {
     }
     if (value === "difference") await expect(page.getByTestId("image-difference")).toBeVisible()
   }
+  await view.getByRole("button", { name: translate("editors.image.fade"), exact: true }).click()
+  await expect(group(translate("editors.image.fadeAmount")).getByRole("slider")).toHaveValue(String(config.image.opacityPct))
+  await view.getByRole("button", { name: translate("editors.side"), exact: true }).click()
   const original = zoom.getByRole("button", { name: "100%", exact: true })
   await original.click()
   await expect(original).toHaveAttribute("aria-pressed", "true")

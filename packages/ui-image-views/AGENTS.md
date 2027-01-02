@@ -27,8 +27,9 @@ dependency or runtime of its own.
 - `ImageViews`, a schema-backed `Html.component`. Call it with `h`, `props`
   and `onEmit` and map its events to the parent's messages. Its model holds
   only the fade amount, initialised from `props.opacityPct`; every other
-  value is the caller's. While the view stays mounted the fade amount
-  persists across view changes, as in the original component.
+  value is the caller's. Switching between fade and difference
+  keeps the amount while both shots are available. Returning from another
+  view or a missing shot starts the comparison at the configured amount.
 - `ImageViewsProps`:
   - `sides`: the domain `Side` values to show, in display order.
   - `width`: the selected pixel width. Each picture is read with the shared

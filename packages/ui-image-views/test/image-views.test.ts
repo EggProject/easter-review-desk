@@ -789,6 +789,30 @@ describe("ImageViews", () => {
       yield* quarter.expect(layerB).toHaveStyle({ opacity: "0.25" })
     }).pipe(Effect.scoped, Effect.provide(TestHost.layer())))
 
+  it.effect("retains opacity in difference mode and resets it when the comparison remounts", () =>
+    Effect.gen(function*() {
+      const fade = makeProps({ sides: [wideA, wideB], view: "fade", opacityPct: 25 })
+      const play = yield* HtmlPlay.make(ImageViews, fade)
+      const slider = HtmlLocator.role("slider", { name: LABELS.fadeAmount })
+      yield* play.keydown(slider, "Home")
+      play.root.setProps({ ...fade, view: "difference" })
+      yield* play.expect(Locator.testId("image-difference")).toExist()
+      play.root.setProps(fade)
+      yield* play.expect(layerB).toHaveStyle({ opacity: "0" })
+      for (const other of [
+        makeProps({ view: "side" }),
+        makeProps({ view: "stack" }),
+        makeProps({ view: "slider" }),
+        makeProps({ sides: [implementation, wideB], view: "fade", width: 768 })
+      ]) {
+        yield* play.keydown(slider, "Home")
+        play.root.setProps(other)
+        yield* play.expect(Locator.testId("image-comparison")).toBeAbsent()
+        play.root.setProps(fade)
+        yield* play.expect(layerB).toHaveStyle({ opacity: "0.25" })
+      }
+    }).pipe(Effect.scoped, Effect.provide(TestHost.layer())))
+
   it.effect("renders the difference blend, explanation, height mismatch and unmatched strip", () =>
     Effect.gen(function*() {
       const stripSides = [
