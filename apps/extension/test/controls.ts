@@ -6,14 +6,25 @@ import logo from "@easter-review-desk/theme-boot/assets/logo.svg"
 import mark from "@easter-review-desk/theme-boot/assets/mark.svg"
 import { createThemePreference } from "@easter-review-desk/theme-preferences/theme-preferences"
 import { config } from "../src/config/settings.ts"
-import "../src/screens/options/style.css"
+import "../src/screens/styles.css"
 import "@easter-review-desk/ui-button/button.css"
 import "@easter-review-desk/ui-dialog/dialog.css"
 import "@easter-review-desk/test-fixtures/browser/controls.css"
+import "./controls.css"
 
 const theme = createThemePreference("dark", "extension")
 theme.apply(undefined)
 window.addEventListener("pagehide", () => { theme.dispose() }, { once: true })
 const cached = await preferenceStorage(config.storageArea).get(storageKey).catch(() => undefined)
 const examples = new URLSearchParams(location.search).get("controls")
-await mountControls(controlLanguage(undefined, cached?.[storageKey]), examples === "shared" ? { logo, inverseLogo, mark } : examples === "complex" ? "complex" : undefined)
+const language = controlLanguage(undefined, cached?.[storageKey])
+const images = { logo, inverseLogo, mark }
+if (examples === "connection-reference" || examples === "panel-reference") {
+  const { renderExtensionReference } = await import("./reference-screens.tsx")
+  await renderExtensionReference(language, examples === "panel-reference")
+} else if (examples === "connection" || examples === "panel") {
+  const { mountExtensionScreen } = await import("@easter-review-desk/test-fixtures/browser/extension-screens")
+  await mountExtensionScreen(examples, language, images, config.protocols)
+} else {
+  await mountControls(language, examples === "shared" ? images : examples === "complex" ? "complex" : undefined)
+}

@@ -42,6 +42,9 @@ const packages = [
   "@easter-review-desk/review-operations", "@easter-review-desk/event-delivery", "@easter-review-desk/hyper-transport",
   "@easter-review-desk/mark-anchor", "@easter-review-desk/mark-drawing", "@easter-review-desk/mark-target",
   "@easter-review-desk/chrome-integration", "@easter-review-desk/extension-sign-in",
+  "@easter-review-desk/extension-mark-card", "@easter-review-desk/extension-options",
+  "@easter-review-desk/extension-panel", "@easter-review-desk/extension-submit-feedback",
+  "@easter-review-desk/extension-target-select",
   "@easter-review-desk/page-capture", "@easter-review-desk/tab-drafts",
 ]
 

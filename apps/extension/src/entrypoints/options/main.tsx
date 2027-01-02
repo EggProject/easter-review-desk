@@ -5,7 +5,7 @@ import { observeDeskChoices } from "@easter-review-desk/tab-drafts/observe"
 import { config } from "../../config/settings.ts"
 import { createRoot } from "react-dom/client"
 import { Options } from "../../screens/options/options.tsx"
-import "../../screens/options/style.css"
+import "../../screens/styles.css"
 
 const root = document.getElementById("root")
 if (root) {

@@ -1,0 +1,108 @@
+.review-desk-options {
+  box-sizing: border-box;
+  margin-inline: auto;
+  max-width: 32rem;
+  padding: 1rem;
+}
+
+@media (min-width: 40rem) {
+  .review-desk-options {
+    padding-block: 3rem;
+  }
+}
+
+.review-desk-options-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.review-desk-options-title > h1 {
+  margin: 0;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+}
+
+.review-desk-options-logo {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex-shrink: 0;
+}
+
+.review-desk-options-address-label {
+  white-space: nowrap;
+}
+
+.review-desk-options .review-desk-options-address-input {
+  height: 2.5rem;
+}
+
+.review-desk-options-connection {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.review-desk-options-account {
+  display: flex;
+  width: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.review-desk-options-account-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem;
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.review-desk-options-account-label {
+  color: var(--muted-foreground);
+}
+
+.review-desk-options-account-name {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.review-desk-options .review-desk-options-save {
+  height: 2.25rem;
+}
+
+.review-desk-options-save > svg,
+.review-desk-options-sign-in > svg {
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+  pointer-events: none;
+}
+
+.review-desk-options .review-desk-options-footer {
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.review-desk-options-feedback {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 500;
+  color: var(--status-success-fg);
+}
+
+.review-desk-options-feedback-icon {
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+}

@@ -59,6 +59,13 @@ export default interface Resources {
     },
     "options": {
       "address": "A Desk szerver címe",
+      "connection": {
+        "account": "Bejelentkezett fiók",
+        "description": "Add meg a szerver címét, majd jelentkezz be a jelölések beküldéséhez.",
+        "signIn": "Bejelentkezés",
+        "signOut": "Kijelentkezés",
+        "signingIn": "Bejelentkezés…"
+      },
       "description": "Add meg a szerver címét és a Fiók ablakban létrehozott API-kulcsot a jelölések beküldéséhez.",
       "example": "https://desk.example.com",
       "heading": "Kapcsolat a Review Deskkel",

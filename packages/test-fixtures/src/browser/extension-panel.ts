@@ -1,0 +1,61 @@
+import {
+  Panel, PanelDraft, PanelEvents, type PanelImages, PanelProps,
+} from "@easter-review-desk/extension-panel/panel"
+import { SubmitFeedbackStatus } from "@easter-review-desk/extension-submit-feedback/submit-feedback"
+import { Html } from "effect/ui/html"
+import { Schema } from "effect"
+import type { Language } from "@easter-review-desk/domain-schemas/domain-schemas"
+import { panelLabels } from "./extension-screens-labels.ts"
+import { choices, exampleMark, exampleTab, submissionsUrl } from "./extension-screens-samples.ts"
+
+export async function panelSample(language: Language, images: PanelImages) {
+  const { labels, mark } = await panelLabels(language)
+  return {
+    labels, images, choices, tab: exampleTab, settingsFailed: false,
+    draft: {
+      marks: [{ item: exampleMark(), labels: mark }],
+      sessionId: "", issueKey: "", picking: false, changingMode: false,
+      needsReload: false, sending: false, capturing: false,
+    },
+  } satisfies PanelProps
+}
+
+export const PanelExample = Html.component({
+  name: "PanelExample",
+  props: PanelProps,
+  model: Schema.Struct({ draft: PanelDraft, settingsFailed: Schema.Boolean }),
+  message: PanelEvents,
+}).make({
+  init: $ => {
+    if (!$.props.draft) throw new Error("A panel sample needs a draft")
+    return { draft: $.props.draft, settingsFailed: false }
+  },
+  update: ($, event) => {
+    const { draft } = $.model
+    switch (event._tag) {
+      case "RequestedTogglePicking":
+        return $.evolve({ draft: { ...draft, picking: !draft.picking } })
+      case "RequestedReload":
+        return $.evolve({ draft: { ...draft, needsReload: false } })
+      case "RequestedColorChange":
+      case "RequestedNoteChange": {
+        const change = event._tag === "RequestedColorChange" ? { color: event.color } : { note: event.note }
+        const marks = draft.marks.map(mark => mark.item.mark.id === event.id
+          ? { ...mark, item: { ...mark.item, ...change } }
+          : mark)
+        return $.evolve({ draft: { ...draft, marks } })
+      }
+      case "RequestedRemove":
+        return $.evolve({ draft: { ...draft, marks: draft.marks.filter(mark => mark.item.mark.id !== event.id) } })
+      case "RequestedSessionChange":
+        return $.evolve({ draft: { ...draft, sessionId: event.sessionId } })
+      case "RequestedIssueChange":
+        return $.evolve({ draft: { ...draft, issueKey: event.issueKey } })
+      case "RequestedSubmit":
+        return $.evolve({ draft: { ...draft, marks: [], status: SubmitFeedbackStatus.Success({ submissionsUrl }) } })
+      case "RequestedOpenSettings":
+        return $.evolve({ settingsFailed: true })
+    }
+  },
+  view: (h, model) => Panel(h, { props: { ...h.props, ...model }, onEmit: event => event }),
+})

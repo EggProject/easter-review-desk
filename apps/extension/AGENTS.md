@@ -116,8 +116,8 @@ on both the initial language read and each refresh.
 
 ## Theme
 
-The options page and side panel import
-`@easter-review-desk/theme-styles/index.css`. Keep the font and text size on `#root` to override Chrome's
+The options page and side panel share `src/screens/styles.css`. It imports
+`@easter-review-desk/theme-styles/index.css`. Only the side panel uses the full height of its window. Keep the font and text size on `#root` to override Chrome's
 extension page defaults. The shared base supplies the alert border. The error text keeps
 the destructive colour.
 
