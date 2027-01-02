@@ -443,6 +443,12 @@ describe("review comparison sample", () => {
           if (language === "en") {
             expect(labels).toStrictEqual({
               language: "en",
+              leave: {
+                description: "Your comment and mark won’t be saved.",
+                discard: "Discard",
+                stay: "Stay",
+                title: "Discard the unfinished comment?"
+              },
               frame: {
                 back: "Back",
                 full: "Full screen",
@@ -516,6 +522,7 @@ describe("review comparison sample", () => {
               waitingZero: "0 waiting",
               sentNow: "Sent by the agent · now",
               templates: {
+                position: "{{index, number}} / {{total, number}}",
                 comments: "Comments (<part>{{total, number}}</part>)",
                 rounds: "Rounds (<part>{{total, number}}</part>)",
                 round: "Round {{n, number}}"
@@ -524,6 +531,12 @@ describe("review comparison sample", () => {
           } else {
             expect(labels).toStrictEqual({
               language: "hu",
+              leave: {
+                description: "A beírt megjegyzés és a jelölés nem mentődik.",
+                discard: "Eldobom",
+                stay: "Maradok",
+                title: "Eldobod a félkész megjegyzést?"
+              },
               frame: {
                 back: "Vissza",
                 full: "Teljes képernyő",
@@ -600,6 +613,7 @@ describe("review comparison sample", () => {
               waitingZero: "0 vár",
               sentNow: "Az agent küldte · most",
               templates: {
+                position: "{{index, number}} / {{total, number}}",
                 comments: "Megjegyzések (<part>{{total, number}}</part>)",
                 rounds: "Körök (<part>{{total, number}}</part>)",
                 round: "{{n, number}}. kör"

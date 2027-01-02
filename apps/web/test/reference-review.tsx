@@ -1,4 +1,6 @@
 import type { ReactNode } from "react"
+import { createPortal } from "react-dom"
+import { useLowerPanel } from "@easter-review-desk/review-state/components/review/review-lower-panel"
 import {
   AppProviders,
   deskStateFromSnapshot,
@@ -8,6 +10,8 @@ import {
 } from "@easter-review-desk/review-state/review-state"
 import {
   reviewExampleImage,
+  reviewExampleIssueTitle,
+  reviewExampleQueue,
   reviewExampleNow,
   reviewExampleReview,
   reviewExampleSnapshot,
@@ -24,8 +28,10 @@ const referenceScreen: Screen = {
   reviewId: reviewExampleReview.id
 }
 
+const paired = new URLSearchParams(location.search).get("queue") === "pair"
+
 const referenceInitialState: DeskState = deskStateFromSnapshot(
-  reviewExampleSnapshot,
+  paired ? { ...reviewExampleSnapshot, reviews: [...reviewExampleQueue] } : reviewExampleSnapshot,
   referenceScreen,
   reviewExampleNow
 )
@@ -38,17 +44,26 @@ const referenceFeedback = {
   decisionSaved: () => undefined
 }
 
+function LowerPanelSample() {
+  const panel = useLowerPanel()
+  const label = <span data-example="lower-panel">{reviewExampleIssueTitle}</span>
+  if (panel === undefined) return label
+  return panel === null ? null : createPortal(label, panel)
+}
+
 function ReferenceReviewContent() {
   const { state } = useDesk()
-  const review =
-    state.reviews.find((entry) => entry.id === reviewExampleReview.id) ??
-    reviewExampleReview
+  // The single comparison keeps the submitted item on screen to inspect its summary.
+  const reviewId = paired && state.screen.name === "review" ? state.screen.reviewId : reviewExampleReview.id
+  const review = state.reviews.find((entry) => entry.id === reviewId) ?? reviewExampleReview
   return (
     <ReviewFrame
+      key={review.id}
       review={review}
+      lowerPanel={paired}
       panel={<ReviewSidePanel review={review} />}
     >
-      <div className={reviewExampleViewerClass}>
+      <div className={reviewExampleViewerClass} data-example="review-content">
         <img
           className={reviewExampleViewerImageClass}
           src={reviewExampleImage}
@@ -56,6 +71,7 @@ function ReferenceReviewContent() {
           width={640}
           height={360}
         />
+        {paired && <LowerPanelSample />}
       </div>
     </ReviewFrame>
   )

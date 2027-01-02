@@ -1,6 +1,8 @@
 {
   "controlRasterizationFlag": "--disable-gpu-rasterization",
+  "reviewWideWidth": 900,
   "extension": {
+    "stackedReviewHeight": 1120,
     "panel": { "width": 360, "height": 640 },
     "shortPanel": { "width": 360, "height": 166 },
     "locales": {

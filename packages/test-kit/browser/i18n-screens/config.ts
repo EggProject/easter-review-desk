@@ -12,7 +12,9 @@ const fixture = Schema.Union([
 export type Fixture = typeof fixture.Type
 const configuration = Schema.Struct({
   controlRasterizationFlag: text,
+  reviewWideWidth: dimension,
   extension: Schema.Struct({
+    stackedReviewHeight: dimension,
     panel: viewport,
     shortPanel: viewport,
     locales: Schema.Struct({ hu: locale, en: locale }),

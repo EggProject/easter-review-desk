@@ -64,10 +64,15 @@ and only when no pointer is already active. The Effect UI `PointerPayload`
 carries `button`, `pointerId` and viewport `x`/`y`; it has no `isPrimary`
 field, so the component accepts the primary left press as `button === 0` and
 tracks one active pointer id at a time. Moves, releases and cancellations of
-another pointer id are ignored. Drag endpoints are clamped with
-`clampFraction` and the final rectangle comes from `rectFromDrag`, so reversed
-and out-of-bounds drags clamp to the picture edges and below-minimum drags
-finish with `rect: null`. `pointerdown` uses `capturePointer: true`.
+another pointer id are ignored. A press measures the surface immediately and
+stores the start point as a fraction of the picture. Later moves and the
+release measure the current surface only for the endpoint, so a picture that
+moves or resizes during a drag keeps its start anchored to the picture. A drag
+whose start point cannot be measured finishes with `rect: null`. Drag
+endpoints are clamped with `clampFraction` and the final rectangle comes from
+`rectFromDrag`, so reversed and out-of-bounds drags clamp to the picture edges
+and below-minimum drags finish with `rect: null`. `pointerdown` uses
+`capturePointer: true`.
 `pointercancel` cancels the active drag through the same pointer id check.
 A mount stream on the surface listens for the DOM `lostpointercapture` event
 and cancels only the active pointer; a capture loss for another pointer leaves
@@ -118,8 +123,8 @@ Follow the root [development rules](../../AGENTS.md) and
 `HtmlPlay`, `HtmlLocator`, `TestHost` and `TestHtmlHost` on the real component
 and a parent harness. They cover decorative and selectable marks, accessible
 names, badges, tooltips, selection events, draft and pen fallbacks, drawing
-surface visibility, primary left press, other buttons and pointer ids,
-reversed and out-of-bounds drags, final coordinates, below-minimum and
-zero-size null finishes, pointer cancellation, pointer capture loss, and
-resetting an active drag when drawing stops. Run the focused test from this
-package with `mise exec -- bun run test`.
+surface visibility, primary left press, other buttons and pointer ids, a
+moving and a resizing measured box during a drag, reversed and out-of-bounds
+drags, final coordinates, below-minimum and zero-size null finishes, pointer
+cancellation, pointer capture loss, and resetting an active drag when drawing
+stops. Run the focused test from this package with `mise exec -- bun run test`.

@@ -38,6 +38,13 @@ import {
  *   disables Save.
  * - Deleting user mark 2 removes its row and overlay mark, leaving only the
  *   agent mark with its single row button. The marks list has one row.
+ * - At the end, the draw toggle (initially not pressed) turns drawing on: the
+ *   toggle is pressed and the sample draft appears at 12.5% left, 78% top with
+ *   25% width and 15% height of the picture. Dragging the mouse from 55% to
+ *   85% on both axes shows the preview on the same rectangle during the drag;
+ *   on release the preview disappears and the draft covers 55% left, 55% top
+ *   with 30% width and 30% height of the picture. The toggle stays pressed
+ *   and the marks list still has its single row.
  *
  * Review screen (`useReview`):
  * - The header shows the review title, single kind, issue key, session id,
@@ -47,7 +54,15 @@ import {
  *   three disabled decision buttons are visible. The hint shows the option and
  *   note hints together.
  * - Picking "Compact layout" enables only Accept and leaves the note hint.
- *   Typing "Looks good" enables Change and Reject and removes both hints.
+ *   Before the note is typed, full screen opens from the header: the
+ *   maximized title, the viewer picture and the exit button with its Escape
+ *   hint are visible, the decision panel is hidden and focus stays on the
+ *   full-screen button or moves to the exit button. Escape leaves full screen
+ *   and returns focus to the full-screen button. Entering again and pressing
+ *   the exit button also leaves full screen. After either exit the Decision
+ *   tab is selected, "Compact layout" stays checked, the note stays empty,
+ *   Accept stays enabled and Change and Reject stay disabled.
+ * - Typing "Looks good" enables Change and Reject and removes both hints.
  * - ArrowRight moves focus from the Decision tab to the Comments tab without
  *   selecting it; Enter selects the Comments tab. The comments tab is labeled
  *   with two comments, both listed oldest first with their author and "now";
@@ -89,6 +104,12 @@ export const reviewMarksSample = {
       color: "purple",
       shape: "ellipse"
     }
+  },
+  drawing: {
+    from: { x: 0.55, y: 0.55 },
+    to: { x: 0.85, y: 0.85 },
+    initial: { x: 0.125, y: 0.78, w: 0.25, h: 0.15 },
+    tolerancePx: 1
   },
   cancelledEdit: { note: "Cancelled edit", color: "yellow", shape: "rect" },
   savedEdit: { note: "Fixed gap", color: "green", shape: "rect" },

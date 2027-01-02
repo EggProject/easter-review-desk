@@ -18,12 +18,20 @@ shared `@easter-review-desk/ui-review-draft` provider.
   `sending` and `blocked` flags. `sending` disables the comment field and all
   three buttons; `blocked` disables only the buttons when the screen cannot
   leave. Its Model holds the comment text and resets it when `review.id`
-  changes. The component is controlled from outside: the selected option is a
-  prop of the provider, and the parent receives every confirmed intent.
+  changes, when the status leaves `waiting-user`, or when a new round arrives.
+  The component is controlled from outside: the selected option is a prop of
+  the provider, and the parent receives every confirmed intent.
 - `ReviewDecisionEvents`: `RequestedDecision`, carrying `outcome`, the trimmed
   `note` and, for an accepted outcome with a selected option, the `optionId`.
   A rejection never carries an option id, and a decision the server would
   refuse is never emitted. Record the decision in the parent.
+- `ReviewDecisionEvents` also carries `ChangedNote({ note })`, sent on every
+  comment edit and with an empty `note` when the panel clears its draft: on a
+  review change, when the status leaves `waiting-user`, or when a new round
+  arrives. The parent reports the non-blank `note` to the leave guard and
+  clears it when the empty note arrives, so an unsent note cannot be lost on
+  leaving. The note stays in the panel while the same decision is shown,
+  including across tab switches and other prop changes.
 - `ReviewDecisionProps`, `ReviewDecisionLabels` and `ReviewDecisionSummary`.
   The labels cover the option legend, the recommended badge, the comment
   label, the three buttons, both hints and the three outcome labels. The
@@ -57,6 +65,7 @@ no fixed colours and no global selectors.
 ```ts
 const DecisionPanelMessage = UiSchema.TaggedEnum({
   ChangedDraftOption: { optionId: Schema.NullOr(Schema.String) },
+  ChangedNote: { note: Schema.String },
   RequestedDecision: {
     outcome: Outcome,
     note: Schema.String,
@@ -66,6 +75,7 @@ const DecisionPanelMessage = UiSchema.TaggedEnum({
 
 const DecisionPanelEvents = UiSchema.TaggedEnum({
   ChangedOption: { optionId: Schema.NullOr(Schema.String) },
+  ChangedNote: { note: Schema.String },
   RequestedDecision: {
     outcome: Outcome,
     note: Schema.String,
@@ -84,6 +94,8 @@ const DecisionPanel = Html.component({
   update: {
     ChangedDraftOption: ($, { optionId }) =>
       $.emit(DecisionPanelEvents.ChangedOption({ optionId })),
+    ChangedNote: ($, { note }) =>
+      $.emit(DecisionPanelEvents.ChangedNote({ note })),
     RequestedDecision: ($, { outcome, note, optionId }) =>
       $.emit(
         DecisionPanelEvents.RequestedDecision({
@@ -109,6 +121,8 @@ const DecisionPanel = Html.component({
             sending: h.props.sending
           },
           onEmit: {
+            ChangedNote: ({ note }) =>
+              DecisionPanelMessage.ChangedNote({ note }),
             RequestedDecision: ({ outcome, note, optionId }) =>
               DecisionPanelMessage.RequestedDecision({
                 outcome,
@@ -126,8 +140,11 @@ A parent that owns the option passes `props: { optionId }` to
 back; without it the provider keeps the selection itself. When the displayed
 review changes, remount or key the provider or supply its controlled
 `optionId`, so the option picked for the previous review does not carry over;
-the panel resets its own comment on `review.id`. The parent maps its
-`RequestedDecision` event to the server request.
+the panel resets its own comment on a review change, when the status leaves
+`waiting-user` or when a new round arrives, and reports the cleared note as
+`ChangedNote`. The parent maps its `RequestedDecision` event to the server
+request and reports the non-blank `ChangedNote` text as the note draft to the
+leave guard.
 
 ## Checks
 
@@ -137,6 +154,9 @@ Follow the root [development rules](../../AGENTS.md) and
 harness and `ReviewDraftProvider`. They cover the rendered options, badge,
 descriptions, hints, button states for every `decisionProblem` branch, picking
 with click and arrow keys, the accepted, changed and rejected event payloads,
-the controlled and uncontrolled draft, the `sending` and `blocked` flags, the
-comment reset on a review change, every summary branch, and the pure rules.
+the note edits and the empty-note report that clears the parent's leave
+guard, the `waiting-user` → `waiting-agent` → `waiting-user` reset, the note
+reset on a new round while keeping it for the same round, the controlled and
+uncontrolled draft, the `sending` and `blocked` flags, the comment reset on a
+review change, every summary branch, and the pure rules.
 Run the focused test from this package with `mise exec -- bun run test`.

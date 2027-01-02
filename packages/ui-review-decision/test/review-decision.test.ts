@@ -61,6 +61,7 @@ interface ReviewOverrides {
   readonly status?: Review["status"]
   readonly decisionId?: string
   readonly kind?: "single" | "batch"
+  readonly rounds?: Review["rounds"]
   readonly options?: ReadonlyArray<{
     readonly id: string
     readonly label: string
@@ -86,7 +87,7 @@ const makeReview = (overrides: ReviewOverrides = {}): Review => {
     tags: [],
     status: overrides.status ?? "waiting-user",
     createdAt: "2026-01-01T00:00:00.000Z",
-    rounds: [],
+    rounds: overrides.rounds ?? [],
     options,
     markers: [],
     comments: [],
@@ -133,6 +134,7 @@ const makeDecision = (overrides: DecisionOverrides = {}): Decision => ({
 
 const HarnessMessage = UiSchema.TaggedEnum({
   ChangedDraftOption: { optionId: Schema.NullOr(Schema.String) },
+  ChangedNote: { note: Schema.String },
   RequestedDecision: {
     outcome: Outcome,
     note: Schema.String,
@@ -142,6 +144,7 @@ const HarnessMessage = UiSchema.TaggedEnum({
 
 const HarnessEvents = UiSchema.TaggedEnum({
   ChangedOption: { optionId: Schema.NullOr(Schema.String) },
+  ChangedNote: { note: Schema.String },
   RequestedDecision: {
     outcome: Outcome,
     note: Schema.String,
@@ -170,6 +173,8 @@ const Harness = Html.component({
   update: {
     ChangedDraftOption: ($, { optionId }) =>
       $.emit(HarnessEvents.ChangedOption({ optionId })),
+    ChangedNote: ($, { note }) =>
+      $.emit(HarnessEvents.ChangedNote({ note })),
     RequestedDecision: ($, { outcome, note, optionId }) =>
       $.emit(
         HarnessEvents.RequestedDecision({
@@ -210,6 +215,8 @@ const Harness = Html.component({
               : { summary: h.props.summary })
           },
           onEmit: {
+            ChangedNote: ({ note }) =>
+              HarnessMessage.ChangedNote({ note }),
             RequestedDecision: ({ outcome, note, optionId }) =>
               HarnessMessage.RequestedDecision({
                 outcome,
@@ -224,6 +231,9 @@ const Harness = Html.component({
 const changedOption = (optionId: string | null) =>
   HarnessEvents.ChangedOption({ optionId })
 
+const changedNote = (note: string) =>
+  HarnessEvents.ChangedNote({ note })
+
 const requestedDecision = (input: {
   readonly outcome: Outcome
   readonly note: string
@@ -234,6 +244,68 @@ const requestedDecision = (input: {
     note: input.note,
     ...(input.optionId === undefined ? {} : { optionId: input.optionId })
   })
+
+const LeaveHarnessProps = Schema.Struct({
+  review: Review
+})
+
+const LeaveHarnessMessage = UiSchema.TaggedEnum({
+  ReportedNote: { note: Schema.String },
+  TriedLeave: {}
+})
+
+const LeaveHarnessEvents = UiSchema.TaggedEnum({
+  Left: {}
+})
+
+const LeaveHarnessModel = Schema.Struct({
+  noteReport: Schema.NullOr(Schema.String),
+  asking: Schema.Boolean
+})
+
+const LeaveHarness = Html.component({
+  name: "ReviewDecisionLeaveHarness",
+  props: LeaveHarnessProps,
+  model: LeaveHarnessModel,
+  message: LeaveHarnessMessage,
+  events: LeaveHarnessEvents
+}).make({
+  init: () => ({ noteReport: null, asking: false }),
+  update: {
+    ReportedNote: ($, { note }) => {
+      const noteReport: string | null = note.trim() === "" ? null : "note"
+      return $.evolve({ noteReport, asking: false })
+    },
+    TriedLeave: ($) =>
+      $.model.noteReport === null
+        ? $.evolve({ asking: false }).emit(LeaveHarnessEvents.Left())
+        : $.evolve({ asking: true })
+  },
+  view: (h, model) =>
+    ReviewDraftProvider(h, {
+      props: {},
+      view: () =>
+        h.div(
+          h.output.children(model.asking ? "ask" : "free"),
+          h.button
+            .attr("type", "button")
+            .on("click", LeaveHarnessMessage.TriedLeave())
+            .children("Open another review"),
+          ReviewDecision(h, {
+            props: {
+              review: h.props.review,
+              labels,
+              statusLabel: "Waiting for an agent"
+            },
+            onEmit: {
+              ChangedNote: ({ note }) =>
+                LeaveHarnessMessage.ReportedNote({ note }),
+              RequestedDecision: () => undefined
+            }
+          })
+        )
+    })
+})
 
 const acceptButton = HtmlLocator.role("button", { name: "Accept" })
 const changeButton = HtmlLocator.role("button", { name: "Accept with changes" })
@@ -247,6 +319,10 @@ const fullOption = HtmlLocator.role("radio", { name: "Full layout" })
 const hintText = Locator.text(
   "Choose an option to accept. Add a comment to request changes or reject."
 )
+const leaveButton = HtmlLocator.role("button", {
+  name: "Open another review"
+})
+const leaveStatus = Locator.tag("output")
 
 describe("ReviewDecision", () => {
   it.effect("renders the options, recommended badge, note field and disabled buttons", () =>
@@ -359,6 +435,7 @@ describe("ReviewDecision", () => {
 
       expect(play.root.emitted).toStrictEqual([
         changedOption("compact"),
+        changedNote("  keep this  "),
         requestedDecision({
           outcome: "accepted",
           note: "keep this",
@@ -394,11 +471,15 @@ describe("ReviewDecision", () => {
 
       expect(play.root.emitted).toStrictEqual([
         changedOption("compact"),
+        changedNote("tighten the spacing"),
         requestedDecision({
           outcome: "accepted-with-changes",
           note: "tighten the spacing",
           optionId: "compact"
         }),
+        changedNote(""),
+        changedNote("   "),
+        changedNote("not this one"),
         requestedDecision({
           outcome: "rejected",
           note: "not this one"
@@ -430,6 +511,8 @@ describe("ReviewDecision", () => {
       yield* play.click(acceptButton)
 
       expect(play.root.emitted).toStrictEqual([
+        changedNote("   "),
+        changedNote("done"),
         requestedDecision({ outcome: "accepted", note: "done" })
       ])
     }).pipe(Effect.scoped, Effect.provide(TestHost.layer()))
@@ -457,7 +540,10 @@ describe("ReviewDecision", () => {
       yield* play.expect(Locator.text("Add a comment to request changes or reject."))
         .toHaveCount(0)
 
-      expect(play.root.emitted).toStrictEqual([changedOption("compact")])
+      expect(play.root.emitted).toStrictEqual([
+        changedOption("compact"),
+        changedNote("batch note")
+      ])
     }).pipe(Effect.scoped, Effect.provide(TestHost.layer()))
   )
 
@@ -500,7 +586,10 @@ describe("ReviewDecision", () => {
       yield* play.expect(compactOption).toHaveAttribute("aria-checked", "true")
       yield* play.expect(acceptButton).toBeDisabled()
 
-      expect(play.root.emitted).toStrictEqual([changedOption("compact")])
+      expect(play.root.emitted).toStrictEqual([
+        changedNote("blocked note"),
+        changedOption("compact")
+      ])
     }).pipe(Effect.scoped, Effect.provide(TestHost.layer()))
   )
 
@@ -542,6 +631,110 @@ describe("ReviewDecision", () => {
 
       play.root.setProps({ review: nextReview })
       yield* play.expect(noteField).toHaveValue("")
+      expect(play.root.emitted).toStrictEqual([
+        changedNote("first note"),
+        changedNote("")
+      ])
+    }).pipe(Effect.scoped, Effect.provide(TestHost.layer()))
+  )
+
+  it.effect("reports the note draft to the leave guard and releases it when the note is blank", () =>
+    Effect.gen(function*() {
+      const play = yield* HtmlPlay.make(LeaveHarness, {
+        review: makeReview()
+      })
+
+      yield* play.type(noteField, "  half written  ")
+      yield* play.click(leaveButton)
+      yield* play.expect(leaveStatus).toHaveText("ask")
+      expect(play.root.emitted).toStrictEqual([])
+
+      yield* play.type(noteField, "   ")
+      yield* play.click(leaveButton)
+      yield* play.expect(leaveStatus).toHaveText("free")
+      expect(play.root.emitted).toStrictEqual([LeaveHarnessEvents.Left()])
+    }).pipe(Effect.scoped, Effect.provide(TestHost.layer()))
+  )
+
+  it.effect("clears the note when the status leaves waiting-user and returns empty on the next waiting-user status", () =>
+    Effect.gen(function*() {
+      const roundOne = {
+        n: 1,
+        at: "2026-01-01T00:00:00.000Z",
+        summary: "First pass"
+      }
+      const play = yield* HtmlPlay.make(LeaveHarness, {
+        review: makeReview({ rounds: [roundOne] })
+      })
+
+      yield* play.type(noteField, "first round note")
+      play.root.setProps({
+        review: makeReview({ status: "waiting-agent", rounds: [roundOne] })
+      })
+      yield* play.expect(noteField).toHaveCount(0)
+      yield* play.expect(HtmlLocator.role("alert")).toExist()
+      yield* play.click(leaveButton)
+      yield* play.expect(leaveStatus).toHaveText("free")
+      expect(play.root.emitted).toStrictEqual([LeaveHarnessEvents.Left()])
+
+      play.root.setProps({
+        review: makeReview({ status: "waiting-user", rounds: [roundOne] })
+      })
+      yield* play.expect(noteField).toHaveValue("")
+
+      yield* play.type(noteField, "second round note")
+      yield* play.click(leaveButton)
+      yield* play.expect(leaveStatus).toHaveText("ask")
+      expect(play.root.emitted).toStrictEqual([LeaveHarnessEvents.Left()])
+
+      yield* play.type(noteField, "")
+      yield* play.click(leaveButton)
+      yield* play.expect(leaveStatus).toHaveText("free")
+      expect(play.root.emitted).toStrictEqual([
+        LeaveHarnessEvents.Left(),
+        LeaveHarnessEvents.Left()
+      ])
+    }).pipe(Effect.scoped, Effect.provide(TestHost.layer()))
+  )
+
+  it.effect("keeps the note for the same round and clears it when a new round arrives", () =>
+    Effect.gen(function*() {
+      const roundOne = {
+        n: 1,
+        at: "2026-01-01T00:00:00.000Z",
+        summary: "First pass"
+      }
+      const play = yield* HtmlPlay.make(Harness, {
+        review: makeReview({ rounds: [roundOne] })
+      })
+
+      yield* play.type(noteField, "draft for round one")
+      yield* play.expect(noteField).toHaveValue("draft for round one")
+
+      play.root.setProps({
+        review: makeReview({
+          rounds: [{ ...roundOne, summary: "First pass edited" }]
+        })
+      })
+      yield* play.expect(noteField).toHaveValue("draft for round one")
+
+      play.root.setProps({
+        review: makeReview({
+          rounds: [
+            { ...roundOne, summary: "First pass edited" },
+            {
+              n: 2,
+              at: "2026-01-01T01:00:00.000Z",
+              summary: "Second pass"
+            }
+          ]
+        })
+      })
+      yield* play.expect(noteField).toHaveValue("")
+      expect(play.root.emitted).toStrictEqual([
+        changedNote("draft for round one"),
+        changedNote("")
+      ])
     }).pipe(Effect.scoped, Effect.provide(TestHost.layer()))
   )
 

@@ -1,8 +1,13 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Layer, Schema } from "effect"
 import { UiSchema } from "effect/ui"
-import { Html, HtmlMount } from "effect/ui/html"
-import { HtmlLocator, HtmlPlay, TestHtmlHost } from "effect/ui/html/testing"
+import { Html, HtmlMount, HtmlSubscription } from "effect/ui/html"
+import {
+  HtmlLocator,
+  HtmlPlay,
+  TestGlobalEvents,
+  TestHtmlHost
+} from "effect/ui/html/testing"
 import { Locator, TestHost } from "effect/ui/testing"
 import {
   Review,
@@ -13,7 +18,13 @@ import {
   ReviewDraftProviderMessage,
   useReviewDraft
 } from "@easter-review-desk/ui-review-draft/review-draft"
-import { ReviewFrame, ReviewQueueEntry } from "../src/review-frame.ts"
+import { Tooltip } from "@easter-review-desk/ui-tooltip/tooltip"
+import {
+  ReviewFrame,
+  ReviewFrameStateProvider,
+  ReviewQueueEntry,
+  useMaximized
+} from "../src/review-frame.ts"
 import type {
   ReviewFrameLabels,
   ReviewFrameLayout,
@@ -136,6 +147,118 @@ const DraftControls = Html.component({
     )
 })
 
+const MaximizedReader = Html.component({
+  name: "MaximizedReader",
+  model: Schema.Null,
+  message: Schema.Never,
+  reads: { reviewFrame: ReviewFrameStateProvider }
+}).make({
+  init: () => null,
+  update: ($) => $.model,
+  view: (h) =>
+    h.output
+      .attr("data-testid", "maximized-state")
+      .children(useMaximized(h) ? "maximized" : "normal")
+})
+
+const EmbeddedListMessage = UiSchema.TaggedEnum({
+  PressedEdit: {},
+  CancelledEdit: {}
+})
+
+// Stands in for the shared mark list, whose document keydown subscription
+// cancels Escape while a mark is being edited.
+const EmbeddedList = Html.component({
+  name: "EmbeddedList",
+  props: Schema.Struct({ cancelKey: Schema.String }),
+  model: Schema.Struct({ editing: Schema.Boolean }),
+  message: EmbeddedListMessage
+}).make({
+  init: () => ({ editing: false }),
+  update: {
+    PressedEdit: ($) => $.evolve({ editing: true }),
+    CancelledEdit: ($) => $.evolve({ editing: false })
+  },
+  subscriptions: ({ model, props }) =>
+    model.editing
+      ? [
+          HtmlSubscription.onDocument(
+            "keydown",
+            ({
+              key,
+              composing,
+              repeat,
+              ctrl,
+              meta,
+              editable,
+              defaultPrevented,
+              modal
+            }) => {
+              if (
+                composing || repeat || ctrl || meta || editable ||
+                defaultPrevented || modal
+              ) {
+                return undefined
+              }
+              if (key.toLowerCase() !== props.cancelKey.toLowerCase()) {
+                return undefined
+              }
+              return EmbeddedListMessage.CancelledEdit()
+            },
+            { preventDefault: true }
+          )
+        ]
+      : [],
+  view: (h, model) =>
+    h.div
+      .attr("data-testid", "embedded-list")
+      .children(
+        h.ul
+          .attr("data-testid", "embedded-list-notes")
+          .children(h.li.children("Check contrast")),
+        h.span
+          .attr("data-testid", "embedded-list-state")
+          .children(model.editing ? "editing" : "idle"),
+        h.button
+          .attr("data-testid", "embed-edit")
+          .on("click", EmbeddedListMessage.PressedEdit())
+          .children("Edit note")
+      )
+})
+
+const EmbeddedTooltip = Html.component({
+  name: "EmbeddedTooltip",
+  model: Schema.Null,
+  message: Schema.Never
+}).make({
+  init: () => null,
+  update: ($) => $.model,
+  view: (h) =>
+    h.div
+      .attr("data-testid", "embedded-tooltip")
+      .children(
+        Tooltip(h, {
+          props: { delay: 0 },
+          view: (tooltip) =>
+            h.div.children(
+              tooltip
+                .trigger(
+                  h.button
+                    .attr("id", "embedded-tip-trigger")
+                    .attr("aria-label", "Embedded hint")
+                )
+                .children("?"),
+              tooltip.positioner(h.div).children(
+                tooltip.popup(h.div).children(
+                  tooltip.arrow(h.div),
+                  "Embedded tooltip"
+                )
+              )
+            )
+        })
+      )
+})
+
 const HarnessMessage = UiSchema.TaggedEnum({
   FrameRequestedOpen: { reviewId: Schema.String },
   FrameRequestedBack: {},
@@ -157,6 +280,8 @@ const HarnessProps = Schema.Struct({
   ownScroll: Schema.optional(Schema.Boolean),
   lowerPanel: Schema.optional(Schema.Boolean),
   lowerText: Schema.optional(Schema.String),
+  focusReady: Schema.optional(Schema.Boolean),
+  embedded: Schema.optional(Schema.Boolean),
   popup: Schema.optional(
     Schema.Struct({
       sideOffset: Schema.optional(Schema.Number),
@@ -192,6 +317,9 @@ const Harness = Html.component({
         `${String(position)} / ${String(total)}`,
       formatWaiting: (count) => `${String(count)} waiting`,
       ownScroll: props.ownScroll === true,
+      ...(props.focusReady === undefined
+        ? {}
+        : { focusReady: props.focusReady }),
       ...(props.popup === undefined ? {} : { popup: props.popup }),
       ...(props.lowerPanel === true
         ? {
@@ -213,7 +341,14 @@ const Harness = Html.component({
           .attr("data-testid", "viewer-action")
           .on("click", HarnessMessage.ContentPressed())
           .children("Act on content"),
-        DraftControls(h, { props: { optionId: "compact" } })
+        DraftControls(h, { props: { optionId: "compact" } }),
+        MaximizedReader(h, {}),
+        ...(props.embedded === true
+          ? [
+              EmbeddedList(h, { props: { cancelKey: "Escape" } }),
+              EmbeddedTooltip(h, {})
+            ]
+          : [])
       ),
       panel: h.div.class("test-panel").children(
         h.span.attr("data-testid", "panel-content").children(props.panel)
@@ -231,6 +366,8 @@ interface FrameInput {
   readonly ownScroll?: boolean
   readonly lowerPanel?: boolean
   readonly lowerText?: string
+  readonly focusReady?: boolean
+  readonly embedded?: boolean
   readonly popup?: ReviewFramePopup
 }
 
@@ -243,6 +380,8 @@ const frameProps = (input: FrameInput): HarnessProps => ({
   ...(input.ownScroll === undefined ? {} : { ownScroll: input.ownScroll }),
   ...(input.lowerPanel === undefined ? {} : { lowerPanel: input.lowerPanel }),
   ...(input.lowerText === undefined ? {} : { lowerText: input.lowerText }),
+  ...(input.focusReady === undefined ? {} : { focusReady: input.focusReady }),
+  ...(input.embedded === undefined ? {} : { embedded: input.embedded }),
   ...(input.popup === undefined ? {} : { popup: input.popup })
 })
 
@@ -276,6 +415,18 @@ const draftValue = Locator.testId("draft-value")
 const viewerContent = Locator.testId("viewer-content")
 const panelContent = Locator.testId("panel-content")
 const lowerContent = Locator.testId("lower-content")
+const maximizedState = Locator.testId("maximized-state")
+const viewer = Locator.className("review-desk-review-frame-viewer")
+const embeddedListState = Locator.testId("embedded-list-state")
+const embeddedTooltip = Locator.testId("embedded-tooltip")
+const embeddedTooltipTrigger = Locator.inside(
+  embeddedTooltip,
+  HtmlLocator.role("button", { name: "Embedded hint" })
+)
+const embeddedTooltipContent = Locator.inside(
+  embeddedTooltip,
+  Locator.attr("data-slot", "tooltip-content")
+)
 
 const measured = Layer.merge(
   TestHost.layer(),
@@ -292,6 +443,49 @@ const measured = Layer.merge(
     })
   })
 )
+
+const keyEvents = Layer.merge(TestHost.layer(), TestGlobalEvents.layer)
+
+interface PressDetails {
+  readonly ctrl?: boolean | undefined
+  readonly meta?: boolean | undefined
+  readonly alt?: boolean | undefined
+  readonly repeat?: boolean | undefined
+  readonly editable?: boolean | undefined
+  readonly modal?: boolean | undefined
+}
+
+// Fires the key as a browser does: the document capture and bubble listeners
+// run first, then the window listeners see whether the document cancelled it.
+const pressKey = (key: string, details: PressDetails = {}) =>
+  Effect.gen(function*() {
+    const ctrl = details.ctrl ?? false
+    const meta = details.meta ?? false
+    const alt = details.alt ?? false
+    const repeat = details.repeat ?? false
+    const editable = details.editable ?? false
+    const modal = details.modal ?? false
+    const prevented = yield* TestGlobalEvents.fire("document", "keydown", {
+      key,
+      ctrl,
+      meta,
+      alt,
+      repeat,
+      editable,
+      modal
+    })
+    yield* TestGlobalEvents.fire("window", "keydown", {
+      key,
+      ctrl,
+      meta,
+      alt,
+      repeat,
+      editable,
+      modal,
+      defaultPrevented: prevented
+    })
+    yield* TestHost.settle
+  })
 
 describe("ReviewFrame", () => {
   it.effect("renders the header, badges, labels, slots and draft wiring", () =>
@@ -435,9 +629,9 @@ describe("ReviewFrame", () => {
       )
 
       yield* play.click(backButton)
-      yield* play.press("[")
-      yield* play.press("]")
-      yield* play.press("Escape")
+      yield* pressKey("[")
+      yield* pressKey("]")
+      yield* pressKey("Escape")
       expect(play.root.emitted).toStrictEqual([
         backEvent(),
         openEvent("r1"),
@@ -449,42 +643,35 @@ describe("ReviewFrame", () => {
         Harness,
         frameProps({ review: r2, reviews: waitingQueue })
       )
-      yield* guarded.press("[", { editable: true })
-      yield* guarded.expectIgnored()
-      yield* guarded.press("]", { repeat: true })
-      yield* guarded.expectIgnored()
-      yield* guarded.press("[", { meta: true })
-      yield* guarded.expectIgnored()
-      yield* guarded.press("]", { ctrl: true })
-      yield* guarded.expectIgnored()
-      yield* guarded.press("b", { alt: true, code: "KeyB" })
-      yield* guarded.expectIgnored()
-      yield* guarded.press("Escape", { modal: true })
-      yield* guarded.expectIgnored()
+      yield* pressKey("[", { editable: true })
+      yield* pressKey("]", { repeat: true })
+      yield* pressKey("[", { meta: true })
+      yield* pressKey("]", { ctrl: true })
+      yield* pressKey("b", { alt: true })
+      yield* pressKey("Escape", { modal: true })
       expect(guarded.root.emitted).toStrictEqual([])
-      yield* guarded.press("[", { alt: true, ctrl: true })
+      yield* pressKey("[", { alt: true, ctrl: true })
       expect(guarded.root.emitted).toStrictEqual([openEvent("r1")])
       yield* guarded.focus(Locator.testId("viewer-action"))
-      yield* guarded.press("]")
+      yield* pressKey("]")
       expect(guarded.root.emitted).toStrictEqual([openEvent("r1"), openEvent("r3")])
 
       const first = yield* HtmlPlay.make(
         Harness,
         frameProps({ review: r1, reviews: waitingQueue })
       )
-      yield* first.press("[")
-      yield* first.expectIgnored()
+      yield* pressKey("[")
       expect(first.root.emitted).toStrictEqual([])
-      yield* first.press("]")
+      yield* pressKey("]")
       expect(first.root.emitted).toStrictEqual([openEvent("r2")])
 
       const closed = yield* HtmlPlay.make(
         Harness,
         frameProps({ review: decided, reviews: [r3, decided, r1, r2] })
       )
-      yield* closed.press("]")
+      yield* pressKey("]")
       expect(closed.root.emitted).toStrictEqual([openEvent("r1")])
-    }).pipe(Effect.scoped, Effect.provide(TestHost.layer()))
+    }).pipe(Effect.scoped, Effect.provide(keyEvents))
   )
 
   it.effect("enters full screen, focuses the exit button and restores the focus", () =>
@@ -494,11 +681,13 @@ describe("ReviewFrame", () => {
         frameProps({ review: r2, reviews: waitingQueue })
       )
 
+      yield* play.expect(maximizedState).toHaveText("normal")
       yield* play.click(maximizeButton)
       yield* play.expect(
         HtmlLocator.role("heading", { level: 2, name: r2.title })
       ).toExist()
       yield* play.expect(exitButton).toBeFocused()
+      yield* play.expect(maximizedState).toHaveText("maximized")
       yield* play.expect(
         Locator.inside(exitButton, Locator.attr("data-slot", "kbd"))
       ).toHaveText(labels.escape)
@@ -509,20 +698,24 @@ describe("ReviewFrame", () => {
         Locator.className("review-desk-review-frame-side-maximized")
       ).toExist()
 
-      yield* play.press("[")
+      yield* pressKey("[")
       expect(play.root.emitted).toStrictEqual([openEvent("r1")])
+      yield* play.expect(maximizedState).toHaveText("maximized")
 
-      yield* play.press("Escape")
+      yield* pressKey("Escape")
       yield* play.expect(HtmlLocator.role("heading", { level: 2 })).toHaveCount(0)
       yield* play.expect(maximizedViewer).toHaveCount(0)
+      yield* play.expect(maximizedState).toHaveText("normal")
       yield* play.expect(side).toHaveAttribute("inert", false)
       yield* play.expect(side).toHaveAttribute("aria-hidden", false)
       yield* play.expect(maximizeButton).toBeFocused()
       expect(play.root.emitted).toStrictEqual([openEvent("r1")])
 
       yield* play.click(maximizeButton)
+      yield* play.expect(maximizedState).toHaveText("maximized")
       yield* play.click(exitButton)
       yield* play.expect(exitButton).toHaveCount(0)
+      yield* play.expect(maximizedState).toHaveText("normal")
       yield* play.expect(maximizeButton).toBeFocused()
 
       yield* play.click(backButton)
@@ -530,7 +723,7 @@ describe("ReviewFrame", () => {
         openEvent("r1"),
         backEvent()
       ])
-    }).pipe(Effect.scoped, Effect.provide(TestHost.layer()))
+    }).pipe(Effect.scoped, Effect.provide(keyEvents))
   )
 
   it.effect("lays out wide panels, the lower panel and the configured limits", () =>
@@ -634,7 +827,7 @@ describe("ReviewFrame", () => {
     }).pipe(Effect.scoped, Effect.provide(measured))
   )
 
-  it.effect("uses the narrow layout and removes the handles from keyboard resizing", () =>
+  it.effect("uses the narrow layout and shows the lower panel under the viewer", () =>
     Effect.gen(function*() {
       const play = yield* HtmlPlay.make(
         Harness,
@@ -642,7 +835,8 @@ describe("ReviewFrame", () => {
           review: r2,
           reviews: waitingQueue,
           wide: false,
-          lowerPanel: true
+          lowerPanel: true,
+          lowerText: "Lower marks"
         })
       )
 
@@ -650,7 +844,7 @@ describe("ReviewFrame", () => {
       yield* play.expect(
         Locator.className("review-desk-review-frame-wide")
       ).toHaveCount(0)
-      yield* play.expect(narrowMarks).toExist()
+      yield* play.expect(narrowMarks).toHaveCount(0)
       yield* play.expect(
         Locator.className("review-desk-review-frame-side-narrow")
       ).toExist()
@@ -658,16 +852,25 @@ describe("ReviewFrame", () => {
         "aria-disabled": "true",
         tabindex: false
       })
-      yield* play.expect(marksSeparator).toHaveAttributes({
-        "aria-disabled": "true",
-        tabindex: false
-      })
+      yield* play.expect(marksSeparator).toHaveCount(0)
+      yield* play.expect(Locator.attr("data-slot", "resizable-panel-group"))
+        .toHaveCount(1)
+      yield* play.expect(Locator.attr("data-slot", "resizable-panel"))
+        .toHaveCount(2)
       yield* play.expect(
         HtmlLocator.role("heading", { level: 1, name: r2.title })
       ).toBeFocused()
       yield* play.expect(viewerContent).toHaveText("Viewer content")
       yield* play.expect(panelContent).toHaveText("Marks panel")
-      yield* play.expect(lowerContent).toHaveText("Lower content")
+      yield* play.expect(lowerContent).toHaveText("Lower marks")
+      yield* play.expect(Locator.inside(viewer, lowerContent)).toExist()
+      yield* play.expect(Locator.inside(side, lowerContent)).toHaveCount(0)
+      yield* play.expect(
+        Locator.inside(
+          viewer,
+          Locator.className("review-desk-review-frame-lower-narrow")
+        )
+      ).toExist()
       expect(play.root.emitted).toStrictEqual([])
     }).pipe(Effect.scoped, Effect.provide(measured))
   )
@@ -688,6 +891,7 @@ describe("ReviewFrame", () => {
       yield* play.click(Locator.testId("pick-draft"))
       yield* play.expect(draftValue).toHaveText("compact")
       yield* play.expect(maximizedViewer).toExist()
+      yield* play.expect(maximizedState).toHaveText("maximized")
 
       play.root.setProps(
         frameProps({
@@ -705,11 +909,103 @@ describe("ReviewFrame", () => {
       ).toBeFocused()
       yield* play.expect(HtmlLocator.role("heading", { level: 2 })).toHaveCount(0)
       yield* play.expect(maximizedViewer).toHaveCount(0)
+      yield* play.expect(maximizedState).toHaveText("normal")
       yield* play.expect(draftValue).toHaveText("none")
       yield* play.expect(Locator.inside(queueNavigation, Locator.tag("span")))
         .toHaveText("1 / 3")
       expect(play.root.emitted).toStrictEqual([])
     }).pipe(Effect.scoped, Effect.provide(TestHost.layer()))
+  )
+
+  it.effect("waits for the caller's readiness before focusing the title", () =>
+    Effect.gen(function*() {
+      const play = yield* HtmlPlay.make(
+        Harness,
+        frameProps({
+          review: r2,
+          reviews: waitingQueue,
+          focusReady: false
+        })
+      )
+      const secondTitle = HtmlLocator.role("heading", {
+        level: 1,
+        name: r2.title
+      })
+
+      yield* play.expect(secondTitle).toExist()
+      yield* play.expect(secondTitle).toBeFocused(false)
+
+      play.root.setProps(
+        frameProps({ review: r2, reviews: waitingQueue, focusReady: false })
+      )
+      yield* play.expect(secondTitle).toBeFocused(false)
+
+      play.root.setProps(
+        frameProps({ review: r2, reviews: waitingQueue, focusReady: true })
+      )
+      yield* play.expect(secondTitle).toBeFocused()
+
+      play.root.setProps(
+        frameProps({ review: r1, reviews: waitingQueue, focusReady: false })
+      )
+      const firstTitle = HtmlLocator.role("heading", {
+        level: 1,
+        name: r1.title
+      })
+      yield* play.expect(firstTitle).toExist()
+      yield* play.expect(firstTitle).toBeFocused(false)
+
+      play.root.setProps(
+        frameProps({ review: r1, reviews: waitingQueue, focusReady: true })
+      )
+      yield* play.expect(firstTitle).toBeFocused()
+      expect(play.root.emitted).toStrictEqual([])
+    }).pipe(Effect.scoped, Effect.provide(TestHost.layer()))
+  )
+
+  it.effect("does not take Escape from an inner document listener beside the embedded tooltip", () =>
+    Effect.gen(function*() {
+      const play = yield* HtmlPlay.make(
+        Harness,
+        frameProps({
+          review: r2,
+          reviews: waitingQueue,
+          embedded: true
+        })
+      )
+      const title = HtmlLocator.role("heading", { level: 1, name: r2.title })
+
+      yield* play.focus(embeddedTooltipTrigger)
+      yield* play.expect(embeddedTooltipContent).toHaveAttribute("data-open")
+      yield* play.click(Locator.testId("embed-edit"))
+      yield* play.expect(embeddedListState).toHaveText("editing")
+      yield* play.focus(embeddedTooltipTrigger)
+      yield* play.expect(embeddedTooltipContent).toHaveAttribute("data-open")
+
+      const prevented = yield* TestGlobalEvents.fire("document", "keydown", {
+        key: "Escape"
+      })
+      expect(prevented).toBe(true)
+      yield* TestGlobalEvents.fire("window", "keydown", {
+        key: "Escape",
+        ctrl: false,
+        meta: false,
+        alt: false,
+        repeat: false,
+        editable: false,
+        defaultPrevented: prevented
+      })
+      yield* TestHost.settle
+
+      yield* play.expect(embeddedListState).toHaveText("idle")
+      yield* play.expect(title).toExist()
+      expect(play.root.emitted).toStrictEqual([])
+
+      yield* play.blur(embeddedTooltipTrigger)
+      yield* play.expect(embeddedTooltipContent).toHaveAttribute("data-closed")
+      yield* pressKey("Escape")
+      expect(play.root.emitted).toStrictEqual([backEvent()])
+    }).pipe(Effect.scoped, Effect.provide(keyEvents))
   )
 })
 

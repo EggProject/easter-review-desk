@@ -123,6 +123,11 @@ export const reviewExampleSnapshot = {
   issues: [{ key: reviewExampleIssueKey, title: reviewExampleIssueTitle }]
 }
 
+export const reviewExampleQueue: ReadonlyArray<Review> = [
+  { ...reviewExampleReview, createdAt: "2025-12-31T23:59:59.000Z" },
+  { ...reviewExampleReview, id: "review-2", title: reviewExampleIssueTitle }
+]
+
 const reviewAuthorLabelsSchema = Schema.Struct({
   agent: Schema.NonEmptyString,
   user: Schema.NonEmptyString,
@@ -200,6 +205,7 @@ const reviewStatusLabelsSchema = Schema.Struct({
 })
 
 const reviewTemplatesSchema = Schema.Struct({
+  position: Schema.NonEmptyString,
   comments: Schema.NonEmptyString,
   rounds: Schema.NonEmptyString,
   round: Schema.NonEmptyString
@@ -212,6 +218,12 @@ const reviewTemplatesSchema = Schema.Struct({
  */
 export const ReviewExampleLabels = Schema.Struct({
   language: Language,
+  leave: Schema.Struct({
+    title: Schema.NonEmptyString,
+    description: Schema.NonEmptyString,
+    stay: Schema.NonEmptyString,
+    discard: Schema.NonEmptyString
+  }),
   frame: reviewFrameLabelsSchema,
   sidePanel: reviewSidePanelLabelsSchema,
   statuses: reviewStatusLabelsSchema,
@@ -225,7 +237,7 @@ export const ReviewExampleLabels = Schema.Struct({
 })
 export type ReviewExampleLabels = typeof ReviewExampleLabels.Type
 
-type ReviewTemplateKey = "review.comments" | "review.rounds" | "review.round"
+type ReviewTemplateKey = "review.position" | "review.comments" | "review.rounds" | "review.round"
 
 function translationTemplate(
   translations: i18n,
@@ -295,6 +307,12 @@ export async function reviewExampleLabels(
   const now = translate("navigation.time.now")
   return {
     language,
+    leave: {
+      title: translate("leave.title"),
+      description: translate("leave.description"),
+      stay: translate("leave.stay"),
+      discard: translate("leave.discard")
+    },
     frame: {
       back: translate("review.back"),
       full: translate("review.full"),
@@ -356,6 +374,7 @@ export async function reviewExampleLabels(
     waitingZero: stripPartTags(translate("review.waiting", { count: 0 })),
     sentNow: translate("review.sent", { time: now }),
     templates: {
+      position: translationTemplate(translations, language, "review.position"),
       comments: translationTemplate(translations, language, "review.comments"),
       rounds: translationTemplate(translations, language, "review.rounds"),
       round: translationTemplate(translations, language, "review.round")

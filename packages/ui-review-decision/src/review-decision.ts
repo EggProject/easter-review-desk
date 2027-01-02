@@ -93,15 +93,19 @@ export type ReviewDecisionProps = typeof ReviewDecisionProps.Type
 
 /**
  * The parent receives the decision intent: the outcome, the trimmed note and,
- * for an accepted outcome, the selected option's id. The package sends no
- * network request itself.
+ * for an accepted outcome, the selected option's id. It also receives every
+ * change of the comment text, including the empty text when the panel clears
+ * its draft on leaving `waiting-user`, on another review or on a new round, so
+ * the parent can report the non-blank note to the leave guard. The package
+ * sends no network request itself.
  */
 export const ReviewDecisionEvents = UiSchema.TaggedEnum({
   RequestedDecision: {
     outcome: Outcome,
     note: Schema.String,
     optionId: Schema.optional(Schema.String)
-  }
+  },
+  ChangedNote: { note: Schema.String }
 })
 export type ReviewDecisionEvents = typeof ReviewDecisionEvents.Type
 
@@ -115,6 +119,18 @@ const ReviewDecisionMessage = UiSchema.TaggedEnum({
 const ReviewDecisionModel = Schema.Struct({
   note: Schema.String
 })
+
+const lastRoundKey = (review: Review): string => {
+  const last = review.rounds[review.rounds.length - 1]
+  return `${String(review.rounds.length)}:${
+    last === undefined ? "" : String(last.n)
+  }`
+}
+
+const resetsNote = (review: Review, previous: Review): boolean =>
+  review.id !== previous.id ||
+  (previous.status === "waiting-user" && review.status !== "waiting-user") ||
+  lastRoundKey(review) !== lastRoundKey(previous)
 
 const requestedDecision = (
   review: Review,
@@ -141,7 +157,10 @@ const requestedDecision = (
  * renders the option radio group, the comment field, the three decision
  * buttons and their hints; every option and comment edit is kept in the
  * component and the selected option lives in the nearest
- * `ReviewDraftProvider`. A confirmed decision is reported as
+ * `ReviewDraftProvider`. Every comment edit is reported as `ChangedNote`; the
+ * note stays while the same decision is shown and resets to empty, reporting
+ * `ChangedNote` with an empty text, when the review changes, the status leaves
+ * `waiting-user` or a new round arrives. A confirmed decision is reported as
  * `RequestedDecision`; the parent records it. For every other status it shows
  * the outcome and the supplied decision summary. The panel starts no network
  * request.
@@ -159,17 +178,23 @@ export const ReviewDecision = Html.component({
 }).make({
   init: () => ({ note: "" }),
   onPropsChange: (props, previous) =>
-    props.review.id === previous.review.id
-      ? undefined
-      : ReviewDecisionMessage.ChangedReview(),
+    resetsNote(props.review, previous.review)
+      ? ReviewDecisionMessage.ChangedReview()
+      : undefined,
   update: {
     PickedOption: ($, { optionId }) =>
       $.send(
         ReviewDraftProvider,
         ReviewDraftProviderMessage.SelectedOption({ optionId })
       ),
-    ChangedNote: ($, { note }) => $.evolve({ note }),
-    ChangedReview: ($) => $.evolve({ note: "" }),
+    ChangedNote: ($, { note }) =>
+      $.evolve({ note }).emit(ReviewDecisionEvents.ChangedNote({ note })),
+    ChangedReview: ($) =>
+      $.model.note === ""
+        ? $.model
+        : $.evolve({ note: "" }).emit(
+            ReviewDecisionEvents.ChangedNote({ note: "" })
+          ),
     ConfirmedDecision: ($, { outcome }) => {
       if ($.props.sending === true || $.props.blocked === true) return $.model
       const optionId = $.reads.reviewDraft.optionId ?? undefined

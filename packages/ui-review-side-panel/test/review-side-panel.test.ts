@@ -236,6 +236,7 @@ const SideHarnessMessage = UiSchema.TaggedEnum({
     note: Schema.String,
     optionId: Schema.optional(Schema.String)
   },
+  DecisionNoteEdited: { note: Schema.String },
   CommentEdited: { text: Schema.String },
   CommentRequested: { text: Schema.String },
   SlotPressed: {}
@@ -248,6 +249,7 @@ const SideHarnessEvents = UiSchema.TaggedEnum({
     note: Schema.String,
     optionId: Schema.optional(Schema.String)
   },
+  ChangedNote: { note: Schema.String },
   ChangedComment: { text: Schema.String },
   RequestedComment: { text: Schema.String },
   SlotPressed: {}
@@ -281,6 +283,7 @@ const SideHarness = Html.component({
   update: {
     TabSelected: ($, { tab }) =>
       $.emit(SideHarnessEvents.SelectedTab({ tab })),
+    DecisionNoteEdited: ($, { note }) => $.emit(SideHarnessEvents.ChangedNote({ note })),
     DecisionRequested: ($, { outcome, note, optionId }) =>
       $.emit(
         SideHarnessEvents.RequestedDecision({
@@ -347,6 +350,7 @@ const SideHarness = Html.component({
           onEmit: {
             SelectedTab: ({ tab }) =>
               SideHarnessMessage.TabSelected({ tab }),
+            ChangedNote: ({ note }) => SideHarnessMessage.DecisionNoteEdited({ note }),
             RequestedDecision: ({ outcome, note, optionId }) =>
               SideHarnessMessage.DecisionRequested({
                 outcome,
@@ -657,6 +661,7 @@ describe("ReviewSidePanel", () => {
       yield* play.expect(commentNote).toHaveValue("Keep comment note")
 
       expect(play.root.emitted).toStrictEqual([
+        SideHarnessEvents.ChangedNote({ note: "Keep decision note" }),
         selectedTab("comments"),
         changedComment("Keep comment note"),
         selectedTab("rounds"),
@@ -689,6 +694,7 @@ describe("ReviewSidePanel", () => {
       yield* play.expect(sendButton).toBeDisabled()
 
       expect(play.root.emitted).toStrictEqual([
+        SideHarnessEvents.ChangedNote({ note: "  Ship compact  " }),
         requestedDecision({
           outcome: "accepted",
           note: "Ship compact",
@@ -768,7 +774,9 @@ describe("ReviewSidePanel", () => {
       ).toHaveCount(0)
 
       expect(play.root.emitted).toStrictEqual([
+        SideHarnessEvents.ChangedNote({ note: "Old note" }),
         selectedTab("rounds"),
+        SideHarnessEvents.ChangedNote({ note: "" }),
         selectedTab("decision"),
         selectedTab("facts")
       ])
@@ -886,6 +894,7 @@ describe("ReviewSidePanel", () => {
       yield* play.expect(commentNote).toBeFocused()
 
       expect(play.root.emitted).toStrictEqual([
+        SideHarnessEvents.ChangedNote({ note: "Blocked note" }),
         selectedTab("comments"),
         changedComment("Hold on")
       ])

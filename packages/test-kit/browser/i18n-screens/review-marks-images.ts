@@ -16,7 +16,7 @@ export async function reviewImages(page: Page, language: Language, mode: Mode, s
 
   await expect(page.getByRole("tab")).toHaveCount(4)
   // Fit the whole stacked layout at the side panel width, then verify the desktop split.
-  await page.setViewportSize({ width: extensionSettings.panel.width, height: 1120 })
+  await page.setViewportSize({ width: extensionSettings.panel.width, height: extensionSettings.stackedReviewHeight })
   const separator = page.getByRole("separator")
   await expect(separator).toHaveCount(0)
   const stacked = await controlPixels(page, 0)

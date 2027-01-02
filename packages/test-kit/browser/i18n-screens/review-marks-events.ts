@@ -133,18 +133,63 @@ async function noteCaretAtEnd(field: Locator): Promise<boolean> {
   )
 }
 
+type RectangleBox = {
+  readonly x: number
+  readonly y: number
+  readonly width: number
+  readonly height: number
+}
+
+type NormalizedRectangle = {
+  readonly x: number
+  readonly y: number
+  readonly w: number
+  readonly h: number
+}
+
+function escapeRegularExpression(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+}
+
+function rectangleInPicture(
+  picture: RectangleBox,
+  rectangle: NormalizedRectangle
+): RectangleBox {
+  return {
+    x: picture.x + rectangle.x * picture.width,
+    y: picture.y + rectangle.y * picture.height,
+    width: rectangle.w * picture.width,
+    height: rectangle.h * picture.height
+  }
+}
+
+async function expectRectangleWithin(
+  locator: Locator,
+  expected: RectangleBox,
+  tolerancePx: number
+): Promise<void> {
+  const actual = await locator.boundingBox()
+  if (actual === null) throw new Error("Missing drawn rectangle")
+  expect(Math.abs(actual.x - expected.x)).toBeLessThanOrEqual(tolerancePx)
+  expect(Math.abs(actual.y - expected.y)).toBeLessThanOrEqual(tolerancePx)
+  expect(Math.abs(actual.width - expected.width)).toBeLessThanOrEqual(tolerancePx)
+  expect(Math.abs(actual.height - expected.height)).toBeLessThanOrEqual(tolerancePx)
+}
+
 /**
  * Drives the marks screen through selection, editing, cancelling, saving,
- * color and shape changes, and deletion. Every step waits on the resulting
- * DOM state, attribute, accessible name or focus; the texts and expected data
- * live in the review-marks fixture. Works unchanged on the React reference,
- * the Effect UI web test screen and the Effect UI extension pages.
+ * color and shape changes, deletion and drawing a new rectangle with the
+ * mouse. Every step waits on the resulting DOM state, attribute, accessible
+ * name, focus or measured rectangle; the texts and expected data live in the
+ * review-marks fixture. Works unchanged on the React reference, the Effect UI
+ * web test screen and the Effect UI extension pages.
  */
 export async function useMarks(page: Page, language: Language): Promise<void> {
   const fixture = await reviewMarksFixture(language)
   const { marks } = fixture
   const agent = reviewMarksSample.marks.agent
   const user = reviewMarksSample.marks.user
+  const drawing = reviewMarksSample.drawing
   const cancelled = reviewMarksSample.cancelledEdit
   const saved = reviewMarksSample.savedEdit
 
@@ -365,6 +410,58 @@ export async function useMarks(page: Page, language: Language): Promise<void> {
     page.getByRole("button", { name: marks.deleteLabel(user.n), exact: true })
   ).toHaveCount(0)
   await expect(page.getByText(saved.note, { exact: true })).toHaveCount(0)
+
+  // The real draw toggle shows the sample draft; a real mouse drag replaces
+  // it with the dragged rectangle.
+  const drawToggle = page.getByRole("button", {
+    name: marks.draw,
+    exact: true
+  })
+  await expect(drawToggle).toHaveAttribute("aria-pressed", "false")
+  await drawToggle.click()
+  await expect(drawToggle).toHaveAttribute("aria-pressed", "true")
+  const picture = page.locator(
+    '[data-example="picture-mark-overlay"] .control-example-picture'
+  )
+  await picture.scrollIntoViewIfNeeded()
+  const draft = page.locator("[data-mark-draft]")
+  await expect(draft).toHaveCount(1)
+  await expect(draft).toBeVisible()
+  const pictureBox = await picture.boundingBox()
+  if (pictureBox === null) throw new Error("Missing mark picture")
+  await expectRectangleWithin(
+    draft,
+    rectangleInPicture(pictureBox, drawing.initial),
+    drawing.tolerancePx
+  )
+  const startPoint = {
+    x: Math.round(pictureBox.x + drawing.from.x * pictureBox.width),
+    y: Math.round(pictureBox.y + drawing.from.y * pictureBox.height)
+  }
+  const endPoint = {
+    x: Math.round(pictureBox.x + drawing.to.x * pictureBox.width),
+    y: Math.round(pictureBox.y + drawing.to.y * pictureBox.height)
+  }
+  const drawnRectangle: RectangleBox = {
+    x: Math.min(startPoint.x, endPoint.x),
+    y: Math.min(startPoint.y, endPoint.y),
+    width: Math.abs(endPoint.x - startPoint.x),
+    height: Math.abs(endPoint.y - startPoint.y)
+  }
+  const preview = page.locator("[data-mark-preview]")
+  await expect(preview).toHaveCount(0)
+  await page.mouse.move(startPoint.x, startPoint.y)
+  await page.mouse.down()
+  await page.mouse.move(endPoint.x, endPoint.y)
+  await expect(preview).toHaveCount(1)
+  await expect(preview).toBeVisible()
+  await expectRectangleWithin(preview, drawnRectangle, drawing.tolerancePx)
+  await page.mouse.up()
+  await expect(preview).toHaveCount(0)
+  await expect(draft).toBeVisible()
+  await expectRectangleWithin(draft, drawnRectangle, drawing.tolerancePx)
+  await expect(drawToggle).toHaveAttribute("aria-pressed", "true")
+  await expect(page.getByRole("listitem")).toHaveCount(1)
 }
 
 function reviewHeader(page: Page, title: string): Locator {
@@ -383,11 +480,12 @@ function reviewPanel(page: Page, name: string): Locator {
 
 /**
  * Drives the review screen through its tabs, the decision form and its draft,
- * a new comment, the facts, and the submitted decision. Selection moves by
- * keyboard on the tabs and by click elsewhere. The submitted decision and
- * comment must be answered by the caller's mocked routes with the fixture's
- * `reviewMarksResponses`. Works unchanged on the React reference, the Effect
- * UI web test screen and the Effect UI extension pages.
+ * full screen with both exits, a new comment, the facts, and the submitted
+ * decision. Selection moves by keyboard on the tabs and by click elsewhere.
+ * The submitted decision and comment must be answered by the caller's mocked
+ * routes with the fixture's `reviewMarksResponses`. Works unchanged on the
+ * React reference, the Effect UI web test screen and the Effect UI extension
+ * pages.
  */
 export async function useReview(page: Page, language: Language): Promise<void> {
   const fixture = await reviewMarksFixture(language)
@@ -510,6 +608,68 @@ export async function useReview(page: Page, language: Language): Promise<void> {
   await expect(
     decisionPanelInitial.getByText(labels.sidePanel.decision.optionHint)
   ).toHaveCount(0)
+
+  // Full screen from the header before the note: the maximized bar shows the
+  // title and the visible exit with its Escape hint. Escape and the exit
+  // button both restore the same decision state.
+  const maximize = page.getByRole("button", {
+    name: labels.frame.full,
+    exact: true
+  })
+  const exitFullScreen = page.getByRole("button", { name: labels.frame.exit })
+  const maximizedTitle = page.getByRole("heading", {
+    level: 2,
+    name: sample.title,
+    exact: true
+  })
+  const viewerImage = page.locator(".review-example-viewer-image")
+  const fullScreenFocus = new RegExp(
+    "^(?:" +
+      escapeRegularExpression(labels.frame.full) +
+      "|" +
+      escapeRegularExpression(labels.frame.exit) +
+      ")"
+  )
+  const expectRestoredReview = async () => {
+    await expect(decisionTab).toHaveAttribute("aria-selected", "true")
+    await expect(decisionPanelInitial).toBeVisible()
+    await expect(compactRadio).toHaveAttribute("aria-checked", "true")
+    await expect(otherRadio).toHaveAttribute("aria-checked", "false")
+    await expect(decisionNote).toHaveValue("")
+    await expect(accept).toBeEnabled()
+    await expect(change).toBeDisabled()
+    await expect(reject).toBeDisabled()
+    await expect(
+      decisionPanelInitial.getByText(labels.sidePanel.decision.noteHint, {
+        exact: true
+      })
+    ).toBeVisible()
+    await expect(viewerImage).toBeVisible()
+  }
+  const expectFullScreen = async () => {
+    await expect(maximizedTitle).toBeVisible()
+    await expect(exitFullScreen).toBeVisible()
+    await expect(exitFullScreen).toContainText(labels.frame.escape)
+    await expect(viewerImage).toBeVisible()
+    await expect(decisionPanelInitial).toBeHidden()
+    await expect(decisionTab).toBeHidden()
+    await expect(page.locator(":focus")).toHaveAccessibleName(fullScreenFocus)
+  }
+  await expect(exitFullScreen).toHaveCount(0)
+  await expect(maximizedTitle).toHaveCount(0)
+  await maximize.click()
+  await expectFullScreen()
+  await page.keyboard.press("Escape")
+  await expect(exitFullScreen).toHaveCount(0)
+  await expect(maximizedTitle).toHaveCount(0)
+  await expect(maximize).toBeFocused()
+  await expectRestoredReview()
+  await maximize.press("Enter")
+  await expectFullScreen()
+  await exitFullScreen.click()
+  await expect(exitFullScreen).toHaveCount(0)
+  await expect(maximizedTitle).toHaveCount(0)
+  await expectRestoredReview()
 
   await decisionNote.fill(sample.decision.note)
   await expect(decisionNote).toHaveValue(sample.decision.note)

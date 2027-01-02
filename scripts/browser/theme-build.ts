@@ -3,6 +3,7 @@ import { access, cp, mkdir, mkdtemp, readdir, rm, symlink, writeFile } from "nod
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import webSettings from "../../apps/web/config.json" with { type: "json" }
+import { settings as screenSettings } from "../../packages/test-kit/browser/i18n-screens/config.ts"
 import { bundleArgs } from "../../packages/test-kit/browser/inbox/bundle.ts"
 import { suite as bundleSettings } from "../../packages/test-kit/browser/inbox/config.ts"
 import { settings } from "../../packages/test-kit/browser/theme-screens/settings.ts"
@@ -64,6 +65,16 @@ async function buildCopy(destination: string, variant: Page) {
     // Only the isolated build mounts the new controls at the production entrypoints.
     const wrapper = controlsPage ? (extension ? "wxt.config.ts" : "vite.config.ts") : "probe.config.ts"
     if (controlsPage) {
+      await writeFile(join(directory, "public/review-settings.json"), JSON.stringify({
+        layout: {
+          ...webSettings.review,
+          upperPct: webSettings.nested.firstPct,
+          upperMinPct: webSettings.nested.minPct
+        },
+        popup: webSettings.popup,
+        initialTab: webSettings.reviewTab,
+        wideQuery: "(min-width: " + String(screenSettings.reviewWideWidth) + "px)"
+      }))
       await cp(join(root, project, "test/controls.ts"), join(directory, "test/controls.ts"))
       await cp(join(root, "packages/test-kit/fixtures/prototype/media/recording.mp4"), join(directory, "public/recording.mp4"))
       if (extension) {

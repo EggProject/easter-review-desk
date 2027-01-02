@@ -25,7 +25,7 @@ export interface ReviewNavigationOptions<Msg> {
 }
 
 /**
- * The keyboard facts the frame acts on. A document `keydown` payload of
+ * The keyboard facts the frame acts on. A window `keydown` payload of
  * `effect/ui/html` satisfies it.
  */
 export interface NavigationKeyPayload {
@@ -40,7 +40,7 @@ export interface NavigationKeyPayload {
 }
 
 /**
- * The frame action a document key requests. `[` and `]` step to the previous
+ * The frame action a window key requests. `[` and `]` step to the previous
  * and next waiting review, and Escape back. Keys typed into an editable
  * field, events already handled, events while a modal is open, repeats and
  * shortcuts with Meta, Control or Alt (except Alt with a symbol key) are

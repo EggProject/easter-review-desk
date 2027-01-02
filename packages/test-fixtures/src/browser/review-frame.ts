@@ -6,11 +6,9 @@ import {
 import type { Language } from "@easter-review-desk/domain-schemas/domain-schemas"
 import { Outcome, Review } from "@easter-review-desk/domain-schemas/review"
 import type { Comment } from "@easter-review-desk/domain-schemas/review"
-import { ReviewFrame } from "@easter-review-desk/ui-review-frame/review-frame"
-import type {
-  ReviewFrameLabels,
-  ReviewFrameLayout
-} from "@easter-review-desk/ui-review-frame/review-frame"
+import { leaveResult } from "@easter-review-desk/review-state/lib/leave-guard"
+import { AlertDialog } from "@easter-review-desk/ui-alert-dialog/alert-dialog"
+import { ReviewFrame, ReviewFrameLayout, ReviewFramePopup, type ReviewFrameLabels } from "@easter-review-desk/ui-review-frame/review-frame"
 import { ReviewSidePanel } from "@easter-review-desk/ui-review-side-panel/review-side-panel"
 import type { ReviewSidePanelLabels } from "@easter-review-desk/ui-review-side-panel/review-side-panel"
 import type { ReviewDecisionSummary } from "@easter-review-desk/ui-review-decision/review-decision"
@@ -29,30 +27,27 @@ import {
   reviewExampleIssueTitle,
   reviewExampleLabels,
   reviewExampleNow,
+  reviewExampleQueue,
   reviewExampleReview,
   reviewExampleViewerClass,
   reviewExampleViewerImageClass,
   ReviewExampleLabels
 } from "./review-decisions.ts"
 
-// Mirrors the web application settings for the comparison sample:
-// apps/web/config.json review, nested, popup and reviewTab, and the
-// (min-width: 900px) layout breakpoint of useWideLayout.
-const reviewExampleFrameLayout: ReviewFrameLayout = {
-  viewerPct: 68,
-  viewerMinPct: 28,
-  sideMinPx: 210,
-  upperPct: 55,
-  upperMinPct: 20
-}
-const reviewExamplePopup = { sideOffset: 4, alignOffset: 0 }
-const reviewExampleWideQuery = "(min-width: 900px)"
-const reviewExampleInitialTab = "decision"
+const ReviewSettings = Schema.Struct({
+  layout: ReviewFrameLayout,
+  popup: ReviewFramePopup,
+  wideQuery: Schema.NonEmptyString,
+  initialTab: Schema.Literals(["decision", "comments", "rounds", "facts"])
+})
 
 const EXAMPLE_DECISION_ID = "review-example-decision"
 const EXAMPLE_COMMENT_PREFIX = "review-example-comment-"
 
 const ReviewExampleProps = Schema.Struct({
+  settings: ReviewSettings,
+  paired: Schema.Boolean,
+  initiallyReady: Schema.Boolean,
   labels: ReviewExampleLabels,
   review: Review,
   initialWide: Schema.Boolean
@@ -62,10 +57,18 @@ const ReviewExampleModel = Schema.Struct({
   review: Review,
   decision: Schema.optional(Decision),
   commentText: Schema.String,
+  decisionNote: Schema.String,
+  pending: Schema.NullOr(Review),
+  ready: Schema.Boolean,
   wide: Schema.Boolean
 })
 
 const ReviewExampleMessage = UiSchema.TaggedEnum({
+  OpenedReview: { reviewId: Schema.String },
+  ChangedNote: { note: Schema.String },
+  Ready: {},
+  Stay: {},
+  Discard: {},
   ChangedWide: { wide: Schema.Boolean },
   ChangedComment: { text: Schema.String },
   RequestedComment: { text: Schema.String },
@@ -116,18 +119,30 @@ function applyExampleDecision(review: Review, decision: Decision): Review {
   }
 }
 
+const initialReview = (review: Review, wide: boolean, ready: boolean) => ({
+  review, ready, commentText: "", decisionNote: "", pending: null, wide
+})
+
 const ReviewExample = Html.component({
   name: "ReviewExample",
   props: ReviewExampleProps,
   model: ReviewExampleModel,
   message: ReviewExampleMessage
 }).make({
-  init: ($) => ({
-    review: $.props.review,
-    commentText: "",
-    wide: $.props.initialWide
-  }),
+  init: ($) => initialReview($.props.review, $.props.initialWide, $.props.initiallyReady),
   update: {
+    OpenedReview: ($, { reviewId }) => {
+      const review = reviewExampleQueue.find((entry) => entry.id === reviewId)
+      if (review === undefined || !$.props.paired) return $.model
+      const hasNote = $.model.decisionNote.trim() || $.model.commentText.trim()
+      return leaveResult([hasNote ? "note" : null], "screen") === "ask"
+        ? $.evolve({ pending: review })
+        : initialReview(review, $.model.wide, $.model.ready)
+    },
+    ChangedNote: ($, { note }) => $.evolve({ decisionNote: note }),
+    Ready: ($) => $.evolve({ ready: true }),
+    Stay: ($) => $.evolve({ pending: null }),
+    Discard: ($) => $.model.pending === null ? $.model : initialReview($.model.pending, $.model.wide, $.model.ready),
     ChangedWide: ($, { wide }) =>
       wide === $.model.wide ? $.model : $.evolve({ wide }),
     ChangedComment: ($, { text }) => $.evolve({ commentText: text }),
@@ -159,9 +174,12 @@ const ReviewExample = Html.component({
       })
     }
   },
-  subscriptions: () => [
+  subscriptions: ({ props, model }) => [
+    ...(model.ready ? [] : [
+      HtmlSubscription.onCustomEvent("splash-removed", () => ReviewExampleMessage.Ready())
+    ]),
     HtmlSubscription.onMediaQuery(
-      reviewExampleWideQuery,
+      props.settings.wideQuery,
       (wide) => ReviewExampleMessage.ChangedWide({ wide })
     )
   ],
@@ -228,7 +246,8 @@ const ReviewExample = Html.component({
             notes: decision.note ? [decision.note] : [],
             waiting: labels.now
           }
-    const viewer = h.div.class(reviewExampleViewerClass).children(
+    const lowerPanel = h.span.attr("data-example", "lower-panel").children(reviewExampleIssueTitle)
+    const viewer = h.div.class(reviewExampleViewerClass).attr("data-example", "review-content").children(
       h.img
         .class(reviewExampleViewerImageClass)
         .attrs({
@@ -236,22 +255,38 @@ const ReviewExample = Html.component({
           alt: "",
           width: "640",
           height: "360"
-        })
+        }),
+      h.props.paired ? AlertDialog(h, {
+        props: {
+          open: model.pending !== null,
+          title: labels.leave.title,
+          description: labels.leave.description,
+          cancel: labels.leave.stay,
+          confirm: labels.leave.discard
+        },
+        onEmit: {
+          Cancelled: () => ReviewExampleMessage.Stay(),
+          Confirmed: () => ReviewExampleMessage.Discard(),
+          Settled: () => undefined
+        }
+      }) : undefined
     )
     return ReviewFrame(h, {
       review,
-      reviews: [review],
+      reviews: h.props.paired ? reviewExampleQueue : [review],
+      ...(h.props.paired ? { lowerPanel } : {}),
       wide: model.wide,
-      layout: reviewExampleFrameLayout,
+      layout: h.props.settings.layout,
+      focusReady: model.ready,
       labels: frameLabels,
-      formatPosition: () => labels.positionOne,
+      formatPosition: (index, total) => formatReviewTemplate(labels.templates.position, { index, total }, labels.language),
       formatWaiting: () => labels.waitingZero,
-      popup: reviewExamplePopup,
+      popup: h.props.settings.popup,
       children: viewer,
       panel: ReviewSidePanel(h, {
         review,
         labels: sidePanelLabels,
-        initialTab: reviewExampleInitialTab,
+        initialTab: h.props.settings.initialTab,
         ...(decision === undefined ? {} : { decision }),
         ...(decisionSummary === undefined
           ? {}
@@ -260,13 +295,14 @@ const ReviewExample = Html.component({
         commentText: model.commentText,
         rounds,
         facts,
-        popup: reviewExamplePopup,
+        popup: h.props.settings.popup,
         formatComments: (total) =>
           formatReviewTab(labels.templates.comments, total, labels.language),
         formatRounds: (total) =>
           formatReviewTab(labels.templates.rounds, total, labels.language),
         onEmit: {
           SelectedTab: () => undefined,
+          ChangedNote: ({ note }) => ReviewExampleMessage.ChangedNote({ note }),
           RequestedDecision: ({ outcome, note, optionId }) =>
             ReviewExampleMessage.RequestedDecision({
               outcome,
@@ -280,7 +316,7 @@ const ReviewExample = Html.component({
         }
       }),
       onEmit: {
-        RequestedOpenReview: () => undefined,
+        RequestedOpenReview: ({ reviewId }) => ReviewExampleMessage.OpenedReview({ reviewId }),
         RequestedBack: () => undefined
       }
     })
@@ -294,14 +330,20 @@ const ReviewExample = Html.component({
  * subscription. It returns the mount layer without running it.
  */
 export async function reviewExample(language: Language, root: HTMLElement) {
+  const response = await fetch(new URL("/review-settings.json", root.ownerDocument.baseURI))
+  if (!response.ok) throw new Error("Cannot load the review comparison settings")
+  const settings = Schema.decodeUnknownSync(ReviewSettings)(await response.json())
   const labels = await reviewExampleLabels(language)
   const view = root.ownerDocument.defaultView
   const initialWide = view === null
     ? false
-    : view.matchMedia(reviewExampleWideQuery).matches
+    : view.matchMedia(settings.wideQuery).matches
   return BrowserHost.mount(
     ReviewExample,
     {
+      settings,
+      initiallyReady: root.ownerDocument.getElementById("splash") === null,
+      paired: new URL(root.ownerDocument.baseURI).searchParams.get("queue") === "pair",
       labels,
       review: reviewExampleReview,
       initialWide

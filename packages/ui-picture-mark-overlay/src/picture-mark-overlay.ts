@@ -117,6 +117,12 @@ const PictureMarkOverlayMessage = UiSchema.TaggedEnum({
     x: Schema.Number,
     y: Schema.Number
   },
+  MeasuredStart: {
+    pointerId: Schema.Number,
+    startX: Schema.Number,
+    startY: Schema.Number
+  },
+  StartUnavailable: { pointerId: Schema.Number },
   MovedDrag: {
     pointerId: Schema.Number,
     x: Schema.Number,
@@ -124,8 +130,6 @@ const PictureMarkOverlayMessage = UiSchema.TaggedEnum({
   },
   MeasuredMove: {
     pointerId: Schema.Number,
-    startX: Schema.Number,
-    startY: Schema.Number,
     endX: Schema.Number,
     endY: Schema.Number
   },
@@ -137,8 +141,6 @@ const PictureMarkOverlayMessage = UiSchema.TaggedEnum({
   },
   MeasuredFinish: {
     pointerId: Schema.Number,
-    startX: Schema.Number,
-    startY: Schema.Number,
     endX: Schema.Number,
     endY: Schema.Number
   },
@@ -149,10 +151,9 @@ const PictureMarkOverlayMessage = UiSchema.TaggedEnum({
 
 const PictureMarkOverlayModel = Schema.Struct({
   pointerId: Schema.Number,
-  startClientX: Schema.Number,
-  startClientY: Schema.Number,
-  previewStartX: Schema.Number,
-  previewStartY: Schema.Number,
+  startX: Schema.Number,
+  startY: Schema.Number,
+  startReady: Schema.Boolean,
   previewEndX: Schema.Number,
   previewEndY: Schema.Number,
   previewing: Schema.Boolean
@@ -160,10 +161,9 @@ const PictureMarkOverlayModel = Schema.Struct({
 
 const clearedDrag = {
   pointerId: -1,
-  startClientX: 0,
-  startClientY: 0,
-  previewStartX: 0,
-  previewStartY: 0,
+  startX: 0,
+  startY: 0,
+  startReady: false,
   previewEndX: 0,
   previewEndY: 0,
   previewing: false
@@ -206,42 +206,55 @@ export const PictureMarkOverlay = Html.component({
       $.emit(PictureMarkOverlayEvents.SelectedMark({ id })),
     StartedDrag: ($, { pointerId, x, y }) => {
       if ($.model.pointerId !== -1) return $.model
-      return $.evolve({
-        pointerId,
-        startClientX: x,
-        startClientY: y,
-        previewing: false
-      })
+      return $.evolve({ pointerId }).run(
+        HtmlCommand.measure(surface, (box) => {
+          if (Option.isNone(box)) {
+            return PictureMarkOverlayMessage.StartUnavailable({ pointerId })
+          }
+          const start = pointInBox(box.value, x, y)
+          if (start === undefined) {
+            return PictureMarkOverlayMessage.StartUnavailable({ pointerId })
+          }
+          return PictureMarkOverlayMessage.MeasuredStart({
+            pointerId,
+            startX: start.x,
+            startY: start.y
+          })
+        })
+      )
+    },
+    MeasuredStart: ($, { pointerId, startX, startY }) => {
+      if ($.model.pointerId !== pointerId) return $.model
+      return $.evolve({ startX, startY, startReady: true })
+    },
+    StartUnavailable: ($, { pointerId }) => {
+      if ($.model.pointerId !== pointerId) return $.model
+      return $.evolve({ startReady: false })
     },
     MovedDrag: ($, { pointerId, x, y }) => {
-      if ($.model.pointerId !== pointerId) return $.model
-      const startClientX = $.model.startClientX
-      const startClientY = $.model.startClientY
+      if ($.model.pointerId !== pointerId || !$.model.startReady) {
+        return $.model
+      }
       return $.run(
         HtmlCommand.measure(surface, (box) => {
           if (Option.isNone(box)) {
             return PictureMarkOverlayMessage.MoveUnavailable()
           }
-          const start = pointInBox(box.value, startClientX, startClientY)
           const end = pointInBox(box.value, x, y)
-          if (start === undefined || end === undefined) {
+          if (end === undefined) {
             return PictureMarkOverlayMessage.MoveUnavailable()
           }
           return PictureMarkOverlayMessage.MeasuredMove({
             pointerId,
-            startX: start.x,
-            startY: start.y,
             endX: end.x,
             endY: end.y
           })
         })
       )
     },
-    MeasuredMove: ($, { pointerId, startX, startY, endX, endY }) => {
+    MeasuredMove: ($, { pointerId, endX, endY }) => {
       if ($.model.pointerId !== pointerId) return $.model
       return $.evolve({
-        previewStartX: startX,
-        previewStartY: startY,
         previewEndX: endX,
         previewEndY: endY,
         previewing: true
@@ -250,32 +263,32 @@ export const PictureMarkOverlay = Html.component({
     MoveUnavailable: ($) => $.model,
     ReleasedPointer: ($, { pointerId, x, y }) => {
       if ($.model.pointerId !== pointerId) return $.model
-      const startClientX = $.model.startClientX
-      const startClientY = $.model.startClientY
+      if (!$.model.startReady) {
+        return $.evolve(clearedDrag).emit(
+          PictureMarkOverlayEvents.FinishedDrag({ rect: null })
+        )
+      }
       return $.run(
         HtmlCommand.measure(surface, (box) => {
           if (Option.isNone(box)) {
             return PictureMarkOverlayMessage.FinishUnavailable({ pointerId })
           }
-          const start = pointInBox(box.value, startClientX, startClientY)
           const end = pointInBox(box.value, x, y)
-          if (start === undefined || end === undefined) {
+          if (end === undefined) {
             return PictureMarkOverlayMessage.FinishUnavailable({ pointerId })
           }
           return PictureMarkOverlayMessage.MeasuredFinish({
             pointerId,
-            startX: start.x,
-            startY: start.y,
             endX: end.x,
             endY: end.y
           })
         })
       )
     },
-    MeasuredFinish: ($, { pointerId, startX, startY, endX, endY }) => {
+    MeasuredFinish: ($, { pointerId, endX, endY }) => {
       if ($.model.pointerId !== pointerId) return $.model
       const rect = rectFromDrag(
-        { x: startX, y: startY },
+        { x: $.model.startX, y: $.model.startY },
         { x: endX, y: endY }
       )
       return $.evolve(clearedDrag).emit(
@@ -324,7 +337,7 @@ export const PictureMarkOverlay = Html.component({
         .style({
           ...markTheme(penColor),
           ...previewStyle(
-            { x: model.previewStartX, y: model.previewStartY },
+            { x: model.startX, y: model.startY },
             { x: model.previewEndX, y: model.previewEndY }
           )
         })

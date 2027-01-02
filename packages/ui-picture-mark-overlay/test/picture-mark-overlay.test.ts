@@ -102,19 +102,28 @@ const lostPointerCapture = Mount.makeStream(
   () => Stream.succeed({ pointerId: 0 })
 )
 
-const box = (width = 100, height = 100): Html.Rect => ({
-  x: 0,
-  y: 0,
+const rectAt = (
+  left: number,
+  top: number,
+  width: number,
+  height: number
+): Html.Rect => ({
+  x: left,
+  y: top,
   width,
   height,
-  top: 0,
-  right: width,
-  bottom: height,
-  left: 0
+  top,
+  right: left + width,
+  bottom: top + height,
+  left
 })
 
-const host = (rect: Html.Rect = box()) =>
-  Layer.merge(TestHost.layer(), TestHtmlHost.layer({ measure: () => rect }))
+const box = (width = 100, height = 100): Html.Rect => rectAt(0, 0, width, height)
+
+const measuredHost = (measure: () => Html.Rect) =>
+  Layer.merge(TestHost.layer(), TestHtmlHost.layer({ measure }))
+
+const host = (rect: Html.Rect = box()) => measuredHost(() => rect)
 
 const pointerAt = (
   x: number,
@@ -414,6 +423,63 @@ describe("PictureMarkOverlay", () => {
       ])
       yield* play.expect(status).toHaveText("0:1")
     }).pipe(Effect.scoped, Effect.provide(host())))
+
+  it.effect("keeps the drag start relative to the picture when the measured box moves during a drag", () => {
+    let measured = box()
+    return Effect.gen(function*() {
+      const play = yield* HtmlPlay.make(Harness, {
+        marks: [],
+        drawing: true
+      })
+
+      yield* play.fire(surface, "pointerdown", pointerAt(25, 25))
+      measured = rectAt(25, 0, 100, 100)
+      yield* play.fire(surface, "pointermove", pointerAt(75, 75))
+      yield* play.expect(preview).toHaveStyle({
+        left: "25%",
+        top: "25%",
+        right: "50%",
+        bottom: "25%"
+      })
+      yield* play.fire(surface, "pointerup", pointerAt(75, 75))
+
+      expect(play.root.emitted).toStrictEqual([
+        PictureMarkOverlayEvents.FinishedDrag({
+          rect: { x: 0.25, y: 0.25, w: 0.25, h: 0.5 }
+        })
+      ])
+      yield* play.expect(status).toHaveText("0:1")
+    }).pipe(Effect.scoped, Effect.provide(measuredHost(() => measured)))
+  })
+
+  it.effect("keeps the drag start relative to the picture when the measured box resizes during a drag", () => {
+    let measured = box()
+    return Effect.gen(function*() {
+      const play = yield* HtmlPlay.make(Harness, {
+        marks: [],
+        drawing: true
+      })
+
+      yield* play.fire(surface, "pointerdown", pointerAt(25, 25))
+      measured = box(200, 200)
+      yield* play.fire(surface, "pointermove", pointerAt(150, 150))
+      yield* play.expect(preview).toHaveStyle({
+        left: "25%",
+        top: "25%",
+        right: "25%",
+        bottom: "25%"
+      })
+      measured = box(400, 400)
+      yield* play.fire(surface, "pointerup", pointerAt(300, 300))
+
+      expect(play.root.emitted).toStrictEqual([
+        PictureMarkOverlayEvents.FinishedDrag({
+          rect: { x: 0.25, y: 0.25, w: 0.5, h: 0.5 }
+        })
+      ])
+      yield* play.expect(status).toHaveText("0:1")
+    }).pipe(Effect.scoped, Effect.provide(measuredHost(() => measured)))
+  })
 
   it.effect("clamps reversed and out-of-bounds drags to the picture edges", () =>
     Effect.gen(function*() {

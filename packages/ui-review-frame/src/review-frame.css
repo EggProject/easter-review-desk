@@ -100,28 +100,6 @@
   display: none;
 }
 
-.review-desk-review-frame-marks-narrow {
-  height: auto;
-  overflow: visible;
-}
-
-.review-desk-review-frame-marks-narrow
-  > [data-slot="resizable-panel"] {
-  max-height: none;
-  flex: none !important;
-  overflow: visible;
-}
-
-.review-desk-review-frame-marks-narrow
-  > [data-slot="resizable-panel"][data-index="1"] {
-  display: none;
-}
-
-.review-desk-review-frame-marks-narrow
-  > [data-slot="resizable-handle"] {
-  display: none;
-}
-
 .review-desk-review-frame-viewer {
   box-sizing: border-box;
   display: flex;
@@ -196,6 +174,10 @@
 .review-desk-review-frame-lower-scroll [data-slot="scroll-area-content"] {
   box-sizing: border-box;
   padding: 1rem;
+}
+
+.review-desk-review-frame-lower-narrow {
+  flex: none;
 }
 
 .review-desk-review-frame-side {

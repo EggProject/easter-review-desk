@@ -80,7 +80,7 @@ export type ReviewSidePanelLabels = typeof ReviewSidePanelLabels.Type
 
 /**
  * The screen operations and edits the side panel reports to its parent:
- * another tab was selected, a decision was requested, the comment text
+ * another tab was selected, the decision note changed, a decision was requested, the comment text
  * changed, or the trimmed comment was submitted. The panel starts no request
  * and clears no text itself.
  */
@@ -91,6 +91,7 @@ export const ReviewSidePanelEvents = UiSchema.TaggedEnum({
     note: Schema.String,
     optionId: Schema.optional(Schema.String)
   },
+  ChangedNote: { note: Schema.String },
   ChangedComment: { text: Schema.String },
   RequestedComment: { text: Schema.String }
 })
@@ -149,6 +150,7 @@ const ReviewSidePanelShell = Html.component({
           ...(optionId === undefined ? {} : { optionId })
         })
       ),
+    ChangedNote: ($, { note }) => $.emit(ReviewSidePanelEvents.ChangedNote({ note })),
     ChangedComment: ($, { text }) =>
       $.emit(ReviewSidePanelEvents.ChangedComment({ text })),
     RequestedComment: ($, { text }) =>
@@ -226,6 +228,7 @@ const ReviewSidePanelShell = Html.component({
                         : { blocked: props.decisionBlocked })
                     },
                     onEmit: {
+                      ChangedNote: ({ note }) => ReviewSidePanelEvents.ChangedNote({ note }),
                       RequestedDecision: ({ outcome, note, optionId }) =>
                         ReviewSidePanelEvents.RequestedDecision({
                           outcome,

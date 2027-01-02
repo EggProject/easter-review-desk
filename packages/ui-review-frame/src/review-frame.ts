@@ -13,13 +13,22 @@ import type { ReviewQueueEntry } from "./status.ts"
 
 export { ReviewQueueEntry } from "./status.ts"
 
+// The frame hears the screen keys on the window in the bubble phase, after
+// the document listeners of the content inside the frame. An inner list or
+// tooltip that cancels Escape therefore keeps the frame from acting on it.
+declare module "effect/ui/html/HtmlSubscription" {
+  interface WindowEvents {
+    readonly keydown: Html.KeyPayload
+  }
+}
+
 const CLASSES = {
   upperScroll: "review-desk-review-frame-upper-scroll",
   heightFull: "review-desk-review-frame-height-full",
   overflowVisible: "review-desk-review-frame-overflow-visible",
   marks: "review-desk-review-frame-marks",
-  marksNarrow: "review-desk-review-frame-marks-narrow",
   lowerScroll: "review-desk-review-frame-lower-scroll",
+  lowerNarrow: "review-desk-review-frame-lower-narrow",
   side: "review-desk-review-frame-side",
   sideNarrow: "review-desk-review-frame-side-narrow",
   sideMaximized: "review-desk-review-frame-side-maximized",
@@ -106,6 +115,59 @@ export const ReviewFrameEvents = UiSchema.TaggedEnum({
 })
 export type ReviewFrameEvents = typeof ReviewFrameEvents.Type
 
+/**
+ * The shared state of a mounted `ReviewFrame`: whether the viewer covers the
+ * window in full screen.
+ */
+export const ReviewFrameState = Schema.Struct({
+  maximized: Schema.Boolean
+})
+export type ReviewFrameState = typeof ReviewFrameState.Type
+
+/**
+ * The messages a reader of `ReviewFrameStateProvider` can send with `$.send`.
+ */
+export const ReviewFrameStateMessage = UiSchema.TaggedEnum({
+  ChangedMaximized: { maximized: Schema.Boolean }
+})
+export type ReviewFrameStateMessage = typeof ReviewFrameStateMessage.Type
+
+/**
+ * The provider of the frame's full-screen state. `ReviewFrame` mounts it
+ * around the shell and every slot, so content in a slot reads the current
+ * value with `useMaximized` from a component whose definition declares
+ * `reads: { reviewFrame: ReviewFrameStateProvider }`.
+ */
+export const ReviewFrameStateProvider = Html.component({
+  name: "ReviewFrameStateProvider",
+  props: Schema.Struct({}),
+  model: ReviewFrameState,
+  message: ReviewFrameStateMessage,
+  shares: {
+    value: ({ model }): ReviewFrameState => ({
+      maximized: model.maximized
+    }),
+    schema: ReviewFrameState,
+    receives: ["ChangedMaximized"]
+  }
+}).make({
+  init: () => ({ maximized: false }),
+  update: {
+    ChangedMaximized: ($, { maximized }) =>
+      $.model.maximized === maximized
+        ? $.model
+        : $.evolve({ maximized })
+  }
+})
+
+/**
+ * Reads whether the frame's viewer is in full screen inside a component view
+ * whose definition declares `reads: { reviewFrame: ReviewFrameStateProvider }`.
+ */
+export const useMaximized = (
+  h: { readonly reads: { readonly reviewFrame: ReviewFrameState } }
+): boolean => h.reads.reviewFrame.maximized
+
 const ReviewFrameShellProps = Schema.Struct({
   reviewId: Schema.String,
   title: Schema.String,
@@ -118,6 +180,7 @@ const ReviewFrameShellProps = Schema.Struct({
   wide: Schema.Boolean,
   ownScroll: Schema.Boolean,
   hasLowerPanel: Schema.Boolean,
+  focusReady: Schema.Boolean,
   layout: ReviewFrameLayout,
   popup: Schema.optional(ReviewFramePopup)
 })
@@ -125,16 +188,15 @@ type ReviewFrameShellProps = typeof ReviewFrameShellProps.Type
 
 const ReviewFrameMessage = UiSchema.TaggedEnum({
   PressedBack: {},
+  PressedEscape: {},
   OpenedReview: { reviewId: Schema.String },
   PressedMaximize: {},
   PressedExit: {},
-  ChangedReview: {}
+  ChangedReview: {},
+  BecameReady: {}
 })
 
-const ReviewFrameModel = Schema.Struct({
-  maximized: Schema.Boolean
-})
-type ReviewFrameModel = typeof ReviewFrameModel.Type
+const ReviewFrameModel = Schema.Null
 
 const VIEWER_KEY = "viewer"
 const PANEL_KEY = "panel"
@@ -159,39 +221,62 @@ const ReviewFrameShell = Html.component({
   model: ReviewFrameModel,
   message: ReviewFrameMessage,
   events: ReviewFrameEvents,
+  reads: { reviewFrame: ReviewFrameStateProvider },
   slots: ["content", "panel", "lowerPanel"]
 }).make({
-  init: ($) => $.set({ maximized: false }).run(focusTitle),
-  onPropsChange: (props, previous) =>
-    props.reviewId === previous.reviewId
-      ? undefined
-      : ReviewFrameMessage.ChangedReview(),
+  init: ($) =>
+    $.props.focusReady ? $.set(null).run(focusTitle) : null,
+  onPropsChange: (props, previous) => {
+    if (props.reviewId !== previous.reviewId) {
+      return ReviewFrameMessage.ChangedReview()
+    }
+    if (!previous.focusReady && props.focusReady) {
+      return ReviewFrameMessage.BecameReady()
+    }
+    return undefined
+  },
   update: {
     PressedBack: ($) => $.emit(ReviewFrameEvents.RequestedBack()),
+    PressedEscape: ($) =>
+      $.reads.reviewFrame.maximized
+        ? $.send(
+            ReviewFrameStateProvider,
+            ReviewFrameStateMessage.ChangedMaximized({ maximized: false })
+          ).run(focusMaximizeButton)
+        : $.emit(ReviewFrameEvents.RequestedBack()),
     OpenedReview: ($, { reviewId }) =>
       $.emit(ReviewFrameEvents.RequestedOpenReview({ reviewId })),
     PressedMaximize: ($) =>
-      $.model.maximized
+      $.reads.reviewFrame.maximized
         ? $.model
-        : $.evolve({ maximized: true }).run(focusExitButton),
+        : $.send(
+            ReviewFrameStateProvider,
+            ReviewFrameStateMessage.ChangedMaximized({ maximized: true })
+          ).run(focusExitButton),
     PressedExit: ($) =>
-      $.model.maximized
-        ? $.evolve({ maximized: false }).run(focusMaximizeButton)
+      $.reads.reviewFrame.maximized
+        ? $.send(
+            ReviewFrameStateProvider,
+            ReviewFrameStateMessage.ChangedMaximized({ maximized: false })
+          ).run(focusMaximizeButton)
         : $.model,
-    ChangedReview: ($) =>
-      $.evolve({ maximized: false }).run(focusTitle)
+    ChangedReview: ($) => {
+      const reset = $.send(
+        ReviewFrameStateProvider,
+        ReviewFrameStateMessage.ChangedMaximized({ maximized: false })
+      )
+      return $.props.focusReady ? reset.run(focusTitle) : reset
+    },
+    BecameReady: ($) =>
+      $.props.focusReady ? $.set($.model).run(focusTitle) : $.model
   },
-  subscriptions: ({ props, model }) => [
-    HtmlSubscription.onDocument(
+  subscriptions: ({ props }) => [
+    HtmlSubscription.onWindow(
       "keydown",
       (payload) => {
         const intent = navigationKeyIntent(payload)
         if (intent === undefined) return undefined
-        if (intent === "back") {
-          return model.maximized
-            ? ReviewFrameMessage.PressedExit()
-            : ReviewFrameMessage.PressedBack()
-        }
+        if (intent === "back") return ReviewFrameMessage.PressedEscape()
         const reviewId = intent === "previous"
           ? props.previousId
           : props.nextId
@@ -202,12 +287,12 @@ const ReviewFrameShell = Html.component({
       { preventDefault: true }
     )
   ],
-  view: (h, model) => {
+  view: (h) => {
     const props = h.props
     const labels = props.labels
     const wide = props.wide
     const narrow = !wide
-    const maximized = model.maximized
+    const maximized = useMaximized(h)
     // The viewer has a height of its own to scroll in.
     const bounded = wide || maximized
 
@@ -222,14 +307,22 @@ const ReviewFrameShell = Html.component({
       children: [h.slots.panel]
     })
 
-    const sideContent = props.hasLowerPanel
+    const lower = props.hasLowerPanel
+      ? ScrollArea(h, {
+          key: LOWER_KEY,
+          class: Html.classNames(
+            CLASSES.lowerScroll,
+            wide ? CLASSES.heightFull : CLASSES.lowerNarrow
+          ),
+          children: [h.slots.lowerPanel]
+        })
+      : undefined
+
+    const sideContent = props.hasLowerPanel && wide && lower !== undefined
       ? Resizable(h, {
           orientation: "vertical",
-          class: Html.classNames(
-            CLASSES.marks,
-            narrow && CLASSES.marksNarrow
-          ),
-          disabled: narrow,
+          class: CLASSES.marks,
+          disabled: false,
           withHandle: true,
           handleLabel: labels.resizeMarks,
           panels: [
@@ -239,14 +332,7 @@ const ReviewFrameShell = Html.component({
               minSize: props.layout.upperMinPct
             },
             {
-              content: ScrollArea(h, {
-                key: LOWER_KEY,
-                class: Html.classNames(
-                  CLASSES.lowerScroll,
-                  CLASSES.heightFull
-                ),
-                children: [h.slots.lowerPanel]
-              }),
+              content: lower,
               defaultSize: 100 - props.layout.upperPct,
               minSize: props.layout.upperMinPct
             }
@@ -293,7 +379,8 @@ const ReviewFrameShell = Html.component({
               onExit: ReviewFrameMessage.PressedExit()
             })
           : undefined,
-        viewerScroll
+        viewerScroll,
+        narrow ? lower : undefined
       )
 
     const columns = Resizable(h, {
@@ -351,8 +438,9 @@ const ReviewFrameShell = Html.component({
  * the reviews whose waiting queue gives its neighbours, the active layout,
  * every translated label and the two formatters of the dynamic queue texts.
  * `children` fills the viewer, `panel` the upper side panel and
- * `lowerPanel`, when given, the lower side panel under the marks panel. The
- * slots are ordinary view content, so the caller can replace them freely.
+ * `lowerPanel`, when given, the lower marks panel in the wide layout and the
+ * content under the viewer in the narrow layout. The slots are ordinary view
+ * content, so the caller can replace them freely.
  */
 export interface ReviewFrameOptions<Msg, R = never> {
   readonly review: Review
@@ -373,6 +461,13 @@ export interface ReviewFrameOptions<Msg, R = never> {
   readonly children: View.Input<Msg, R>
   readonly panel: View.Input<Msg, R>
   readonly lowerPanel?: View.Input<Msg, R> | undefined
+  /**
+   * Whether the frame may focus its title. Defaults to `true`. A client that
+   * covers the frame with a boot splash passes `false` while the splash is
+   * shown and switches to `true` when it removes the splash, so the title
+   * receives focus then. Without a splash the title is focused on mount.
+   */
+  readonly focusReady?: boolean | undefined
   /** The viewer fills the height it gets and scrolls its own parts. */
   readonly ownScroll?: boolean | undefined
   readonly popup?: ReviewFramePopup | undefined
@@ -389,11 +484,13 @@ export interface ReviewFrameOptions<Msg, R = never> {
  * The frame of one review: the header with the back button, the title, its
  * badges, the full-screen button and the queue navigation; and the resizable
  * layout with the viewer, the side panel and the optional lower panel. The
- * frame mounts the shared `ReviewDraftProvider` for the displayed review, so
- * content inside the slots reads and updates the draft; a change of review
- * starts a new draft. The frame owns the full-screen state and the keyboard
- * navigation, reports every screen operation as a typed `ReviewFrameEvents`
- * event, and starts no network request.
+ * frame mounts the shared `ReviewDraftProvider` for the displayed review and
+ * the `ReviewFrameStateProvider` around the shell and every slot, so content
+ * inside the slots reads and updates the draft and reads whether the viewer
+ * is in full screen; a change of review starts a new draft and leaves full
+ * screen. The frame owns the full-screen state and the keyboard navigation,
+ * reports every screen operation as a typed `ReviewFrameEvents` event, and
+ * starts no network request.
  */
 export const ReviewFrame = <Msg, R = never>(
   h: Html.H<Msg>,
@@ -435,6 +532,7 @@ export const ReviewFrame = <Msg, R = never>(
     wide: options.wide,
     ownScroll: options.ownScroll === true,
     hasLowerPanel: options.lowerPanel !== undefined,
+    focusReady: options.focusReady !== false,
     layout: options.layout,
     ...(options.popup === undefined ? {} : { popup: options.popup })
   }
@@ -442,16 +540,22 @@ export const ReviewFrame = <Msg, R = never>(
     key: options.review.id,
     props: {},
     view: () =>
-      ReviewFrameShell(h, {
-        props,
-        ...(options.onEmit === undefined ? {} : { onEmit: options.onEmit }),
-        slots: {
-          content: options.children,
-          panel: options.panel,
-          ...(options.lowerPanel === undefined
-            ? {}
-            : { lowerPanel: options.lowerPanel })
-        }
+      ReviewFrameStateProvider(h, {
+        props: {},
+        view: () =>
+          ReviewFrameShell(h, {
+            props,
+            ...(options.onEmit === undefined
+              ? {}
+              : { onEmit: options.onEmit }),
+            slots: {
+              content: options.children,
+              panel: options.panel,
+              ...(options.lowerPanel === undefined
+                ? {}
+                : { lowerPanel: options.lowerPanel })
+            }
+          })
       })
   })
 }
