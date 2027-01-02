@@ -198,6 +198,12 @@ html:has(.control-examples) {
   object-fit: contain;
 }
 
+html[data-desk-example="desk-inbox"],
+html[data-desk-example="desk-inbox"] body,
+html[data-desk-example="desk-inbox"] #root {
+  height: auto;
+}
+
 .desk-example-inset {
   min-width: 0;
   height: 100dvh;
@@ -219,8 +225,9 @@ html:has(.control-examples) {
   min-height: 100%;
 }
 
-.desk-example-search {
+.review-desk-app-header .desk-example-search {
   margin-inline-start: auto;
+  padding-inline-end: 0.5rem;
 }
 
 .desk-example-search > [data-slot="kbd"] {
