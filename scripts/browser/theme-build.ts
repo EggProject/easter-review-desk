@@ -3,7 +3,7 @@ import { access, cp, mkdir, mkdtemp, readdir, rm, symlink, writeFile } from "nod
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import webSettings from "../../apps/web/config.json" with { type: "json" }
-import { settings as screenSettings } from "../../packages/test-kit/browser/i18n-screens/config.ts"
+import screenSettings from "../../packages/test-kit/config/i18n-screens.json" with { type: "json" }
 import { bundleArgs } from "../../packages/test-kit/browser/inbox/bundle.ts"
 import { suite as bundleSettings } from "../../packages/test-kit/browser/inbox/config.ts"
 import { settings } from "../../packages/test-kit/browser/theme-screens/settings.ts"
